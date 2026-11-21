@@ -11,20 +11,6 @@
 }
 
 .layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: pdz.layout(section-gap);
-  align-items: start;
-}
-
-.layout--split {
-  @include pdz.respond-above(large) {
-    grid-template-columns: minmax(0, 1fr) 22rem;
-  }
-}
-
-.layout__main,
-.layout__side {
   display: flex;
   flex-direction: column;
   gap: pdz.layout(section-gap);
@@ -33,8 +19,19 @@
 
 .teams {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: pdz.layout(stack);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: pdz.layout(section-gap);
+  align-items: start;
+
+  @include pdz.respond-above(medium) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .rows {

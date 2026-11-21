@@ -153,7 +153,7 @@ export class DashboardComponent {
     );
   });
 
-  protected readonly hasSide = computed(
+  protected readonly hasLists = computed(
     () =>
       this.organizing().length > 0 ||
       this.leagues().length > 0 ||

@@ -52,6 +52,38 @@
           <p class="column__empty">No team sheet.</p>
         }
 
+        @if (tray()[side].length) {
+          <div class="tray">
+            <span class="tray__label">In the Back</span>
+            <div class="tray__list">
+              @for (node of tray()[side]; track node.key) {
+                <div
+                  class="tray__mon"
+                  #monCard
+                  role="button"
+                  tabindex="0"
+                  [attr.data-ko-key]="node.key"
+                  [attr.data-ko-side]="side"
+                  [attr.aria-label]="node.label + ': ' + stateLabels[node.state]"
+                  [pdzTooltip]="node.label"
+                  [class.tray__mon--source]="dragSource() === node.key"
+                  [class.tray__mon--target]="dragTarget() === node.key"
+                  (pointerdown)="onPointerDown($event, node.key)"
+                  (keydown)="onCardKey($event, node.key)"
+                >
+                  <pdz-sprite
+                    size="sm"
+                    [pokemon]="node.pokemon"
+                    [flipped]="side === 'side1'"
+                    [disabled]="true"
+                    [showFormes]="false"
+                  />
+                </div>
+              }
+            </div>
+          </div>
+        }
+
         <div class="column__list">
           @for (node of lineup()[side]; track node.key) {
             <div
@@ -90,38 +122,6 @@
             </div>
           }
         </div>
-
-        @if (tray()[side].length) {
-          <div class="tray">
-            <span class="tray__label">In the Back</span>
-            <div class="tray__list">
-              @for (node of tray()[side]; track node.key) {
-                <div
-                  class="tray__mon"
-                  #monCard
-                  role="button"
-                  tabindex="0"
-                  [attr.data-ko-key]="node.key"
-                  [attr.data-ko-side]="side"
-                  [attr.aria-label]="node.label + ': ' + stateLabels[node.state]"
-                  [pdzTooltip]="node.label"
-                  [class.tray__mon--source]="dragSource() === node.key"
-                  [class.tray__mon--target]="dragTarget() === node.key"
-                  (pointerdown)="onPointerDown($event, node.key)"
-                  (keydown)="onCardKey($event, node.key)"
-                >
-                  <pdz-sprite
-                    size="sm"
-                    [pokemon]="node.pokemon"
-                    [flipped]="side === 'side1'"
-                    [disabled]="true"
-                    [showFormes]="false"
-                  />
-                </div>
-              }
-            </div>
-          </div>
-        }
       </div>
     }
 

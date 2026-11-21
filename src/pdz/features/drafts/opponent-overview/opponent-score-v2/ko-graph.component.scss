@@ -231,7 +231,7 @@
   gap: pdz.space(2xs);
   width: 100%;
   max-width: 15rem;
-  margin-top: pdz.space(sm);
+  margin-bottom: pdz.space(sm);
 
   .column[data-side="side1"] & {
     align-items: flex-end;

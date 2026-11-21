@@ -3,10 +3,33 @@
 :host {
   display: block;
   min-width: 0;
+  container: team-card / inline-size;
 }
 
 .card {
   height: 100%;
+}
+
+@container team-card (min-width: 40rem) {
+  .card {
+    flex-direction: row;
+  }
+
+  .card__banner {
+    display: flex;
+    flex: 0 0 45%;
+    align-items: center;
+
+    pdz-roster-sprites {
+      flex: 1;
+    }
+  }
+
+  .card__body {
+    justify-content: center;
+    height: 100%;
+    padding-inline-start: pdz.space(sm);
+  }
 }
 
 .card__banner {

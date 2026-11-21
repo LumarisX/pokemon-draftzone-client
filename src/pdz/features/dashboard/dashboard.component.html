@@ -23,80 +23,67 @@
       (retried)="load()"
     />
   } @else if (dashboard(); as data) {
-    <div class="layout" [class.layout--split]="hasSide()">
-      <div class="layout__main">
-        @if (data.upNext.length) {
-          <pdz-dashboard-section heading="Up Next" [count]="data.upNext.length">
-            <pdz-dashboard-up-next [items]="data.upNext" [teams]="data.teams" />
-          </pdz-dashboard-section>
-        }
+    <div class="layout">
+      @if (data.upNext.length) {
+        <pdz-dashboard-section heading="Up Next" [count]="data.upNext.length">
+          <pdz-dashboard-up-next [items]="data.upNext" [teams]="data.teams" />
+        </pdz-dashboard-section>
+      }
 
-        @if (data.teams.length) {
-          <pdz-dashboard-section
-            heading="Your Teams"
-            [count]="data.teams.length"
-          >
-            @if (data.completedCount) {
-              <a
-                pdz-dashboard-section-action
-                pdz-button
-                size="sm"
-                variant="ghost"
-                color="neutral"
-                [routerLink]="profileLink"
-                >{{ data.completedCount }} Completed</a
-              >
-            }
+      @if (isEmpty()) {
+        <pdz-empty-state
+          bordered
+          kind="empty"
+          heading="No leagues yet"
+          message="Join a league on DraftZone, or add one you play somewhere else to prep and track your season."
+        >
+          <div pdz-empty-state-actions class="actions">
+            <a
+              pdz-button
+              variant="outlined"
+              color="neutral"
+              icon="travel_explore"
+              [routerLink]="findLink"
+              >Find a League</a
+            >
+            <a pdz-button icon="add" [routerLink]="addLink">Add League</a>
+          </div>
+        </pdz-empty-state>
+      } @else {
+        <pdz-dashboard-section
+          heading="Your Teams"
+          [count]="data.teams.length || null"
+        >
+          @if (data.completedCount) {
+            <a
+              pdz-dashboard-section-action
+              pdz-button
+              size="sm"
+              variant="ghost"
+              color="neutral"
+              [routerLink]="profileLink"
+              >{{ data.completedCount }} Completed</a
+            >
+          }
+          @if (data.teams.length) {
             <div class="teams">
               @for (team of data.teams; track team.id) {
                 <pdz-dashboard-team-card [team]="team" />
               }
             </div>
-          </pdz-dashboard-section>
-        } @else if (isEmpty()) {
-          <pdz-empty-state
-            bordered
-            kind="empty"
-            heading="No leagues yet"
-            message="Join a league on DraftZone, or add one you play somewhere else to prep and track your season."
-          >
-            <div pdz-empty-state-actions class="actions">
-              <a
-                pdz-button
-                variant="outlined"
-                color="neutral"
-                icon="travel_explore"
-                [routerLink]="findLink"
-                >Find a League</a
-              >
-              <a pdz-button icon="add" [routerLink]="addLink">Add League</a>
-            </div>
-          </pdz-empty-state>
-        } @else {
-          <pdz-dashboard-section heading="Your Teams">
-            @if (data.completedCount) {
-              <a
-                pdz-dashboard-section-action
-                pdz-button
-                size="sm"
-                variant="ghost"
-                color="neutral"
-                [routerLink]="profileLink"
-                >{{ data.completedCount }} Completed</a
-              >
-            }
+          } @else {
             <pdz-empty-state
               bordered
               size="sm"
               icon="groups"
               message="You aren't playing in a league right now."
             />
-          </pdz-dashboard-section>
-        }
-      </div>
+          }
+        </pdz-dashboard-section>
+      }
 
-      @if (hasSide()) {
-        <div class="layout__side">
+      @if (hasLists()) {
+        <div class="grid">
           @if (organizing().length) {
             <pdz-dashboard-section
               heading="Organizing"
