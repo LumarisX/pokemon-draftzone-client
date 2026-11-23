@@ -215,6 +215,10 @@ should work in the other unless it needs the tournament.
   confirms in a sentence something the user just watched happen ("Added Arbok to slot 3",
   "Plan duplicated"). The change on screen is the confirmation. Words are for a failure, a
   blocked action, or a result that happens off screen (copied, sent, saved to the server).
+- **Explanations are one short line.** Help popovers, tooltips, hints, blurbs and
+  empty-state messages say one thing in about ten words, never a paragraph. Cut what
+  the screen already shows (colors, order, what a control obviously does) and any
+  edge case. If it needs two sentences, the second one is probably not needed.
 - **Storage goes through `safeStorage`** (`@pdz/core/utils/storage`), never raw
   `localStorage`; it survives private mode and blocked storage.
 

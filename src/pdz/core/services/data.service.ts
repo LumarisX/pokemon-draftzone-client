@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { Stat, StatsTable, Type } from '@pdz/shared/data';
+import { Stat, StatScores, StatsTable, Type } from '@pdz/shared/data';
 import { Pokemon } from '../utils/pokemon';
 import { ApiService } from './api.service';
 import { DEFAULT_RULESET } from '../rulesets';
@@ -56,7 +56,8 @@ export type PokemonFullData = {
   num: number;
   tags: string[];
   bst: number;
-  cst: number;
+  scores: StatScores;
+  scoreStats?: StatsTable;
 };
 
 type Format = string;

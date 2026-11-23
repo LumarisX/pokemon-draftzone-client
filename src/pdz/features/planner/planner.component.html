@@ -293,6 +293,8 @@
               [takenIds]="takenIds()"
               [pool]="context()?.tiers ?? null"
               [owners]="context()?.owners ?? null"
+              [team]="takenIds()"
+              [budget]="fitBudget()"
               (pokemonSelected)="addToTeam($event)"
             ></pdz-pokemon-search-core>
           </div>

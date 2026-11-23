@@ -13,7 +13,9 @@ $border: 1px solid $border-color;
 
 .summary {
   display: grid;
-  grid-template-columns: auto auto auto repeat(8, 3rem);
+  grid-template-columns:
+    auto minmax(9.5rem, auto) minmax(7.5rem, auto) repeat(7, 3rem)
+    minmax(pdz.space(sm), auto) repeat(4, 3rem);
   row-gap: pdz.space(xs);
   width: 100%;
 
@@ -39,8 +41,19 @@ $border: 1px solid $border-color;
     text-align: center;
   }
 
+  &__spacer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 pdz.space(2xs);
+  }
+
   &__header {
+    align-items: flex-end;
+    padding-bottom: pdz.space(3xs);
     border-bottom: $border;
+    @include pdz.text(label-caps);
+    color: pdz.color(on-surface-muted);
 
     &--sortable {
       user-select: none;
@@ -52,18 +65,44 @@ $border: 1px solid $border-color;
     }
   }
 
+  &__group--stats {
+    grid-column: span 7;
+  }
+
+  &__group--scores {
+    grid-column: span 4;
+  }
+
+  &__label-spacer {
+    grid-column: span 3;
+  }
+
+  &__label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    @include pdz.text(label-strong);
+    color: pdz.color(on-surface-muted);
+  }
+
   &__sort {
     padding: 0;
     border: none;
     background: none;
     font: inherit;
     color: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
     cursor: pointer;
     border-radius: pdz.shape(corner-xs);
 
     &:focus-visible {
       @include pdz.focus-ring;
     }
+  }
+
+  &__sort-icon {
+    vertical-align: middle;
   }
 
   &__cell--name {
@@ -79,7 +118,9 @@ $border: 1px solid $border-color;
   }
 
   &__ability {
-    @include pdz.text(body-sm);
+    @include pdz.text(meta);
+    line-height: 1.15;
+    color: pdz.color(on-surface);
   }
 
   &__body {
@@ -105,6 +146,10 @@ $border: 1px solid $border-color;
   &__foot {
     .summary__cell {
       padding: 0;
+    }
+
+    .summary__cell--slider {
+      padding-inline: pdz.space(sm);
     }
 
     .summary__cell--stat,
@@ -149,38 +194,46 @@ $border: 1px solid $border-color;
     display: flex;
     flex: 1;
     align-items: center;
-    justify-content: center;
     min-height: 1.5rem;
   }
 
-  &__cell--aggregate-labels {
-    font-weight: pdz.font-weight(semibold);
+  &__aggregate {
+    justify-content: center;
+    @include pdz.numeric;
+  }
+
+  &__aggregate-label {
+    justify-content: flex-end;
+    padding-inline-end: pdz.space(xs);
+    @include pdz.text(label-strong);
+    color: pdz.color(on-surface-muted);
   }
 
   &__cell--slider {
     grid-column: span 2;
     flex-direction: column;
+    align-items: stretch;
     justify-content: center;
-    border: $border;
-    border-radius: $corner-radius;
-  }
-
-  &__slider-control {
-    width: 80%;
-    display: flex;
-    justify-content: center;
+    gap: pdz.space(2xs);
   }
 
   &__slider-label {
     display: flex;
-    justify-content: space-evenly;
+    justify-content: space-between;
     align-items: center;
-    width: 80%;
-    font-size: pdz.font-size(sm);
+  }
+
+  &__slider-title {
+    display: inline-flex;
+    align-items: center;
+    gap: pdz.space(3xs);
+    @include pdz.text(label-caps);
+    color: pdz.color(on-surface-muted);
   }
 
   &__slider-value {
-    font-weight: pdz.font-weight(semibold);
+    @include pdz.text(body-sm-strong);
+    @include pdz.numeric;
   }
 }
 

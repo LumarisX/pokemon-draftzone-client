@@ -2,6 +2,15 @@ const TYPE_SOLID: Readonly<Record<string, string>> = {
   Stellar: 'hsl(180 75% 45%)',
 };
 
+export function scoreColor(score?: number | null) {
+  if (score === undefined || score === null) return undefined;
+  const diff = score - 5;
+  if (Math.abs(diff) <= 0.5) return 'var(--pdz-color-scale-neutral)';
+  const sign = diff > 0 ? 'positive' : 'negative';
+  const level = Math.min(Math.ceil((Math.abs(diff) - 0.5) / 0.65), 7);
+  return `var(--pdz-color-scale-${sign}-${level})`;
+}
+
 export function typeInk(type?: string | null) {
   if (!type) return undefined;
   return TYPE_SOLID[type] ?? typeColor(type);

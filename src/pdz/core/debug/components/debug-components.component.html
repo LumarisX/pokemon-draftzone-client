@@ -1869,6 +1869,19 @@
     >
       Multiline
     </button>
+    <button
+      pdz-button
+      variant="outlined"
+      color="neutral"
+      [pdzTooltip]="tooltipTemplate"
+    >
+      Template
+    </button>
+    <ng-template #tooltipTemplate>
+      Covers
+      <pdz-pokemon-type type="Ground" content="both" size="xs" />
+      <pdz-pokemon-type type="Ice" content="both" size="xs" />
+    </ng-template>
     <button pdz-button variant="outlined" color="neutral" [pdzTooltip]="''">
       Empty — never opens
     </button>

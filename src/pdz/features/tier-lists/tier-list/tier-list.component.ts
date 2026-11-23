@@ -627,7 +627,7 @@ export class TierListComponent implements OnInit, OnDestroy {
         abilities: pokemon.abilities,
         stats: pokemon.stats,
         bst: pokemon.bst,
-        cst: pokemon.bst,
+        scores: pokemon.scores,
         banned: pokemon.banned,
         addons: pokemon.addons,
       },

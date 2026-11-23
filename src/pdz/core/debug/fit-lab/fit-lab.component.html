@@ -1,0 +1,215 @@
+<pdz-page type="tool">
+  <pdz-page-header
+    title="Best Fit Lab"
+    eyebrow="Debug"
+    subtitle="Round 2: the Rank card, iterating on its badges"
+    compact
+  />
+
+  <div class="fit-lab__controls">
+    <div class="fit-lab__control">
+      <span class="fit-lab__control-label">Team</span>
+      <pdz-segmented
+        size="sm"
+        aria-label="Sample team"
+        [value]="teamId()"
+        (valueChange)="set(teamId, $event)"
+      >
+        @for (team of teams; track team.id) {
+          <pdz-segmented-option [value]="team.id" [label]="team.label" />
+        }
+      </pdz-segmented>
+    </div>
+
+    <div class="fit-lab__control">
+      <span class="fit-lab__control-label">Style</span>
+      <pdz-segmented
+        size="sm"
+        aria-label="Recommendation style"
+        [value]="preset()"
+        (valueChange)="set(preset, $event)"
+      >
+        <pdz-segmented-option value="balanced" label="Balanced" />
+        <pdz-segmented-option value="offense" label="Offense" />
+        <pdz-segmented-option value="bulk" label="Bulk" />
+        <pdz-segmented-option value="speed" label="Speed" />
+      </pdz-segmented>
+    </div>
+
+    <div class="fit-lab__control">
+      <span class="fit-lab__control-label">Sample Costs</span>
+      <pdz-segmented
+        size="sm"
+        aria-label="Sample costs"
+        [value]="costs()"
+        (valueChange)="set(costs, $event)"
+      >
+        <pdz-segmented-option value="on" label="On" />
+        <pdz-segmented-option value="off" label="Off" />
+      </pdz-segmented>
+    </div>
+
+    <div class="fit-lab__control">
+      <span class="fit-lab__control-label">Width</span>
+      <pdz-segmented
+        size="sm"
+        aria-label="Panel width"
+        [value]="width()"
+        (valueChange)="set(width, $event)"
+      >
+        <pdz-segmented-option value="panel" label="Panel" />
+        <pdz-segmented-option value="medium" label="Medium" />
+        <pdz-segmented-option value="full" label="Full" />
+      </pdz-segmented>
+    </div>
+  </div>
+
+  <div class="fit-lab__controls">
+    <div class="fit-lab__control fit-lab__control--wide">
+      <span class="fit-lab__control-label">Badges</span>
+      <pdz-segmented
+        size="sm"
+        aria-label="Badge style"
+        [value]="badge()"
+        (valueChange)="set(badge, $event)"
+      >
+        @for (option of badgeStyles; track option.value) {
+          <pdz-segmented-option [value]="option.value" [label]="option.label" />
+        }
+      </pdz-segmented>
+      <p class="fit-lab__blurb">{{ blurb() }}</p>
+    </div>
+  </div>
+
+  <div class="fit-lab__team">
+    <span class="fit-lab__control-label">Your Team</span>
+    @for (member of team(); track member.id) {
+      <pdz-sprite [pokemon]="member" size="sm" />
+    } @empty {
+      <span class="fit-lab__muted">Nobody yet, so it ranks by strength</span>
+    }
+  </div>
+
+  <ng-template #disc let-badge let-plain="plain">
+    <span
+      tabindex="0"
+      [class.fit-disc]="!plain"
+      [class.fit-glyph]="plain"
+      [pdzTooltip]="badge.word === 'Defense' ? defenseTip : badge.sentence"
+    >
+      <pdz-icon
+        [name]="badge.icon"
+        [size]="plain ? 16 : 14"
+        [attr.aria-label]="badge.sentence"
+      />
+    </span>
+    <ng-template #defenseTip>
+      <span class="fit-tip">
+        @if (badge.types?.length) {
+          <span class="fit-tip__line">Covers your shared weaknesses</span>
+          <span class="fit-tip__types">
+            @for (type of badge.types; track type) {
+              <pdz-pokemon-type [type]="type" content="both" size="xs" />
+            }
+          </span>
+        }
+        @if (badge.wall) {
+          <span class="fit-tip__line"
+            >Takes {{ badge.wall }} hits, where your team is soft</span
+          >
+        }
+      </span>
+    </ng-template>
+  </ng-template>
+
+  @if (loading()) {
+    <pdz-skeleton-layout layout="cards" [count]="8" />
+  } @else if (failed()) {
+    <pdz-empty-state
+      kind="error"
+      heading="Could not load Pokémon"
+      message="The Pokémon list for Gen9 NatDex did not come back."
+      retry="reload"
+    />
+  } @else {
+    <div class="fit-lab__frame" [attr.data-width]="width()">
+      @if (hoisting() && shared().length) {
+        <div class="fit-shared">
+          <span class="fit-lab__control-label">Most Picks Bring</span>
+          @for (item of shared(); track item.key) {
+            <span class="fit-shared__item">
+              <ng-container
+                *ngTemplateOutlet="disc; context: { $implicit: item }"
+              />
+              {{ item.word }}
+            </span>
+          }
+        </div>
+      }
+
+      <div class="fit-grid" [attr.data-badge]="badge()">
+        @for (row of rows(); track row.pokemon.id) {
+          <button pdz-card padding="sm" class="fit-host">
+            <span class="fit-card">
+              <span class="fit-card__rank">{{ row.rank }}</span>
+              @if (row.cost !== null) {
+                <span class="fit-card__cost">{{ row.cost }}</span>
+              }
+              <span class="fit-card__art">
+                <pdz-sprite flipped size="lg" [pokemon]="row.pokemon" />
+                @if (onSprite() && row.badges.length) {
+                  <span class="fit-card__overlay">
+                    @for (item of row.badges; track item.key) {
+                      <ng-container
+                        *ngTemplateOutlet="
+                          disc;
+                          context: {
+                            $implicit: item,
+                            plain: badge() === 'plainSprite',
+                          }
+                        "
+                      />
+                    }
+                  </span>
+                }
+              </span>
+              <span class="fit-card__name">{{ row.pokemon.name }}</span>
+              @switch (badge()) {
+                @case ("plain") {
+                  <span class="fit-plain">
+                    @for (item of row.badges; track item.key) {
+                      <ng-container
+                        *ngTemplateOutlet="
+                          disc;
+                          context: { $implicit: item, plain: true }
+                        "
+                      />
+                    }
+                  </span>
+                }
+                @case ("overlay") {}
+                @case ("plainSprite") {}
+                @default {
+                  @if (row.badges.length) {
+                    <span class="fit-card__discs">
+                      @for (item of row.badges; track item.key) {
+                        <ng-container
+                          *ngTemplateOutlet="disc; context: { $implicit: item }"
+                        />
+                      }
+                    </span>
+                  }
+                }
+              }
+              <span
+                class="fit-card__bar"
+                [style.--fit-share]="row.share"
+                aria-hidden="true"
+              ></span>
+            </span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+</pdz-page>

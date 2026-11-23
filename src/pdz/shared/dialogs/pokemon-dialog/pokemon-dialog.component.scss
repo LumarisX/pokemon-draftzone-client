@@ -302,6 +302,10 @@
   display: flex;
   flex-direction: column;
   gap: pdz.space(2xs);
+
+  &--scores .stat-row {
+    grid-template-columns: 4rem 1fr 2.4rem;
+  }
 }
 
 .stat-row {

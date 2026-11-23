@@ -4,6 +4,7 @@ import {
   ComponentRef,
   EnvironmentInjector,
   Injectable,
+  TemplateRef,
   createComponent,
   inject,
   signal,
@@ -14,9 +15,11 @@ import { TooltipPosition } from './tooltip-placement';
 const SHOW_DELAY = 150;
 const HIDE_DELAY = 80;
 
+export type TooltipContent = string | TemplateRef<unknown>;
+
 export interface TooltipRequest {
   anchor: HTMLElement;
-  content: string;
+  content: TooltipContent;
   position: TooltipPosition;
 }
 
@@ -34,7 +37,11 @@ export class TooltipService {
   private showHandle?: ReturnType<typeof setTimeout>;
   private hideHandle?: ReturnType<typeof setTimeout>;
 
-  show(anchor: HTMLElement, content: string, position: TooltipPosition) {
+  show(
+    anchor: HTMLElement,
+    content: TooltipContent,
+    position: TooltipPosition,
+  ) {
     clearTimeout(this.showHandle);
     clearTimeout(this.hideHandle);
     this.armed = anchor;

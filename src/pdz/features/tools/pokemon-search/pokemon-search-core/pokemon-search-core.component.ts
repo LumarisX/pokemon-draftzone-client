@@ -10,7 +10,9 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  untracked,
 } from '@angular/core';
+import { FitPokemon, FitPreset, rankByFit } from '../recommend/rank-by-fit';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import {
@@ -19,7 +21,15 @@ import {
   PokemonSearchMoveData,
 } from '@pdz/core/services/data.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { StatsTable } from '@pdz/shared/data';
+import {
+  displayScore,
+  formatScore,
+  SCORES,
+  StatScores,
+  StatsTable,
+} from '@pdz/shared/data';
+import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
+import { scoreColor } from '@pdz/core/utils/styling';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import {
   PokemonDialogComponent,
@@ -62,7 +72,11 @@ import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { DEFAULT_RULESET } from '@pdz/core/rulesets';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 
-export type SearchPoolEntry = { tier: string; cost: number | null };
+export type SearchPoolEntry = {
+  tier: string;
+  cost: number | null;
+  scores?: StatScores;
+};
 
 export type SearchOwner = { teamName: string; teamLogo?: string };
 
@@ -70,6 +84,14 @@ type SortFieldOption = {
   value: string;
   label: string;
   defaultDir: 'asc' | 'desc';
+};
+
+export type SearchBudget = { left: number; requiredLeft: number };
+
+const FIT_SORT: SortFieldOption = {
+  value: 'fit',
+  label: 'Best Fit',
+  defaultDir: 'desc',
 };
 
 const COST_SORT: SortFieldOption = {
@@ -81,6 +103,7 @@ const COST_SORT: SortFieldOption = {
 @Component({
   selector: 'pdz-pokemon-search-core',
   imports: [
+    TooltipDirective,
     FormsModule,
     SpriteComponent,
     IconComponent,
@@ -124,6 +147,8 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
   readonly takenIds = input<readonly string[]>([]);
   readonly pool = input<ReadonlyMap<string, SearchPoolEntry> | null>(null);
   readonly owners = input<ReadonlyMap<string, SearchOwner> | null>(null);
+  readonly team = input<readonly string[] | null>(null);
+  readonly budget = input<SearchBudget | null>(null);
 
   @Output() pokemonSelected = new EventEmitter<{ id: string; name: string }>();
 
@@ -136,11 +161,22 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
     return false;
   });
 
-  readonly sortOptions = computed(() =>
-    this.hasCosts()
-      ? [COST_SORT, ...this.sortFieldOptions]
-      : this.sortFieldOptions,
-  );
+  readonly canFit = computed(() => this.embedded() && this.team() !== null);
+
+  readonly sortOptions = computed(() => [
+    ...(this.canFit() ? [FIT_SORT] : []),
+    ...(this.hasCosts() ? [COST_SORT] : []),
+    ...this.sortFieldOptions,
+  ]);
+
+  readonly fitPresets: { value: FitPreset; label: string }[] = [
+    { value: 'balanced', label: 'Balanced' },
+    { value: 'offense', label: 'Offense' },
+    { value: 'bulk', label: 'Bulk' },
+    { value: 'speed', label: 'Speed' },
+  ];
+  fitPreset: FitPreset = 'balanced';
+  private fullList: PokemonFullData[] = [];
 
   availability: 'all' | 'available' = 'all';
 
@@ -165,7 +201,10 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
     { value: 'num', label: 'Dex #', defaultDir: 'asc' },
     { value: 'name', label: 'Name', defaultDir: 'asc' },
     { value: 'bst', label: 'BST', defaultDir: 'desc' },
-    { value: 'cst', label: 'CST', defaultDir: 'desc' },
+    { value: 'overall', label: 'Overall Score', defaultDir: 'desc' },
+    { value: 'power', label: 'Power Score', defaultDir: 'desc' },
+    { value: 'bulk', label: 'Bulk Score', defaultDir: 'desc' },
+    { value: 'speed', label: 'Speed Score', defaultDir: 'desc' },
     { value: 'hp', label: 'HP', defaultDir: 'desc' },
     { value: 'atk', label: 'Attack', defaultDir: 'desc' },
     { value: 'def', label: 'Defense', defaultDir: 'desc' },
@@ -174,6 +213,10 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
     { value: 'spe', label: 'Speed', defaultDir: 'desc' },
     { value: 'weightkg', label: 'Weight', defaultDir: 'desc' },
   ];
+
+  readonly scoreList = SCORES;
+  readonly scoreColor = scoreColor;
+  readonly formatScore = formatScore;
 
   readonly statList: { key: keyof StatsTable; label: string }[] = [
     { key: 'hp', label: 'HP' },
@@ -207,12 +250,20 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
       if (!rulesetId || rulesetId === this.selectedRuleset) return;
       this.selectedRuleset = rulesetId;
       if (this.activeFilterCriteria.length) this.search();
+      else if (this.isFitting) untracked(() => this.showRecommendations());
     });
 
     effect(() => {
       this.pool();
       this.owners();
       if (this.activeFilterCriteria.length) this.search();
+      else if (this.isFitting) untracked(() => this.showRecommendations());
+    });
+
+    effect(() => {
+      this.team();
+      this.budget();
+      if (this.isFitting) untracked(() => this.applySort());
     });
   }
 
@@ -220,7 +271,14 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
     const rulesetId = this.rulesetId();
     if (rulesetId) this.selectedRuleset = rulesetId;
 
-    if (this.embedded()) return;
+    if (this.embedded()) {
+      if (this.canFit()) {
+        this.sortField = FIT_SORT.value;
+        this.sortDir = FIT_SORT.defaultDir;
+        this.showRecommendations();
+      }
+      return;
+    }
 
     this.checkIfBookmarked();
     this.unlistenUrl = this.location.onUrlChange(() =>
@@ -359,6 +417,10 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
     this.filters.splice(index, 1);
     if (this.filters.length) {
       this.search();
+    } else if (this.isFitting) {
+      this.activeFilterCriteria = [];
+      this.errorMessage = '';
+      this.showRecommendations();
     } else {
       this.activeFilterCriteria = [];
       this.allResults = [];
@@ -377,6 +439,7 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.closeDrawer();
     this.updateURLQuery({ mode: this.mode, searches: [] });
+    if (this.isFitting) this.showRecommendations();
   }
 
   selectFieldForNewFilter(fieldKey: SearchField): void {
@@ -458,7 +521,7 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
         abilities: pokemon.abilities,
         stats: pokemon.baseStats,
         bst: pokemon.bst,
-        cst: pokemon.cst,
+        scores: this.scoresOf(pokemon),
         moves,
       },
       rulesetId: this.selectedRuleset,
@@ -476,6 +539,10 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
   selectPokemon(pokemon: PokemonFullData): void {
     if (!this.selectable() || this.isTaken(pokemon)) return;
     this.pokemonSelected.emit({ id: pokemon.id, name: pokemon.name });
+  }
+
+  scoresOf(pokemon: PokemonFullData): StatScores | undefined {
+    return this.pool()?.get(pokemon.id)?.scores ?? pokemon.scores;
   }
 
   ownerOf(pokemon: PokemonFullData): SearchOwner | null {
@@ -504,7 +571,98 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
   onSortFieldChange(): void {
     const opt = this.sortOptions().find((o) => o.value === this.sortField);
     if (opt) this.sortDir = opt.defaultDir;
+    if (this.isFitting && !this.activeFilterCriteria.length) {
+      this.showRecommendations();
+      return;
+    }
     this.applySort();
+  }
+
+  setFitPreset(preset: FitPreset | null): void {
+    if (!preset) return;
+    this.fitPreset = preset;
+    this.applySort();
+  }
+
+  get isFitting(): boolean {
+    return this.sortField === FIT_SORT.value && this.canFit();
+  }
+
+  private showRecommendations(): void {
+    this.isLoading = true;
+    this.dataService
+      .getPokemonList(this.selectedRuleset)
+      .pipe(finalize(() => (this.isLoading = false)))
+      .subscribe({
+        next: (response) => {
+          this.fullList = response;
+          if (this.activeFilterCriteria.length) return;
+          this.allResults = this.draftable(response);
+          this.applySort();
+        },
+        error: (error) => {
+          this.allResults = [];
+          this.results = [];
+          this.errorMessage = apiErrorMessage(
+            error,
+            'Could not load recommendations.',
+          );
+        },
+      });
+  }
+
+  private draftable(list: readonly PokemonFullData[]): PokemonFullData[] {
+    const pool = this.pool();
+    if (pool?.size) return list.filter((pokemon) => pool.has(pokemon.id));
+    return list.filter(
+      (pokemon) =>
+        !pokemon.nfe &&
+        !pokemon.isMega &&
+        !pokemon.isPrimal &&
+        !pokemon.isGigantamax,
+    );
+  }
+
+  private toFit(pokemon: PokemonFullData): FitPokemon {
+    return {
+      id: pokemon.id,
+      name: pokemon.name,
+      scores: this.scoresOf(pokemon) ?? pokemon.scores,
+      stats: pokemon.scoreStats ?? pokemon.baseStats,
+      weaks: pokemon.weaks,
+      resists: pokemon.resists,
+      immunities: pokemon.immunities,
+      cost: this.pool()?.get(pokemon.id)?.cost ?? null,
+    };
+  }
+
+  private fitOrder(shown: PokemonFullData[]): PokemonFullData[] {
+    const byId = new Map(this.fullList.map((pokemon) => [pokemon.id, pokemon]));
+    const team = (this.team() ?? [])
+      .map((id) => byId.get(id))
+      .filter((pokemon): pokemon is PokemonFullData => !!pokemon)
+      .map((pokemon) => this.toFit(pokemon));
+    const pool = this.draftable(this.fullList).map((pokemon) => this.toFit(pokemon));
+    const costs = pool
+      .map((pokemon) => pokemon.cost)
+      .filter((cost): cost is number => cost != null);
+    const budget = this.budget();
+    const ranked = rankByFit(
+      this.draftable(shown).map((pokemon) => this.toFit(pokemon)),
+      team,
+      this.fitPreset,
+      {
+        pool,
+        budget:
+          budget && costs.length
+            ? { ...budget, cheapest: Math.min(...costs) }
+            : undefined,
+      },
+    );
+    const shownById = new Map(shown.map((pokemon) => [pokemon.id, pokemon]));
+    return ranked
+      .map((result) => shownById.get(result.pokemon.id))
+      .filter((pokemon): pokemon is PokemonFullData => !!pokemon);
   }
 
   sortedStatLabel(): string | null {
@@ -512,11 +670,18 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
       case 'num':
       case 'name':
       case 'cost':
+      case 'fit':
         return null;
       case 'bst':
         return 'BST';
-      case 'cst':
-        return 'CST';
+      case 'power':
+        return 'Power';
+      case 'bulk':
+        return 'Bulk';
+      case 'speed':
+        return 'Speed';
+      case 'overall':
+        return 'Overall';
       case 'weightkg':
         return 'kg';
       default:
@@ -543,6 +708,11 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
       owners && this.availability === 'available'
         ? this.allResults.filter((pokemon) => !owners.has(pokemon.id))
         : [...this.allResults];
+    if (this.isFitting) {
+      const ordered = this.fitOrder(shown);
+      this.results = this.sortDir === 'asc' ? ordered.reverse() : ordered;
+      return;
+    }
     this.results = shown.sort((a, b) => {
       const aVal = this.getSortValue(a);
       const bVal = this.getSortValue(b);
@@ -573,8 +743,11 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
         return pokemon.spd;
       case 'hp':
         return pokemon.hp;
-      case 'cst':
-        return pokemon.cst;
+      case 'power':
+      case 'bulk':
+      case 'speed':
+      case 'overall':
+        return this.scoresOf(pokemon)?.[this.sortField] ?? 0;
       case 'gen':
         return pokemon.gen;
       case 'weightkg':
@@ -586,6 +759,12 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
 
   search(): void {
     const searches = this.getSanitizedFilters();
+    if (!searches.length && this.isFitting) {
+      this.activeFilterCriteria = [];
+      this.errorMessage = '';
+      this.showRecommendations();
+      return;
+    }
     if (!searches.length) {
       this.errorMessage = 'Add at least one valid filter before searching.';
       this.activeFilterCriteria = [];
@@ -606,6 +785,7 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => (this.isLoading = false)))
       .subscribe({
         next: (response) => {
+          this.fullList = response;
           this.allResults = this.applyClientFilters(response, query);
           this.applySort();
         },
@@ -843,8 +1023,13 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
         return pokemon.weightkg;
       case 'bst':
         return pokemon.bst;
-      case 'cst':
-        return pokemon.cst;
+      case 'power':
+      case 'bulk':
+      case 'speed':
+      case 'overall': {
+        const score = this.scoresOf(pokemon)?.[field];
+        return score === undefined ? undefined : displayScore(score);
+      }
       case 'hp':
         return pokemon.hp;
       case 'atk':

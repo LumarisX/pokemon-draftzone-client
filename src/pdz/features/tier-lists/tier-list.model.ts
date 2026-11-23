@@ -1,4 +1,4 @@
-import { StatsTable, Type } from '@pdz/shared/data';
+import { StatScores, StatsTable, Type } from '@pdz/shared/data';
 
 export type TierPokemonAddon = {
   name: string;
@@ -17,6 +17,7 @@ export type TierPokemon = {
   abilities?: string[];
   stats: StatsTable;
   bst: number;
+  scores?: StatScores;
   notes?: string;
   draftBanned?: boolean;
   banned?: {

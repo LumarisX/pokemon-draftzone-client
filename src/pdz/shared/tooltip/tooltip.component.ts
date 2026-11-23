@@ -1,7 +1,9 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  TemplateRef,
   afterRenderEffect,
   inject,
 } from '@angular/core';
@@ -15,7 +17,13 @@ const MEASURING_CLASS = 'pdz-tooltip--measuring';
 
 @Component({
   selector: 'pdz-tooltip',
-  template: `{{ service.visible()?.content }}`,
+  imports: [NgTemplateOutlet],
+  template: `@let content = service.visible()?.content;
+    @if (asTemplate(content); as template) {
+      <ng-container *ngTemplateOutlet="template" />
+    } @else {
+      {{ content }}
+    }`,
   styleUrl: './tooltip.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -27,6 +35,10 @@ const MEASURING_CLASS = 'pdz-tooltip--measuring';
 })
 export class TooltipComponent {
   protected readonly service = inject(TooltipService);
+
+  protected asTemplate(content: unknown): TemplateRef<unknown> | null {
+    return content instanceof TemplateRef ? content : null;
+  }
 
   private readonly element: ElementRef<HTMLElement> = inject(ElementRef);
 

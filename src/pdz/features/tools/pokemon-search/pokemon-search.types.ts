@@ -46,7 +46,10 @@ export type SearchField =
   | 'tags'
   | 'weightkg'
   | 'bst'
-  | 'cst'
+  | 'power'
+  | 'bulk'
+  | 'speed'
+  | 'overall'
   | 'hp'
   | 'atk'
   | 'def'
@@ -213,8 +216,29 @@ export const FIELD_DEFINITIONS: FieldDefinition[] = [
     category: 'Stats',
   },
   {
-    key: 'cst',
-    label: 'CST',
+    key: 'power',
+    label: 'Power Score',
+    type: 'number',
+    operators: NUMERIC_OPERATORS,
+    category: 'Stats',
+  },
+  {
+    key: 'bulk',
+    label: 'Bulk Score',
+    type: 'number',
+    operators: NUMERIC_OPERATORS,
+    category: 'Stats',
+  },
+  {
+    key: 'speed',
+    label: 'Speed Score',
+    type: 'number',
+    operators: NUMERIC_OPERATORS,
+    category: 'Stats',
+  },
+  {
+    key: 'overall',
+    label: 'Overall Score',
     type: 'number',
     operators: NUMERIC_OPERATORS,
     category: 'Stats',

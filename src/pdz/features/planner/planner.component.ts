@@ -51,13 +51,17 @@ import {
   Summary,
   TypeChart,
 } from '../drafts/matchup-overview/matchup-interface';
-import { PokemonSearchCoreComponent } from '../tools/pokemon-search/pokemon-search-core/pokemon-search-core.component';
+import {
+  PokemonSearchCoreComponent,
+  SearchBudget,
+} from '@pdz/features/tools/pokemon-search/pokemon-search-core/pokemon-search-core.component';
 import { PlannerMoveCoverageComponent } from './coverage/move-coverage.component';
 import { PlannerTeamCoverageComponent } from './coverage/team-coverage.component';
 import { MoveComponent } from './moves/moves.component';
 import { PlannerService } from './planner.service';
 import { PlannerSettingsComponent } from './settings/settings.component';
 import { PlannerSummaryComponent } from './summary/summary.component';
+import { withPoolScores } from './pool-scores';
 import { PlannerTeamComponent } from './team/team.component';
 import { PlannerTypechartComponent } from './typechart/typechart.component';
 import { DEFAULT_RULESET } from '@pdz/core/rulesets';
@@ -145,12 +149,16 @@ export class PlannerComponent implements OnInit, OnDestroy {
 
   selectedDraft = signal(0);
   typechart = signal<TypeChart>({ team: [] });
-  summary = signal<Summary | undefined>(undefined);
+  private readonly rawSummary = signal<Summary | undefined>(undefined);
+  readonly summary = computed(() =>
+    withPoolScores(this.rawSummary(), this.context()?.tiers),
+  );
   movechart = signal<MoveChart | undefined>(undefined);
   coverage = signal<Coverage | undefined>(undefined);
 
   mainView = signal<PlannerView>('analysis');
   takenIds = signal<string[]>([]);
+  readonly fitBudget = signal<SearchBudget | null>(null);
   addBlocked = signal<string | null>(null);
 
   isLargeScreen = signal(false);
@@ -212,7 +220,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
           const planner = result?.planner;
           this.analysisFailed.set(!!result && !planner);
           this.typechart.set(planner?.typechart ?? { team: [] });
-          this.summary.set(planner?.summary);
+          this.rawSummary.set(planner?.summary);
           this.movechart.set(planner?.movechart);
           this.coverage.set(planner?.coverage);
         }),
@@ -594,6 +602,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
       .map((group) => group.controls.pokemon.value!.id);
 
     this.takenIds.set(team);
+    this.fitBudget.set(this.budgetFor(team.length));
 
     this.detailsRequest$.next(
       team.length
@@ -604,6 +613,19 @@ export class PlannerComponent implements OnInit, OnDestroy {
           }
         : null,
     );
+  }
+
+  private budgetFor(picked: number): SearchBudget | null {
+    const controls = this.draftFormGroup.controls;
+    if (controls.system.value !== 'points') return null;
+    const spent = this.teamFormArray.controls.reduce(
+      (sum, group) => sum + (group.controls.value.value ?? 0),
+      0,
+    );
+    return {
+      left: (controls.totalPoints.value ?? 0) - spent,
+      requiredLeft: Math.max(0, (controls.min.value ?? 0) - picked),
+    };
   }
 
   createDraftFormGroup(data: Partial<LSDraftData>): DraftFormGroup {

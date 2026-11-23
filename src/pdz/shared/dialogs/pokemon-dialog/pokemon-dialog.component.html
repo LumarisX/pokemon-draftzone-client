@@ -117,20 +117,11 @@
           <div class="chips">
             <div
               class="chip"
-              [style.background-color]="bstColor(data.pokemon.cst)"
+              [style.background-color]="bstColor(data.pokemon.bst)"
             >
               <span class="chip__label">BST</span>
               <span class="chip__value">{{ data.pokemon.bst }}</span>
             </div>
-            @if (data.pokemon.cst) {
-              <div
-                class="chip"
-                [style.background-color]="bstColor(data.pokemon.cst)"
-              >
-                <span class="chip__label">CST</span>
-                <span class="chip__value">{{ data.pokemon.cst }}</span>
-              </div>
-            }
           </div>
         </div>
 
@@ -154,6 +145,32 @@
           }
         </div>
       </div>
+
+      @if (pokemonScores.length) {
+        <div class="section">
+          <div class="section__header">
+            <div class="section__title">Scores</div>
+          </div>
+
+          <div class="stat-list stat-list--scores">
+            @for (score of pokemonScores; track score.key) {
+              <div class="stat-row">
+                <div class="stat-row__label">{{ score.label }}</div>
+                <div class="stat-row__track">
+                  <div
+                    class="stat-row__bar"
+                    [style.width]="scoreBarWidth(score.value)"
+                    [style.background-color]="scoreColor(score.value)"
+                  ></div>
+                </div>
+                <div class="stat-row__value">
+                  {{ formatScore(score.value) }}
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
 
       @if (data.pokemon.addons?.length) {
         <div class="info-banner info-banner--addon">

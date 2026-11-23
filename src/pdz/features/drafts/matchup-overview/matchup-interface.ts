@@ -1,4 +1,4 @@
-import { ExtendedType, StatsTable, Type } from '@pdz/shared/data';
+import { ExtendedType, StatScores, StatsTable, Type } from '@pdz/shared/data';
 import { DraftPokemon } from '../draft.model';
 import { Pokemon } from '@pdz/core/utils/pokemon';
 
@@ -39,7 +39,7 @@ export type SummaryForme = {
   abilities?: string[];
   baseStats?: StatsTable;
   bst?: number;
-  cst?: number;
+  scores?: StatScores;
 };
 
 export type SummaryPokemon = Omit<DraftPokemon, 'draftFormes'> & {
@@ -47,47 +47,22 @@ export type SummaryPokemon = Omit<DraftPokemon, 'draftFormes'> & {
   index: number;
   types: string[];
   bst: number;
-  cst: number;
+  scores?: StatScores;
   baseStats: StatsTable;
   formeIndex?: number;
   draftFormes?: SummaryForme[];
 };
+
+type SummaryAggregate = Partial<StatsTable & StatScores & { bst: number }>;
 
 export type Summary = {
   team: SummaryPokemon[];
   teamName: String;
   coach?: string;
   stats: {
-    mean: {
-      hp?: number;
-      atk?: number;
-      def?: number;
-      spa?: number;
-      spd?: number;
-      spe?: number;
-      bst?: number;
-      cst?: number;
-    };
-    median: {
-      hp?: number;
-      atk?: number;
-      def?: number;
-      spa?: number;
-      spd?: number;
-      spe?: number;
-      bst?: number;
-      cst?: number;
-    };
-    max: {
-      hp?: number;
-      atk?: number;
-      def?: number;
-      spa?: number;
-      spd?: number;
-      spe?: number;
-      bst?: number;
-      cst?: number;
-    };
+    mean: SummaryAggregate;
+    median: SummaryAggregate;
+    max: SummaryAggregate;
   };
 };
 

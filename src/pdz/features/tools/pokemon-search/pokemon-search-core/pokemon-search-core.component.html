@@ -138,9 +138,9 @@
     @if (isLoading) {
       <p class="pokemon-results__meta">Searching...</p>
     } @else {
-      <pdz-chip tone="secondary" size="md" aria-live="polite">
-        {{ results.length }} {{ results.length === 1 ? "Result" : "Results" }}
-      </pdz-chip>
+      <p class="pokemon-results__meta" aria-live="polite">
+        {{ results.length }} {{ results.length === 1 ? "result" : "results" }}
+      </p>
     }
 
     <div class="pokemon-results__header-controls">
@@ -188,6 +188,18 @@
       >
         <pdz-icon [name]="copyLinkSuccess ? 'check' : 'link_2'"></pdz-icon>
       </button>
+      }
+      @if (isFitting) {
+        <pdz-segmented
+          size="sm"
+          aria-label="Recommendation style"
+          [value]="fitPreset"
+          (valueChange)="setFitPreset($any($event))"
+        >
+          @for (preset of fitPresets; track preset.value) {
+            <pdz-segmented-option [value]="preset.value" [label]="preset.label" />
+          }
+        </pdz-segmented>
       }
       <div class="pokemon-results__sort">
         <pdz-select
@@ -242,24 +254,28 @@
               "
               (click)="openSummary(pokemon)"
             >
-              <pdz-sprite
-                flipped
-                size="lg"
-                [pokemon]="pokemon"
-                [state]="ownerOf(pokemon) ? 'taken' : null"
-                [takenLogo]="ownerOf(pokemon)?.teamLogo"
-                [takenBy]="ownerOf(pokemon)?.teamName ?? ''"
-                class="pokemon-results__sprite"
-              ></pdz-sprite>
-              <span class="pokemon-results__card-name">{{ pokemon.name }}</span>
-              @if (poolLabel(pokemon); as cost) {
-                <span class="pokemon-results__card-cost">{{ cost }}</span>
-              }
-              @if (sortedStatLabel(); as label) {
-                <span class="pokemon-results__card-stat">
-                  {{ sortValue(pokemon) }} {{ label }}
-                </span>
-              }
+              <span class="pokemon-results__card-body">
+                @if (poolLabel(pokemon); as cost) {
+                  <span class="pokemon-results__card-corner">{{ cost }}</span>
+                }
+                <pdz-sprite
+                  flipped
+                  size="lg"
+                  [pokemon]="pokemon"
+                  [state]="ownerOf(pokemon) ? 'taken' : null"
+                  [takenLogo]="ownerOf(pokemon)?.teamLogo"
+                  [takenBy]="ownerOf(pokemon)?.teamName ?? ''"
+                  class="pokemon-results__sprite"
+                ></pdz-sprite>
+                <span class="pokemon-results__card-name">{{
+                  pokemon.name
+                }}</span>
+                @if (sortedStatLabel(); as label) {
+                  <span class="pokemon-results__card-stat">
+                    {{ sortValue(pokemon) }} {{ label }}
+                  </span>
+                }
+              </span>
             </button>
             @if (selectable() && !isTaken(pokemon)) {
               <button
@@ -319,19 +335,22 @@
                   [takenBy]="ownerOf(pokemon)?.teamName ?? ''"
                   size="lg"
                 ></pdz-sprite>
-                <p class="pokemon-results__list-name">
-                  {{ pokemon.name }}
-                  @if (poolLabel(pokemon); as cost) {
-                    <span class="pokemon-results__card-cost">{{ cost }}</span>
-                  }
-                </p>
-                <div class="pokemon-results__list-types">
-                  @for (type of pokemon.types; track $index) {
-                    <pdz-pokemon-type
-                      content="both"
-                      [type]="type"
-                    ></pdz-pokemon-type>
-                  }
+                <div class="pokemon-results__list-identity">
+                  <p class="pokemon-results__list-name">
+                    {{ pokemon.name }}
+                    @if (poolLabel(pokemon); as cost) {
+                      <span class="pokemon-results__card-cost">{{ cost }}</span>
+                    }
+                  </p>
+                  <div class="pokemon-results__list-types">
+                    @for (type of pokemon.types; track $index) {
+                      <pdz-pokemon-type
+                        content="both"
+                        size="sm"
+                        [type]="type"
+                      ></pdz-pokemon-type>
+                    }
+                  </div>
                 </div>
                 <div class="pokemon-results__list-abilities">
                   @for (ability of pokemon.abilities; track $index) {
@@ -341,32 +360,71 @@
                   }
                 </div>
                 <div class="pokemon-results__list-stats">
-                  @for (stat of statList; track stat.key) {
-                    <div
-                      class="pokemon-results__stat-cube"
-                      [class.is-sorted]="sortField === stat.key"
-                      [style.background-color]="
-                        statColor(pokemon.baseStats[stat.key])
-                      "
+                  <div class="pokemon-results__stat-group">
+                    <span class="pokemon-results__stat-group-label"
+                      >Stats</span
                     >
-                      <span class="pokemon-results__stat-label">{{
-                        stat.label
-                      }}</span>
-                      <span class="pokemon-results__stat-value">{{
-                        pokemon.baseStats[stat.key]
-                      }}</span>
+                    <div class="pokemon-results__stat-group-row">
+                      @for (stat of statList; track stat.key) {
+                        <div
+                          class="pokemon-results__stat-cube"
+                          [class.is-sorted]="sortField === stat.key"
+                          [style.background-color]="
+                            statColor(pokemon.baseStats[stat.key])
+                          "
+                        >
+                          <span class="pokemon-results__stat-label">{{
+                            stat.label
+                          }}</span>
+                          <span class="pokemon-results__stat-value">{{
+                            pokemon.baseStats[stat.key]
+                          }}</span>
+                        </div>
+                      }
+                      <div
+                        class="pokemon-results__stat-cube pokemon-results__stat-cube--bst"
+                        [class.is-sorted]="sortField === 'bst'"
+                        [style.background-color]="bstColor(pokemon.bst)"
+                      >
+                        <span class="pokemon-results__stat-label">BST</span>
+                        <span class="pokemon-results__stat-value">{{
+                          pokemon.bst
+                        }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  @if (scoresOf(pokemon); as scores) {
+                    <div class="pokemon-results__stat-group">
+                      <span class="pokemon-results__stat-group-label"
+                        >Scores</span
+                      >
+                      <div class="pokemon-results__stat-group-row">
+                        @for (score of scoreList; track score.key) {
+                          <div
+                            class="pokemon-results__stat-cube"
+                            [class.is-sorted]="sortField === score.key"
+                            [style.background-color]="
+                              scoreColor(scores[score.key])
+                            "
+                            [pdzTooltip]="score.label + ' Score'"
+                          >
+                            <span
+                              class="pokemon-results__stat-label pokemon-results__stat-label--icon"
+                            >
+                              <pdz-icon
+                                [name]="score.icon"
+                                [size]="14"
+                                [attr.aria-label]="score.label"
+                              ></pdz-icon>
+                            </span>
+                            <span class="pokemon-results__stat-value">{{
+                              formatScore(scores[score.key])
+                            }}</span>
+                          </div>
+                        }
+                      </div>
                     </div>
                   }
-                  <div
-                    class="pokemon-results__stat-cube pokemon-results__stat-cube--bst"
-                    [class.is-sorted]="sortField === 'bst'"
-                    [style.background-color]="bstColor(pokemon.bst)"
-                  >
-                    <span class="pokemon-results__stat-label">BST</span>
-                    <span class="pokemon-results__stat-value">{{
-                      pokemon.bst
-                    }}</span>
-                  </div>
                 </div>
               </div>
             </button>

@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { TooltipPosition } from './tooltip-placement';
 import { TOOLTIP_ID } from './tooltip.component';
-import { TooltipService } from './tooltip.service';
+import { TooltipContent, TooltipService } from './tooltip.service';
 
 @Directive({
   selector: '[pdzTooltip]',
@@ -22,7 +22,7 @@ import { TooltipService } from './tooltip.service';
   },
 })
 export class TooltipDirective {
-  readonly content = input<string | null | undefined>(null, {
+  readonly content = input<TooltipContent | null | undefined>(null, {
     alias: 'pdzTooltip',
   });
   readonly position = input<TooltipPosition | null | undefined>('above', {
@@ -60,7 +60,8 @@ export class TooltipDirective {
   }
 
   private open() {
-    const content = this.content()?.trim();
+    const raw = this.content();
+    const content = typeof raw === 'string' ? raw.trim() : raw;
     if (!content || this.disabled()) return;
     this.service.show(
       this.element.nativeElement,

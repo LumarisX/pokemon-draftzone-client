@@ -2,18 +2,36 @@ import { AsyncPipe } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BehaviorSubject, combineLatest, map } from 'rxjs';
-import { Stat, StatsTable } from '@pdz/shared/data';
+import {
+  formatScore,
+  SCORES,
+  ScoreKey,
+  Stat,
+  StatScores,
+  StatsTable,
+} from '@pdz/shared/data';
 import {
   Summary,
   SummaryPokemon,
 } from '@pdz/features/drafts/matchup-overview/matchup-interface';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { SliderComponent } from '@pdz/shared/inputs/slider/slider.component';
-import { typeColor } from '@pdz/core/utils/styling';
+import { scoreColor, typeColor } from '@pdz/core/utils/styling';
 import { PokemonTypeComponent } from '@pdz/shared/data/pokemon-type/pokemon-type.component';
+import { IconComponent } from '@pdz/shared/images/icon/icon.component';
+import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 
-type StatKey = 'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe' | 'bst' | 'cst';
+type StatKey = Stat | 'bst' | ScoreKey;
 type AggregateKey = 'mean' | 'median' | 'max';
+
+interface StatColumn {
+  key: StatKey;
+  label: string;
+  icon?: string;
+  score: boolean;
+  start: boolean;
+  end: boolean;
+}
 
 interface ActiveForme {
   name: string;
@@ -21,7 +39,29 @@ interface ActiveForme {
   abilities: string[];
   baseStats: StatsTable;
   bst: number;
-  cst: number;
+  scores?: StatScores;
+}
+
+const BASE_COLUMNS: { key: Stat | 'bst'; label: string }[] = [
+  { key: 'hp', label: 'HP' },
+  { key: 'atk', label: 'ATK' },
+  { key: 'def', label: 'DEF' },
+  { key: 'spa', label: 'SPA' },
+  { key: 'spd', label: 'SPD' },
+  { key: 'spe', label: 'SPE' },
+  { key: 'bst', label: 'BST' },
+];
+
+function columnGroup(
+  entries: readonly { key: StatKey; label: string; icon?: string }[],
+  score: boolean,
+): StatColumn[] {
+  return entries.map((entry, index) => ({
+    ...entry,
+    score,
+    start: index === 0,
+    end: index === entries.length - 1,
+  }));
 }
 
 interface SortState {
@@ -39,6 +79,8 @@ interface SortState {
     SpriteComponent,
     SliderComponent,
     PokemonTypeComponent,
+    IconComponent,
+    TooltipDirective,
   ],
 })
 export class SummaryCoreComponent {
@@ -48,15 +90,9 @@ export class SummaryCoreComponent {
   currentSort: SortState = { active: 'spe', direction: 'desc' };
   sortSubject = new BehaviorSubject<SortState>(this.currentSort);
 
-  readonly statColumns: { key: StatKey; label: string }[] = [
-    { key: 'hp', label: 'HP' },
-    { key: 'atk', label: 'ATK' },
-    { key: 'def', label: 'DEF' },
-    { key: 'spa', label: 'SPA' },
-    { key: 'spd', label: 'SPD' },
-    { key: 'spe', label: 'SPE' },
-    { key: 'bst', label: 'BST' },
-    { key: 'cst', label: 'CST' },
+  readonly statColumns: StatColumn[] = [
+    ...columnGroup(BASE_COLUMNS, false),
+    ...columnGroup(SCORES, true),
   ];
 
   readonly aggregateRows: { key: AggregateKey; label: string }[] = [
@@ -119,7 +155,7 @@ export class SummaryCoreComponent {
       abilities: forme.abilities ?? pokemon.abilities,
       baseStats: forme.baseStats ?? pokemon.baseStats,
       bst: forme.bst ?? pokemon.bst,
-      cst: forme.cst ?? pokemon.cst,
+      scores: forme.scores ?? pokemon.scores,
     };
   }
 
@@ -129,13 +165,27 @@ export class SummaryCoreComponent {
 
   statValue(source: ActiveForme, key: StatKey): number | undefined {
     if (key === 'bst') return source.bst;
-    if (key === 'cst') return source.cst;
-    return source.baseStats[key as Stat];
+    if (this.isScore(key)) return source.scores?.[key];
+    return source.baseStats[key];
+  }
+
+  statText(source: ActiveForme, key: StatKey): string | number | undefined {
+    return this.textFor(key, this.statValue(source, key));
+  }
+
+  aggregateText(row: AggregateKey, key: StatKey): string | number | undefined {
+    return this.textFor(key, this.aggregateValue(row, key));
+  }
+
+  private textFor(
+    key: StatKey,
+    value: number | undefined,
+  ): string | number | undefined {
+    return this.isScore(key) ? formatScore(value) : value;
   }
 
   statCellColor(source: ActiveForme, key: StatKey): string | undefined {
-    const value = this.statValue(source, key);
-    return this.isTotal(key) ? this.bstColor(value) : this.statColor(value);
+    return this.colorFor(key, this.statValue(source, key));
   }
 
   aggregateValue(row: AggregateKey, key: StatKey): number | undefined {
@@ -147,16 +197,17 @@ export class SummaryCoreComponent {
       .filter((value): value is number => value !== undefined);
     if (!values.length) return undefined;
 
+    const round = this.isScore(key) ? (value: number) => value : Math.round;
     switch (row) {
       case 'mean':
-        return Math.round(
+        return round(
           values.reduce((sum, value) => sum + value, 0) / values.length,
         );
       case 'median': {
         const sorted = [...values].sort((a, b) => a - b);
         const mid = Math.floor(sorted.length / 2);
         return sorted.length % 2 === 0
-          ? Math.round((sorted[mid - 1] + sorted[mid]) / 2)
+          ? round((sorted[mid - 1] + sorted[mid]) / 2)
           : sorted[mid];
       }
       case 'max':
@@ -165,12 +216,16 @@ export class SummaryCoreComponent {
   }
 
   aggregateColor(row: AggregateKey, key: StatKey): string | undefined {
-    const value = this.aggregateValue(row, key);
-    return this.isTotal(key) ? this.bstColor(value) : this.statColor(value);
+    return this.colorFor(key, this.aggregateValue(row, key));
   }
 
-  private isTotal(key: StatKey): boolean {
-    return key === 'bst' || key === 'cst';
+  private colorFor(key: StatKey, value: number | undefined): string | undefined {
+    if (this.isScore(key)) return scoreColor(value);
+    return key === 'bst' ? this.bstColor(value) : this.statColor(value);
+  }
+
+  private isScore(key: StatKey): key is ScoreKey {
+    return SCORES.some((score) => score.key === key);
   }
 
   statColor(statValue: number | undefined): string | undefined {
@@ -196,30 +251,8 @@ export class SummaryCoreComponent {
     return `var(--pdz-color-scale-${sign}-${Math.min(level, 7)})`;
   }
 
-  cstColor(cstValue: number | undefined): string | undefined {
-    if (cstValue === undefined) return undefined;
-    const diff = cstValue - this.baseValue * 4;
-    if (diff > -25 && diff <= 0) return 'var(--pdz-color-scale-neutral)';
-    const sign = diff > 0 ? 'positive' : 'negative';
-    let level: number;
-    if (diff > 0) {
-      level = Math.floor(diff / 25) + 1;
-    } else {
-      level = Math.floor((Math.abs(diff) - 1) / 25) + 1;
-    }
-    return `var(--pdz-color-scale-${sign}-${Math.min(level, 7)})`;
-  }
-
-  private getStatValue(pokemon: any, stat: string): number | string {
-    switch (stat) {
-      case 'name':
-        return pokemon.name;
-      case 'bst':
-        return pokemon.bst;
-      case 'cst':
-        return pokemon.cst;
-      default:
-        return pokemon.baseStats[stat as Stat];
-    }
+  private getStatValue(pokemon: SummaryPokemon, stat: string): number | string {
+    if (stat === 'name') return this.activeForme(pokemon).name;
+    return this.statValue(this.activeForme(pokemon), stat as StatKey) ?? -1;
   }
 }

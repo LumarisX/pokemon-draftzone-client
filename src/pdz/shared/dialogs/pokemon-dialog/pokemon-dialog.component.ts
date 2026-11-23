@@ -1,7 +1,16 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
-import { STATS, StatsTable, Type } from '@pdz/shared/data';
+import {
+  formatScore,
+  SCORE_MAX,
+  SCORES,
+  STATS,
+  StatScores,
+  StatsTable,
+  Type,
+} from '@pdz/shared/data';
+import { scoreColor } from '@pdz/core/utils/styling';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import {
@@ -35,7 +44,7 @@ export interface PokemonDialogPokemon {
   abilities?: string[];
   stats: StatsTable;
   bst: number;
-  cst?: number;
+  scores?: StatScores;
   banned?: { moves?: string[]; abilities?: string[]; tera?: true };
   addons?: TierPokemonAddon[];
   moves?: PokemonSearchMoveData[];
@@ -141,6 +150,19 @@ export class PokemonDialogComponent {
     value: number;
   }[] {
     return STATS.map((s) => ({ ...s, value: this.data.pokemon.stats[s.id] }));
+  }
+
+  readonly scoreColor = scoreColor;
+  readonly formatScore = formatScore;
+
+  get pokemonScores(): { key: string; label: string; value: number }[] {
+    const scores = this.data.pokemon.scores;
+    if (!scores) return [];
+    return SCORES.map((s) => ({ ...s, value: scores[s.key] }));
+  }
+
+  scoreBarWidth(value: number): string {
+    return `${Math.round((value / SCORE_MAX) * 100)}%`;
   }
 
   baseValue = 80;

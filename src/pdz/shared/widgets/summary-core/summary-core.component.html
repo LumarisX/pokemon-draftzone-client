@@ -17,18 +17,45 @@
           </button>
         </div>
         <div class="summary__header summary__header--abilities">Abilities</div>
+        <div
+          class="summary__header summary__header--group summary__group--stats"
+        >
+          Stats
+        </div>
+        <div class="summary__header summary__header--spacer"></div>
+        <div
+          class="summary__header summary__header--group summary__group--scores"
+        >
+          Scores
+        </div>
+      </div>
+      <div class="summary__row summary__row--labels">
+        <div class="summary__label-spacer"></div>
         @for (col of statColumns; track col.key) {
+          @if (col.score && col.start) {
+            <div class="summary__spacer"></div>
+          }
           <div
-            class="summary__header summary__header--stat summary__header--sortable"
+            class="summary__label summary__header--sortable"
             [class.summary__header--sorted]="currentSort.active === col.key"
           >
             <button
               type="button"
               class="summary__sort"
               [attr.aria-pressed]="currentSort.active === col.key"
+              [attr.aria-label]="col.icon ? col.label + ' Score' : null"
+              [pdzTooltip]="col.icon ? col.label + ' Score' : null"
               (click)="toggleSort(col.key)"
             >
-              {{ col.label }}
+              @if (col.icon) {
+                <pdz-icon
+                  class="summary__sort-icon"
+                  [name]="col.icon"
+                  [size]="16"
+                />
+              } @else {
+                {{ col.label }}
+              }
             </button>
           </div>
         }
@@ -63,13 +90,16 @@
             }
           </div>
           @for (col of statColumns; track col.key) {
+            @if (col.score && col.start) {
+              <div class="summary__spacer"></div>
+            }
             <div
               class="summary__cell summary__cell--stat"
-              [class.summary__cell--stat-start]="$first"
-              [class.summary__cell--stat-end]="$last"
+              [class.summary__cell--stat-start]="col.start"
+              [class.summary__cell--stat-end]="col.end"
               [style.background-color]="statCellColor(forme, col.key)"
             >
-              {{ statValue(forme, col.key) }}
+              {{ statText(forme, col.key) }}
             </div>
           }
         </div>
@@ -79,13 +109,16 @@
     <div class="summary__foot">
       <div class="summary__row">
         <div class="summary__cell summary__cell--slider">
-          <div class="summary__slider-control">
-            <pdz-slider [min]="20" [max]="140" [(ngModel)]="baseValue" />
-          </div>
           <div class="summary__slider-label">
-            <span>Neutral Value:</span>
+            <span class="summary__slider-title"> Neutral Value </span>
             <span class="summary__slider-value">{{ baseValue }}</span>
           </div>
+          <pdz-slider
+            [min]="20"
+            [max]="140"
+            ariaLabel="Neutral value"
+            [(ngModel)]="baseValue"
+          />
         </div>
         <div class="summary__cell summary__cell--aggregate-labels">
           @for (row of aggregateRows; track row.key) {
@@ -93,17 +126,20 @@
           }
         </div>
         @for (col of statColumns; track col.key) {
+          @if (col.score && col.start) {
+            <div class="summary__spacer"></div>
+          }
           <div
             class="summary__cell summary__cell--stat"
-            [class.summary__cell--stat-start]="$first"
-            [class.summary__cell--stat-end]="$last"
+            [class.summary__cell--stat-start]="col.start"
+            [class.summary__cell--stat-end]="col.end"
           >
             @for (row of aggregateRows; track row.key) {
               <div
                 class="summary__aggregate"
                 [style.background-color]="aggregateColor(row.key, col.key)"
               >
-                {{ aggregateValue(row.key, col.key) }}
+                {{ aggregateText(row.key, col.key) }}
               </div>
             }
           </div>

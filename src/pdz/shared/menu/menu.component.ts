@@ -88,15 +88,20 @@ export class MenuComponent {
     const reposition = () => {
       if (this.isOpen()) this.position();
     };
+    const onScroll = (event: Event) => {
+      const target = event.target as Node | null;
+      if (target && this.panel().nativeElement.contains(target)) return;
+      reposition();
+    };
 
     this.document.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('resize', reposition);
-    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('scroll', onScroll, true);
 
     inject(DestroyRef).onDestroy(() => {
       this.document.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('resize', reposition);
-      window.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('scroll', onScroll, true);
       clearTimeout(this.typeaheadTimer);
     });
   }
@@ -212,6 +217,7 @@ export class MenuComponent {
     if (!trigger) return;
 
     const panel = this.panel().nativeElement;
+    const scrollTop = panel.scrollTop;
     panel.style.maxHeight = '';
 
     const placement = resolveMenuPlacement(
@@ -226,5 +232,6 @@ export class MenuComponent {
     panel.style.top = placement.top === null ? 'auto' : `${placement.top}px`;
     panel.style.bottom =
       placement.bottom === null ? 'auto' : `${placement.bottom}px`;
+    panel.scrollTop = scrollTop;
   }
 }

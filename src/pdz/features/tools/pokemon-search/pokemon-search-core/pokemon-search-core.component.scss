@@ -160,7 +160,7 @@
   }
   &__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
     gap: pdz.space(sm);
   }
 
@@ -179,19 +179,25 @@
 
   &__select {
     position: absolute;
-    top: pdz.space(3xs);
-    right: pdz.space(3xs);
+    top: pdz.space(2xs);
+    right: pdz.space(2xs);
     display: flex;
     align-items: center;
     justify-content: center;
     width: 1.4rem;
     height: 1.4rem;
     padding: 0;
-    border: 1px solid pdz.color(primary-border);
+    border: none;
     border-radius: pdz.shape(corner-full);
-    background: pdz.color(primary-container-low);
-    color: pdz.color(primary);
+    background: transparent;
+    color: pdz.color(on-surface-muted);
     cursor: pointer;
+
+    .pokemon-results__cell:hover &,
+    &:focus-visible {
+      background: pdz.color(primary-container);
+      color: pdz.color(primary);
+    }
     transition:
       background pdz.duration(fast) pdz.easing(standard),
       color pdz.duration(fast) pdz.easing(standard),
@@ -206,8 +212,7 @@
     }
 
     &:focus-visible {
-      outline: 2px solid pdz.color(primary);
-      outline-offset: 1px;
+      @include pdz.focus-ring;
     }
 
     &--list {
@@ -217,11 +222,28 @@
   }
 
   &__card {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+
+  &__card-body {
     display: flex;
     flex-direction: column;
-    justify-items: center;
     align-items: center;
-    gap: pdz.space(xs);
+    justify-content: center;
+    gap: pdz.space(2xs);
+    width: 100%;
+    height: 100%;
+  }
+
+  &__card-corner {
+    position: absolute;
+    inset-block-start: pdz.space(xs);
+    inset-inline-start: pdz.space(sm);
+    @include pdz.text(meta);
+    @include pdz.numeric;
+    color: pdz.color(on-surface-muted);
   }
 
   &__card:hover {
@@ -230,14 +252,12 @@
   }
 
   &__card-name {
-    flex-grow: 1;
-    text-align: center;
     display: flex;
-    flex-direction: column;
-    justify-content: center;
     align-items: center;
-    @include text(body-sm);
-    font-weight: pdz.font-weight(semibold);
+    justify-content: center;
+    min-height: 2lh;
+    text-align: center;
+    @include pdz.text(body-sm-strong);
   }
 
   &__card-cost {
@@ -288,24 +308,33 @@
     gap: pdz.space(2xs) pdz.space(sm);
   }
 
+  &__list-identity {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: pdz.space(2xs);
+    flex: 0 0 11rem;
+    min-width: 0;
+
+    @include pdz.respond-below(medium) {
+      flex: 0 0 8rem;
+    }
+  }
+
   &__list-name {
     margin: 0;
-    flex: 0 0 9rem;
+    max-width: 100%;
     font-weight: pdz.font-weight(semibold);
     color: pdz.color(on-surface);
     overflow: hidden;
     text-overflow: ellipsis;
-
-    @include pdz.respond-below(medium) {
-      flex: 0 0 6rem;
-    }
+    white-space: nowrap;
   }
 
   &__list-types {
     display: flex;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    gap: pdz.space(xs);
+    flex-wrap: wrap;
+    gap: pdz.space(2xs);
     align-items: center;
   }
 
@@ -332,6 +361,23 @@
     flex-shrink: 0;
     display: flex;
     flex-wrap: wrap;
+    gap: pdz.space(xs) pdz.space(md);
+    align-items: flex-end;
+  }
+
+  &__stat-group {
+    display: flex;
+    flex-direction: column;
+    gap: pdz.space(2xs);
+  }
+
+  &__stat-group-label {
+    @include pdz.text(meta);
+    color: pdz.color(on-surface-muted);
+  }
+
+  &__stat-group-row {
+    display: flex;
     gap: pdz.space(sm);
     align-items: center;
   }
@@ -355,6 +401,12 @@
   &__stat-label {
     @include pdz.text(label-caps);
     color: pdz.color(on-surface-variant);
+
+    &--icon {
+      display: flex;
+      align-items: center;
+      height: 1lh;
+    }
   }
 
   &__stat-value {

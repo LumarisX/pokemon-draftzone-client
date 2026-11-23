@@ -135,7 +135,11 @@ export class TournamentPlannerService {
       if (BAN_TIERS.has(tier.name)) continue;
       for (const pokemon of tier.pokemon) {
         if (pokemon.draftBanned || tiers.has(pokemon.id)) continue;
-        tiers.set(pokemon.id, { tier: tier.name, cost: tier.cost ?? null });
+        tiers.set(pokemon.id, {
+          tier: tier.name,
+          cost: tier.cost ?? null,
+          scores: pokemon.scores,
+        });
         options.push({
           id: pokemon.id,
           name: pokemon.name,

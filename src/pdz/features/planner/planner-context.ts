@@ -1,7 +1,12 @@
 import { BehaviorSubject } from 'rxjs';
 import { DraftPokemon } from '@pdz/features/drafts/draft.model';
+import { StatScores } from '@pdz/shared/data';
 
-export type PlannerTier = { tier: string; cost: number | null };
+export type PlannerTier = {
+  tier: string;
+  cost: number | null;
+  scores?: StatScores;
+};
 
 export type PlannerOwner = { teamName: string; teamLogo?: string };
 
