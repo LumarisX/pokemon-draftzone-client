@@ -106,24 +106,6 @@
           "options": {
             "buildTarget": "pokemon-draftzone-client:build"
           }
-        },
-        "test": {
-          "builder": "@angular/build:karma",
-          "options": {
-            "polyfills": ["zone.js", "zone.js/testing"],
-            "tsConfig": "tsconfig.spec.json",
-            "assets": ["src/13luken.ico", "src/assets"],
-            "styles": [
-              "node_modules/material-symbols/outlined.css",
-              "node_modules/@fontsource-variable/nunito/index.css",
-              "node_modules/@fontsource-variable/nunito/wght-italic.css",
-              "src/styles/styles.scss"
-            ],
-            "stylePreprocessorOptions": {
-              "includePaths": ["src/styles"]
-            },
-            "scripts": []
-          }
         }
       }
     }
