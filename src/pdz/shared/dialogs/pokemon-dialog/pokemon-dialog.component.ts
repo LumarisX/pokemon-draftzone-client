@@ -1,29 +1,33 @@
-import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs/operators';
 import {
-  formatScore,
-  SCORE_MAX,
-  SCORES,
-  STATS,
-  StatScores,
-  StatsTable,
-  Type,
-} from '@pdz/shared/data';
-import { scoreColor } from '@pdz/core/utils/styling';
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { StatScores, StatsTable, Type } from '@pdz/shared/data';
+import { StatStripComponent } from '@pdz/shared/data/stat-table/stat-strip.component';
+import { StatTableStats } from '@pdz/shared/data/stat-table/stat-table';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
+import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import {
   DIALOG_DATA,
   DialogRef,
 } from '@pdz/shared/dialogs/dialog/dialog.service';
-
 import { TierPokemonAddon } from '@pdz/features/tier-lists/tier-list.model';
 import {
   DataService,
   PokemonSearchMoveData,
 } from '@pdz/core/services/data.service';
 import { PokemonTypeComponent } from '@pdz/shared/data/pokemon-type/pokemon-type.component';
+import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
+import { SortHeaderComponent } from '@pdz/shared/data/sort/sort-header.component';
+import { Sort, SortDirective } from '@pdz/shared/data/sort/sort.directive';
+import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { makeBanString } from '@pdz/features/tier-lists/tier-list/tier-list.utils';
@@ -62,179 +66,172 @@ export interface PokemonDialogData {
 
 export type PokemonDialogResult = unknown;
 
+type DialogTab = 'overview' | 'moves';
+
+type MovesLoad = PokemonSearchMoveData[] | 'loading' | 'error';
+
+type MovesView = PokemonSearchMoveData[] | 'loading' | 'error' | 'unavailable';
+
+const DEFAULT_MOVE_SORT: Sort = { active: 'name', direction: 'asc' };
+
+function moveSortValue(
+  move: PokemonSearchMoveData,
+  key: string,
+): string | number {
+  switch (key) {
+    case 'type':
+      return move.type ?? '';
+    case 'power':
+      return move.basePower ?? 0;
+    case 'accuracy':
+      return typeof move.accuracy === 'number' ? move.accuracy : 101;
+    case 'pp':
+      return move.pp ?? 0;
+    default:
+      return move.name ?? '';
+  }
+}
+
 @Component({
   selector: 'pdz-pokemon-dialog',
   imports: [
     FormsModule,
     ButtonComponent,
-    SpriteComponent,
+    EmptyStateComponent,
+    FieldComponent,
     IconComponent,
+    InputDirective,
     PokemonTypeComponent,
     SegmentedComponent,
     SegmentedOptionComponent,
-    InputDirective,
+    SkeletonLayoutComponent,
+    SortDirective,
+    SortHeaderComponent,
+    SpriteComponent,
+    StatStripComponent,
   ],
   templateUrl: './pokemon-dialog.component.html',
-  styleUrls: ['./pokemon-dialog.component.scss'],
+  styleUrl: './pokemon-dialog.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PokemonDialogComponent {
-  private dataService = inject(DataService);
+  private readonly dataService = inject(DataService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly ref = inject(DialogRef) as DialogRef<PokemonDialogResult>;
-  data: PokemonDialogData = inject<PokemonDialogData>(DIALOG_DATA);
 
-  activeTab: string = 'overview';
-  moveSearch: string = '';
-  movesLoading = false;
-  sortColumn: 'type' | 'name' | 'power' | 'accuracy' | 'pp' = 'name';
-  sortDir: 1 | -1 = 1;
+  readonly data = signal(inject<PokemonDialogData>(DIALOG_DATA));
+  readonly pokemon = computed(() => this.data().pokemon);
+  readonly tab = signal<DialogTab>('overview');
+  readonly moveSearch = signal('');
+  readonly moveSort = signal<Sort>(DEFAULT_MOVE_SORT);
+  private readonly moveLoads = signal(new Map<string, MovesLoad>());
 
-  get sortedMoves(): PokemonSearchMoveData[] {
-    const moves = this.data.pokemon.moves ?? [];
-    const q = this.moveSearch.toLowerCase().trim();
-    const filtered = q
-      ? moves.filter((m) => m.name?.toLowerCase().includes(q))
-      : moves;
+  readonly stripStats = computed<StatTableStats>(() => {
+    const { stats, bst, scores } = this.pokemon();
+    return { baseStats: stats, bst, scores };
+  });
+
+  readonly bannedAbilities = computed(
+    () => new Set(this.pokemon().banned?.abilities ?? []),
+  );
+
+  readonly banText = computed(() => {
+    const banned = this.pokemon().banned;
+    return banned ? makeBanString(banned) : null;
+  });
+
+  readonly movesView = computed<MovesView>(() => {
+    const pokemon = this.pokemon();
+    if (pokemon.moves) return pokemon.moves;
+    if (!this.data().rulesetId) return 'unavailable';
+    return this.moveLoads().get(pokemon.id) ?? 'loading';
+  });
+
+  readonly sortedMoves = computed(() => {
+    const view = this.movesView();
+    if (!Array.isArray(view)) return [];
+    const query = this.moveSearch().toLowerCase().trim();
+    const filtered = query
+      ? view.filter((move) => move.name?.toLowerCase().includes(query))
+      : view;
+    const sort = this.moveSort().direction
+      ? this.moveSort()
+      : DEFAULT_MOVE_SORT;
+    const sign = sort.direction === 'desc' ? -1 : 1;
     return [...filtered].sort((a, b) => {
-      let cmp = 0;
-      switch (this.sortColumn) {
-        case 'type':
-          cmp = (a.type ?? '').localeCompare(b.type ?? '');
-          break;
-        case 'name':
-          cmp = (a.name ?? '').localeCompare(b.name ?? '');
-          break;
-        case 'power':
-          cmp = (a.basePower ?? 0) - (b.basePower ?? 0);
-          break;
-        case 'accuracy':
-          cmp =
-            (typeof a.accuracy === 'number' ? a.accuracy : 101) -
-            (typeof b.accuracy === 'number' ? b.accuracy : 101);
-          break;
-        case 'pp':
-          cmp = (a.pp ?? 0) - (b.pp ?? 0);
-          break;
-      }
-      return cmp * this.sortDir;
+      const left = moveSortValue(a, sort.active);
+      const right = moveSortValue(b, sort.active);
+      const cmp =
+        typeof left === 'number' && typeof right === 'number'
+          ? left - right
+          : String(left).localeCompare(String(right));
+      return cmp * sign;
     });
+  });
+
+  private readonly stabTypes = computed(
+    () => new Set<string>(this.pokemon().types),
+  );
+
+  constructor() {
+    this.syncHeading();
   }
 
-  sortByColumn(col: 'type' | 'name' | 'power' | 'accuracy' | 'pp'): void {
-    if (this.sortColumn === col) {
-      this.sortDir = this.sortDir === 1 ? -1 : 1;
-    } else {
-      this.sortColumn = col;
-      this.sortDir =
-        col === 'power' || col === 'accuracy' || col === 'pp' ? -1 : 1;
-    }
+  isStab(type: string | undefined): boolean {
+    return !!type && this.stabTypes().has(type);
   }
 
   categoryIcon(category: string | undefined): string {
     return `/assets/icons/moves/move-${(category ?? 'status').toLowerCase()}.png`;
   }
 
-  isStab(moveType: string | undefined): boolean {
-    if (!moveType) return false;
-    return this.data.pokemon.types.includes(moveType as Type);
-  }
-
-  readonly STATS = STATS;
-  makeBanString = makeBanString;
-
-  readonly MAX_STAT = 255;
-
-  get pokemonStats(): {
-    id: string;
-    name: string;
-    full: string;
-    value: number;
-  }[] {
-    return STATS.map((s) => ({ ...s, value: this.data.pokemon.stats[s.id] }));
-  }
-
-  readonly scoreColor = scoreColor;
-  readonly formatScore = formatScore;
-
-  get pokemonScores(): { key: string; label: string; value: number }[] {
-    const scores = this.data.pokemon.scores;
-    if (!scores) return [];
-    return SCORES.map((s) => ({ ...s, value: scores[s.key] }));
-  }
-
-  scoreBarWidth(value: number): string {
-    return `${Math.round((value / SCORE_MAX) * 100)}%`;
-  }
-
-  baseValue = 80;
-
-  MAX_LEVEL = 7;
-
-  statColor(statValue: number | undefined): string | undefined {
-    if (statValue === undefined) return undefined;
-    const diff = statValue - this.baseValue;
-    if (Math.abs(diff) <= 7) return 'var(--pdz-color-scale-neutral)';
-    const sign = diff > 0 ? 'positive' : 'negative';
-    const level = Math.min(
-      Math.floor((Math.abs(diff) - 8) / 15) + 1,
-      this.MAX_LEVEL,
-    );
-    return `var(--pdz-color-scale-${sign}-${level})`;
-  }
-
-  bstColor(bstValue: number | undefined): string | undefined {
-    if (bstValue === undefined) return undefined;
-    const diff = bstValue - this.baseValue * 6;
-    if (diff > -25 && diff <= 0) return 'var(--pdz-color-neutral)';
-    const sign = diff > 0 ? 'positive' : 'negative';
-    let level: number;
-    if (diff > 0) {
-      level = Math.floor(diff / 25) + 1;
-    } else {
-      level = Math.floor((Math.abs(diff) - 1) / 25) + 1;
-    }
-    return `var(--pdz-color-scale-${sign}-${Math.min(level, this.MAX_LEVEL)})`;
-  }
-
-  statBarWidth(value: number): string {
-    return `${Math.round((value / this.MAX_STAT) * 100)}%`;
-  }
-
-  constructor() {
-    this.syncHeading();
+  accuracyText(move: PokemonSearchMoveData): string | number {
+    return typeof move.accuracy === 'number' ? move.accuracy : '—';
   }
 
   clickButton(result: unknown): void {
     this.ref.close(result);
   }
 
-  selectTab(tab: string): void {
-    this.activeTab = tab;
+  selectTab(tab: DialogTab): void {
+    this.tab.set(tab);
     if (tab === 'moves') this.loadMoves();
   }
 
   navigate(direction: 'prev' | 'next'): void {
-    const target = this.data[direction];
+    const target = this.data()[direction];
     if (!target) return;
-    this.data = target;
-    this.moveSearch = '';
+    this.data.set(target);
+    this.moveSearch.set('');
     this.syncHeading();
-    if (this.activeTab === 'moves') this.loadMoves();
+    if (this.tab() === 'moves') this.loadMoves();
+  }
+
+  retryMoves(): void {
+    this.loadMoves(true);
   }
 
   private syncHeading(): void {
-    this.ref.update({ heading: this.data.pokemon.name });
+    this.ref.update({ heading: this.pokemon().name });
   }
 
-  private loadMoves(): void {
-    const { pokemon, rulesetId } = this.data;
+  private loadMoves(retry = false): void {
+    const { pokemon, rulesetId } = this.data();
     if (pokemon.moves || !rulesetId) return;
+    const current = this.moveLoads().get(pokemon.id);
+    if (current && !(retry && current === 'error')) return;
 
-    this.movesLoading = true;
+    this.setMoves(pokemon.id, 'loading');
     this.dataService
       .getPokemonMoves(rulesetId, pokemon.id)
-      .pipe(finalize(() => (this.movesLoading = false)))
-      .subscribe((moves) => {
-        pokemon.moves = moves;
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (moves) => this.setMoves(pokemon.id, moves),
+        error: () => this.setMoves(pokemon.id, 'error'),
       });
+  }
+
+  private setMoves(id: string, load: MovesLoad): void {
+    this.moveLoads.update((loads) => new Map(loads).set(id, load));
   }
 }

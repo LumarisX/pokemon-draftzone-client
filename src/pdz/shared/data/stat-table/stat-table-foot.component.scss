@@ -1,0 +1,84 @@
+@use "pdz-theming" as pdz;
+
+$corner-radius: pdz.shape(corner-md);
+$border: 1px solid var(--pdz-cmp-stat-table-border, #{pdz.color(border-control)});
+
+:host {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: stretch;
+}
+
+.stat-table-foot__start {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: pdz.space(2xs);
+  padding-inline: pdz.space(sm);
+}
+
+.stat-table-foot__spacer {
+  padding: 0 pdz.space(2xs);
+}
+
+.stat-table-foot__labels,
+.stat-table-foot__column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.stat-table-foot__label,
+.stat-table-foot__value {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 1.5rem;
+}
+
+.stat-table-foot__label {
+  justify-content: flex-end;
+  padding-inline-end: pdz.space(xs);
+  @include pdz.text(label-strong);
+  color: pdz.color(on-surface-muted);
+}
+
+.stat-table-foot__value {
+  justify-content: center;
+  @include pdz.numeric;
+
+  &:first-child {
+    border-top: $border;
+  }
+
+  &:last-child {
+    border-bottom: $border;
+  }
+}
+
+.stat-table-foot__column--start .stat-table-foot__value {
+  border-left: $border;
+
+  &:first-child {
+    border-top-left-radius: $corner-radius;
+  }
+
+  &:last-child {
+    border-bottom-left-radius: $corner-radius;
+  }
+}
+
+.stat-table-foot__column--end .stat-table-foot__value {
+  border-right: $border;
+
+  &:first-child {
+    border-top-right-radius: $corner-radius;
+  }
+
+  &:last-child {
+    border-bottom-right-radius: $corner-radius;
+  }
+}

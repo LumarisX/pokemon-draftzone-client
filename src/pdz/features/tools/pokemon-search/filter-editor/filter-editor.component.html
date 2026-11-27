@@ -1,0 +1,94 @@
+@if (field().operators.length > 1) {
+  <pdz-select
+    size="sm"
+    [aria-label]="field().label + ' condition'"
+    [ngModel]="operator()"
+    (ngModelChange)="operator.set($event)"
+  >
+    @for (op of field().operators; track op) {
+      <pdz-option [value]="op" [label]="operatorMap[op].label" />
+    }
+  </pdz-select>
+}
+
+@switch (kind()) {
+  @case ("boolean") {
+    <pdz-segmented
+      size="sm"
+      [aria-label]="field().label"
+      [value]="value()"
+      (valueChange)="choose($any($event))"
+    >
+      <pdz-segmented-option [value]="true" label="Yes" />
+      <pdz-segmented-option [value]="false" label="No" />
+    </pdz-segmented>
+  }
+  @case ("type") {
+    <div class="filter-editor__types" role="group" [attr.aria-label]="field().label">
+      @for (type of types; track type) {
+        <button
+          type="button"
+          class="filter-editor__type"
+          [attr.aria-label]="type"
+          [attr.aria-pressed]="isPicked(type)"
+          (click)="pickType(type)"
+        >
+          <pdz-pokemon-type
+            size="sm"
+            content="both"
+            direction="vertical"
+            [type]="type"
+            [variant]="isPicked(type) ? 'solid' : 'outline'"
+          ></pdz-pokemon-type>
+        </button>
+      }
+    </div>
+  }
+  @case ("pick") {
+    <pdz-select
+      size="sm"
+      searchable
+      placeholder="Choose…"
+      [aria-label]="field().label"
+      [value]="value()"
+      (valueChange)="choose($any($event))"
+    >
+      @for (option of available(); track option) {
+        <pdz-option [value]="option" [label]="option" />
+      }
+    </pdz-select>
+  }
+  @default {
+    <div class="filter-editor__entry">
+      @if (kind() === "number") {
+        <input
+          pdz-input
+          size="sm"
+          type="number"
+          step="any"
+          autocomplete="off"
+          [attr.aria-label]="field().label"
+          [ngModel]="value()"
+          (ngModelChange)="value.set($event)"
+          (keydown.enter)="submit()"
+          (keydown.escape)="cancelled.emit()"
+        />
+      } @else {
+        <input
+          pdz-input
+          size="sm"
+          type="text"
+          autocomplete="off"
+          [attr.aria-label]="field().label"
+          [ngModel]="value()"
+          (ngModelChange)="value.set($event)"
+          (keydown.enter)="submit()"
+          (keydown.escape)="cancelled.emit()"
+        />
+      }
+      <button pdz-button size="sm" type="button" (click)="submit()">
+        {{ actionLabel() }}
+      </button>
+    </div>
+  }
+}

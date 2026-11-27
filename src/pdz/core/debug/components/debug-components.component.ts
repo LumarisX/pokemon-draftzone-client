@@ -78,6 +78,16 @@ import {
   MatchupTeam,
 } from '@pdz/shared/data/matchup/matchup.component';
 import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
+import {
+  StatTableEntry,
+  StatTableKey,
+  StatTableSort,
+  statTableValue,
+} from '@pdz/shared/data/stat-table/stat-table';
+import { StatStripComponent } from '@pdz/shared/data/stat-table/stat-strip.component';
+import { StatTableComponent } from '@pdz/shared/data/stat-table/stat-table.component';
+import { StatTableFootComponent } from '@pdz/shared/data/stat-table/stat-table-foot.component';
+import { StatTableRowComponent } from '@pdz/shared/data/stat-table/stat-table-row.component';
 import { TeamComponent } from '@pdz/shared/data/team/team.component';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
@@ -136,6 +146,63 @@ import { ScoreEntrySide } from '@pdz/shared/widgets/score-entry/score-entry.mode
 import { CountdownComponent } from '@pdz/shared/time/countdown/countdown.component';
 import { DiscordTimestampComponent } from '@pdz/shared/time/discord-timestamp/discord-timestamp.component';
 import { TimeConverterComponent } from '@pdz/shared/time/time-converter/time-converter.component';
+
+const STAT_TABLE_SAMPLES: {
+  pokemon: { id: string; name: string };
+  entry: StatTableEntry;
+  cost: number;
+  taken?: boolean;
+}[] = [
+  {
+    pokemon: { id: 'garchomp', name: 'Garchomp' },
+    cost: 18,
+    taken: true,
+    entry: {
+      name: 'Garchomp',
+      types: ['Dragon', 'Ground'],
+      abilities: ['Sand Veil', 'Rough Skin'],
+      baseStats: { hp: 108, atk: 130, def: 95, spa: 80, spd: 85, spe: 102 },
+      bst: 600,
+      scores: { power: 7.2, bulk: 6.1, speed: 7.0, overall: 7.4 },
+    },
+  },
+  {
+    pokemon: { id: 'toxapex', name: 'Toxapex' },
+    cost: 12,
+    entry: {
+      name: 'Toxapex',
+      types: ['Poison', 'Water'],
+      abilities: ['Merciless', 'Limber', 'Regenerator'],
+      baseStats: { hp: 50, atk: 63, def: 152, spa: 53, spd: 142, spe: 35 },
+      bst: 495,
+      scores: { power: 2.1, bulk: 8.6, speed: 1.2, overall: 5.3 },
+    },
+  },
+  {
+    pokemon: { id: 'dragapult', name: 'Dragapult' },
+    cost: 17,
+    entry: {
+      name: 'Dragapult',
+      types: ['Dragon', 'Ghost'],
+      abilities: ['Clear Body', 'Infiltrator', 'Cursed Body'],
+      baseStats: { hp: 88, atk: 120, def: 75, spa: 100, spd: 75, spe: 142 },
+      bst: 600,
+      scores: { power: 7.0, bulk: 4.5, speed: 9.3, overall: 7.1 },
+    },
+  },
+  {
+    pokemon: { id: 'amoonguss', name: 'Amoonguss' },
+    cost: 8,
+    entry: {
+      name: 'Amoonguss',
+      types: ['Grass', 'Poison'],
+      abilities: ['Effect Spore', 'Regenerator'],
+      baseStats: { hp: 114, atk: 85, def: 70, spa: 85, spd: 80, spe: 30 },
+      bst: 464,
+      scores: { power: 3.4, bulk: 6.2, speed: 0.8, overall: 4.0 },
+    },
+  },
+];
 
 const THEME_ATTR = 'pdz-theme';
 const MODE_ATTR = 'pdz-theme-mode';
@@ -202,6 +269,10 @@ const MODE_ATTR = 'pdz-theme-mode';
     ResultBoxComponent,
     MeterComponent,
     SaveBarComponent,
+    StatStripComponent,
+    StatTableComponent,
+    StatTableRowComponent,
+    StatTableFootComponent,
   ],
   templateUrl: './debug-components.component.html',
   styleUrl: './debug-components.component.scss',
@@ -228,6 +299,41 @@ export class DebugComponentsComponent {
     { type: 'form', width: 'narrow 40rem', density: 'comfortable', header: 'full', pages: 'Create league or tournament, sign up, organizers, rules editor' },
     { type: 'dashboard', width: 'wide 96rem', density: 'compact', header: 'full', pages: 'Draft page, matchup breakdowns, draft stats, replay analyzer, Pokémon search' },
   ];
+  protected readonly statTableSort = signal<StatTableSort>({
+    active: 'spe',
+    direction: 'desc',
+  });
+  protected readonly statTableRows = computed(() => {
+    const { active, direction } = this.statTableSort();
+    const mult = direction === 'asc' ? 1 : -1;
+    const value = (row: (typeof STAT_TABLE_SAMPLES)[number]) =>
+      active === 'name'
+        ? row.entry.name
+        : active === 'cost'
+          ? row.cost
+          : (statTableValue(row.entry, active as StatTableKey) ?? -1);
+    return [...STAT_TABLE_SAMPLES].sort((a, b) => {
+      const aValue = value(a);
+      const bValue = value(b);
+      return (aValue < bValue ? -1 : aValue > bValue ? 1 : 0) * mult;
+    });
+  });
+  protected readonly statTableEntries = STAT_TABLE_SAMPLES.map(
+    (row) => row.entry,
+  );
+  protected sortStatTable(key: string): void {
+    this.statTableSort.update((sort) => ({
+      active: key,
+      direction:
+        sort.active === key
+          ? sort.direction === 'asc'
+            ? 'desc'
+            : 'asc'
+          : key === 'name'
+            ? 'asc'
+            : 'desc',
+    }));
+  }
   protected readonly spriteBasic = { id: 'charizard', name: 'Charizard' };
   protected readonly spriteSizes: SpriteSize[] = ['xs', 'sm', 'md', 'lg', 'xl'];
   protected readonly nestTeams = [

@@ -1,334 +1,245 @@
-<div class="dialog">
-  <div class="dialog__toolbar">
-    <pdz-segmented
-      class="dialog__tabs"
-      size="sm"
-      aria-label="Pokemon detail section"
-      [value]="activeTab"
-      (valueChange)="selectTab($any($event))"
-    >
-      <pdz-segmented-option value="overview" label="Overview" />
-      <pdz-segmented-option value="moves" label="Moves" />
-    </pdz-segmented>
+@let mon = pokemon();
+@let info = data();
+<div class="dialog__toolbar">
+  <pdz-segmented
+    size="sm"
+    aria-label="Pokémon detail section"
+    [value]="tab()"
+    (valueChange)="selectTab($any($event))"
+  >
+    <pdz-segmented-option value="overview" label="Overview" />
+    <pdz-segmented-option value="moves" label="Moves" />
+  </pdz-segmented>
 
-    @if (data.prev || data.next) {
-      <div class="dialog__nav">
-        <button
-          pdz-button
-          variant="ghost"
-          color="neutral"
-          size="sm"
-          iconOnly
-          pill
-          [disabled]="!data.prev"
-          aria-label="Previous Pokémon"
-          (click)="navigate('prev')"
-        >
-          <pdz-icon name="chevron_left" [height]="20"></pdz-icon>
-        </button>
-        <button
-          pdz-button
-          variant="ghost"
-          color="neutral"
-          size="sm"
-          iconOnly
-          pill
-          [disabled]="!data.next"
-          aria-label="Next Pokémon"
-          (click)="navigate('next')"
-        >
-          <pdz-icon name="chevron_right" [height]="20"></pdz-icon>
-        </button>
-      </div>
-    }
-  </div>
-
-  <div class="dialog__body">
-    @if (activeTab === "overview") {
-      <div class="pokemon-hero">
-        <div class="pokemon-hero__sprite">
-          <pdz-sprite
-            [pokemon]="data.pokemon"
-            [tooltipPosition]="null"
-            flipped
-            size="xl"
-          ></pdz-sprite>
-        </div>
-
-        <div class="pokemon-hero__meta">
-          <div class="section">
-            <div class="section__title">Types</div>
-            <div class="pdz-types">
-              @for (type of data.pokemon.types; track $index) {
-                <pdz-pokemon-type
-                  content="both"
-                  [type]="type"
-                ></pdz-pokemon-type>
-              }
-            </div>
-          </div>
-          @if (data.pokemon.abilities?.length) {
-            <div class="section">
-              <div class="section__title">Abilities</div>
-              <div class="ability-list">
-                @for (ability of data.pokemon.abilities!; track $index) {
-                  @let isBanned =
-                    data.pokemon.banned?.abilities?.includes(ability);
-                  <span
-                    class="ability-chip"
-                    [class.ability-chip--banned]="isBanned"
-                    [title]="isBanned ? 'Banned' : ''"
-                  >
-                    {{ ability }}
-                  </span>
-                }
-              </div>
-            </div>
-          }
-          @if (data.tier) {
-            <div class="section">
-              <div class="section__title">Tier</div>
-              <div class="badge-row">
-                <span class="badge badge--tier">{{ data.tier.name }}</span>
-                @if (data.tier.cost != null) {
-                  <span class="badge badge--cost"
-                    >{{ data.tier.cost }} pts</span
-                  >
-                }
-                @if (data.isDrafted) {
-                  <span class="badge badge--drafted">
-                    <pdz-icon
-                      name="check_circle"
-                      [height]="14"
-                      [fill]="true"
-                    ></pdz-icon>
-                    Drafted
-                  </span>
-                }
-              </div>
-            </div>
-          }
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="section__header">
-          <div class="section__title">Base Stats</div>
-          <div class="chips">
-            <div
-              class="chip"
-              [style.background-color]="bstColor(data.pokemon.bst)"
-            >
-              <span class="chip__label">BST</span>
-              <span class="chip__value">{{ data.pokemon.bst }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="stat-list">
-          @for (stat of pokemonStats; track stat.id) {
-            <div class="stat-row">
-              <div class="stat-row__label" [title]="stat.full">
-                {{ stat.name }}
-              </div>
-              <div class="stat-row__track">
-                <div
-                  class="stat-row__bar"
-                  [style.width]="statBarWidth(stat.value)"
-                  [style.background-color]="statColor(stat.value)"
-                ></div>
-              </div>
-              <div class="stat-row__value">
-                {{ stat.value }}
-              </div>
-            </div>
-          }
-        </div>
-      </div>
-
-      @if (pokemonScores.length) {
-        <div class="section">
-          <div class="section__header">
-            <div class="section__title">Scores</div>
-          </div>
-
-          <div class="stat-list stat-list--scores">
-            @for (score of pokemonScores; track score.key) {
-              <div class="stat-row">
-                <div class="stat-row__label">{{ score.label }}</div>
-                <div class="stat-row__track">
-                  <div
-                    class="stat-row__bar"
-                    [style.width]="scoreBarWidth(score.value)"
-                    [style.background-color]="scoreColor(score.value)"
-                  ></div>
-                </div>
-                <div class="stat-row__value">
-                  {{ formatScore(score.value) }}
-                </div>
-              </div>
-            }
-          </div>
-        </div>
-      }
-
-      @if (data.pokemon.addons?.length) {
-        <div class="info-banner info-banner--addon">
-          <pdz-icon name="tera" [height]="18"></pdz-icon>
-          <div>
-            <strong>Tera Captain</strong> available
-            <span class="info-banner__detail"
-              >+{{ data.pokemon.addons![0].cost }} pts</span
-            >
-          </div>
-        </div>
-      }
-
-      @if (data.pokemon.banned) {
-        <div class="info-banner info-banner--ban">
-          <pdz-icon name="warning" [height]="18"></pdz-icon>
-          <span>{{ makeBanString(data.pokemon.banned) }}</span>
-        </div>
-      }
-    }
-
-    @if (activeTab === "moves") {
-      <div class="learnset">
-        <div class="learnset__search">
-          <pdz-icon name="search" size="sm"></pdz-icon>
-          <input
-            pdz-input
-            size="sm"
-            type="text"
-            placeholder="Search moves…"
-            aria-label="Search moves"
-            [(ngModel)]="moveSearch"
-          />
-          @if (moveSearch) {
-            <button
-              pdz-button
-              iconOnly
-              icon="close"
-              size="xs"
-              variant="ghost"
-              color="neutral"
-              aria-label="Clear search"
-              (click)="moveSearch = ''"
-            ></button>
-          }
-        </div>
-
-        @if (movesLoading) {
-          <div class="learnset__empty-state">Loading moves…</div>
-        } @else if (!data.pokemon.moves) {
-          <div class="learnset__empty-state">
-            Move data unavailable for this Pokémon.
-          </div>
-        } @else if (sortedMoves.length === 0) {
-          <div class="learnset__empty-state">No moves found.</div>
-        } @else {
-          <div class="learnset__table-wrapper">
-            <div class="learnset__table">
-              <div class="learnset__header">
-                <span
-                  class="learnset__col learnset__col--type"
-                  [class.learnset__col--sorted]="sortColumn === 'type'"
-                  (click)="sortByColumn('type')"
-                  role="button"
-                  tabindex="0"
-                  >Type</span
-                >
-                <span class="learnset__col learnset__col--category"></span>
-                <span
-                  class="learnset__col learnset__col--name"
-                  [class.learnset__col--sorted]="sortColumn === 'name'"
-                  (click)="sortByColumn('name')"
-                  role="button"
-                  tabindex="0"
-                  >Move</span
-                >
-                <span
-                  class="learnset__col learnset__col--power"
-                  [class.learnset__col--sorted]="sortColumn === 'power'"
-                  (click)="sortByColumn('power')"
-                  role="button"
-                  tabindex="0"
-                  >Power</span
-                >
-                <span
-                  class="learnset__col learnset__col--accuracy"
-                  [class.learnset__col--sorted]="sortColumn === 'accuracy'"
-                  (click)="sortByColumn('accuracy')"
-                  role="button"
-                  tabindex="0"
-                  >Acc.</span
-                >
-                <span
-                  class="learnset__col learnset__col--pp"
-                  [class.learnset__col--sorted]="sortColumn === 'pp'"
-                  (click)="sortByColumn('pp')"
-                  role="button"
-                  tabindex="0"
-                  >PP</span
-                >
-              </div>
-
-              <ul class="learnset__list">
-                @for (move of sortedMoves; track move.id ?? move.name) {
-                  <li
-                    class="learnset__item"
-                    [class.learnset__item--stab]="isStab(move.type)"
-                  >
-                    <div class="learnset__col learnset__col--type">
-                      @if (move.type) {
-                        <pdz-pokemon-type
-                          [type]="move.type"
-                          content="both"
-                        ></pdz-pokemon-type>
-                      } @else {
-                        <span>?</span>
-                      }
-                    </div>
-                    <img
-                      class="learnset__col learnset__col--category"
-                      [src]="categoryIcon(move.category)"
-                      [alt]="move.category ?? ''"
-                    />
-                    <span class="learnset__col learnset__col--name">{{
-                      move.name
-                    }}</span>
-                    <span class="learnset__col learnset__col--power">{{
-                      move.basePower || "—"
-                    }}</span>
-                    <span class="learnset__col learnset__col--accuracy">{{
-                      move.accuracy === true ? "—" : (move.accuracy ?? "—")
-                    }}</span>
-                    <span class="learnset__col learnset__col--pp">{{
-                      move.pp ?? "—"
-                    }}</span>
-                  </li>
-                }
-              </ul>
-            </div>
-          </div>
-        }
-      </div>
-    }
-  </div>
-
-  @if (data.buttons?.length) {
-    <div class="pdz-dialog-actions">
-      @for (btn of data.buttons!; track $index) {
-        <button
-          pdz-button
-          [color]="btn.variant === 'secondary' ? 'secondary' : 'primary'"
-          [variant]="btn.variant === 'secondary' ? 'tonal' : 'filled'"
-          [disabled]="btn.disabled ?? false"
-          (click)="clickButton(btn.result)"
-        >
-          {{ btn.label }}
-        </button>
-      }
+  @if (info.prev || info.next) {
+    <div class="dialog__nav">
+      <button
+        pdz-button
+        variant="ghost"
+        color="neutral"
+        size="sm"
+        iconOnly
+        pill
+        [disabled]="!info.prev"
+        aria-label="Previous Pokémon"
+        (click)="navigate('prev')"
+      >
+        <pdz-icon name="chevron_left" [height]="20"></pdz-icon>
+      </button>
+      <button
+        pdz-button
+        variant="ghost"
+        color="neutral"
+        size="sm"
+        iconOnly
+        pill
+        [disabled]="!info.next"
+        aria-label="Next Pokémon"
+        (click)="navigate('next')"
+      >
+        <pdz-icon name="chevron_right" [height]="20"></pdz-icon>
+      </button>
     </div>
   }
 </div>
+
+@if (tab() === "overview") {
+  <div class="dialog__view overview">
+    <div class="hero">
+      <pdz-sprite
+        class="hero__sprite"
+        flipped
+        size="xl"
+        [pokemon]="mon"
+        [tooltipPosition]="null"
+      ></pdz-sprite>
+
+      <dl class="hero__facts">
+        <div class="hero__fact">
+          <dt class="hero__label">Types</dt>
+          <dd class="hero__value pdz-types">
+            @for (type of mon.types; track $index) {
+              <pdz-pokemon-type content="both" [type]="type"></pdz-pokemon-type>
+            }
+          </dd>
+        </div>
+
+        @if (mon.abilities?.length) {
+          <div class="hero__fact">
+            <dt class="hero__label">Abilities</dt>
+            <dd class="hero__value">
+              <ul class="hero__abilities">
+                @for (ability of mon.abilities; track $index) {
+                  <li>
+                    {{ ability }}
+                    @if (bannedAbilities().has(ability)) {
+                      <span class="hero__banned">Banned</span>
+                    }
+                  </li>
+                }
+              </ul>
+            </dd>
+          </div>
+        }
+
+        @if (info.tier; as tier) {
+          <div class="hero__fact">
+            <dt class="hero__label">Tier</dt>
+            <dd class="hero__value badge-row">
+              <span class="badge badge--tier">{{ tier.name }}</span>
+              @if (tier.cost != null) {
+                <span class="badge badge--cost">{{ tier.cost }} pts</span>
+              }
+              @if (info.isDrafted) {
+                <span class="badge badge--drafted">
+                  <pdz-icon
+                    name="check_circle"
+                    [height]="14"
+                    [fill]="true"
+                  ></pdz-icon>
+                  Drafted
+                </span>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    </div>
+
+    <div class="stat-strips">
+      <pdz-stat-strip [stats]="stripStats()" />
+      @if (stripStats().scores) {
+        <pdz-stat-strip group="scores" [stats]="stripStats()" />
+      }
+    </div>
+
+    @if (mon.addons?.length) {
+      <div class="info-banner info-banner--addon">
+        <pdz-icon name="tera" [height]="18"></pdz-icon>
+        <div>
+          <strong>Tera Captain</strong> available
+          <span class="info-banner__detail"
+            >+{{ mon.addons![0].cost }} pts</span
+          >
+        </div>
+      </div>
+    }
+
+    @if (banText(); as ban) {
+      <div class="info-banner info-banner--ban">
+        <pdz-icon name="warning" [height]="18"></pdz-icon>
+        <span>{{ ban }}</span>
+      </div>
+    }
+  </div>
+} @else {
+  @let view = movesView();
+  <div class="dialog__view moves">
+    <div pdz-field class="moves__search">
+      <input
+        pdz-input
+        type="search"
+        placeholder="Search moves"
+        aria-label="Search moves"
+        [ngModel]="moveSearch()"
+        (ngModelChange)="moveSearch.set($event)"
+      />
+    </div>
+
+    @if (view === "loading") {
+      <pdz-skeleton-layout layout="table" [count]="8" />
+    } @else if (view === "error") {
+      <pdz-empty-state
+        size="sm"
+        kind="error"
+        message="Could not load this Pokémon's moves."
+        retry="event"
+        (retried)="retryMoves()"
+      />
+    } @else if (view === "unavailable") {
+      <pdz-empty-state size="sm" message="No move data for this Pokémon." />
+    } @else if (!sortedMoves().length) {
+      <pdz-empty-state size="sm" message="No moves match that search." />
+    } @else {
+      <div
+        class="pdz-table-wrapper moves__scroll"
+        data-surface="clear"
+        data-density="compact"
+      >
+        <table
+          class="pdz-table moves__table"
+          data-sticky
+          pdzSort
+          [pdzSortActive]="moveSort().active"
+          [pdzSortDirection]="moveSort().direction"
+          (pdzSortChange)="moveSort.set($event)"
+        >
+          <thead>
+            <tr>
+              <th class="moves__kind-head" pdzSortHeader="type">Type</th>
+              <th pdzSortHeader="name">Move</th>
+              <th class="pdz-table__num" pdzSortHeader="power" start="desc">
+                Pow.
+              </th>
+              <th class="pdz-table__num" pdzSortHeader="accuracy" start="desc">
+                Acc.
+              </th>
+              <th class="pdz-table__num" pdzSortHeader="pp" start="desc">
+                PP
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (move of sortedMoves(); track move.id ?? move.name) {
+              <tr>
+                <td>
+                  <span class="moves__kind">
+                    @if (move.type) {
+                      <pdz-pokemon-type
+                        content="icon"
+                        [type]="move.type"
+                      ></pdz-pokemon-type>
+                    }
+                    <img
+                      class="moves__category"
+                      [src]="categoryIcon(move.category)"
+                      [alt]="move.category ?? ''"
+                    />
+                  </span>
+                </td>
+                <td
+                  class="moves__name"
+                  [class.moves__name--stab]="isStab(move.type)"
+                >
+                  {{ move.name }}
+                </td>
+                <td class="pdz-table__num">{{ move.basePower || "—" }}</td>
+                <td class="pdz-table__num">{{ accuracyText(move) }}</td>
+                <td class="pdz-table__num">{{ move.pp ?? "—" }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="moves__foot">
+        {{ sortedMoves().length }} moves · STAB in bold
+      </p>
+    }
+  </div>
+}
+
+@if (info.buttons?.length) {
+  <div class="pdz-dialog-actions">
+    @for (btn of info.buttons!; track $index) {
+      <button
+        pdz-button
+        [color]="btn.variant === 'secondary' ? 'neutral' : 'primary'"
+        [variant]="btn.variant === 'secondary' ? 'outlined' : 'filled'"
+        [disabled]="btn.disabled ?? false"
+        (click)="clickButton(btn.result)"
+      >
+        {{ btn.label }}
+      </button>
+    }
+  </div>
+}

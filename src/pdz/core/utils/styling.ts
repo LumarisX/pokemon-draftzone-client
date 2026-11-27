@@ -11,6 +11,27 @@ export function scoreColor(score?: number | null) {
   return `var(--pdz-color-scale-${sign}-${level})`;
 }
 
+export function statColor(value: number | undefined | null, neutral: number) {
+  if (value === undefined || value === null) return undefined;
+  const diff = value - neutral;
+  if (Math.abs(diff) <= 7) return 'var(--pdz-color-scale-neutral)';
+  const sign = diff > 0 ? 'positive' : 'negative';
+  const level = Math.min(Math.floor((Math.abs(diff) - 8) / 15) + 1, 5);
+  return `var(--pdz-color-scale-${sign}-${level})`;
+}
+
+export function bstColor(value: number | undefined | null, neutral: number) {
+  if (value === undefined || value === null) return undefined;
+  const diff = value - neutral * 6;
+  if (diff > -25 && diff <= 0) return 'var(--pdz-color-scale-neutral)';
+  const sign = diff > 0 ? 'positive' : 'negative';
+  const level =
+    diff > 0
+      ? Math.floor(diff / 25) + 1
+      : Math.floor((Math.abs(diff) - 1) / 25) + 1;
+  return `var(--pdz-color-scale-${sign}-${Math.min(level, 7)})`;
+}
+
 export function typeInk(type?: string | null) {
   if (!type) return undefined;
   return TYPE_SOLID[type] ?? typeColor(type);

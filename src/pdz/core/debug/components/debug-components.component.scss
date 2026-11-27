@@ -218,6 +218,35 @@
   margin-top: pdz.space(md);
 }
 
+.stat-table-demos {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xl);
+  margin-top: pdz.space(md);
+}
+
+.stat-strip-demo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(md) pdz.space(sm);
+}
+
+.stat-table-demo {
+  &[data-width="medium"] {
+    max-width: 44rem;
+  }
+
+  &[data-width="narrow"] {
+    max-width: 22rem;
+  }
+}
+
+.stat-table-demo__cost {
+  @include pdz.text(meta);
+  @include pdz.numeric;
+  color: pdz.color(on-surface-muted);
+}
+
 .matrix {
   display: flex;
   flex-direction: column;

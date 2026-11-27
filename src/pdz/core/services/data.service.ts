@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { finalize, shareReplay, tap } from 'rxjs/operators';
 import { Stat, StatScores, StatsTable, Type } from '@pdz/shared/data';
 import { Pokemon } from '../utils/pokemon';
 import { ApiService } from './api.service';
@@ -60,6 +60,11 @@ export type PokemonFullData = {
   scoreStats?: StatsTable;
 };
 
+export type PokemonLearnsets = {
+  moves: { id: string; name: string }[];
+  learnsets: Record<string, number[]>;
+};
+
 type Format = string;
 type Ruleset = string;
 
@@ -73,11 +78,22 @@ export class DataService {
     formats?: string[];
     rulesets?: string[];
     pokemonList: { [key: string]: PokemonFullData[] };
+    learnsets: { [key: string]: PokemonLearnsets };
     formes: { [key: string]: Pokemon[] };
   } = {
     pokemonList: {},
+    learnsets: {},
     formes: {},
   };
+
+  private readonly pokemonListRequests = new Map<
+    string,
+    Observable<PokemonFullData[]>
+  >();
+  private readonly learnsetRequests = new Map<
+    string,
+    Observable<PokemonLearnsets>
+  >();
 
   getFormatsLegacy(): Observable<Format[]> {
     if (this.cache.formats) return of(this.cache.formats);
@@ -133,58 +149,43 @@ export class DataService {
     });
   }
 
-  getPokemonList(ruleset?: string | null) {
-    if (!ruleset) ruleset = DEFAULT_RULESET;
-    if (this.cache.pokemonList[ruleset])
-      return of(this.cache.pokemonList[ruleset]);
-    return this.apiService
-      .get<PokemonFullData[]>('data/pokemon', { params: { ruleset: ruleset } })
-      .pipe(
-        tap((list) => {
-          this.cache.pokemonList[ruleset] = list;
-        }),
-      );
+  getPokemonList(ruleset?: string | null): Observable<PokemonFullData[]> {
+    const key = ruleset || DEFAULT_RULESET;
+    return this.shared(this.cache.pokemonList, this.pokemonListRequests, key, () =>
+      this.apiService.get<PokemonFullData[]>('data/pokemon', {
+        params: { ruleset: key, learns: 'false' },
+      }),
+    );
   }
 
-  advancesearch(query: string[], ruleset?: string, format?: string) {
-    let encodedQuery = encodeURIComponent(query.join(''));
-    let params: { [key: string]: string } = { query: encodedQuery };
-    if (ruleset) params['ruleset'] = ruleset;
-    return this.apiService.get<PokemonFullData[]>('data/advancesearch', {
-      params,
-    });
+  getLearnsets(ruleset?: string | null): Observable<PokemonLearnsets> {
+    const key = ruleset || DEFAULT_RULESET;
+    return this.shared(this.cache.learnsets, this.learnsetRequests, key, () =>
+      this.apiService.get<PokemonLearnsets>('data/learnsets', {
+        params: { ruleset: key },
+      }),
+    );
   }
 
-  pokemonSearch(
-    query: string | string[] | Record<string, unknown>,
-    ruleset?: string,
-    format?: string,
-  ) {
-    const queryText =
-      typeof query === 'string' || Array.isArray(query) ? query : undefined;
-    const joinedQueryText = Array.isArray(queryText)
-      ? queryText.join('')
-      : queryText;
-
-    let parsedQuery: unknown = query;
-    if (joinedQueryText !== undefined) {
-      parsedQuery = joinedQueryText;
-      try {
-        parsedQuery = JSON.parse(joinedQueryText);
-      } catch {
-        parsedQuery = joinedQueryText;
-      }
-    }
-
-    return this.apiService.post<{
-      results: PokemonFullData[];
-      total: number;
-      limit: number;
-      offset: number;
-    }>('data/pokemonsearch', {
-      ruleset,
-      query: parsedQuery,
-    });
+  private shared<T>(
+    cache: Record<string, T>,
+    requests: Map<string, Observable<T>>,
+    key: string,
+    fetch: () => Observable<T>,
+  ): Observable<T> {
+    const cached = cache[key];
+    if (cached) return of(cached);
+    const pending = requests.get(key);
+    if (pending) return pending;
+    const request = fetch().pipe(
+      tap((value) => {
+        cache[key] = value;
+      }),
+      finalize(() => requests.delete(key)),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+    requests.set(key, request);
+    return request;
   }
 
   getPokemonMoves(

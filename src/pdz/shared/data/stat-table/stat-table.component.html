@@ -1,0 +1,86 @@
+<div class="stat-table" [style.grid-template-columns]="template()">
+  <div class="stat-table__row">
+    @if (lead()) {
+      <div class="stat-table__header stat-table__header--lead"></div>
+    }
+    <div class="stat-table__header stat-table__header--sprite"></div>
+    <div
+      class="stat-table__header stat-table__header--name"
+      [class.stat-table__header--sorted]="isSorted('name')"
+    >
+      <button
+        type="button"
+        class="stat-table__sort"
+        [attr.aria-pressed]="isSorted('name')"
+        (click)="sortBy('name')"
+      >
+        Name
+      </button>
+    </div>
+    <div class="stat-table__header stat-table__header--abilities">
+      Abilities
+    </div>
+    <div class="stat-table__header stat-table__group--stats">Stats</div>
+    <div class="stat-table__header stat-table__header--spacer"></div>
+    <div class="stat-table__header stat-table__group--scores">Scores</div>
+    @if (trailLabel(); as label) {
+      <div
+        class="stat-table__header stat-table__header--trail"
+        [class.stat-table__header--sorted]="isSorted(trailSort())"
+      >
+        @if (trailSort()) {
+          <button
+            type="button"
+            class="stat-table__sort"
+            [attr.aria-pressed]="isSorted(trailSort())"
+            (click)="sortBy(trailSort())"
+          >
+            {{ label }}
+          </button>
+        } @else {
+          {{ label }}
+        }
+      </div>
+    }
+  </div>
+  <div class="stat-table__row">
+    <div
+      class="stat-table__label-spacer"
+      [style.grid-column]="'span ' + identitySpan()"
+    ></div>
+    @for (col of columns; track col.key) {
+      @if (col.score && col.start) {
+        <div class="stat-table__spacer"></div>
+      }
+      <div
+        class="stat-table__label"
+        [class.stat-table__label--base]="col.base"
+        [class.stat-table__label--score]="col.score"
+        [class.stat-table__header--sorted]="isSorted(col.key)"
+      >
+        <button
+          type="button"
+          class="stat-table__sort"
+          [attr.aria-pressed]="isSorted(col.key)"
+          [attr.aria-label]="col.icon ? col.label + ' Score' : null"
+          [pdzTooltip]="col.icon ? col.label + ' Score' : null"
+          (click)="sortBy(col.key)"
+        >
+          @if (col.icon) {
+            <pdz-icon
+              class="stat-table__sort-icon"
+              [name]="col.icon"
+              [size]="16"
+            />
+          } @else {
+            {{ col.label }}
+          }
+        </button>
+      </div>
+    }
+    @if (trailLabel()) {
+      <div></div>
+    }
+  </div>
+  <ng-content />
+</div>

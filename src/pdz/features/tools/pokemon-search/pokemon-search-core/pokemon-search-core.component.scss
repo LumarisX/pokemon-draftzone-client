@@ -1,71 +1,49 @@
 @use "pdz-theming" as pdz;
 @use "mixins" as *;
 
+@mixin finder-panel {
+  min-width: 0;
+  padding: pdz.space(md);
+  border: 1px solid pdz.color(border-subtle);
+  border-radius: pdz.shape(corner-lg);
+  background-color: pdz.color(raised);
+}
+
 :host {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(md);
+  display: block;
+  container: finder / inline-size;
 }
 
 .pokemon-search {
-  &__search-panel {
+  display: grid;
+  align-items: start;
+  gap: pdz.layout(section-gap);
+
+  @container finder (min-width: 64.5rem) {
+    grid-template-columns: clamp(16rem, 21%, 20rem) minmax(0, 1fr);
+  }
+
+  &__rail {
+    display: flex;
+    flex-direction: column;
+    gap: pdz.space(md);
+    @include finder-panel;
+
+    @container finder (min-width: 64.5rem) {
+      position: sticky;
+      top: pdz.space(md);
+      max-height: calc(
+        100dvh - var(--pdz-navbar-height) - #{pdz.space(md)} * 2
+      );
+    }
+  }
+
+  &__rail-head {
     display: grid;
     gap: pdz.space(sm);
-    padding: pdz.space(md);
-    border: 1px solid pdz.color(border-subtle);
-    border-radius: pdz.shape(corner-md);
-    background-color: pdz.color(raised);
   }
 
-  &__controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: pdz.space(xs) pdz.space(md);
-  }
-
-  &__field {
-    display: grid;
-    gap: pdz.space(2xs);
-
-    @include pdz.respond-above(medium) {
-      &--end {
-        margin-left: auto;
-      }
-    }
-  }
-  &__pill-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: pdz.space(xs);
-    min-height: 2.5rem;
-  }
-
-  &__add-filter-wrap {
-    position: relative;
-  }
-
-  &__clear-all {
-    opacity: 0.7;
-
-    &:hover {
-      opacity: 1;
-      color: pdz.color(danger);
-    }
-  }
-
-  &__field-menu-cat-label {
-    @include pdz.text(label-caps);
-    color: pdz.color(on-surface-variant);
-    padding: 0 pdz.space(2xs);
-  }
-
-  &__quick-search {
-    display: grid;
-  }
-
-  &__quick-input-row {
+  &__search-row {
     display: flex;
     align-items: center;
     gap: pdz.space(xs);
@@ -75,11 +53,192 @@
       min-width: 0;
     }
   }
+
+  &__sort {
+    display: flex;
+    align-items: center;
+    gap: pdz.space(xs);
+  }
+
+  &__sort-field {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__sort-dir {
+    flex-shrink: 0;
+
+    pdz-icon {
+      display: flex;
+      transition: transform pdz.duration(slow) pdz.easing(standard);
+    }
+
+    &.is-desc pdz-icon {
+      transform: rotate(180deg);
+    }
+  }
+
+  &__group-label {
+    @include pdz.text(label-caps);
+    color: pdz.color(on-surface-muted);
+  }
+
+  &__clear-all {
+    flex-shrink: 0;
+    color: pdz.color(on-surface-muted);
+
+    &:hover {
+      color: pdz.color(danger);
+    }
+  }
+
+  &__filter-list {
+    display: flex;
+    flex-direction: column;
+    gap: pdz.space(md);
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 12rem;
+    margin-inline: calc(-1 * #{pdz.space(xs)});
+    padding: pdz.space(3xs) pdz.space(xs);
+    overflow-y: auto;
+
+    @container finder (min-width: 64.5rem) {
+      max-height: none;
+    }
+  }
+
+  &__filter-group {
+    display: grid;
+    gap: pdz.space(3xs);
+
+    .pokemon-search__group-label {
+      padding-inline: pdz.space(sm);
+      padding-bottom: pdz.space(3xs);
+    }
+  }
+
+  &__field {
+    border-radius: pdz.shape(corner-sm);
+    transition: background-color pdz.duration(fast) pdz.easing(standard);
+
+    &.is-set {
+      background-color: pdz.color(state-selected);
+
+      .pokemon-search__field-row {
+        color: pdz.color(primary-accent);
+        font-weight: pdz.font-weight(semibold);
+
+        pdz-icon {
+          color: pdz.color(primary-accent);
+        }
+      }
+    }
+
+    &.is-open {
+      background-color: pdz.color(state-hover);
+
+      .pokemon-search__field-row:hover {
+        background-color: transparent;
+      }
+    }
+  }
+
+  &__field-label {
+    flex-shrink: 0;
+  }
+
+  &__field-summary {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: end;
+    @include pdz.text(meta);
+    @include pdz.numeric;
+  }
+
+  &__values {
+    display: grid;
+    gap: pdz.space(3xs);
+    padding: 0 pdz.space(sm) pdz.space(xs);
+  }
+
+  &__value {
+    display: flex;
+    align-items: center;
+    gap: pdz.space(xs);
+    border-radius: pdz.shape(corner-xs);
+
+    &.is-editing {
+      background-color: pdz.color(state-selected);
+
+      .pokemon-search__value-text {
+        color: pdz.color(primary-accent);
+        font-weight: pdz.font-weight(semibold);
+      }
+    }
+  }
+
+  &__value-text {
+    flex: 1;
+    min-width: 0;
+    padding: pdz.space(2xs) pdz.space(xs);
+    border: none;
+    border-radius: pdz.shape(corner-xs);
+    background: none;
+    font-family: inherit;
+    @include pdz.text(body-sm);
+    @include pdz.numeric;
+    color: pdz.color(on-surface);
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      background-color: pdz.color(state-hover);
+    }
+
+    &:focus-visible {
+      @include pdz.focus-ring(0);
+    }
+  }
+
+  &__field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: pdz.space(xs);
+    width: 100%;
+    padding: pdz.space(2xs) pdz.space(sm);
+    border: none;
+    border-radius: pdz.shape(corner-sm);
+    background: none;
+    font-family: inherit;
+    @include pdz.text(body-sm);
+    color: pdz.color(on-surface);
+    text-align: start;
+    cursor: pointer;
+    transition: background-color pdz.duration(fast) pdz.easing(standard);
+
+    pdz-icon {
+      color: pdz.color(on-surface-muted);
+    }
+
+    &:hover {
+      background-color: pdz.color(state-hover);
+    }
+
+    &:focus-visible {
+      @include pdz.focus-ring(0);
+    }
+  }
 }
 
 .pokemon-results {
   display: grid;
   gap: pdz.space(md);
+  @include finder-panel;
 
   &__header {
     display: flex;
@@ -94,23 +253,6 @@
     align-items: stretch;
     gap: pdz.space(sm);
     flex-wrap: wrap;
-  }
-
-  &__sort {
-    display: inline-flex;
-    align-items: center;
-    gap: pdz.space(2xs);
-  }
-
-  &__sort-dir {
-    pdz-icon {
-      display: flex;
-      transition: transform pdz.duration(slow) pdz.easing(standard);
-    }
-
-    &.is-desc pdz-icon {
-      transform: rotate(180deg);
-    }
   }
 
   &__icon-btn {
@@ -147,17 +289,16 @@
 
   &__meta {
     margin: 0;
-    @include pdz.text(meta);
-    color: pdz.color(on-surface-muted);
+    @include pdz.text(label-strong);
+    @include pdz.numeric;
+    color: pdz.color(secondary-accent);
   }
 
-  &__error {
-    margin: 0;
-    color: pdz.color(on-danger-container);
-    background: pdz.color(danger-container);
-    border-radius: pdz.shape(corner-sm);
-    padding: pdz.space(xs) pdz.space(sm);
+  &__more {
+    justify-self: center;
+    align-self: center;
   }
+
   &__grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
@@ -223,8 +364,29 @@
 
   &__card {
     position: relative;
+    display: flex;
     width: 100%;
     aspect-ratio: 1;
+    padding: pdz.space(sm);
+    border: none;
+    border-radius: pdz.shape(corner-md);
+    background-color: pdz.color(state-hover);
+    font: inherit;
+    color: pdz.color(on-surface);
+    cursor: pointer;
+    transition: background-color pdz.duration(fast) pdz.easing(standard);
+
+    &:hover {
+      background-color: pdz.color(state-pressed);
+    }
+
+    &:focus-visible {
+      @include pdz.focus-ring;
+    }
+
+    &.is-taken {
+      background-color: pdz.color(state-selected);
+    }
   }
 
   &__card-body {
@@ -244,11 +406,6 @@
     @include pdz.text(meta);
     @include pdz.numeric;
     color: pdz.color(on-surface-muted);
-  }
-
-  &__card:hover {
-    transform: translateY(-1px);
-    box-shadow: var(--pdz-elevation-2);
   }
 
   &__card-name {
@@ -279,139 +436,10 @@
     height: fit-content;
   }
 
-  &__list {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: pdz.space(xs);
-  }
-
-  &__list-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: pdz.space(sm);
-    width: fit-content;
-
-    &:hover {
-      box-shadow: var(--pdz-elevation-2);
-    }
-  }
-
-  &__list-main {
-    flex: 1;
-    flex-wrap: wrap;
-    justify-content: center;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: pdz.space(2xs) pdz.space(sm);
-  }
-
-  &__list-identity {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: pdz.space(2xs);
-    flex: 0 0 11rem;
-    min-width: 0;
-
-    @include pdz.respond-below(medium) {
-      flex: 0 0 8rem;
-    }
-  }
-
-  &__list-name {
-    margin: 0;
-    max-width: 100%;
-    font-weight: pdz.font-weight(semibold);
-    color: pdz.color(on-surface);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__list-types {
-    display: flex;
-    flex-wrap: wrap;
-    gap: pdz.space(2xs);
-    align-items: center;
-  }
-
-  &__list-abilities {
-    display: flex;
-    flex-direction: column;
-    width: 8rem;
-    flex-wrap: nowrap;
-    gap: pdz.space(2xs);
-    align-items: center;
-
-    @include pdz.respond-below(medium) {
-      width: 6rem;
-    }
-  }
-
-  &__list-ability {
-    @include text(body-sm);
-    color: pdz.color(on-surface-variant);
-    white-space: nowrap;
-  }
-
-  &__list-stats {
-    flex-shrink: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: pdz.space(xs) pdz.space(md);
-    align-items: flex-end;
-  }
-
-  &__stat-group {
-    display: flex;
-    flex-direction: column;
-    gap: pdz.space(2xs);
-  }
-
-  &__stat-group-label {
+  &__list-cost {
     @include pdz.text(meta);
+    @include pdz.numeric;
     color: pdz.color(on-surface-muted);
-  }
-
-  &__stat-group-row {
-    display: flex;
-    gap: pdz.space(sm);
-    align-items: center;
-  }
-
-  &__stat-cube {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: pdz.space(2xs) pdz.space(xs);
-    border-radius: pdz.shape(corner-xs);
-    border: 1px solid pdz.color(border-subtle);
-    background: pdz.color(state-hover);
-    min-width: 2.5rem;
-
-    &.is-sorted {
-      border-color: pdz.color(secondary-accent);
-      box-shadow: 0 0 0 1px pdz.color(secondary-accent);
-    }
-  }
-
-  &__stat-label {
-    @include pdz.text(label-caps);
-    color: pdz.color(on-surface-variant);
-
-    &--icon {
-      display: flex;
-      align-items: center;
-      height: 1lh;
-    }
-  }
-
-  &__stat-value {
-    @include pdz.text(field-label, $family: false);
-    line-height: 1.2;
-    color: pdz.color(on-surface);
+    white-space: nowrap;
   }
 }

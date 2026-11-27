@@ -1,0 +1,33 @@
+@if (table.lead()) {
+  <div></div>
+}
+<div class="stat-table-foot__start">
+  <ng-content />
+</div>
+<div class="stat-table-foot__labels">
+  @for (row of aggregates; track row.key) {
+    <div class="stat-table-foot__label">{{ row.label }}</div>
+  }
+</div>
+@for (col of table.columns; track col.key) {
+  @if (col.score && col.start) {
+    <div class="stat-table-foot__spacer"></div>
+  }
+  <div
+    class="stat-table-foot__column"
+    [class.stat-table-foot__column--start]="col.start"
+    [class.stat-table-foot__column--end]="col.end"
+  >
+    @for (cell of cells().get(col.key); track $index) {
+      <div
+        class="stat-table-foot__value"
+        [style.background-color]="cell.color"
+      >
+        {{ cell.text }}
+      </div>
+    }
+  </div>
+}
+@if (table.trailLabel()) {
+  <div></div>
+}

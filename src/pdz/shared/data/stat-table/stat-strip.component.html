@@ -1,0 +1,26 @@
+<div class="stat-strip__group" aria-hidden="true">{{ heading() }}</div>
+<dl class="stat-strip" [style.--stat-strip-count]="cells().length">
+  @for (cell of cells(); track cell.key) {
+    <dt class="stat-strip__label">
+      @if (cell.icon) {
+        <pdz-icon
+          aria-hidden="true"
+          [name]="cell.icon"
+          [size]="16"
+          [pdzTooltip]="cell.label + ' Score'"
+        />
+        <span class="stat-strip__hidden">{{ cell.label }} Score</span>
+      } @else {
+        {{ cell.label }}
+      }
+    </dt>
+    <dd
+      class="stat-strip__cell"
+      [class.stat-strip__cell--start]="cell.start"
+      [class.stat-strip__cell--end]="cell.end"
+      [style.background-color]="cell.color"
+    >
+      {{ cell.text }}
+    </dd>
+  }
+</dl>

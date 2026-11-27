@@ -69,7 +69,7 @@ enforceable form of the settled rules.
 
 `src/pdz/shared/` holds the primitives. **Prefer an existing primitive over
 hand-rolled markup.** Current inventory: buttons, data (badge, card, chip, meter, record,
-podium, score, season-mvp, team-roster, skeleton, sort, pokemon-type, pokemon, team, matchup), dialogs, dropdowns (select, pokemon-search,
+podium, score, season-mvp, team-roster, skeleton, sort, stat-table, stat-strip, pokemon-type, pokemon, team, matchup), dialogs, dropdowns (select, pokemon-search,
 format, ruleset), feedback (empty-state, save-bar, toast), images (icon, sprite, team-logo,
 roster-sprites, roster-pattern, loading), inputs (field, choice, choice-cards, segmented, slide-toggle, slider), layout (page,
 page-header, page-sections, tabs, tab-nav, widget, disclosure, masonry), help, menu, pipes, time,
@@ -228,6 +228,7 @@ should work in the other unless it needs the tournament.
 | --- | --- |
 | `<button>` | `<button pdz-button>` (attribute selector; also `a[pdz-button]`, `label[pdz-button]`) |
 | a button that navigates | `<a pdz-button [routerLink]>` — never `<button routerLink>` |
+| a row that opens or picks inside a list (the finder's filter rows, value lines and Grid tiles, type picker tiles, `pdz-stat-table` sort headers) | a plain `<button type="button">` styled as the row: no border or fill at rest, `state-hover` on hover, `pdz.focus-ring`. `pdz-button` is for actions; its centered content and its own `tabindex` binding don't fit a row in a one-tab-stop list |
 | `<input>` / `<textarea>` | `<input pdz-input>` inside `label[pdz-field]` or `div[pdz-field]` |
 | `<select>` | `<pdz-select>` + `<pdz-option>` — **the only dropdown primitive** |
 | checkbox / radio | `<input pdz-checkbox>` / `<input pdz-radio>`, or `label[pdz-check]` |
@@ -249,6 +250,8 @@ should work in the other unless it needs the tournament.
 | a progress or share bar | `<pdz-meter [value] [max] [label] [segments] tone="secondary\|primary\|neutral\|warning" size="md\|sm">` — secondary by default (what to notice); primary when it is yours; `segments` splits it into equal steps (a draft's rounds) |
 | a Pokémon type | `<pdz-pokemon-type [type]>` |
 | a page or panel that is loading | `<pdz-skeleton-layout layout="list\|table\|cards\|form\|text\|board\|chart" [count]>` shaped like what is coming — never `pdz-loading` or a bare spinner; a spinner belongs only inside a busy button |
+| Pokémon compared by stats (a draft summary, the finder's list) | `<pdz-stat-table [sort] (sortChange) [neutral] [lead] [trailLabel] [trailSort] fit="scroll\|collapse">` around `<pdz-stat-table-row [entry] clickable (activated) [selected]>` rows, each projecting `[pdz-stat-table-sprite]`, plus `[pdz-stat-table-lead]` (an add button) and `[pdz-stat-table-trail]` (cost) when the table has them; `<pdz-stat-table-foot [entries]>` adds Average/Median/Max. One grid, labels once in the header, stats as one colored strip; the consumer sorts. `collapse` drops abilities, then base stats, then scores as it narrows; `scroll` scrolls sideways. Stat colors come from `statColor`/`bstColor`/`scoreColor` in `@pdz/core/utils/styling` |
+| one Pokémon's stats or scores (the Pokémon dialog) | `<pdz-stat-strip [stats] group="base\|scores" [neutral]>` — the stat table's cells and labels for a single Pokémon; put the two strips in a wrapping row. Never stat bars |
 | a tabular list | `<table class="pdz-table">` (`data-sticky`, `pdzSort`; padding follows the page's density; `data-surface="clear"` on the table and its `.pdz-table-wrapper` drops their fill so a card's tint shows through, ignored with `data-sticky`) |
 | a long page of named sections with jump links | `<pdz-page-sections [sections] heading="...">` around the sections (`PageSection[]`: `id`, `label`, optional `count`; each projected section carries that `id`) — a sticky left column at 768px+ of its own width, a sticky strip above when narrower, the section in view selected. It wraps the whole page body, `pdz-page-header` included, so the title lines up with the content column and the nav starts beside it (narrow: title, strip, content); fewer than two `sections` drops the nav and its column. `pdz-page` sees it and widens by the nav on both sides, so the content stays centered at its usual width when there is room. A wrapper inside any page type, never a hand-rolled side list |
 

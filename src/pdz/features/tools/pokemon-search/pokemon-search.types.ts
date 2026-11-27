@@ -448,31 +448,49 @@ export type SearchFilter = {
   moveFilters?: MoveFilter[];
 };
 
+export type FieldCombine = Partial<Record<SearchField, SearchLogicalMode>>;
+
 export type SearchPokemonRequest = {
-  mode: SearchLogicalMode;
+  mode?: SearchLogicalMode;
   searches: SearchFilter[];
+  combine?: FieldCombine;
 };
+
+const NEGATED_OPERATORS: ReadonlySet<SearchOperator> = new Set([
+  'ne',
+  'notContains',
+  'nin',
+]);
+
+const ALL_BY_DEFAULT: ReadonlySet<SearchField> = new Set([
+  'learns',
+  'coverage',
+  'weaks',
+  'resists',
+  'immunities',
+]);
+
+export function isNegated(operator: SearchOperator): boolean {
+  return NEGATED_OPERATORS.has(operator);
+}
+
+export function isCombinable(filter: SearchFilter): boolean {
+  const field = FIELD_DEFINITIONS.find((entry) => entry.key === filter.field);
+  return field?.type === 'string' && !isNegated(filter.operator);
+}
+
+export function combineFor(
+  field: SearchField,
+  combine: FieldCombine | undefined,
+): SearchLogicalMode {
+  return combine?.[field] ?? (ALL_BY_DEFAULT.has(field) ? 'and' : 'or');
+}
 
 export type LegacySearchPokemonRequest = SearchPokemonRequest & {
   sortBy?: SearchField;
   sortDirection?: 'asc' | 'desc';
   limit?: number;
   offset?: number;
-};
-
-export type DraftMoveFilter = {
-  id: string;
-  field: MoveField;
-  operator: SearchOperator;
-  value: string | number | boolean | undefined;
-};
-
-export type DraftFilter = {
-  field: SearchField;
-  operator: SearchOperator;
-  value: string | number | boolean | undefined;
-  moveMode: SearchLogicalMode;
-  moveFilters: DraftMoveFilter[];
 };
 
 export const DEFAULT_PAGE_SIZE = 50;

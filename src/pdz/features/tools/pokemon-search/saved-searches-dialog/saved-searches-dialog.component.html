@@ -1,0 +1,30 @@
+@if (rows().length) {
+  <ul class="saved-searches">
+    @for (row of rows(); track row.search.savedAt) {
+      <li class="saved-searches__row">
+        <button type="button" class="saved-searches__open" (click)="open(row)">
+          <span class="saved-searches__summary">{{ row.summary }}</span>
+          <span class="saved-searches__meta">{{ row.meta }}</span>
+        </button>
+        <button
+          pdz-button
+          iconOnly
+          size="sm"
+          variant="ghost"
+          color="neutral"
+          type="button"
+          [attr.aria-label]="'Delete saved search ' + row.summary"
+          (click)="remove(row)"
+        >
+          <pdz-icon name="delete" size="sm"></pdz-icon>
+        </button>
+      </li>
+    }
+  </ul>
+} @else {
+  <pdz-empty-state
+    kind="empty"
+    heading="No Saved Searches"
+    message="Bookmark a search to keep it here."
+  />
+}

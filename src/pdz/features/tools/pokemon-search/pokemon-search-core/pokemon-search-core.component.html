@@ -1,236 +1,246 @@
-<div class="pokemon-search__search-panel">
-  <div class="pokemon-search__controls">
-    <div pdz-field label="Mode" class="pokemon-search__field">
+<div class="pokemon-search">
+<aside class="pokemon-search__rail" aria-label="Search and filters">
+  <div class="pokemon-search__rail-head">
+    @if (!rulesetId()) {
+      <pdz-ruleset-select
+        [ngModel]="ruleset()"
+        (ngModelChange)="ruleset.set($event)"
+      ></pdz-ruleset-select>
+    }
+
+    <div pdz-field label="Search">
+    <div class="pokemon-search__search-row">
+      <input
+        pdz-input
+        type="text"
+        placeholder="Name, type, ability, move"
+        [ngModel]="quickName()"
+        (ngModelChange)="setQuickName($event)"
+        (keydown.enter)="submitQuick()"
+      />
+      <button
+        pdz-button
+        iconOnly
+        size="sm"
+        variant="ghost"
+        color="neutral"
+        type="button"
+        aria-label="Search"
+        (click)="submitQuick()"
+      >
+        <pdz-icon name="search" size="sm"></pdz-icon>
+      </button>
+    </div>
+    </div>
+
+    @if (owners()?.size) {
       <pdz-segmented
         size="sm"
-        aria-label="Search mode"
-        [value]="searchMode"
-        (valueChange)="setSearchMode($any($event))"
+        aria-label="Show drafted Pokémon"
+        [value]="availability()"
+        (valueChange)="setAvailability($any($event))"
       >
-        <pdz-segmented-option value="quick" label="Quick" />
-        <pdz-segmented-option value="advanced" label="Advanced" />
+        <pdz-segmented-option value="all" label="All" />
+        <pdz-segmented-option value="available" label="Undrafted" />
       </pdz-segmented>
-    </div>
-
-    @if (searchMode === "advanced") {
-      <div pdz-field label="Match" class="pokemon-search__field">
-        <pdz-segmented
-          size="sm"
-          aria-label="Match mode"
-          [value]="mode"
-          (valueChange)="setMode($any($event))"
-        >
-          <pdz-segmented-option value="and" label="All" />
-          <pdz-segmented-option value="or" label="Any" />
-        </pdz-segmented>
-      </div>
     }
 
-    @if (!rulesetId()) {
-      <div class="pokemon-search__field pokemon-search__field--end">
-        <pdz-ruleset-select
-          [(ngModel)]="selectedRuleset"
-          (ngModelChange)="onRulesetChange()"
-        ></pdz-ruleset-select>
-      </div>
-    }
-  </div>
-  @if (searchMode === "quick") {
-    <div class="pokemon-search__quick-search">
-      <div class="pokemon-search__quick-input-row">
-        <input
-          pdz-input
-          type="text"
-          aria-label="Search Pokémon"
-          [(ngModel)]="quickName"
-          placeholder="Search by name, type, ability, or move"
-          (keydown.enter)="quickSearch()"
-        />
-        <button
-          pdz-button
-          iconOnly
-          size="sm"
-          variant="ghost"
-          color="neutral"
-          (click)="quickSearch()"
-          aria-label="Search"
-        >
-          <pdz-icon name="search" size="sm"></pdz-icon>
-        </button>
-      </div>
-    </div>
-  } @else if (searchMode === "advanced") {
-    <div class="pokemon-search__pill-bar" aria-label="Active filters">
-      @for (filter of filters; track $index; let i = $index) {
-        <pdz-chip
-          clickable
-          removable
-          tone="primary"
-          size="sm"
-          removeLabel="Remove filter"
-          [selected]="drawerOpen && editingFilterIndex === i"
-          [actionLabel]="getPillAriaLabel(filter, i)"
-          (activated)="openEditDrawer(i)"
-          (removed)="removeFilter(i)"
-        >
-          {{ getPillLabel(filter) }}
-        </pdz-chip>
-      }
-
-      <div class="pokemon-search__add-filter-wrap">
-        <pdz-menu align="start" aria-label="Select a filter field">
-          <button
-            pdz-button
-            pdz-menu-trigger
-            size="sm"
-            variant="outlined"
-            color="neutral"
-            (click)="closeDrawer()"
-          >
-            + Add Filter
-          </button>
-          @for (cat of fieldCategories; track cat) {
-            <span class="pokemon-search__field-menu-cat-label">{{ cat }}</span>
-            @for (f of fieldsInCategory(cat); track f.key) {
-              <button pdz-menu-item (click)="selectFieldForNewFilter(f.key)">
-                {{ f.label }}
-              </button>
-            }
-          }
-        </pdz-menu>
-      </div>
-
-      @if (filters.length > 0) {
+    <div pdz-field label="Sort By">
+    <div class="pokemon-search__sort">
+      <pdz-select
+        size="sm"
+        aria-label="Sort by"
+        class="pokemon-search__sort-field"
+        [ngModel]="sortField()"
+        (ngModelChange)="setSortField($event)"
+      >
+        @for (opt of sortOptions(); track opt.value) {
+          <pdz-option [value]="opt.value" [label]="opt.label" />
+        }
+      </pdz-select>
+      <button
+        pdz-button
+        iconOnly
+        size="sm"
+        variant="outlined"
+        color="neutral"
+        class="pokemon-search__sort-dir"
+        [class.is-desc]="sortDir() === 'desc'"
+        [attr.aria-label]="sortDir() === 'asc' ? 'Ascending' : 'Descending'"
+        (click)="toggleSortDir()"
+      >
+        <pdz-icon name="arrow_upward"></pdz-icon>
+      </button>
+      @if (hasQuery()) {
         <button
           pdz-button
           variant="ghost"
           color="neutral"
           size="sm"
-          pill
           type="button"
           class="pokemon-search__clear-all"
-          (click)="resetFilters()"
-          aria-label="Clear all filters"
+          (click)="clearSearch()"
+          aria-label="Clear search and filters"
         >
           Clear All
         </button>
       }
     </div>
+    </div>
 
-    @if (drawerOpen && draftFilter) {
-      <pdz-filter-drawer
-        [fields]="fields"
-        [initialFilter]="draftFilter"
-        [isEditing]="editingFilterIndex !== null"
-        (apply)="applyDrawerFilter($event)"
-        (cancel)="closeDrawer()"
-      ></pdz-filter-drawer>
+    @if (isFitting()) {
+      <pdz-segmented
+        size="sm"
+        aria-label="Recommendation style"
+        [value]="fitPreset()"
+        (valueChange)="setFitPreset($any($event))"
+      >
+        @for (preset of fitPresets; track preset.value) {
+          <pdz-segmented-option [value]="preset.value" [label]="preset.label" />
+        }
+      </pdz-segmented>
     }
-  }
-</div>
+  </div>
+
+  <div class="pokemon-search__filter-list" role="group" aria-label="Filters">
+    @for (group of fieldGroups; track group.category) {
+      <div class="pokemon-search__filter-group">
+        <span class="pokemon-search__group-label">{{ group.category }}</span>
+        @for (field of group.fields; track field.key) {
+          @let set = fieldSets().get(field.key);
+          @let open = isOpen(field.key);
+          <div
+            class="pokemon-search__field"
+            [class.is-open]="open"
+            [class.is-set]="!!set"
+          >
+            <button
+              type="button"
+              class="pokemon-search__field-row"
+              [attr.aria-expanded]="open"
+              [attr.tabindex]="rovingField() === field.key ? 0 : -1"
+              (focus)="rovingField.set(field.key)"
+              (keydown)="onFieldKeydown($event)"
+              (click)="toggleField(field.key)"
+            >
+              <span class="pokemon-search__field-label">{{ field.label }}</span>
+              @if (set && !open) {
+                <span class="pokemon-search__field-summary">{{ set.summary }}</span>
+              }
+              <pdz-icon
+                aria-hidden="true"
+                size="xs"
+                [name]="open ? 'expand_less' : set ? 'expand_more' : 'add'"
+              ></pdz-icon>
+            </button>
+            @if (open) {
+              @if (set) {
+                <div class="pokemon-search__values">
+                  @for (item of set.items; track item.index) {
+                    <div
+                      class="pokemon-search__value"
+                      [class.is-editing]="editingIndex() === item.index"
+                    >
+                      <button
+                        type="button"
+                        class="pokemon-search__value-text"
+                        [attr.aria-label]="'Edit ' + getPillLabel(item.filter)"
+                        [attr.aria-pressed]="editingIndex() === item.index"
+                        (click)="editFilter(item.index)"
+                      >
+                        {{ valueLabel(item.filter) }}
+                      </button>
+                      <button
+                        pdz-button
+                        iconOnly
+                        size="xs"
+                        variant="ghost"
+                        color="neutral"
+                        type="button"
+                        [attr.aria-label]="'Remove ' + getPillLabel(item.filter)"
+                        (click)="removeFilter(item.index)"
+                      >
+                        <pdz-icon name="close" size="xs"></pdz-icon>
+                      </button>
+                    </div>
+                  }
+                  @if (set.combinable) {
+                    <pdz-segmented
+                      size="sm"
+                      [aria-label]="'Match ' + field.label"
+                      [value]="set.mode"
+                      (valueChange)="setCombine(field.key, $any($event))"
+                    >
+                      <pdz-segmented-option value="or" label="Match Any" />
+                      <pdz-segmented-option value="and" label="Match All" />
+                    </pdz-segmented>
+                  }
+                </div>
+              }
+              <pdz-filter-editor
+                [field]="field"
+                [filter]="editingFilter()"
+                [existing]="set?.filters ?? noFilters"
+                [options]="valueOptions().get(field.key) ?? null"
+                (applied)="applyFilter($event)"
+                (removed)="removeFilterValue($event)"
+                (cancelled)="closeEditor()"
+              ></pdz-filter-editor>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</aside>
 
 <div class="pokemon-results">
-  @if (errorMessage) {
-    <p class="pokemon-results__error">{{ errorMessage }}</p>
-  }
-
   <div class="pokemon-results__header">
-    @if (isLoading) {
-      <p class="pokemon-results__meta">Searching...</p>
-    } @else {
-      <p class="pokemon-results__meta" aria-live="polite">
-        {{ results.length }} {{ results.length === 1 ? "result" : "results" }}
-      </p>
-    }
+    <p class="pokemon-results__meta" aria-live="polite">
+      @if (!isLoading() && !loadError()) {
+        {{ cards().length }} {{ cards().length === 1 ? "result" : "results" }}
+      }
+    </p>
 
     <div class="pokemon-results__header-controls">
-      @if (owners()?.size) {
-        <pdz-segmented
-          size="sm"
-          aria-label="Show drafted Pokémon"
-          [value]="availability"
-          (valueChange)="setAvailability($any($event))"
-        >
-          <pdz-segmented-option value="all" label="All" />
-          <pdz-segmented-option value="available" label="Undrafted" />
-        </pdz-segmented>
-      }
       @if (!embedded()) {
-      <button
-        pdz-button
-        iconOnly
-        variant="outlined"
-        color="neutral"
-        type="button"
-        class="pokemon-results__icon-btn"
-        [class.is-bookmarked]="isBookmarked"
-        [attr.aria-label]="
-          isBookmarked ? 'Remove bookmark' : 'Bookmark this search'
-        "
-        [attr.aria-pressed]="isBookmarked"
-        (click)="toggleBookmark()"
-      >
-        <pdz-icon
-          [name]="isBookmarked ? 'bookmark' : 'bookmark_add'"
-          [fill]="isBookmarked"
-        ></pdz-icon>
-      </button>
-      <button
-        pdz-button
-        iconOnly
-        variant="outlined"
-        color="neutral"
-        type="button"
-        class="pokemon-results__icon-btn"
-        [class.is-copied]="copyLinkSuccess"
-        [attr.aria-label]="copyLinkSuccess ? 'Copied!' : 'Copy link'"
-        (click)="copyLink()"
-      >
-        <pdz-icon [name]="copyLinkSuccess ? 'check' : 'link_2'"></pdz-icon>
-      </button>
-      }
-      @if (isFitting) {
-        <pdz-segmented
-          size="sm"
-          aria-label="Recommendation style"
-          [value]="fitPreset"
-          (valueChange)="setFitPreset($any($event))"
-        >
-          @for (preset of fitPresets; track preset.value) {
-            <pdz-segmented-option [value]="preset.value" [label]="preset.label" />
-          }
-        </pdz-segmented>
-      }
-      <div class="pokemon-results__sort">
-        <pdz-select
-          size="sm"
-          aria-label="Sort by"
-          [(ngModel)]="sortField"
-          (ngModelChange)="onSortFieldChange()"
-        >
-          @for (opt of sortOptions(); track opt.value) {
-            <pdz-option [value]="opt.value" [label]="opt.label" />
-          }
-        </pdz-select>
         <button
           pdz-button
           iconOnly
-          size="sm"
           variant="outlined"
           color="neutral"
-          class="pokemon-results__sort-dir"
-          [class.is-desc]="sortDir === 'desc'"
-          [attr.aria-label]="sortDir === 'asc' ? 'Ascending' : 'Descending'"
-          (click)="toggleSortDir()"
+          type="button"
+          class="pokemon-results__icon-btn"
+          [class.is-bookmarked]="isBookmarked()"
+          [attr.aria-label]="
+            isBookmarked() ? 'Remove bookmark' : 'Bookmark this search'
+          "
+          [attr.aria-pressed]="isBookmarked()"
+          (click)="toggleBookmark()"
         >
-          <pdz-icon name="arrow_upward"></pdz-icon>
+          <pdz-icon
+            [name]="isBookmarked() ? 'bookmark' : 'bookmark_add'"
+            [fill]="isBookmarked()"
+          ></pdz-icon>
         </button>
-      </div>
-
+        <button
+          pdz-button
+          iconOnly
+          variant="outlined"
+          color="neutral"
+          type="button"
+          class="pokemon-results__icon-btn"
+          [class.is-copied]="copyLinkSuccess()"
+          [attr.aria-label]="copyLinkSuccess() ? 'Copied!' : 'Copy link'"
+          (click)="copyLink()"
+        >
+          <pdz-icon [name]="copyLinkSuccess() ? 'check' : 'link_2'"></pdz-icon>
+        </button>
+      }
       <pdz-segmented
         size="sm"
         aria-label="View mode"
-        [value]="viewMode"
+        [value]="viewMode()"
         (valueChange)="setViewMode($any($event))"
       >
         <pdz-segmented-option value="grid" label="Grid" icon="view_cozy" />
@@ -239,56 +249,76 @@
     </div>
   </div>
 
-  @if (hasResults) {
-    @if (viewMode === "grid") {
+  @if (movesError()) {
+    <pdz-empty-state
+      size="sm"
+      kind="error"
+      message="Could not load movepools."
+      retry="event"
+      (retried)="retryLoad()"
+    />
+  }
+
+  @if (loadError(); as error) {
+    <pdz-empty-state
+      kind="error"
+      heading="Pokémon Didn't Load"
+      [message]="error"
+      retry="event"
+      (retried)="retryLoad()"
+    />
+  } @else if (isLoading()) {
+    <pdz-skeleton-layout
+      [layout]="viewMode() === 'grid' ? 'cards' : 'list'"
+      [count]="12"
+    />
+  } @else if (cards().length) {
+    @if (viewMode() === "grid") {
       <div class="pokemon-results__grid">
-        @for (pokemon of results; track pokemon.id + "-" + $index) {
+        @for (card of visibleCards(); track card.pokemon.id) {
           <div class="pokemon-results__cell">
             <button
-              pdz-card
-              padding="sm"
+              type="button"
               class="pokemon-results__card"
-              [selected]="selectable() && isTaken(pokemon)"
-              [attr.title]="
-                selectable() && isTaken(pokemon) ? 'Already on your team' : null
-              "
-              (click)="openSummary(pokemon)"
+              [class.is-taken]="card.taken"
+              [attr.title]="card.taken ? 'Already on your team' : null"
+              (click)="openSummary(card.pokemon)"
             >
               <span class="pokemon-results__card-body">
-                @if (poolLabel(pokemon); as cost) {
+                @if (card.label; as cost) {
                   <span class="pokemon-results__card-corner">{{ cost }}</span>
                 }
                 <pdz-sprite
                   flipped
                   size="lg"
-                  [pokemon]="pokemon"
-                  [state]="ownerOf(pokemon) ? 'taken' : null"
-                  [takenLogo]="ownerOf(pokemon)?.teamLogo"
-                  [takenBy]="ownerOf(pokemon)?.teamName ?? ''"
+                  [pokemon]="card.pokemon"
+                  [state]="card.owner ? 'taken' : null"
+                  [takenLogo]="card.owner?.teamLogo"
+                  [takenBy]="card.owner?.teamName ?? ''"
                   class="pokemon-results__sprite"
                 ></pdz-sprite>
                 <span class="pokemon-results__card-name">{{
-                  pokemon.name
+                  card.pokemon.name
                 }}</span>
-                @if (sortedStatLabel(); as label) {
+                @if (statLabel(); as label) {
                   <span class="pokemon-results__card-stat">
-                    {{ sortValue(pokemon) }} {{ label }}
+                    {{ card.sortValue }} {{ label }}
                   </span>
                 }
               </span>
             </button>
-            @if (selectable() && !isTaken(pokemon)) {
+            @if (selectable() && !card.taken) {
               <button
                 pdz-button
                 iconOnly
                 size="xs"
                 class="pokemon-results__select"
-                [attr.aria-label]="addLabel(pokemon)"
-                [attr.title]="ownerOf(pokemon) ? 'Add as a trade' : 'Add to team'"
-                (click)="selectPokemon(pokemon)"
+                [attr.aria-label]="card.addLabel"
+                [attr.title]="card.owner ? 'Add as a trade' : 'Add to team'"
+                (click)="selectPokemon(card)"
               >
                 <pdz-icon
-                  [name]="ownerOf(pokemon) ? 'swap_horiz' : 'add'"
+                  [name]="card.owner ? 'swap_horiz' : 'add'"
                   [size]="16"
                 ></pdz-icon>
               </button>
@@ -297,146 +327,77 @@
         }
       </div>
     } @else {
-      <div class="pokemon-results__list">
-        @for (pokemon of results; track pokemon.id + "-" + $index) {
-          <div class="pokemon-results__cell pokemon-results__cell--list">
-            @if (selectable() && !isTaken(pokemon)) {
+      <pdz-stat-table
+        fit="collapse"
+        [lead]="selectable()"
+        [trailLabel]="pool() ? (hasCosts() ? 'Cost' : 'Tier') : null"
+        [trailSort]="hasCosts() ? 'cost' : null"
+        [sort]="tableSort()"
+        (sortChange)="sortByColumn($event)"
+      >
+        @for (card of visibleCards(); track card.pokemon.id) {
+          <pdz-stat-table-row
+            clickable
+            [entry]="card.entry"
+            [selected]="card.taken"
+            [attr.title]="card.taken ? 'Already on your team' : null"
+            (activated)="openSummary(card.pokemon)"
+          >
+            @if (selectable() && !card.taken) {
               <button
+                pdz-stat-table-lead
                 pdz-button
                 iconOnly
                 size="xs"
                 class="pokemon-results__select pokemon-results__select--list"
-                [attr.aria-label]="addLabel(pokemon)"
-                [attr.title]="ownerOf(pokemon) ? 'Add as a trade' : 'Add to team'"
-                (click)="selectPokemon(pokemon)"
+                [attr.aria-label]="card.addLabel"
+                [attr.title]="card.owner ? 'Add as a trade' : 'Add to team'"
+                (click)="selectPokemon(card)"
               >
                 <pdz-icon
-                  [name]="ownerOf(pokemon) ? 'swap_horiz' : 'add'"
+                  [name]="card.owner ? 'swap_horiz' : 'add'"
                   [size]="16"
                 ></pdz-icon>
               </button>
             }
-            <button
-              pdz-card
-              padding="sm"
-              class="pokemon-results__list-row"
-              [selected]="selectable() && isTaken(pokemon)"
-              [attr.title]="
-                selectable() && isTaken(pokemon) ? 'Already on your team' : null
-              "
-              (click)="openSummary(pokemon)"
-            >
-              <div class="pokemon-results__list-main">
-                <pdz-sprite
-                  flipped
-                  [pokemon]="pokemon"
-                  [state]="ownerOf(pokemon) ? 'taken' : null"
-                  [takenLogo]="ownerOf(pokemon)?.teamLogo"
-                  [takenBy]="ownerOf(pokemon)?.teamName ?? ''"
-                  size="lg"
-                ></pdz-sprite>
-                <div class="pokemon-results__list-identity">
-                  <p class="pokemon-results__list-name">
-                    {{ pokemon.name }}
-                    @if (poolLabel(pokemon); as cost) {
-                      <span class="pokemon-results__card-cost">{{ cost }}</span>
-                    }
-                  </p>
-                  <div class="pokemon-results__list-types">
-                    @for (type of pokemon.types; track $index) {
-                      <pdz-pokemon-type
-                        content="both"
-                        size="sm"
-                        [type]="type"
-                      ></pdz-pokemon-type>
-                    }
-                  </div>
-                </div>
-                <div class="pokemon-results__list-abilities">
-                  @for (ability of pokemon.abilities; track $index) {
-                    <span class="pokemon-results__list-ability">{{
-                      ability
-                    }}</span>
-                  }
-                </div>
-                <div class="pokemon-results__list-stats">
-                  <div class="pokemon-results__stat-group">
-                    <span class="pokemon-results__stat-group-label"
-                      >Stats</span
-                    >
-                    <div class="pokemon-results__stat-group-row">
-                      @for (stat of statList; track stat.key) {
-                        <div
-                          class="pokemon-results__stat-cube"
-                          [class.is-sorted]="sortField === stat.key"
-                          [style.background-color]="
-                            statColor(pokemon.baseStats[stat.key])
-                          "
-                        >
-                          <span class="pokemon-results__stat-label">{{
-                            stat.label
-                          }}</span>
-                          <span class="pokemon-results__stat-value">{{
-                            pokemon.baseStats[stat.key]
-                          }}</span>
-                        </div>
-                      }
-                      <div
-                        class="pokemon-results__stat-cube pokemon-results__stat-cube--bst"
-                        [class.is-sorted]="sortField === 'bst'"
-                        [style.background-color]="bstColor(pokemon.bst)"
-                      >
-                        <span class="pokemon-results__stat-label">BST</span>
-                        <span class="pokemon-results__stat-value">{{
-                          pokemon.bst
-                        }}</span>
-                      </div>
-                    </div>
-                  </div>
-                  @if (scoresOf(pokemon); as scores) {
-                    <div class="pokemon-results__stat-group">
-                      <span class="pokemon-results__stat-group-label"
-                        >Scores</span
-                      >
-                      <div class="pokemon-results__stat-group-row">
-                        @for (score of scoreList; track score.key) {
-                          <div
-                            class="pokemon-results__stat-cube"
-                            [class.is-sorted]="sortField === score.key"
-                            [style.background-color]="
-                              scoreColor(scores[score.key])
-                            "
-                            [pdzTooltip]="score.label + ' Score'"
-                          >
-                            <span
-                              class="pokemon-results__stat-label pokemon-results__stat-label--icon"
-                            >
-                              <pdz-icon
-                                [name]="score.icon"
-                                [size]="14"
-                                [attr.aria-label]="score.label"
-                              ></pdz-icon>
-                            </span>
-                            <span class="pokemon-results__stat-value">{{
-                              formatScore(scores[score.key])
-                            }}</span>
-                          </div>
-                        }
-                      </div>
-                    </div>
-                  }
-                </div>
-              </div>
-            </button>
-          </div>
+            <pdz-sprite
+              pdz-stat-table-sprite
+              flipped
+              size="md"
+              [pokemon]="card.pokemon"
+              [state]="card.owner ? 'taken' : null"
+              [takenLogo]="card.owner?.teamLogo"
+              [takenBy]="card.owner?.teamName ?? ''"
+            ></pdz-sprite>
+            @if (card.label; as cost) {
+              <span pdz-stat-table-trail class="pokemon-results__list-cost">{{
+                cost
+              }}</span>
+            }
+          </pdz-stat-table-row>
         }
-      </div>
+      </pdz-stat-table>
     }
-  } @else if (!isLoading) {
+    @if (hasMore()) {
+      <button
+        pdz-button
+        variant="outlined"
+        color="neutral"
+        type="button"
+        class="pokemon-results__more"
+        pdzInView
+        (inView)="showMore()"
+        (click)="showMore()"
+      >
+        Show More
+      </button>
+    }
+  } @else {
     <pdz-empty-state
       kind="empty"
-      heading="No Pokémon found"
+      heading="No Pokémon Found"
       message="Try adjusting your search or filters."
     />
   }
+</div>
 </div>

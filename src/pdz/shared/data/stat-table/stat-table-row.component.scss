@@ -1,0 +1,137 @@
+@use "pdz-theming" as pdz;
+@use "stat-table-fit" as fit;
+@use "stat-parts" as parts;
+
+$corner-radius: parts.$corner-radius;
+$border: parts.$border;
+
+@mixin -collapsed {
+  visibility: hidden;
+  overflow: hidden;
+  height: 0;
+  min-height: 0;
+  padding: 0;
+  border: none;
+}
+
+:host {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: stretch;
+  border-radius: $corner-radius;
+  transition: background-color pdz.duration(fast) pdz.easing(standard);
+}
+
+:host(.is-clickable) {
+  padding-block: pdz.space(3xs);
+  cursor: pointer;
+
+  &:hover {
+    background-color: pdz.color(state-hover);
+  }
+}
+
+:host(.is-selected) {
+  background-color: pdz.color(state-selected);
+}
+
+.stat-table-row__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 pdz.space(xs);
+  text-align: center;
+}
+
+.stat-table-row__spacer {
+  padding: 0 pdz.space(2xs);
+}
+
+.stat-table-row__cell--lead {
+  padding-inline: pdz.space(2xs);
+}
+
+.stat-table-row__cell--name,
+.stat-table-row__cell--abilities {
+  flex-direction: column;
+}
+
+.stat-table-row__cell--name {
+  min-width: 0;
+}
+
+.stat-table-row__cell--name .pdz-types {
+  justify-content: center;
+}
+
+.stat-table-row__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: pdz.font-weight(semibold);
+  color: pdz.color(on-surface);
+}
+
+.stat-table-row__name--button {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  border-radius: pdz.shape(corner-xs);
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.stat-table-row__ability {
+  @include pdz.text(meta);
+  line-height: 1.15;
+  color: pdz.color(on-surface);
+}
+
+.stat-table-row__cell--stat {
+  @include parts.cell;
+}
+
+.stat-table-row__cell--start {
+  @include parts.cell-start;
+}
+
+.stat-table-row__cell--end {
+  @include parts.cell-end;
+}
+
+.stat-table-row__cell--trail {
+  padding-inline: pdz.space(sm) pdz.space(xs);
+}
+
+@include fit.below(abilities) {
+  .stat-table-row__cell--abilities {
+    @include -collapsed;
+  }
+}
+
+@include fit.below(base) {
+  .stat-table-row__cell--base {
+    @include -collapsed;
+  }
+
+  .stat-table-row__cell--bst {
+    border-left: $border;
+    border-top-left-radius: $corner-radius;
+    border-bottom-left-radius: $corner-radius;
+  }
+}
+
+@include fit.below(scores) {
+  .stat-table-row__cell--score,
+  .stat-table-row__spacer {
+    @include -collapsed;
+  }
+}

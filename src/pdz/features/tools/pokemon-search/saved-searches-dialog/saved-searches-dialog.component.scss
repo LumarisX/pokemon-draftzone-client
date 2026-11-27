@@ -1,0 +1,56 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.saved-searches {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-searches__row {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  padding-block: pdz.space(2xs);
+  @include pdz.row-divider;
+}
+
+.saved-searches__open {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: pdz.space(3xs);
+  padding: pdz.space(xs) pdz.space(sm);
+  border: none;
+  border-radius: pdz.shape(corner-sm);
+  background: none;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color pdz.duration(fast) pdz.easing(standard);
+
+  &:hover {
+    background-color: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(0);
+  }
+}
+
+.saved-searches__summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  @include pdz.text(body-sm-strong);
+  color: pdz.color(on-surface);
+}
+
+.saved-searches__meta {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}

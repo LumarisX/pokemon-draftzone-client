@@ -1,150 +1,34 @@
-@if (summary) {
-  <div class="summary">
-    <div class="summary__head">
-      <div class="summary__row">
-        <div class="summary__header summary__header--sprite"></div>
-        <div
-          class="summary__header summary__header--name summary__header--sortable"
-          [class.summary__header--sorted]="currentSort.active === 'name'"
-        >
-          <button
-            type="button"
-            class="summary__sort"
-            [attr.aria-pressed]="currentSort.active === 'name'"
-            (click)="toggleSort('name')"
-          >
-            Name
-          </button>
-        </div>
-        <div class="summary__header summary__header--abilities">Abilities</div>
-        <div
-          class="summary__header summary__header--group summary__group--stats"
-        >
-          Stats
-        </div>
-        <div class="summary__header summary__header--spacer"></div>
-        <div
-          class="summary__header summary__header--group summary__group--scores"
-        >
-          Scores
-        </div>
+@if (summary()) {
+  <pdz-stat-table
+    [sort]="sort()"
+    [neutral]="neutral()"
+    (sortChange)="toggleSort($event)"
+  >
+    @for (row of sortedRows(); track row.pokemon.index) {
+      <pdz-stat-table-row [entry]="row.entry">
+        <pdz-sprite
+          pdz-stat-table-sprite
+          size="md"
+          flipped
+          interactive
+          [pokemon]="row.pokemon"
+          [formeIndex]="row.formeIndex"
+          (formeIndexChange)="setFormeIndex(row.pokemon, $event)"
+        ></pdz-sprite>
+      </pdz-stat-table-row>
+    }
+    <pdz-stat-table-foot [entries]="entries()">
+      <div class="summary__slider-label">
+        <span class="summary__slider-title">Neutral Value</span>
+        <span class="summary__slider-value">{{ neutral() }}</span>
       </div>
-      <div class="summary__row summary__row--labels">
-        <div class="summary__label-spacer"></div>
-        @for (col of statColumns; track col.key) {
-          @if (col.score && col.start) {
-            <div class="summary__spacer"></div>
-          }
-          <div
-            class="summary__label summary__header--sortable"
-            [class.summary__header--sorted]="currentSort.active === col.key"
-          >
-            <button
-              type="button"
-              class="summary__sort"
-              [attr.aria-pressed]="currentSort.active === col.key"
-              [attr.aria-label]="col.icon ? col.label + ' Score' : null"
-              [pdzTooltip]="col.icon ? col.label + ' Score' : null"
-              (click)="toggleSort(col.key)"
-            >
-              @if (col.icon) {
-                <pdz-icon
-                  class="summary__sort-icon"
-                  [name]="col.icon"
-                  [size]="16"
-                />
-              } @else {
-                {{ col.label }}
-              }
-            </button>
-          </div>
-        }
-      </div>
-    </div>
-
-    <div class="summary__body">
-      @for (pokemon of (sortedTeam$ | async) || []; track pokemon.index) {
-        @let forme = activeForme(pokemon);
-        <div class="summary__row">
-          <div class="summary__cell summary__cell--sprite">
-            <pdz-sprite
-              size="md"
-              flipped
-              interactive
-              [pokemon]="pokemon"
-              [formeIndex]="pokemon.formeIndex ?? 0"
-              (formeIndexChange)="setFormeIndex(pokemon, $event)"
-            ></pdz-sprite>
-          </div>
-          <div class="summary__cell summary__cell--name">
-            <div class="summary__pokemon-name">{{ forme.name }}</div>
-            <div class="pdz-types">
-              @for (type of forme.types; track $index) {
-                <pdz-pokemon-type size="sm" [type]="type"></pdz-pokemon-type>
-              }
-            </div>
-          </div>
-          <div class="summary__cell summary__cell--abilities">
-            @for (ability of forme.abilities; track $index) {
-              <div class="summary__ability">{{ ability }}</div>
-            }
-          </div>
-          @for (col of statColumns; track col.key) {
-            @if (col.score && col.start) {
-              <div class="summary__spacer"></div>
-            }
-            <div
-              class="summary__cell summary__cell--stat"
-              [class.summary__cell--stat-start]="col.start"
-              [class.summary__cell--stat-end]="col.end"
-              [style.background-color]="statCellColor(forme, col.key)"
-            >
-              {{ statText(forme, col.key) }}
-            </div>
-          }
-        </div>
-      }
-    </div>
-
-    <div class="summary__foot">
-      <div class="summary__row">
-        <div class="summary__cell summary__cell--slider">
-          <div class="summary__slider-label">
-            <span class="summary__slider-title"> Neutral Value </span>
-            <span class="summary__slider-value">{{ baseValue }}</span>
-          </div>
-          <pdz-slider
-            [min]="20"
-            [max]="140"
-            ariaLabel="Neutral value"
-            [(ngModel)]="baseValue"
-          />
-        </div>
-        <div class="summary__cell summary__cell--aggregate-labels">
-          @for (row of aggregateRows; track row.key) {
-            <div class="summary__aggregate-label">{{ row.label }}</div>
-          }
-        </div>
-        @for (col of statColumns; track col.key) {
-          @if (col.score && col.start) {
-            <div class="summary__spacer"></div>
-          }
-          <div
-            class="summary__cell summary__cell--stat"
-            [class.summary__cell--stat-start]="col.start"
-            [class.summary__cell--stat-end]="col.end"
-          >
-            @for (row of aggregateRows; track row.key) {
-              <div
-                class="summary__aggregate"
-                [style.background-color]="aggregateColor(row.key, col.key)"
-              >
-                {{ aggregateText(row.key, col.key) }}
-              </div>
-            }
-          </div>
-        }
-      </div>
-    </div>
-  </div>
+      <pdz-slider
+        [min]="20"
+        [max]="140"
+        ariaLabel="Neutral value"
+        [ngModel]="neutral()"
+        (ngModelChange)="neutral.set($event)"
+      />
+    </pdz-stat-table-foot>
+  </pdz-stat-table>
 }

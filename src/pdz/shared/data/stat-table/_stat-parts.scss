@@ -1,0 +1,38 @@
+@use "pdz-theming" as pdz;
+
+$corner-radius: pdz.shape(corner-md);
+$border: 1px solid var(--pdz-cmp-stat-table-border, #{pdz.color(border-control)});
+
+@mixin group-label {
+  @include pdz.text(label-caps);
+  color: pdz.color(on-surface-muted);
+  text-align: center;
+  border-bottom: $border;
+}
+
+@mixin column-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  @include pdz.text(label-strong);
+  color: pdz.color(on-surface-muted);
+}
+
+@mixin cell {
+  border-top: $border;
+  border-bottom: $border;
+  @include pdz.numeric;
+  transition: background-color pdz.duration(slow) pdz.easing(standard);
+}
+
+@mixin cell-start {
+  border-left: $border;
+  border-top-left-radius: $corner-radius;
+  border-bottom-left-radius: $corner-radius;
+}
+
+@mixin cell-end {
+  border-right: $border;
+  border-top-right-radius: $corner-radius;
+  border-bottom-right-radius: $corner-radius;
+}

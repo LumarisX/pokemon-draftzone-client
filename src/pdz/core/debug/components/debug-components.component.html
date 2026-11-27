@@ -1320,6 +1320,83 @@
 </section>
 
 <section class="section">
+  <h2 class="section__title">Stat Table</h2>
+  <p class="section__note">
+    <code>pdz-stat-table</code> lays out <code>pdz-stat-table-row</code>s on one
+    grid: the draft summary with <code>pdz-stat-table-foot</code>, and the
+    Pokémon finder's list with <code>lead</code>, <code>trailLabel</code> and
+    <code>fit="collapse"</code>, which drops abilities, then base stats, then
+    scores as it narrows. <code>pdz-stat-strip</code> shows one Pokémon's
+    stats or scores in the same cells, as in the Pokémon dialog.
+  </p>
+  <div class="stat-table-demos">
+    <div class="stat-strip-demo">
+      <pdz-stat-strip [stats]="statTableEntries[0]" />
+      <pdz-stat-strip group="scores" [stats]="statTableEntries[0]" />
+    </div>
+
+    <pdz-stat-table
+      [sort]="statTableSort()"
+      (sortChange)="sortStatTable($event)"
+    >
+      @for (row of statTableRows(); track row.pokemon.id) {
+        <pdz-stat-table-row [entry]="row.entry">
+          <pdz-sprite
+            pdz-stat-table-sprite
+            size="md"
+            flipped
+            [pokemon]="row.pokemon"
+          />
+        </pdz-stat-table-row>
+      }
+      <pdz-stat-table-foot [entries]="statTableEntries" />
+    </pdz-stat-table>
+
+    @for (width of ["full", "medium", "narrow"]; track width) {
+      <div class="stat-table-demo" [attr.data-width]="width">
+        <pdz-stat-table
+          fit="collapse"
+          lead
+          trailLabel="Cost"
+          trailSort="cost"
+          [sort]="statTableSort()"
+          (sortChange)="sortStatTable($event)"
+        >
+          @for (row of statTableRows(); track row.pokemon.id) {
+            <pdz-stat-table-row
+              clickable
+              [entry]="row.entry"
+              [selected]="!!row.taken"
+            >
+              @if (!row.taken) {
+                <button
+                  pdz-stat-table-lead
+                  pdz-button
+                  iconOnly
+                  size="xs"
+                  [attr.aria-label]="'Add ' + row.entry.name"
+                >
+                  <pdz-icon name="add" [size]="16" />
+                </button>
+              }
+              <pdz-sprite
+                pdz-stat-table-sprite
+                size="md"
+                flipped
+                [pokemon]="row.pokemon"
+              />
+              <span pdz-stat-table-trail class="stat-table-demo__cost"
+                >{{ row.cost }} pts</span
+              >
+            </pdz-stat-table-row>
+          }
+        </pdz-stat-table>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="section">
   <h2 class="section__title">Slide Toggle</h2>
   <p class="section__note">
     Wraps a native <code>input[type=checkbox][role=switch]</code>: focusable,

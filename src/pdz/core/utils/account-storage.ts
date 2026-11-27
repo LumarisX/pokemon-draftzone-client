@@ -60,6 +60,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     holds: 'Saved Pokémon searches',
   },
   {
+    key: 'pokemonSearchView',
+    match: 'exact',
+    scope: 'device',
+    holds: 'Pokémon search Grid or List view',
+  },
+  {
     key: 'pdz.replayAnalyzer.showAdvancedDetails',
     match: 'exact',
     scope: 'device',

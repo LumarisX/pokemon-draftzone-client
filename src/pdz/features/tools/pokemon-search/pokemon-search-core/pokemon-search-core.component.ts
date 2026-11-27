@@ -1,76 +1,89 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { Location } from '@angular/common';
 import {
   booleanAttribute,
+  ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
+  ElementRef,
   EventEmitter,
   inject,
   input,
-  OnDestroy,
+  linkedSignal,
   OnInit,
   Output,
+  signal,
   untracked,
 } from '@angular/core';
-import { FitPokemon, FitPreset, rankByFit } from '../recommend/rank-by-fit';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { DEFAULT_RULESET } from '@pdz/core/rulesets';
+import { apiErrorMessage } from '@pdz/core/services/api.service';
 import {
   DataService,
   PokemonFullData,
+  PokemonLearnsets,
   PokemonSearchMoveData,
 } from '@pdz/core/services/data.service';
+import { safeStorage } from '@pdz/core/utils/storage';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
+import { StatScores, StatsTable } from '@pdz/shared/data';
+import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import {
-  displayScore,
-  formatScore,
-  SCORES,
-  StatScores,
-  StatsTable,
-} from '@pdz/shared/data';
-import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
-import { scoreColor } from '@pdz/core/utils/styling';
+  StatTableEntry,
+  StatTableSort,
+} from '@pdz/shared/data/stat-table/stat-table';
+import { StatTableRowComponent } from '@pdz/shared/data/stat-table/stat-table-row.component';
+import { StatTableComponent } from '@pdz/shared/data/stat-table/stat-table.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import {
   PokemonDialogComponent,
   PokemonDialogData,
 } from '@pdz/shared/dialogs/pokemon-dialog/pokemon-dialog.component';
-import { PokemonTypeComponent } from '@pdz/shared/data/pokemon-type/pokemon-type.component';
 import { RulesetSelectComponent } from '@pdz/shared/dropdowns/ruleset-select/ruleset.component';
-import { IconComponent } from '@pdz/shared/images/icon/icon.component';
-import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
-import { Subject } from 'rxjs';
-import { finalize, takeUntil } from 'rxjs/operators';
-import { FilterDrawerComponent } from '../filter-drawer/filter-drawer.component';
-import {
-  DraftFilter,
-  FIELD_CATEGORIES,
-  FIELD_DEFINITIONS,
-  FieldDefinition,
-  LegacySearchPokemonRequest,
-  OPERATOR_MAP,
-  SearchField,
-  SearchFieldType,
-  SearchFilter,
-  SearchLogicalMode,
-  SearchOperator,
-  SearchPokemonRequest,
-} from '../pokemon-search.types';
-import { SaveSearchesServices } from '../save-searches.service';
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
+import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
+import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
+import { IconComponent } from '@pdz/shared/images/icon/icon.component';
+import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
 import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
-import { CardComponent } from '@pdz/shared/data/card/card.component';
-import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
-import { MenuComponent } from '@pdz/shared/menu/menu.component';
-import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
-import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
-import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
-import { DEFAULT_RULESET } from '@pdz/core/rulesets';
-import { apiErrorMessage } from '@pdz/core/services/api.service';
+import { combineLatest, of } from 'rxjs';
+import { catchError, map, startWith, switchMap } from 'rxjs/operators';
+import {
+  compileQuery,
+  compileQuick,
+  moveNames,
+  fieldDefinition as getFieldDefinition,
+  pokemonIndex,
+  PokemonPredicate,
+  QUICK_MOVE_MIN_LENGTH,
+  QuickRank,
+} from '../engine/search-engine';
+import { FilterEditorComponent } from '../filter-editor/filter-editor.component';
+import { filterLabel, filterValueLabel } from '../filter-label';
+import { InViewDirective } from '../in-view.directive';
+import {
+  FIELD_CATEGORIES,
+  FIELD_DEFINITIONS,
+  LegacySearchPokemonRequest,
+  SearchField,
+  SearchFieldType,
+  SearchFilter,
+  SearchLogicalMode,
+  FieldCombine,
+  combineFor,
+  isCombinable,
+  SearchPokemonRequest,
+} from '../pokemon-search.types';
+import { FitPokemon, FitPreset, rankByFit } from '../recommend/rank-by-fit';
+import { SaveSearchesServices } from '../save-searches.service';
 
 export type SearchPoolEntry = {
   tier: string;
@@ -80,13 +93,46 @@ export type SearchPoolEntry = {
 
 export type SearchOwner = { teamName: string; teamLogo?: string };
 
+export type SearchBudget = { left: number; requiredLeft: number };
+
 type SortFieldOption = {
   value: string;
   label: string;
   defaultDir: 'asc' | 'desc';
 };
 
-export type SearchBudget = { left: number; requiredLeft: number };
+type ResultCard = {
+  pokemon: PokemonFullData;
+  owner: SearchOwner | null;
+  label: string | null;
+  entry: StatTableEntry;
+  sortValue: string | number;
+  taken: boolean;
+  addLabel: string;
+};
+
+type Matcher = { test: PokemonPredicate; rank?: QuickRank };
+
+type ListState = {
+  list: PokemonFullData[] | null;
+  loading: boolean;
+  error: string;
+};
+
+type LearnsetState = {
+  learnsets: PokemonLearnsets | null;
+  loading: boolean;
+  failed: boolean;
+};
+
+const LIST_LOADING: ListState = { list: null, loading: true, error: '' };
+const LEARNSETS_LOADING: LearnsetState = {
+  learnsets: null,
+  loading: true,
+  failed: false,
+};
+
+const RESULT_PAGE = 60;
 
 const FIT_SORT: SortFieldOption = {
   value: 'fit',
@@ -100,46 +146,77 @@ const COST_SORT: SortFieldOption = {
   defaultDir: 'desc',
 };
 
+const SORT_FIELD_OPTIONS: SortFieldOption[] = [
+  { value: 'num', label: 'Dex #', defaultDir: 'asc' },
+  { value: 'name', label: 'Name', defaultDir: 'asc' },
+  { value: 'bst', label: 'BST', defaultDir: 'desc' },
+  { value: 'overall', label: 'Overall Score', defaultDir: 'desc' },
+  { value: 'power', label: 'Power Score', defaultDir: 'desc' },
+  { value: 'bulk', label: 'Bulk Score', defaultDir: 'desc' },
+  { value: 'speed', label: 'Speed Score', defaultDir: 'desc' },
+  { value: 'hp', label: 'HP', defaultDir: 'desc' },
+  { value: 'atk', label: 'Attack', defaultDir: 'desc' },
+  { value: 'def', label: 'Defense', defaultDir: 'desc' },
+  { value: 'spa', label: 'Sp. Atk', defaultDir: 'desc' },
+  { value: 'spd', label: 'Sp. Def', defaultDir: 'desc' },
+  { value: 'spe', label: 'Speed', defaultDir: 'desc' },
+  { value: 'weightkg', label: 'Weight', defaultDir: 'desc' },
+];
+
+const STAT_LIST: { key: keyof StatsTable; label: string }[] = [
+  { key: 'hp', label: 'HP' },
+  { key: 'atk', label: 'Atk' },
+  { key: 'def', label: 'Def' },
+  { key: 'spa', label: 'SpA' },
+  { key: 'spd', label: 'SpD' },
+  { key: 'spe', label: 'Spe' },
+];
+
+const VIEW_MODE_KEY = 'pokemonSearchView';
+
+function storedViewMode(): 'grid' | 'list' {
+  return safeStorage.get(VIEW_MODE_KEY) === 'grid' ? 'grid' : 'list';
+}
+
 @Component({
   selector: 'pdz-pokemon-search-core',
   imports: [
-    TooltipDirective,
     FormsModule,
     SpriteComponent,
     IconComponent,
-    PokemonTypeComponent,
-    FilterDrawerComponent,
+    StatTableComponent,
+    StatTableRowComponent,
+    FilterEditorComponent,
     RulesetSelectComponent,
     ButtonComponent,
     SelectComponent,
     SelectOptionComponent,
     SegmentedComponent,
     SegmentedOptionComponent,
-    CardComponent,
-    MenuComponent,
-    MenuItemComponent,
-    MenuTriggerDirective,
-    ChipComponent,
     FieldComponent,
     InputDirective,
     EmptyStateComponent,
+    SkeletonLayoutComponent,
+    InViewDirective,
   ],
   templateUrl: './pokemon-search-core.component.html',
   styleUrl: './pokemon-search-core.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
+export class PokemonSearchCoreComponent implements OnInit {
   private dialogs = inject(DialogService);
   private location = inject(Location);
   private route = inject(ActivatedRoute);
   private dataService = inject(DataService);
   private bookmarkService = inject(SaveSearchesServices);
+  private destroyRef = inject(DestroyRef);
+  private clipboard = inject(Clipboard);
+  private toast = inject(ToastService);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  private destroy$ = new Subject<void>();
-  private unlistenUrl?: () => void;
   private lastAppliedQuerySignature = '';
 
   readonly fields = FIELD_DEFINITIONS;
-  readonly operatorMap = OPERATOR_MAP;
 
   readonly rulesetId = input<string>();
   readonly embedded = input(false, { transform: booleanAttribute });
@@ -152,6 +229,120 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
 
   @Output() pokemonSelected = new EventEmitter<{ id: string; name: string }>();
 
+  readonly ruleset = linkedSignal(() => this.rulesetId() || DEFAULT_RULESET);
+  private selectedFormat = 'Singles';
+
+  readonly quickName = signal('');
+  private readonly quickQuery = signal('');
+  private readonly quickText = computed(() => this.quickQuery().trim());
+  readonly combine = signal<FieldCombine>({});
+  readonly filters = signal<SearchFilter[]>([]);
+
+  readonly editing = signal<{
+    field: SearchField;
+    index: number | null;
+  } | null>(null);
+
+  readonly editingIndex = computed(() => this.editing()?.index ?? null);
+
+  readonly editingFilter = computed(() => {
+    const index = this.editingIndex();
+    return index === null ? null : (this.filters()[index] ?? null);
+  });
+
+  readonly sortField = signal('num');
+  readonly sortDir = signal<'asc' | 'desc'>('asc');
+  readonly fitPreset = signal<FitPreset>('balanced');
+  readonly availability = signal<'all' | 'available'>('all');
+  readonly viewMode = signal<'grid' | 'list'>(storedViewMode());
+
+  readonly tableSort = computed<StatTableSort>(() => ({
+    active: this.sortField(),
+    direction: this.sortDir(),
+  }));
+
+  readonly copyLinkSuccess = signal(false);
+  readonly isBookmarked = signal(false);
+
+  readonly fitPresets: { value: FitPreset; label: string }[] = [
+    { value: 'balanced', label: 'Balanced' },
+    { value: 'offense', label: 'Offense' },
+    { value: 'bulk', label: 'Bulk' },
+    { value: 'speed', label: 'Speed' },
+  ];
+
+  private readonly reload = signal(0);
+
+  private readonly source = combineLatest([
+    toObservable(this.ruleset),
+    toObservable(this.reload),
+  ]);
+
+  private readonly listState = toSignal(
+    this.source.pipe(
+      switchMap(([ruleset]) =>
+        this.dataService.getPokemonList(ruleset).pipe(
+          map((list): ListState => ({ list, loading: false, error: '' })),
+          catchError((error) =>
+            of<ListState>({
+              list: null,
+              loading: false,
+              error: apiErrorMessage(error, 'Could not load Pokémon.'),
+            }),
+          ),
+          startWith<ListState>(LIST_LOADING),
+        ),
+      ),
+    ),
+    { initialValue: LIST_LOADING },
+  );
+
+  private readonly learnsetState = toSignal(
+    this.source.pipe(
+      switchMap(([ruleset]) =>
+        this.dataService.getLearnsets(ruleset).pipe(
+          map(
+            (learnsets): LearnsetState => ({
+              learnsets,
+              loading: false,
+              failed: false,
+            }),
+          ),
+          catchError(() =>
+            of<LearnsetState>({ learnsets: null, loading: false, failed: true }),
+          ),
+          startWith<LearnsetState>(LEARNSETS_LOADING),
+        ),
+      ),
+    ),
+    { initialValue: LEARNSETS_LOADING },
+  );
+
+  private readonly index = computed(() => {
+    const list = this.listState().list;
+    return list ? pokemonIndex(list, this.learnsetState().learnsets) : null;
+  });
+
+  private readonly needsMoves = computed(
+    () =>
+      this.quickText().length >= QUICK_MOVE_MIN_LENGTH ||
+      this.activeFilters().some((filter) => filter.field === 'learns'),
+  );
+
+  private readonly movesMissing = computed(
+    () => this.needsMoves() && !this.index()?.hasMoves,
+  );
+
+  readonly isLoading = computed(
+    () =>
+      this.listState().loading ||
+      (this.movesMissing() && this.learnsetState().loading),
+  );
+  readonly loadError = computed(() => this.listState().error);
+  readonly movesError = computed(
+    () => this.movesMissing() && this.learnsetState().failed,
+  );
+
   private readonly takenIdSet = computed(() => new Set(this.takenIds()));
 
   readonly hasCosts = computed(() => {
@@ -163,340 +354,402 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
 
   readonly canFit = computed(() => this.embedded() && this.team() !== null);
 
+  readonly isFitting = computed(
+    () => this.sortField() === FIT_SORT.value && this.canFit(),
+  );
+
   readonly sortOptions = computed(() => [
     ...(this.canFit() ? [FIT_SORT] : []),
     ...(this.hasCosts() ? [COST_SORT] : []),
-    ...this.sortFieldOptions,
+    ...SORT_FIELD_OPTIONS,
   ]);
 
-  readonly fitPresets: { value: FitPreset; label: string }[] = [
-    { value: 'balanced', label: 'Balanced' },
-    { value: 'offense', label: 'Offense' },
-    { value: 'bulk', label: 'Bulk' },
-    { value: 'speed', label: 'Speed' },
-  ];
-  fitPreset: FitPreset = 'balanced';
-  private fullList: PokemonFullData[] = [];
+  private readonly scoresOf = computed(() => {
+    const pool = this.pool();
+    return (pokemon: PokemonFullData): StatScores | undefined =>
+      pool?.get(pokemon.id)?.scores ?? pokemon.scores;
+  });
 
-  availability: 'all' | 'available' = 'all';
+  readonly activeFilters = computed(() =>
+    this.filters()
+      .filter((filter) => hasPrimitiveValue(filter.value))
+      .map((filter) => ({
+        field: filter.field,
+        operator: filter.operator,
+        value: filter.value,
+      })),
+  );
 
-  copyLinkSuccess = false;
-  isBookmarked = false;
+  private readonly matcher = computed<Matcher | null>(() => {
+    const index = this.index();
+    if (!index) return null;
+    const text = this.quickText();
+    const searches = this.activeFilters();
+    const rank = text ? compileQuick(text, index) : undefined;
+    const filter = searches.length
+      ? compileQuery({ searches, combine: this.combine() }, index, this.scoresOf())
+      : undefined;
+    if (!rank && !filter) return null;
+    return {
+      test: (pokemon) =>
+        (!rank || rank(pokemon) >= 0) && (!filter || filter(pokemon)),
+      rank,
+    };
+  });
 
-  selectedFormat = 'Singles';
-  selectedRuleset = DEFAULT_RULESET;
-  searchMode: 'quick' | 'advanced' = 'quick';
-  quickName = '';
-  mode: SearchLogicalMode = 'and';
-  filters: SearchFilter[] = [];
-  activeFilterCriteria: SearchFilter[] = [];
-  isLoading = false;
-  errorMessage = '';
+  readonly fieldGroups = FIELD_CATEGORIES.map((category) => ({
+    category,
+    fields: FIELD_DEFINITIONS.filter(
+      (field) => (field.category ?? 'Other') === category,
+    ),
+  })).filter((group) => group.fields.length > 0);
 
-  drawerOpen = false;
-  editingFilterIndex: number | null = null;
-  draftFilter: DraftFilter | null = null;
+  readonly hasQuery = computed(
+    () => !!this.quickName().trim() || this.filters().length > 0,
+  );
 
-  readonly sortFieldOptions: SortFieldOption[] = [
-    { value: 'num', label: 'Dex #', defaultDir: 'asc' },
-    { value: 'name', label: 'Name', defaultDir: 'asc' },
-    { value: 'bst', label: 'BST', defaultDir: 'desc' },
-    { value: 'overall', label: 'Overall Score', defaultDir: 'desc' },
-    { value: 'power', label: 'Power Score', defaultDir: 'desc' },
-    { value: 'bulk', label: 'Bulk Score', defaultDir: 'desc' },
-    { value: 'speed', label: 'Speed Score', defaultDir: 'desc' },
-    { value: 'hp', label: 'HP', defaultDir: 'desc' },
-    { value: 'atk', label: 'Attack', defaultDir: 'desc' },
-    { value: 'def', label: 'Defense', defaultDir: 'desc' },
-    { value: 'spa', label: 'Sp. Atk', defaultDir: 'desc' },
-    { value: 'spd', label: 'Sp. Def', defaultDir: 'desc' },
-    { value: 'spe', label: 'Speed', defaultDir: 'desc' },
-    { value: 'weightkg', label: 'Weight', defaultDir: 'desc' },
-  ];
+  readonly fieldSets = computed(() => {
+    const combine = this.combine();
+    const items = new Map<SearchField, { filter: SearchFilter; index: number }[]>();
+    this.filters().forEach((filter, index) => {
+      items.set(filter.field, [...(items.get(filter.field) ?? []), { filter, index }]);
+    });
+    return new Map(
+      [...items].map(([field, entries]) => [
+        field,
+        {
+          items: entries,
+          filters: entries.map((entry) => entry.filter),
+          summary: entries.map((entry) => filterValueLabel(entry.filter)).join(', '),
+          combinable: entries.filter((entry) => isCombinable(entry.filter)).length > 1,
+          mode: combineFor(field, combine),
+        },
+      ]),
+    );
+  });
 
-  readonly scoreList = SCORES;
-  readonly scoreColor = scoreColor;
-  readonly formatScore = formatScore;
+  readonly valueOptions = computed<ReadonlyMap<SearchField, readonly string[]>>(() => {
+    const list = this.base();
+    const moves =
+      this.learnsetState().learnsets?.moves.map((move) => move.name) ??
+      list.flatMap(moveNames);
+    return new Map<SearchField, readonly string[]>([
+      ['abilities', uniqueSorted(list.flatMap((p) => p.abilities ?? []))],
+      ['tier', uniqueSorted(list.map((p) => p.tier))],
+      ['natDexTier', uniqueSorted(list.map((p) => p.natDexTier))],
+      ['doublesTier', uniqueSorted(list.map((p) => p.doublesTier))],
+      ['eggGroups', uniqueSorted(list.flatMap((p) => p.eggGroups ?? []))],
+      ['prevo', uniqueSorted(list.map((p) => p.prevo))],
+      ['evos', uniqueSorted(list.flatMap((p) => p.evos ?? []))],
+      ['learns', uniqueSorted(moves)],
+    ]);
+  });
 
-  readonly statList: { key: keyof StatsTable; label: string }[] = [
-    { key: 'hp', label: 'HP' },
-    { key: 'atk', label: 'Atk' },
-    { key: 'def', label: 'Def' },
-    { key: 'spa', label: 'SpA' },
-    { key: 'spd', label: 'SpD' },
-    { key: 'spe', label: 'Spe' },
-  ];
+  readonly noFilters: readonly SearchFilter[] = [];
 
-  private readonly baseStatValue = 80;
-  private readonly maxStatLevel = 7;
+  readonly rovingField = signal<SearchField>(this.fieldGroups[0].fields[0].key);
 
-  results: PokemonFullData[] = [];
-  private allResults: PokemonFullData[] = [];
-  viewMode: 'grid' | 'list' = 'grid';
-  sortField = 'num';
-  sortDir: 'asc' | 'desc' = 'asc';
+  readonly activeFields = computed(
+    () => new Set(this.activeFilters().map((filter) => filter.field)),
+  );
 
-  get fieldCategories() {
-    return FIELD_CATEGORIES;
-  }
+  private readonly base = computed(() => {
+    const list = this.index()?.list ?? [];
+    const pool = this.pool();
+    return pool ? list.filter((pokemon) => pool.has(pokemon.id)) : list;
+  });
 
-  get hasResults(): boolean {
-    return this.results.length > 0;
-  }
+  private readonly shown = computed(() => {
+    const matcher = this.matcher();
+    const matched = matcher ? this.base().filter(matcher.test) : this.base();
+    const owners = this.owners();
+    return owners && this.availability() === 'available'
+      ? matched.filter((pokemon) => !owners.has(pokemon.id))
+      : matched;
+  });
+
+  private readonly fitPool = computed(() => {
+    const pool = this.draftable(this.index()?.list ?? []).map((pokemon) =>
+      this.toFit(pokemon),
+    );
+    const costs = pool
+      .map((pokemon) => pokemon.cost)
+      .filter((cost): cost is number => cost != null);
+    return { pool, cheapest: costs.length ? Math.min(...costs) : null };
+  });
+
+  readonly results = computed<PokemonFullData[]>(() => {
+    const shown = this.shown();
+    const ordered = this.isFitting()
+      ? this.fitOrder(shown)
+      : this.sortByField(shown);
+    const rank = this.matcher()?.rank;
+    return rank ? rankFirst(ordered, rank) : ordered;
+  });
+
+  readonly statLabel = computed(() => sortedStatLabel(this.sortField()));
+
+  readonly cards = computed<ResultCard[]>(() => {
+    const owners = this.owners();
+    const pool = this.pool();
+    const taken = this.takenIdSet();
+    const selectable = this.selectable();
+    const scoresOf = this.scoresOf();
+    const showValue = this.statLabel() !== null;
+    return this.results().map((pokemon) => {
+      const owner = owners?.get(pokemon.id) ?? null;
+      const entry = pool?.get(pokemon.id);
+      return {
+        pokemon,
+        owner,
+        label: entry
+          ? entry.cost === null
+            ? entry.tier || null
+            : `${entry.cost} pts`
+          : null,
+        entry: {
+          name: pokemon.name,
+          types: pokemon.types,
+          abilities: pokemon.abilities,
+          baseStats: pokemon.baseStats,
+          bst: pokemon.bst,
+          scores: scoresOf(pokemon),
+        },
+        sortValue: showValue ? this.sortValueOf(pokemon) : '',
+        taken: selectable && taken.has(pokemon.id),
+        addLabel: owner
+          ? `Trade for ${pokemon.name} from ${owner.teamName}`
+          : `Add ${pokemon.name} to your team`,
+      };
+    });
+  });
+
+  private readonly pageKey = computed(() => [
+    this.matcher(),
+    this.sortField(),
+    this.sortDir(),
+    this.fitPreset(),
+    this.availability(),
+    this.ruleset(),
+  ]);
+
+  private readonly visibleCount = linkedSignal({
+    source: this.pageKey,
+    computation: () => RESULT_PAGE,
+  });
+
+  readonly visibleCards = computed(() =>
+    this.cards().slice(0, this.visibleCount()),
+  );
+
+  readonly hasMore = computed(
+    () => this.cards().length > this.visibleCount(),
+  );
+
+  private readonly urlState = computed(() => {
+    const searches = this.activeFilters();
+    const used = this.activeFields();
+    const combine = Object.fromEntries(
+      Object.entries(this.combine()).filter(([field]) =>
+        used.has(field as SearchField),
+      ),
+    );
+    return {
+      ruleset: this.ruleset(),
+      q: this.quickText(),
+      query:
+        searches.length > 0
+          ? JSON.stringify(
+              Object.keys(combine).length ? { searches, combine } : { searches },
+            )
+          : null,
+    };
+  });
 
   constructor() {
     effect(() => {
-      const rulesetId = this.rulesetId();
-      if (!rulesetId || rulesetId === this.selectedRuleset) return;
-      this.selectedRuleset = rulesetId;
-      if (this.activeFilterCriteria.length) this.search();
-      else if (this.isFitting) untracked(() => this.showRecommendations());
-    });
-
-    effect(() => {
-      this.pool();
-      this.owners();
-      if (this.activeFilterCriteria.length) this.search();
-      else if (this.isFitting) untracked(() => this.showRecommendations());
-    });
-
-    effect(() => {
-      this.team();
-      this.budget();
-      if (this.isFitting) untracked(() => this.applySort());
+      const state = this.urlState();
+      if (untracked(this.embedded)) return;
+      untracked(() => this.writeUrl(state));
     });
   }
 
   ngOnInit(): void {
-    const rulesetId = this.rulesetId();
-    if (rulesetId) this.selectedRuleset = rulesetId;
-
     if (this.embedded()) {
       if (this.canFit()) {
-        this.sortField = FIT_SORT.value;
-        this.sortDir = FIT_SORT.defaultDir;
-        this.showRecommendations();
+        this.sortField.set(FIT_SORT.value);
+        this.sortDir.set(FIT_SORT.defaultDir);
       }
       return;
     }
 
     this.checkIfBookmarked();
-    this.unlistenUrl = this.location.onUrlChange(() =>
-      this.checkIfBookmarked(),
-    );
+    const unlisten = this.location.onUrlChange(() => this.checkIfBookmarked());
+    this.destroyRef.onDestroy(unlisten);
     this.bookmarkService.changed$
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.checkIfBookmarked());
 
-    this.route.queryParams.subscribe((params) => {
-      if (params['format']) this.selectedFormat = params['format'];
-      if (!this.rulesetId() && params['ruleset'])
-        this.selectedRuleset = params['ruleset'];
-
-      const urlSearchMode = params['searchMode'];
-
-      if (urlSearchMode === 'quick') {
-        const q = (params['q'] ?? '').trim();
-        if (!q) return;
-        const sig = `quick:${q}`;
-        if (sig === this.lastAppliedQuerySignature) return;
-        this.lastAppliedQuerySignature = sig;
-        this.searchMode = 'quick';
-        this.quickName = q;
-        this.quickSearch();
-        return;
-      }
-
-      const incomingQuery = params['query'];
-      if (!incomingQuery) return;
-
-      const parsed = this.parseIncomingQuery(incomingQuery);
-      if (!parsed) return;
-
-      const parsedSignature = JSON.stringify(parsed);
-      if (parsedSignature === this.lastAppliedQuerySignature) return;
-
-      this.lastAppliedQuerySignature = parsedSignature;
-      this.searchMode = 'advanced';
-      this.applyRequest(parsed);
-      this.search();
-    });
+    this.route.queryParams
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => this.applyParams(params));
   }
 
-  ngOnDestroy(): void {
-    this.unlistenUrl?.();
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
+  private applyParams(params: Record<string, string>): void {
+    if (params['format']) this.selectedFormat = params['format'];
+    if (!this.rulesetId() && params['ruleset'])
+      this.ruleset.set(params['ruleset']);
 
-  statColor(statValue: number): string {
-    const diff = statValue - this.baseStatValue;
-    if (Math.abs(diff) <= 7) return 'var(--pdz-color-scale-neutral)';
-    const sign = diff > 0 ? 'positive' : 'negative';
-    const level = Math.min(
-      Math.floor((Math.abs(diff) - 8) / 15) + 1,
-      this.maxStatLevel,
-    );
-    return `var(--pdz-color-scale-${sign}-${level})`;
-  }
-
-  bstColor(bstValue: number): string {
-    const diff = bstValue - this.baseStatValue * 6;
-    if (diff > -25 && diff <= 0) return 'var(--pdz-color-neutral)';
-    const sign = diff > 0 ? 'positive' : 'negative';
-    const level =
-      diff > 0
-        ? Math.floor(diff / 25) + 1
-        : Math.floor((Math.abs(diff) - 1) / 25) + 1;
-    return `var(--pdz-color-scale-${sign}-${Math.min(level, this.maxStatLevel)})`;
+    const q = (params['q'] ?? '').trim();
+    const parsed = params['query'] ? parseIncomingQuery(params['query']) : null;
+    if (!q && !parsed) return;
+    const signature = JSON.stringify([q, parsed]);
+    if (signature === this.lastAppliedQuerySignature) return;
+    this.lastAppliedQuerySignature = signature;
+    this.quickName.set(q);
+    this.quickQuery.set(q);
+    if (parsed) this.applyRequest(parsed);
+    else this.filters.set([]);
   }
 
   copyLink(): void {
-    navigator.clipboard.writeText(window.location.href).then(() => {
-      this.copyLinkSuccess = true;
-      setTimeout(() => (this.copyLinkSuccess = false), 2000);
-    });
+    if (!this.clipboard.copy(window.location.href)) {
+      this.toast.error('Could not copy the link.');
+      return;
+    }
+    this.copyLinkSuccess.set(true);
+    setTimeout(() => this.copyLinkSuccess.set(false), 2000);
   }
 
   toggleBookmark(): void {
     const key = SaveSearchesServices.getSearchKey();
     if (!key) return;
-    this.isBookmarked = this.bookmarkService.toggle(key, window.location.href);
-  }
-
-  private checkIfBookmarked(): void {
-    this.isBookmarked = this.bookmarkService.isBookmarked(
-      SaveSearchesServices.getSearchKey(),
+    this.isBookmarked.set(
+      this.bookmarkService.toggle(key, window.location.href),
     );
   }
 
-  fieldsInCategory(category: string): FieldDefinition[] {
-    return this.fields.filter((f) => (f.category ?? 'Other') === category);
+  private checkIfBookmarked(): void {
+    this.isBookmarked.set(
+      this.bookmarkService.isBookmarked(SaveSearchesServices.getSearchKey()),
+    );
   }
 
-  quickSearch(): void {
-    const value = this.quickName.trim();
-    if (!value) {
-      this.errorMessage = 'Search value can not be empty.';
-      return;
-    }
+  submitQuick(): void {
+    this.quickQuery.set(this.quickName());
+  }
 
-    this.mode = 'or';
-    this.filters = [
-      { field: 'name', operator: 'contains', value },
-      { field: 'types', operator: 'contains', value },
-      { field: 'abilities', operator: 'contains', value },
-      { field: 'learns', operator: 'contains', value },
+  setQuickName(value: string): void {
+    this.quickName.set(value);
+    if (!value.trim()) this.quickQuery.set('');
+  }
+
+  isOpen(field: SearchField): boolean {
+    return this.editing()?.field === field;
+  }
+
+  removeFilterValue(filter: SearchFilter): void {
+    const index = this.filters().indexOf(filter);
+    if (index >= 0) this.removeFilter(index);
+  }
+
+  onFieldKeydown(event: KeyboardEvent): void {
+    const step = { ArrowDown: 1, ArrowUp: -1, Home: -Infinity, End: Infinity }[
+      event.key
     ];
-
-    this.search();
+    if (step === undefined) return;
+    const rows = Array.from(
+      this.host.nativeElement.querySelectorAll<HTMLButtonElement>(
+        '.pokemon-search__field-row',
+      ),
+    );
+    const current = rows.indexOf(event.target as HTMLButtonElement);
+    if (current < 0) return;
+    event.preventDefault();
+    const next = Math.min(rows.length - 1, Math.max(0, current + step));
+    rows[next].focus();
   }
 
-  onRulesetChange(): void {
-    if (this.activeFilterCriteria.length > 0) {
-      this.search();
-    }
+  setCombine(field: SearchField, mode: SearchLogicalMode | null): void {
+    if (mode) this.combine.update((combine) => ({ ...combine, [field]: mode }));
   }
 
-  setMode(mode: SearchLogicalMode): void {
-    this.mode = mode;
-    if (this.filters.length) {
-      this.search();
-    }
+  valueLabel(filter: SearchFilter): string {
+    return filterValueLabel(filter);
   }
 
-  setSearchMode(mode: 'quick' | 'advanced'): void {
-    this.searchMode = mode;
-    this.errorMessage = '';
+  toggleField(field: SearchField): void {
+    this.editing.set(this.isOpen(field) ? null : { field, index: null });
+  }
+
+  editFilter(index: number): void {
+    const filter = this.filters()[index];
+    if (!filter) return;
+    this.editing.set({
+      field: filter.field,
+      index: this.editingIndex() === index ? null : index,
+    });
+  }
+
+  closeEditor(): void {
+    this.editing.set(null);
+  }
+
+  applyFilter(committed: SearchFilter): void {
+    const index = this.editing()?.index ?? null;
+    this.filters.update((filters) =>
+      index !== null
+        ? filters.map((filter, i) => (i === index ? committed : filter))
+        : [...filters, committed],
+    );
+    this.editing.set({ field: committed.field, index: null });
+  }
+
+  retryLoad(): void {
+    this.reload.update((n) => n + 1);
+  }
+
+  showMore(): void {
+    this.visibleCount.update((n) => n + RESULT_PAGE);
   }
 
   removeFilter(index: number): void {
-    if (this.drawerOpen && this.editingFilterIndex === index) {
-      this.closeDrawer();
+    const editing = this.editing();
+    if (editing && editing.index !== null) {
+      this.editing.set({
+        field: editing.field,
+        index:
+          editing.index === index
+            ? null
+            : editing.index > index
+              ? editing.index - 1
+              : editing.index,
+      });
     }
-    this.filters.splice(index, 1);
-    if (this.filters.length) {
-      this.search();
-    } else if (this.isFitting) {
-      this.activeFilterCriteria = [];
-      this.errorMessage = '';
-      this.showRecommendations();
-    } else {
-      this.activeFilterCriteria = [];
-      this.allResults = [];
-      this.results = [];
-      this.errorMessage = '';
-      this.updateURLQuery({ mode: this.mode, searches: [] });
-    }
+    this.filters.update((filters) => filters.filter((_, i) => i !== index));
   }
 
-  resetFilters(): void {
-    this.mode = 'or';
-    this.filters = [];
-    this.activeFilterCriteria = [];
-    this.allResults = [];
-    this.results = [];
-    this.errorMessage = '';
-    this.closeDrawer();
-    this.updateURLQuery({ mode: this.mode, searches: [] });
-    if (this.isFitting) this.showRecommendations();
-  }
-
-  selectFieldForNewFilter(fieldKey: SearchField): void {
-    const field = this.getFieldDefinition(fieldKey);
-    this.draftFilter = {
-      field: field.key,
-      operator: field.operators[0],
-      value: this.getDefaultValueByType(field.type),
-      moveMode: 'and',
-      moveFilters: [],
-    };
-    this.editingFilterIndex = null;
-    this.drawerOpen = true;
-  }
-
-  openEditDrawer(index: number): void {
-    const filter = this.filters[index];
-    if (!filter) return;
-    this.draftFilter = this.filterToDraft(filter);
-    this.editingFilterIndex = index;
-    this.drawerOpen = true;
-  }
-
-  applyDrawerFilter(committed: SearchFilter): void {
-    if (this.editingFilterIndex !== null) {
-      this.filters[this.editingFilterIndex] = committed;
-    } else {
-      this.filters.push(committed);
-    }
-    this.closeDrawer();
-    this.search();
-  }
-
-  closeDrawer(): void {
-    this.drawerOpen = false;
-    this.draftFilter = null;
-    this.editingFilterIndex = null;
+  clearSearch(): void {
+    this.quickName.set('');
+    this.quickQuery.set('');
+    this.filters.set([]);
+    this.combine.set({});
+    this.closeEditor();
   }
 
   getPillLabel(filter: SearchFilter): string {
-    const fieldDef = this.getFieldDefinition(filter.field);
-    const op = OPERATOR_MAP[filter.operator].symbol;
-    return `${fieldDef.label} ${op} ${filter.value}`;
-  }
-
-  getPillAriaLabel(filter: SearchFilter, index: number): string {
-    return `Filter ${index + 1}: ${this.getPillLabel(filter)}. Press Enter to edit.`;
+    return filterLabel(filter);
   }
 
   openSummary(pokemon: PokemonFullData): void {
-    const dataList = this.results.map((p) => this.buildDialogData(p));
+    const results = this.results();
+    const dataList = results.map((p) => this.buildDialogData(p));
     dataList.forEach((d, i) => {
       if (i > 0) d.prev = dataList[i - 1];
       if (i < dataList.length - 1) d.next = dataList[i + 1];
     });
 
-    const idx = this.results.indexOf(pokemon);
+    const idx = results.indexOf(pokemon);
     const data = idx >= 0 ? dataList[idx] : this.buildDialogData(pokemon);
 
     this.dialogs.open<PokemonDialogComponent, unknown, PokemonDialogData>(
@@ -521,94 +774,45 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
         abilities: pokemon.abilities,
         stats: pokemon.baseStats,
         bst: pokemon.bst,
-        scores: this.scoresOf(pokemon),
+        scores: this.scoresOf()(pokemon),
         moves,
       },
-      rulesetId: this.selectedRuleset,
+      rulesetId: this.ruleset(),
     };
   }
 
-  setViewMode(mode: 'grid' | 'list'): void {
-    this.viewMode = mode;
+  setViewMode(mode: 'grid' | 'list' | null): void {
+    if (!mode) return;
+    this.viewMode.set(mode);
+    safeStorage.set(VIEW_MODE_KEY, mode);
   }
 
-  isTaken(pokemon: PokemonFullData): boolean {
-    return this.takenIdSet().has(pokemon.id);
+  sortByColumn(key: string): void {
+    if (this.sortField() === key) this.toggleSortDir();
+    else this.setSortField(key);
   }
 
-  selectPokemon(pokemon: PokemonFullData): void {
-    if (!this.selectable() || this.isTaken(pokemon)) return;
-    this.pokemonSelected.emit({ id: pokemon.id, name: pokemon.name });
-  }
-
-  scoresOf(pokemon: PokemonFullData): StatScores | undefined {
-    return this.pool()?.get(pokemon.id)?.scores ?? pokemon.scores;
-  }
-
-  ownerOf(pokemon: PokemonFullData): SearchOwner | null {
-    return this.owners()?.get(pokemon.id) ?? null;
-  }
-
-  poolLabel(pokemon: PokemonFullData): string | null {
-    const entry = this.pool()?.get(pokemon.id);
-    if (!entry) return null;
-    return entry.cost === null ? entry.tier || null : `${entry.cost} pts`;
-  }
-
-  addLabel(pokemon: PokemonFullData): string {
-    const owner = this.ownerOf(pokemon);
-    return owner
-      ? `Trade for ${pokemon.name} from ${owner.teamName}`
-      : `Add ${pokemon.name} to your team`;
+  selectPokemon(card: ResultCard): void {
+    if (!this.selectable() || card.taken) return;
+    this.pokemonSelected.emit({ id: card.pokemon.id, name: card.pokemon.name });
   }
 
   setAvailability(value: 'all' | 'available' | null): void {
-    if (!value) return;
-    this.availability = value;
-    this.applySort();
+    if (value) this.availability.set(value);
   }
 
-  onSortFieldChange(): void {
-    const opt = this.sortOptions().find((o) => o.value === this.sortField);
-    if (opt) this.sortDir = opt.defaultDir;
-    if (this.isFitting && !this.activeFilterCriteria.length) {
-      this.showRecommendations();
-      return;
-    }
-    this.applySort();
+  setSortField(value: string): void {
+    this.sortField.set(value);
+    const option = this.sortOptions().find((o) => o.value === value);
+    if (option) this.sortDir.set(option.defaultDir);
   }
 
   setFitPreset(preset: FitPreset | null): void {
-    if (!preset) return;
-    this.fitPreset = preset;
-    this.applySort();
+    if (preset) this.fitPreset.set(preset);
   }
 
-  get isFitting(): boolean {
-    return this.sortField === FIT_SORT.value && this.canFit();
-  }
-
-  private showRecommendations(): void {
-    this.isLoading = true;
-    this.dataService
-      .getPokemonList(this.selectedRuleset)
-      .pipe(finalize(() => (this.isLoading = false)))
-      .subscribe({
-        next: (response) => {
-          this.fullList = response;
-          if (this.activeFilterCriteria.length) return;
-          this.allResults = this.draftable(response);
-          this.applySort();
-        },
-        error: (error) => {
-          this.allResults = [];
-          this.results = [];
-          this.errorMessage = apiErrorMessage(
-            error,
-            'Could not load recommendations.',
-          );
-        },
-      });
+  toggleSortDir(): void {
+    this.sortDir.update((dir) => (dir === 'asc' ? 'desc' : 'asc'));
   }
 
   private draftable(list: readonly PokemonFullData[]): PokemonFullData[] {
@@ -627,7 +831,7 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
     return {
       id: pokemon.id,
       name: pokemon.name,
-      scores: this.scoresOf(pokemon) ?? pokemon.scores,
+      scores: this.scoresOf()(pokemon) ?? pokemon.scores,
       stats: pokemon.scoreStats ?? pokemon.baseStats,
       weaks: pokemon.weaks,
       resists: pokemon.resists,
@@ -636,95 +840,48 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
     };
   }
 
-  private fitOrder(shown: PokemonFullData[]): PokemonFullData[] {
-    const byId = new Map(this.fullList.map((pokemon) => [pokemon.id, pokemon]));
+  private fitOrder(shown: readonly PokemonFullData[]): PokemonFullData[] {
+    const byId = this.index()?.byId;
     const team = (this.team() ?? [])
-      .map((id) => byId.get(id))
+      .map((id) => byId?.get(id))
       .filter((pokemon): pokemon is PokemonFullData => !!pokemon)
       .map((pokemon) => this.toFit(pokemon));
-    const pool = this.draftable(this.fullList).map((pokemon) => this.toFit(pokemon));
-    const costs = pool
-      .map((pokemon) => pokemon.cost)
-      .filter((cost): cost is number => cost != null);
+    const { pool, cheapest } = this.fitPool();
     const budget = this.budget();
     const ranked = rankByFit(
       this.draftable(shown).map((pokemon) => this.toFit(pokemon)),
       team,
-      this.fitPreset,
+      this.fitPreset(),
       {
         pool,
         budget:
-          budget && costs.length
-            ? { ...budget, cheapest: Math.min(...costs) }
-            : undefined,
+          budget && cheapest !== null ? { ...budget, cheapest } : undefined,
       },
     );
     const shownById = new Map(shown.map((pokemon) => [pokemon.id, pokemon]));
-    return ranked
+    const ordered = ranked
       .map((result) => shownById.get(result.pokemon.id))
       .filter((pokemon): pokemon is PokemonFullData => !!pokemon);
+    return this.sortDir() === 'asc' ? ordered.reverse() : ordered;
   }
 
-  sortedStatLabel(): string | null {
-    switch (this.sortField) {
-      case 'num':
-      case 'name':
-      case 'cost':
-      case 'fit':
-        return null;
-      case 'bst':
-        return 'BST';
-      case 'power':
-        return 'Power';
-      case 'bulk':
-        return 'Bulk';
-      case 'speed':
-        return 'Speed';
-      case 'overall':
-        return 'Overall';
-      case 'weightkg':
-        return 'kg';
-      default:
-        return (
-          this.statList.find((stat) => stat.key === this.sortField)?.label ??
-          null
-        );
-    }
-  }
-
-  sortValue(pokemon: PokemonFullData): string | number {
-    return this.getSortValue(pokemon);
-  }
-
-  toggleSortDir(): void {
-    this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
-    this.applySort();
-  }
-
-  private applySort(): void {
-    const mult = this.sortDir === 'asc' ? 1 : -1;
-    const owners = this.owners();
-    const shown =
-      owners && this.availability === 'available'
-        ? this.allResults.filter((pokemon) => !owners.has(pokemon.id))
-        : [...this.allResults];
-    if (this.isFitting) {
-      const ordered = this.fitOrder(shown);
-      this.results = this.sortDir === 'asc' ? ordered.reverse() : ordered;
-      return;
-    }
-    this.results = shown.sort((a, b) => {
-      const aVal = this.getSortValue(a);
-      const bVal = this.getSortValue(b);
-      if (typeof aVal === 'string' && typeof bVal === 'string') {
+  private sortByField(shown: readonly PokemonFullData[]): PokemonFullData[] {
+    const mult = this.sortDir() === 'asc' ? 1 : -1;
+    const values = new Map(
+      shown.map((pokemon) => [pokemon.id, this.sortValueOf(pokemon)]),
+    );
+    return [...shown].sort((a, b) => {
+      const aVal = values.get(a.id)!;
+      const bVal = values.get(b.id)!;
+      if (typeof aVal === 'string' && typeof bVal === 'string')
         return aVal.localeCompare(bVal) * mult;
-      }
       return ((aVal as number) - (bVal as number)) * mult;
     });
   }
 
-  private getSortValue(pokemon: PokemonFullData): string | number {
-    switch (this.sortField) {
+  private sortValueOf(pokemon: PokemonFullData): string | number {
+    const field = this.sortField();
+    switch (field) {
       case 'cost':
         return this.pool()?.get(pokemon.id)?.cost ?? 0;
       case 'name':
@@ -747,7 +904,7 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
       case 'bulk':
       case 'speed':
       case 'overall':
-        return this.scoresOf(pokemon)?.[this.sortField] ?? 0;
+        return this.scoresOf()(pokemon)?.[field] ?? 0;
       case 'gen':
         return pokemon.gen;
       case 'weightkg':
@@ -757,450 +914,144 @@ export class PokemonSearchCoreComponent implements OnInit, OnDestroy {
     }
   }
 
-  search(): void {
-    const searches = this.getSanitizedFilters();
-    if (!searches.length && this.isFitting) {
-      this.activeFilterCriteria = [];
-      this.errorMessage = '';
-      this.showRecommendations();
-      return;
-    }
-    if (!searches.length) {
-      this.errorMessage = 'Add at least one valid filter before searching.';
-      this.activeFilterCriteria = [];
-      this.allResults = [];
-      this.results = [];
-      return;
-    }
-
-    this.errorMessage = '';
-    this.isLoading = true;
-    this.activeFilterCriteria = searches;
-
-    const query: SearchPokemonRequest = { mode: this.mode, searches };
-    this.updateURLQuery(query);
-
-    this.dataService
-      .getPokemonList(this.selectedRuleset)
-      .pipe(finalize(() => (this.isLoading = false)))
-      .subscribe({
-        next: (response) => {
-          this.fullList = response;
-          this.allResults = this.applyClientFilters(response, query);
-          this.applySort();
-        },
-        error: (error) => {
-          this.activeFilterCriteria = searches;
-          this.allResults = [];
-          this.results = [];
-          this.errorMessage = apiErrorMessage(error, 'Search request failed.');
-        },
-      });
-  }
-
-  private updateURLQuery(queryValue: SearchPokemonRequest): void {
-    if (this.embedded()) return;
-    const currentPath = this.location.path().split('?')[0];
+  private writeUrl(state: {
+    ruleset: string;
+    q: string;
+    query: string | null;
+  }): void {
+    const [currentPath, currentQuery] = this.location.path().split('?');
+    if (!state.q && !state.query && !currentQuery) return;
     const queryParts = [
       `format=${encodeURIComponent(this.selectedFormat)}`,
-      `ruleset=${encodeURIComponent(this.selectedRuleset)}`,
-      `searchMode=${this.searchMode}`,
+      `ruleset=${encodeURIComponent(state.ruleset)}`,
     ];
-
-    if (this.searchMode === 'quick') {
-      queryParts.push(`q=${encodeURIComponent(this.quickName.trim())}`);
-    } else if (queryValue.searches.length > 0) {
-      queryParts.push(
-        `query=${encodeURIComponent(JSON.stringify(queryValue))}`,
-      );
+    if (state.q) queryParts.push(`q=${encodeURIComponent(state.q)}`);
+    if (state.query) {
+      queryParts.push(`query=${encodeURIComponent(state.query)}`);
     }
-
-    this.location.replaceState(`${currentPath}?${queryParts.join('&')}`);
-  }
-
-  private parseIncomingQuery(
-    value: string | SearchPokemonRequest,
-  ): LegacySearchPokemonRequest | null {
-    if (typeof value !== 'string') return value;
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-    try {
-      return JSON.parse(trimmed) as LegacySearchPokemonRequest;
-    } catch {
-      try {
-        return JSON.parse(
-          decodeURIComponent(trimmed),
-        ) as LegacySearchPokemonRequest;
-      } catch {
-        return null;
-      }
-    }
+    const next = `${currentPath}?${queryParts.join('&')}`;
+    if (next !== this.location.path()) this.location.replaceState(next);
   }
 
   private applyRequest(request: LegacySearchPokemonRequest): void {
-    this.mode = request.mode === 'or' ? 'or' : 'and';
+    this.combine.set(request.combine ?? {});
     const nextFilters = request.searches
-      .map((search) => this.normalizeFilter(search))
+      .map((search) => normalizeFilter(search))
       .filter((search): search is SearchFilter => Boolean(search));
-    this.filters = nextFilters.length
-      ? nextFilters
-      : [this.createDefaultFilter()];
+    this.filters.set(nextFilters);
   }
+}
 
-  private normalizeFilter(search: SearchFilter): SearchFilter | null {
-    const normalizedField =
-      search.field === 'requiredItems' ? 'requiredItem' : search.field;
-    const fieldDefinition = this.getFieldDefinition(normalizedField);
-    const operator = fieldDefinition.operators.includes(search.operator)
-      ? search.operator
-      : fieldDefinition.operators[0];
-    const coercedValue = this.coercePrimitive(
-      search.value,
-      fieldDefinition.type,
-    );
-    return {
-      field: fieldDefinition.key,
-      operator,
-      value: this.hasPrimitiveValue(coercedValue)
-        ? coercedValue
-        : this.getDefaultValueByType(fieldDefinition.type),
-    };
+function uniqueSorted(values: readonly (string | null | undefined)[]): string[] {
+  return [...new Set(values.filter((value): value is string => !!value))].sort(
+    (a, b) => a.localeCompare(b),
+  );
+}
+
+function rankFirst(
+  ordered: PokemonFullData[],
+  rank: QuickRank,
+): PokemonFullData[] {
+  const ranks = new Map(ordered.map((pokemon) => [pokemon.id, rank(pokemon)]));
+  return [...ordered].sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)!);
+}
+
+function sortedStatLabel(sortField: string): string | null {
+  switch (sortField) {
+    case 'num':
+    case 'name':
+    case 'cost':
+    case 'fit':
+      return null;
+    case 'bst':
+      return 'BST';
+    case 'power':
+      return 'Power';
+    case 'bulk':
+      return 'Bulk';
+    case 'speed':
+      return 'Speed';
+    case 'overall':
+      return 'Overall';
+    case 'weightkg':
+      return 'kg';
+    default:
+      return STAT_LIST.find((stat) => stat.key === sortField)?.label ?? null;
   }
+}
 
-  private getSanitizedFilters(): SearchFilter[] {
-    return this.filters
-      .filter((f) => this.hasPrimitiveValue(f.value))
-      .map((f) => ({ field: f.field, operator: f.operator, value: f.value }));
-  }
-
-  private filterToDraft(filter: SearchFilter): DraftFilter {
-    return {
-      field: filter.field,
-      operator: filter.operator,
-      value: filter.value,
-      moveMode: 'and',
-      moveFilters: [],
-    };
-  }
-
-  private hasPrimitiveValue(
-    value: string | number | boolean | undefined,
-  ): value is string | number | boolean {
-    if (typeof value === 'boolean' || typeof value === 'number') return true;
-    if (typeof value === 'string') return value.trim().length > 0;
-    return false;
-  }
-
-  private createDefaultFilter(): SearchFilter {
-    const field = this.fields[0];
-    return {
-      field: field.key,
-      operator: field.operators[0],
-      value: this.getDefaultValueByType(field.type),
-    };
-  }
-
-  private getFieldDefinition(field: SearchField) {
-    return this.fields.find((entry) => entry.key === field) ?? this.fields[0];
-  }
-
-  private getDefaultValueByType(
-    type: SearchFieldType,
-  ): string | number | boolean {
-    switch (type) {
-      case 'number':
-        return 0;
-      case 'boolean':
-        return true;
-      default:
-        return '';
+function parseIncomingQuery(
+  value: string | SearchPokemonRequest,
+): LegacySearchPokemonRequest | null {
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  try {
+    return JSON.parse(trimmed) as LegacySearchPokemonRequest;
+  } catch {
+    try {
+      return JSON.parse(decodeURIComponent(trimmed)) as LegacySearchPokemonRequest;
+    } catch {
+      return null;
     }
   }
+}
 
-  private coercePrimitive(
-    value: string | number | boolean | undefined,
-    type: SearchFieldType,
-  ): string | number | boolean | undefined {
-    if (value === undefined) return undefined;
-    if (type === 'number') {
-      const asNumber = Number(value);
-      return Number.isFinite(asNumber) ? asNumber : undefined;
-    }
-    if (type === 'boolean') {
-      if (typeof value === 'boolean') return value;
-      if (typeof value === 'number') return value !== 0;
-      const normalized = value.trim().toLowerCase();
-      if (['true', 'yes', '1', 'fully evolved'].includes(normalized))
-        return true;
-      if (['false', 'no', '0', 'unevolved'].includes(normalized)) return false;
-      return undefined;
-    }
-    return String(value);
-  }
+function normalizeFilter(search: SearchFilter): SearchFilter | null {
+  const normalizedField =
+    search.field === 'requiredItems' ? 'requiredItem' : search.field;
+  const fieldDefinition = getFieldDefinition(normalizedField);
+  const operator = fieldDefinition.operators.includes(search.operator)
+    ? search.operator
+    : fieldDefinition.operators[0];
+  const coercedValue = coercePrimitive(search.value, fieldDefinition.type);
+  return {
+    field: fieldDefinition.key,
+    operator,
+    value: hasPrimitiveValue(coercedValue)
+      ? coercedValue
+      : getDefaultValueByType(fieldDefinition.type),
+  };
+}
 
-  private applyClientFilters(
-    pokemonList: PokemonFullData[],
-    request: SearchPokemonRequest,
-  ): PokemonFullData[] {
-    if (!request.searches.length) return pokemonList;
-    const pool = this.pool();
-    return pokemonList.filter(
-      (pokemon) =>
-        (!pool || pool.has(pokemon.id)) &&
-        this.matchesSearches(pokemon, request.searches, request.mode),
-    );
-  }
+function hasPrimitiveValue(
+  value: string | number | boolean | undefined,
+): value is string | number | boolean {
+  if (typeof value === 'boolean' || typeof value === 'number') return true;
+  if (typeof value === 'string') return value.trim().length > 0;
+  return false;
+}
 
-  private matchesSearches(
-    pokemon: PokemonFullData,
-    filters: SearchFilter[],
-    mode: SearchLogicalMode,
-  ): boolean {
-    if (!filters.length) return true;
-    if (mode === 'or') {
-      return filters.some((filter) =>
-        this.matchesSingleFilter(pokemon, filter),
-      );
-    }
-    return filters.every((filter) => this.matchesSingleFilter(pokemon, filter));
-  }
 
-  private matchesSingleFilter(
-    pokemon: PokemonFullData,
-    filter: SearchFilter,
-  ): boolean {
-    if (filter.value === undefined) return false;
-    const fieldType = this.getFieldDefinition(filter.field).type;
-    const fieldValue = this.resolvePokemonFieldValue(pokemon, filter.field);
-    if (fieldValue === undefined) return false;
-    return this.compareFilterValues(
-      fieldValue,
-      filter.operator,
-      filter.value,
-      fieldType,
-    );
+function getDefaultValueByType(
+  type: SearchFieldType,
+): string | number | boolean {
+  switch (type) {
+    case 'number':
+      return 0;
+    case 'boolean':
+      return true;
+    default:
+      return '';
   }
+}
 
-  private resolvePokemonFieldValue(
-    pokemon: PokemonFullData,
-    field: SearchField,
-  ): string | number | boolean | Array<string | number | boolean> | undefined {
-    switch (field) {
-      case 'id':
-        return pokemon.id;
-      case 'name':
-      case 'fullname':
-        return pokemon.name;
-      case 'baseSpecies':
-        return pokemon.baseSpecies;
-      case 'num':
-        return pokemon.num;
-      case 'gen':
-        return pokemon.gen;
-      case 'tier':
-        return pokemon.tier;
-      case 'natDexTier':
-        return pokemon.natDexTier;
-      case 'doublesTier':
-        return pokemon.doublesTier;
-      case 'isNonstandard':
-        return pokemon.isNonstandard;
-      case 'types':
-        return pokemon.types;
-      case 'abilities':
-        return pokemon.abilities;
-      case 'eggGroups':
-        return pokemon.eggGroups;
-      case 'weaks':
-        return pokemon.weaks;
-      case 'resists':
-        return pokemon.resists;
-      case 'immunities':
-        return pokemon.immunities;
-      case 'tags':
-        return pokemon.tags;
-      case 'weightkg':
-        return pokemon.weightkg;
-      case 'bst':
-        return pokemon.bst;
-      case 'power':
-      case 'bulk':
-      case 'speed':
-      case 'overall': {
-        const score = this.scoresOf(pokemon)?.[field];
-        return score === undefined ? undefined : displayScore(score);
-      }
-      case 'hp':
-        return pokemon.hp;
-      case 'atk':
-        return pokemon.atk;
-      case 'def':
-        return pokemon.def;
-      case 'spa':
-        return pokemon.spa;
-      case 'spd':
-        return pokemon.spd;
-      case 'spe':
-        return pokemon.spe;
-      case 'nfe':
-        return pokemon.nfe;
-      case 'evolved':
-        return pokemon.evolved;
-      case 'isMega':
-        return pokemon.isMega;
-      case 'isPrimal':
-        return pokemon.isPrimal;
-      case 'isGigantamax':
-        return pokemon.isGigantamax;
-      case 'mythical':
-        return pokemon.tags.includes('Mythical');
-      case 'restrictedLegendary':
-        return pokemon.tags.includes('Restricted Legendary');
-      case 'subLegendary':
-        return pokemon.tags.includes('Sub-Legendary');
-      case 'ultraBeast':
-        return pokemon.tags.includes('Ultra Beast');
-      case 'paradox':
-        return pokemon.tags.includes('Paradox');
-      case 'prevo':
-        return pokemon.prevo;
-      case 'evos':
-        return pokemon.evos;
-      case 'requiredAbility':
-        return pokemon.requiredAbility;
-      case 'requiredItem':
-      case 'requiredItems':
-        return pokemon.requiredItem;
-      case 'requiredMove':
-        return pokemon.requiredMove;
-      case 'coverage':
-        return pokemon.coverage;
-      case 'learns':
-        return this.getPokemonMoveNames(pokemon);
-      default:
-        return undefined;
-    }
+function coercePrimitive(
+  value: string | number | boolean | undefined,
+  type: SearchFieldType,
+): string | number | boolean | undefined {
+  if (value === undefined) return undefined;
+  if (type === 'number') {
+    const asNumber = Number(value);
+    return Number.isFinite(asNumber) ? asNumber : undefined;
   }
-
-  private getPokemonMoveNames(pokemon: PokemonFullData): string[] {
-    const learns = pokemon.learns;
-    if (Array.isArray(learns) && learns.length > 0) {
-      if (typeof learns[0] === 'string') {
-        return learns as string[];
-      }
-      return (learns as Array<{ id?: string; name?: string }>)
-        .flatMap((move) => [move.id ?? '', move.name ?? ''])
-        .filter((value) => value.length > 0);
-    }
-    return pokemon.coverage;
+  if (type === 'boolean') {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'number') return value !== 0;
+    const normalized = value.trim().toLowerCase();
+    if (['true', 'yes', '1', 'fully evolved'].includes(normalized)) return true;
+    if (['false', 'no', '0', 'unevolved'].includes(normalized)) return false;
+    return undefined;
   }
-
-  private compareFilterValues(
-    fieldValue: string | number | boolean | Array<string | number | boolean>,
-    operator: SearchOperator,
-    filterValue: string | number | boolean,
-    fieldType: SearchFieldType,
-  ): boolean {
-    switch (operator) {
-      case 'eq':
-        return this.compareEquals(fieldValue, filterValue, fieldType);
-      case 'ne':
-        return !this.compareEquals(fieldValue, filterValue, fieldType);
-      case 'gt':
-        return this.compareOrdered(fieldValue, filterValue, fieldType) > 0;
-      case 'gte':
-        return this.compareOrdered(fieldValue, filterValue, fieldType) >= 0;
-      case 'lt':
-        return this.compareOrdered(fieldValue, filterValue, fieldType) < 0;
-      case 'lte':
-        return this.compareOrdered(fieldValue, filterValue, fieldType) <= 0;
-      case 'contains':
-        return this.compareContains(fieldValue, filterValue, fieldType);
-      case 'notContains':
-        return !this.compareContains(fieldValue, filterValue, fieldType);
-      case 'in':
-        return this.compareIn(fieldValue, filterValue, fieldType);
-      case 'nin':
-        return !this.compareIn(fieldValue, filterValue, fieldType);
-      default:
-        return false;
-    }
-  }
-
-  private compareEquals(
-    fieldValue: string | number | boolean | Array<string | number | boolean>,
-    filterValue: string | number | boolean,
-    fieldType: SearchFieldType,
-  ): boolean {
-    if (Array.isArray(fieldValue)) {
-      return fieldValue.some((value) =>
-        this.compareScalar(value, filterValue, fieldType),
-      );
-    }
-    return this.compareScalar(fieldValue, filterValue, fieldType);
-  }
-
-  private compareOrdered(
-    fieldValue: string | number | boolean | Array<string | number | boolean>,
-    filterValue: string | number | boolean,
-    fieldType: SearchFieldType,
-  ): number {
-    if (Array.isArray(fieldValue)) return Number.NaN;
-    if (fieldType === 'number') {
-      const left = Number(fieldValue);
-      const right = Number(filterValue);
-      if (!Number.isFinite(left) || !Number.isFinite(right)) return Number.NaN;
-      return left - right;
-    }
-    const left = this.normalizeString(String(fieldValue));
-    const right = this.normalizeString(String(filterValue));
-    return left.localeCompare(right);
-  }
-
-  private compareContains(
-    fieldValue: string | number | boolean | Array<string | number | boolean>,
-    filterValue: string | number | boolean,
-    fieldType: SearchFieldType,
-  ): boolean {
-    if (Array.isArray(fieldValue)) {
-      return fieldValue.some((value) =>
-        this.compareContains(value, filterValue, fieldType),
-      );
-    }
-    if (fieldType === 'string') {
-      return this.normalizeString(String(fieldValue)).includes(
-        this.normalizeString(String(filterValue)),
-      );
-    }
-    return this.compareScalar(fieldValue, filterValue, fieldType);
-  }
-
-  private compareIn(
-    fieldValue: string | number | boolean | Array<string | number | boolean>,
-    filterValue: string | number | boolean,
-    fieldType: SearchFieldType,
-  ): boolean {
-    if (Array.isArray(fieldValue)) {
-      return fieldValue.some((value) =>
-        this.compareScalar(value, filterValue, fieldType),
-      );
-    }
-    return this.compareScalar(fieldValue, filterValue, fieldType);
-  }
-
-  private compareScalar(
-    left: string | number | boolean,
-    right: string | number | boolean,
-    fieldType: SearchFieldType,
-  ): boolean {
-    if (fieldType === 'number') return Number(left) === Number(right);
-    if (fieldType === 'boolean') return Boolean(left) === Boolean(right);
-    return (
-      this.normalizeString(String(left)) === this.normalizeString(String(right))
-    );
-  }
-
-  private normalizeString(value: string): string {
-    return value.trim().toLowerCase();
-  }
+  return String(value);
 }

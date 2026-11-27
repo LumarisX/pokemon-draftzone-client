@@ -1,0 +1,54 @@
+@if (table.lead()) {
+  <div class="stat-table-row__cell stat-table-row__cell--lead">
+    <ng-content select="[pdz-stat-table-lead]" />
+  </div>
+}
+<div class="stat-table-row__cell stat-table-row__cell--sprite">
+  <ng-content select="[pdz-stat-table-sprite]" />
+</div>
+<div class="stat-table-row__cell stat-table-row__cell--name">
+  @if (clickable()) {
+    <button
+      type="button"
+      class="stat-table-row__name stat-table-row__name--button"
+      [attr.title]="entry().name"
+    >
+      {{ entry().name }}
+    </button>
+  } @else {
+    <div class="stat-table-row__name" [attr.title]="entry().name">
+      {{ entry().name }}
+    </div>
+  }
+  <div class="pdz-types">
+    @for (type of entry().types; track $index) {
+      <pdz-pokemon-type size="sm" [type]="type"></pdz-pokemon-type>
+    }
+  </div>
+</div>
+<div class="stat-table-row__cell stat-table-row__cell--abilities">
+  @for (ability of entry().abilities; track $index) {
+    <div class="stat-table-row__ability">{{ ability }}</div>
+  }
+</div>
+@for (col of table.columns; track col.key) {
+  @if (col.score && col.start) {
+    <div class="stat-table-row__spacer"></div>
+  }
+  <div
+    class="stat-table-row__cell stat-table-row__cell--stat"
+    [class.stat-table-row__cell--start]="col.start"
+    [class.stat-table-row__cell--end]="col.end"
+    [class.stat-table-row__cell--base]="col.base"
+    [class.stat-table-row__cell--bst]="col.key === 'bst'"
+    [class.stat-table-row__cell--score]="col.score"
+    [style.background-color]="color(col.key)"
+  >
+    {{ text(col.key) }}
+  </div>
+}
+@if (table.trailLabel()) {
+  <div class="stat-table-row__cell stat-table-row__cell--trail">
+    <ng-content select="[pdz-stat-table-trail]" />
+  </div>
+}

@@ -1,0 +1,20 @@
+@use "sass:list";
+@use "sass:map";
+
+$fits: (
+  abilities: (51.25rem, 54.75rem),
+  base: (43.75rem, 47.25rem),
+  scores: (27.25rem, 30.75rem),
+);
+
+@mixin below($step) {
+  $widths: map.get($fits, $step);
+
+  @container stat-table (max-width: #{list.nth($widths, 1)}) {
+    @content;
+  }
+
+  @container stat-table-trail (max-width: #{list.nth($widths, 2)}) {
+    @content;
+  }
+}
