@@ -646,6 +646,31 @@
       </pdz-select>
     </div>
 
+    <div pdz-field label="Collapsible Groups" hint="collapsibleGroups — first group open">
+      <pdz-select collapsibleGroups searchable aria-label="Collapsible select" value="ou">
+        <pdz-option group="Singles" value="ou" label="OU" />
+        <pdz-option group="Singles" value="uu" label="UU" />
+        <pdz-option group="Doubles" value="vgc" label="VGC Reg H" />
+        <pdz-option group="Doubles" value="dou" label="Doubles OU" />
+        <pdz-option group="Other" value="lc" label="Little Cup" />
+      </pdz-select>
+    </div>
+
+    <div pdz-field label="Help Descriptions" hint="descriptions=help — ? reveals it">
+      <pdz-select descriptions="help" aria-label="Help description select" value="swiss">
+        <pdz-option
+          value="swiss"
+          label="Swiss"
+          description="Pairs on record, no elimination"
+        />
+        <pdz-option
+          value="rr"
+          label="Round Robin"
+          description="Everyone plays everyone"
+        />
+      </pdz-select>
+    </div>
+
     <div pdz-field label="Small" hint="size=sm">
       <pdz-select size="sm" aria-label="Small select" value="a">
         <pdz-option value="a" label="Compact Option" />

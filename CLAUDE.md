@@ -257,6 +257,8 @@ should work in the other unless it needs the tournament.
 
 `pdz-select` notes: `searchable` adds a filter box (use it for long lists);
 `showGroupInTrigger` (default true) prefixes the trigger with the option's group;
+`collapsibleGroups` folds groups (the first and the selected one open, or all with
+`openGroups="all"`; all open while searching); `descriptions="help"` moves each description into a tooltip on a faint `?`;
 `disabled` is a `model()` so it needs `[disabled]="true"`, not a bare attribute.
 
 `pdz-icon` has no `svgIcon` input. Icon-only buttons need an `aria-label`.

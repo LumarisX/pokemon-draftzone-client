@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
+import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { SelectOptionComponent } from './select-option.component';
 import { PDZ_SELECT } from './select.token';
 
@@ -26,9 +27,25 @@ const MIN_LISTBOX_SPACE = 240;
 const VIEWPORT_MARGIN = 8;
 const PANEL_MAX_WIDTH = '24rem';
 
+interface GroupRow {
+  kind: 'group';
+  key: string;
+  group: string;
+  expanded: boolean;
+  count: number;
+}
+
+interface OptionRow {
+  kind: 'option';
+  key: SelectOptionComponent;
+  option: SelectOptionComponent;
+}
+
+type SelectRow = GroupRow | OptionRow;
+
 @Component({
   selector: 'pdz-select',
-  imports: [IconComponent],
+  imports: [IconComponent, TooltipDirective],
   template: `
     <button
       #trigger
@@ -88,50 +105,90 @@ const PANEL_MAX_WIDTH = '24rem';
         [id]="listboxId"
         [attr.aria-labelledby]="ariaLabelledby() ?? triggerId"
       >
-        @for (entry of entries(); track entry.option; let i = $index) {
-        @if (entry.groupStart) {
-          <p class="pdz-select__group" role="presentation">
-            {{ entry.option.group() }}
-          </p>
-        }
-        <div
-          class="pdz-select__option"
-          role="option"
-          [id]="optionId(i)"
-          [attr.aria-selected]="entry.option.value() === value()"
-          [attr.aria-disabled]="entry.option.disabled() ? true : null"
-          [class.pdz-select__option--active]="i === activeIndex()"
-          [class.pdz-select__option--selected]="
-            entry.option.value() === value()
-          "
-          [class.pdz-select__option--disabled]="entry.option.disabled()"
-          (click)="pick(i)"
-          (mouseenter)="activeIndex.set(i)"
-        >
-          @if (entry.option.iconUrl(); as iconUrl) {
-            <img
-              class="pdz-select__icon"
-              [src]="iconUrl"
-              alt=""
-              aria-hidden="true"
-            />
-          }
-          <span class="pdz-select__option-text">
-            <span class="pdz-select__option-label">{{
-              entry.option.label()
-            }}</span>
-            @if (entry.option.description(); as description) {
-              <span class="pdz-select__option-description">{{
-                description
-              }}</span>
+        @for (row of rows(); track row.key; let i = $index) {
+          @if (row.kind === "group") {
+            @if (collapsibleGroups() && !searching()) {
+              <div
+                class="pdz-select__group pdz-select__group--toggle"
+                role="option"
+                aria-selected="false"
+                [id]="optionId(i)"
+                [attr.aria-expanded]="row.expanded"
+                [class.pdz-select__group--active]="i === activeIndex()"
+                (click)="toggleGroup(row.group)"
+                (mouseenter)="activeIndex.set(i)"
+              >
+                <pdz-icon
+                  class="pdz-select__group-chevron"
+                  [class.pdz-select__group-chevron--open]="row.expanded"
+                  aria-hidden="true"
+                  name="chevron_right"
+                  [size]="16"
+                />
+                <span class="pdz-select__group-name">{{ row.group }}</span>
+                @if (!row.expanded) {
+                  <span class="pdz-select__group-count">{{ row.count }}</span>
+                }
+              </div>
+            } @else {
+              <p class="pdz-select__group" role="presentation">
+                {{ row.group }}
+              </p>
             }
-          </span>
-          @if (entry.option.value() === value()) {
-            <pdz-icon aria-hidden="true" name="check" [size]="16" />
+          } @else {
+            <div
+              class="pdz-select__option"
+              role="option"
+              [id]="optionId(i)"
+              [attr.aria-selected]="row.option.value() === value()"
+              [attr.aria-disabled]="row.option.disabled() ? true : null"
+              [attr.aria-description]="
+                descriptions() === 'help' ? row.option.description() : null
+              "
+              [class.pdz-select__option--active]="i === activeIndex()"
+              [class.pdz-select__option--selected]="
+                row.option.value() === value()
+              "
+              [class.pdz-select__option--disabled]="row.option.disabled()"
+              (click)="pick(i)"
+              (mouseenter)="activeIndex.set(i)"
+            >
+              @if (row.option.iconUrl(); as iconUrl) {
+                <img
+                  class="pdz-select__icon"
+                  [src]="iconUrl"
+                  alt=""
+                  aria-hidden="true"
+                />
+              }
+              <span class="pdz-select__option-text">
+                <span class="pdz-select__option-label">{{
+                  row.option.label()
+                }}</span>
+                @if (descriptions() === "inline" && row.option.description(); as description) {
+                  <span class="pdz-select__option-description">{{
+                    description
+                  }}</span>
+                }
+              </span>
+              @if (descriptions() === "help" && row.option.description(); as description) {
+                <span
+                  class="pdz-select__option-help"
+                  aria-hidden="true"
+                  pdzTooltipPosition="right"
+                  [pdzTooltip]="description"
+                  (click)="$event.stopPropagation()"
+                >
+                  <pdz-icon name="help" [size]="14" />
+                </span>
+              }
+              @if (row.option.value() === value()) {
+                <pdz-icon aria-hidden="true" name="check" [size]="16" />
+              }
+            </div>
           }
-        </div>
         }
-        @if (!entries().length) {
+        @if (!rows().length) {
           <p class="pdz-select__empty">
             {{ query() ? "No matches" : "No options" }}
           </p>
@@ -166,6 +223,9 @@ export class SelectComponent implements ControlValueAccessor {
   searchable = input(false, { transform: booleanAttribute });
   searchPlaceholder = input('Search…');
   showGroupInTrigger = input(true, { transform: booleanAttribute });
+  collapsibleGroups = input(false, { transform: booleanAttribute });
+  openGroups = input<'first' | 'all'>('first');
+  descriptions = input<'inline' | 'help'>('inline');
   ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   ariaLabelledby = input<string | undefined>(undefined, {
     alias: 'aria-labelledby',
@@ -204,14 +264,35 @@ export class SelectComponent implements ControlValueAccessor {
     );
   });
 
-  protected readonly entries = computed(() => {
-    let previousGroup: string | undefined;
-    return this.filtered().map((option) => {
+  protected readonly searching = computed(() => !!this.query().trim());
+
+  private readonly expandedGroups = signal<ReadonlySet<string> | null>(null);
+
+  protected readonly rows = computed<SelectRow[]>(() => {
+    const collapsing = this.collapsibleGroups() && !this.searching();
+    const expanded = this.expandedGroups();
+    const rows: SelectRow[] = [];
+    let current: GroupRow | undefined;
+    for (const option of this.filtered()) {
       const group = option.group();
-      const groupStart = !!group && group !== previousGroup;
-      previousGroup = group;
-      return { option, groupStart };
-    });
+      if (group && group !== current?.group) {
+        current = {
+          kind: 'group',
+          key: `group:${group}`,
+          group,
+          expanded: !collapsing || !!expanded?.has(group),
+          count: 0,
+        };
+        rows.push(current);
+      } else if (!group) {
+        current = undefined;
+      }
+      if (current) current.count++;
+      if (!current || current.expanded) {
+        rows.push({ kind: 'option', key: option, option });
+      }
+    }
+    return rows;
   });
 
   protected readonly selected = computed(() =>
@@ -296,6 +377,7 @@ export class SelectComponent implements ControlValueAccessor {
   protected openList() {
     if (this.disabled() || this.isOpen()) return;
     this.query.set('');
+    this.expandDefaults();
     this.isOpen.set(true);
     this.panel().nativeElement.showPopover();
     this.position();
@@ -315,8 +397,53 @@ export class SelectComponent implements ControlValueAccessor {
     this.onTouched();
   }
 
+  protected toggleGroup(group: string) {
+    this.setGroupExpanded(group, !this.expandedGroups()?.has(group));
+  }
+
+  private setGroupExpanded(group: string, expanded: boolean) {
+    const next = new Set(this.expandedGroups() ?? []);
+    if (expanded) next.add(group);
+    else next.delete(group);
+    this.expandedGroups.set(next);
+  }
+
+  private expandDefaults() {
+    if (!this.collapsibleGroups()) return;
+    const groups = [
+      ...new Set(this.options().flatMap((option) => option.group() ?? [])),
+    ];
+    const defaults = this.openGroups() === 'all' ? groups : groups.slice(0, 1);
+    const next = new Set(this.expandedGroups() ?? defaults);
+    const selectedGroup = this.selected()?.group();
+    if (selectedGroup) next.add(selectedGroup);
+    this.expandedGroups.set(next);
+  }
+
+  private rowIndexOf(option: SelectOptionComponent) {
+    return this.rows().findIndex(
+      (row) => row.kind === 'option' && row.option === option,
+    );
+  }
+
+  private expandActiveGroup(expanded: boolean) {
+    const row = this.rows()[this.activeIndex()];
+    if (row?.kind !== 'group' || !this.collapsibleGroups() || this.searching()) {
+      return false;
+    }
+    this.setGroupExpanded(row.group, expanded);
+    return true;
+  }
+
   protected pick(index: number) {
-    const option = this.filtered()[index];
+    const row = this.rows()[index];
+    if (row?.kind === 'group') {
+      if (this.collapsibleGroups() && !this.searching()) {
+        this.toggleGroup(row.group);
+      }
+      return;
+    }
+    const option = row?.option;
     if (!option || option.disabled()) return;
     this.value.set(option.value());
     this.onChange(option.value());
@@ -356,12 +483,18 @@ export class SelectComponent implements ControlValueAccessor {
         this.scrollActiveIntoView();
         return;
       }
+      case 'ArrowRight':
+      case 'ArrowLeft':
+        if (this.expandActiveGroup(event.key === 'ArrowRight')) {
+          event.preventDefault();
+        }
+        return;
     }
   }
 
   private syncActiveToSelection() {
     const selected = this.selected();
-    const selectedIndex = selected ? this.filtered().indexOf(selected) : -1;
+    const selectedIndex = selected ? this.rowIndexOf(selected) : -1;
     this.activeIndex.set(
       selectedIndex >= 0 ? selectedIndex : (this.step(-1, 1) ?? -1),
     );
@@ -407,13 +540,19 @@ export class SelectComponent implements ControlValueAccessor {
         this.scrollActiveIntoView();
         return;
       }
+      case 'ArrowRight':
+      case 'ArrowLeft':
+        if (this.expandActiveGroup(key === 'ArrowRight')) {
+          event.preventDefault();
+        }
+        return;
       case 'Home':
       case 'End': {
         event.preventDefault();
         const next =
           key === 'Home'
             ? this.step(-1, 1)
-            : this.step(this.filtered().length, -1);
+            : this.step(this.rows().length, -1);
         if (next !== undefined) this.activeIndex.set(next);
         this.scrollActiveIntoView();
         return;
@@ -437,32 +576,40 @@ export class SelectComponent implements ControlValueAccessor {
       this.typeahead = '';
     }, TYPEAHEAD_RESET);
 
-    const match = this.filtered().findIndex(
+    const match = this.filtered().find(
       (option) =>
         !option.disabled() &&
         option.label().toLowerCase().startsWith(this.typeahead),
     );
-    if (match >= 0) {
-      this.activeIndex.set(match);
-      this.scrollActiveIntoView();
-    }
+    if (!match) return;
+    const group = match.group();
+    if (group && this.collapsibleGroups()) this.setGroupExpanded(group, true);
+    this.activeIndex.set(this.rowIndexOf(match));
+    this.scrollActiveIntoView();
+  }
+
+  private navigable(row: SelectRow) {
+    return row.kind === 'group'
+      ? this.collapsibleGroups() && !this.searching()
+      : !row.option.disabled();
   }
 
   private step(from: number, direction: number) {
-    const options = this.filtered();
-    if (!options.length) return undefined;
-    for (let i = 1; i <= options.length; i++) {
-      const index =
-        (from + direction * i + options.length * i) % options.length;
-      if (!options[index].disabled()) return index;
+    const rows = this.rows();
+    if (!rows.length) return undefined;
+    for (let i = 1; i <= rows.length; i++) {
+      const index = (from + direction * i + rows.length * i) % rows.length;
+      if (this.navigable(rows[index])) return index;
     }
     return undefined;
   }
 
   private scrollActiveIntoView() {
     queueMicrotask(() => {
-      this.panel()
-        .nativeElement.querySelector('.pdz-select__option--active')
+      const index = this.activeIndex();
+      if (index < 0) return;
+      this.document
+        .getElementById(this.optionId(index))
         ?.scrollIntoView({ block: 'nearest' });
     });
   }

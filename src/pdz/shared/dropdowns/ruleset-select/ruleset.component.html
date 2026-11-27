@@ -2,6 +2,8 @@
   <pdz-select
     aria-label="Ruleset"
     searchable
+    collapsibleGroups
+    descriptions="help"
     [value]="selected()"
     [disabled]="disabled()"
     (valueChange)="select($any($event))"
