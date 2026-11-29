@@ -205,6 +205,12 @@ $sizes: (
   width: 100%;
 }
 
+:host(.pdz-btn--block) .pdz-btn__content {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
+}
+
 :host(.pdz-btn--pill) {
   border-radius: pdz.shape(corner-full);
 }

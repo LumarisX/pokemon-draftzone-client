@@ -31,20 +31,5 @@
         [formControl]="draftFormGroup.controls.ruleset"
       ></pdz-ruleset-select>
     </div>
-    <a
-      pdz-button
-      iconOnly
-      variant="outlined"
-      color="neutral"
-      [routerLink]="['/', draftPath, 'new']"
-      [queryParams]="{
-        team: teamIds,
-        format: draftFormGroup.controls.format.value,
-        ruleset: draftFormGroup.controls.ruleset.value,
-      }"
-      aria-label="Save to New League"
-    >
-      <pdz-icon name="save" [size]="20" ariaLabel="Save"></pdz-icon>
-    </a>
   </div>
 }

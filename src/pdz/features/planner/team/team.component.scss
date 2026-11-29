@@ -17,15 +17,17 @@
   &__controls {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: pdz.space(xs) pdz.space(md);
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: pdz.space(sm) pdz.space(md);
     flex-shrink: 0;
     padding: 0 pdz.space(sm) pdz.space(xs);
   }
 
   &__control {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     gap: pdz.space(xs);
   }
 
@@ -39,21 +41,9 @@
     @include pdz.numeric;
   }
 
-  &__actions {
-    display: flex;
-    gap: pdz.space(xs);
-    margin-left: auto;
-  }
-
-  &__clear {
-    margin-left: auto;
-  }
-
   &__control-label {
     color: pdz.color(on-surface-variant);
-    @include pdz.text(label-strong);
-    @include pdz.caps;
-    font-size: pdz.font-size(xs);
+    @include pdz.text(field-label);
   }
 
   &__num {

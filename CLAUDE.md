@@ -177,8 +177,7 @@ land in its **Log** (`/log`, rail Reference group); give organizers a note field
 actions, not a separate dialog.
 
 `homepage`, `not-found` and `external-link` are deliberate exceptions with their own
-hero or interstitial layout. The planner is a `flush` workspace with a tab strip
-and no page header.
+hero or interstitial layout. The planner is a `flush` workspace with no page header.
 
 **One planner, two modes.** `/planner` is the free planner. `.../tournaments/:t/planner`
 (rail, Tournament group; route `data: { planner: 'tournament' }`) is the same
@@ -188,9 +187,11 @@ list, tier and cost fill in on their own, and each plan starts from the viewer's
 Another team's Pokémon stays addable as a trade (its sprite `taken` with that team's logo).
 A plan remembers the roster it last saw (`baseline`), so a new pick is added to every plan
 while a Pokémon the coach dropped stays dropped. Plans are stored per tournament
-(`plannerData:<league>/<tournament>`) through `safeStorage`. Tabs switch plans (a click
-selects, a click on the selected tab or F2 renames). The **Compare** view is a Coming Soon
-empty state; the old side-by-side view was removed 2026-11-13. Anything added to one mode
+(`plannerData:<league>/<tournament>`) through `safeStorage`. A plan picker (the
+current plan's name, opening a menu of every plan with its sprites) heads the editor
+column; the ⋮ beside **+** holds every plan action (rename, duplicate, delete, reset to
+roster, clear, new draft from plan), so the settings and team rows carry no buttons. The
+Analysis / Find switcher heads the analysis column, with the save state as an icon beside it. **Compare** is hidden until it is built (2026-11-27). Anything added to one mode
 should work in the other unless it needs the tournament.
 
 ### Hard rules

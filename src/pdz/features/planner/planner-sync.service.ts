@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { ActivatedRouteSnapshot, ResolveFn } from '@angular/router';
 import { toApiError } from '@pdz/core/services/api-error';
 import { ApiService } from '@pdz/core/services/api.service';
@@ -38,6 +38,7 @@ export type SavedPlanner = {
 
 type ServerPlans = { plans: SyncedPlan[] | null; revision: number };
 type SyncMeta = { sub: string; revision: number; json: string };
+export type PlanSyncState = 'local' | 'syncing' | 'synced' | 'failed';
 
 export const FREE_PLANNER_KEY = 'plannerData';
 export const MAX_SYNCED_PLANS = 9;
@@ -105,6 +106,9 @@ export class PlannerSyncService {
 
   readonly merged = new Subject<string>();
 
+  private readonly signedIn = signal(false);
+  private readonly states = signal<Record<string, 'syncing' | 'failed'>>({});
+
   private sub: string | null = null;
   private warned = false;
   private readonly sending = new Set<string>();
@@ -115,6 +119,7 @@ export class PlannerSyncService {
       take(1),
       switchMap(([authenticated, user]) => {
         this.sub = authenticated ? (user?.sub ?? null) : null;
+        this.signedIn.set(!!this.sub);
         if (!this.sub) return of(true);
         return this.fetch(key).pipe(
           map((server) => {
@@ -135,6 +140,20 @@ export class PlannerSyncService {
       return;
     }
     this.send(key, json, this.meta(key)?.revision ?? 0, true);
+  }
+
+  stateOf(key: string): PlanSyncState {
+    if (!this.signedIn()) return 'local';
+    return this.states()[key] ?? 'synced';
+  }
+
+  private setState(key: string, state: 'syncing' | 'failed' | null): void {
+    this.states.update((states) => {
+      const next = { ...states };
+      if (state) next[key] = state;
+      else delete next[key];
+      return next;
+    });
   }
 
   list(): Observable<SavedPlanner[]> {
@@ -206,6 +225,7 @@ export class PlannerSyncService {
     const plans = parsePlans(json);
     if (!plans) return;
     this.sending.add(key);
+    this.setState(key, 'syncing');
     this.api
       .put<{ revision: number }>(PLANS_PATH, { key, revision, plans })
       .subscribe({
@@ -218,7 +238,7 @@ export class PlannerSyncService {
             this.resolveConflict(key);
             return;
           }
-          this.finish(key);
+          this.finish(key, true);
           this.warn();
         },
       });
@@ -238,16 +258,19 @@ export class PlannerSyncService {
         this.merged.next(key);
       },
       error: () => {
-        this.finish(key);
+        this.finish(key, true);
         this.warn();
       },
     });
   }
 
-  private finish(key: string): void {
+  private finish(key: string, failed = false): void {
     this.sending.delete(key);
     const queued = this.queued.get(key);
-    if (queued === undefined) return;
+    if (queued === undefined) {
+      this.setState(key, failed ? 'failed' : null);
+      return;
+    }
     this.queued.delete(key);
     this.push(key, queued);
   }

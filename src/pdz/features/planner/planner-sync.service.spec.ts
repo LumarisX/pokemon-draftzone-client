@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ApiService } from '@pdz/core/services/api.service';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { mergePlans, PlannerSyncService } from './planner-sync.service';
 
 const KEY = 'plannerData';
@@ -265,6 +265,39 @@ describe('PlannerSyncService', () => {
     service.push(KEY, JSON.stringify([plan('Rain'), plan('Sun')]));
 
     expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  describe('stateOf', () => {
+    it('is local when signed out', () => {
+      const service = create(false);
+      reconcile(service);
+
+      expect(service.stateOf(KEY)).toBe('local');
+    });
+
+    it('is syncing while a save is in flight, then synced', () => {
+      const service = create();
+      reconcile(service);
+      const response = new Subject<{ revision: number }>();
+      api.put.mockReturnValue(response);
+
+      service.push(KEY, JSON.stringify([plan('Rain')]));
+      expect(service.stateOf(KEY)).toBe('syncing');
+
+      response.next({ revision: 1 });
+      response.complete();
+      expect(service.stateOf(KEY)).toBe('synced');
+    });
+
+    it('is failed when the account save fails', () => {
+      const service = create();
+      reconcile(service);
+      api.put.mockReturnValue(throwError(() => new Error('down')));
+
+      service.push(KEY, JSON.stringify([plan('Rain')]));
+
+      expect(service.stateOf(KEY)).toBe('failed');
+    });
   });
 });
 

@@ -1,212 +1,166 @@
 @use "pdz-theming" as pdz;
 
-@keyframes planner-save-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 :host {
   display: block;
   height: 100%;
 }
 
 .planner {
+  --planner-tabs-height: calc(#{pdz.space(sm)} + 2rem);
+
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
 
+  &__head {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+  }
+
   &__drafts {
+    position: relative;
     display: flex;
     flex-shrink: 0;
     align-items: flex-end;
     gap: pdz.space(sm);
+    min-width: 0;
+    height: var(--planner-tabs-height);
     padding: pdz.space(sm) pdz.space(sm) 0;
-    max-width: 100%;
     overflow-y: clip;
-    border-bottom: 1px solid pdz.color(border-subtle);
-  }
 
-  &__draft-list {
-    display: flex;
-    align-items: flex-end;
-    gap: pdz.space(2xs);
-    overflow-x: auto;
-    overflow-y: clip;
-  }
-
-  &__draft {
-    position: relative;
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    height: 1.75rem;
-    margin-bottom: -1px;
-    padding: 0 pdz.space(2xs) 0 pdz.space(sm);
-    border: 1px solid pdz.color(border-subtle);
-    border-bottom-color: transparent;
-    border-radius: pdz.shape(corner-sm) pdz.shape(corner-sm) 0 0;
-    background-color: transparent;
-    color: pdz.color(on-surface-variant);
-    cursor: pointer;
-    font-size: pdz.font-size(sm);
-    line-height: 1.1rem;
-    transition:
-      color pdz.duration(fast) pdz.easing(standard),
-      background-color pdz.duration(fast) pdz.easing(standard),
-      height pdz.duration(fast) pdz.easing(standard),
-      border-color pdz.duration(fast) pdz.easing(standard);
-
-    &:hover {
-      background-color: pdz.color(state-hover);
-      color: pdz.color(on-surface);
-    }
-
-    &:focus-visible {
-      z-index: 1;
-      @include pdz.focus-ring(-2px);
-    }
-
-    &--active {
-      height: 2rem;
-
-      z-index: 1;
-      background-color: pdz.color(ground);
-      color: pdz.color(on-surface);
-      font-weight: pdz.font-weight(semibold);
-
-      &:hover {
-        background-color: pdz.color(ground);
-      }
-
-      &::after {
-        content: "";
-        position: absolute;
-        right: -1px;
-        bottom: -1px;
-        left: -1px;
-        height: 2px;
-        border-radius: pdz.shape(corner-full);
-        background-color: pdz.nav-indicator();
-      }
-    }
-
-    &--confirm {
-      background-color: pdz.color(danger-container);
-      border-color: pdz.color(danger);
-      color: pdz.color(on-danger-container);
-
-      &:hover {
-        background-color: pdz.color(danger-container);
-      }
+    &::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 1px;
+      background-color: pdz.color(border-subtle);
     }
   }
 
-  &__draft-name {
-    width: 4ch;
-    min-width: 4ch;
-    max-width: 22ch;
-    padding: 0 pdz.space(3xs);
-    border: none;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    pointer-events: none;
-
-    .planner__draft--active & {
-      cursor: text;
-      pointer-events: auto;
-    }
-
-    &:focus {
-      outline: none;
-    }
-  }
-
-  &__draft-actions {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    gap: pdz.space(3xs);
-    margin-left: pdz.space(3xs);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity pdz.duration(fast) pdz.easing(standard);
-  }
-
-  &__draft:hover &__draft-actions,
-  &__draft:focus-within &__draft-actions,
-  &__draft--active &__draft-actions,
-  &__draft--confirm &__draft-actions {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  &__toolbar {
+  &__bar-main {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
     flex-shrink: 0;
-    gap: pdz.space(xs);
-    padding: pdz.space(sm) pdz.space(sm) 0;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: "toggle views save";
+    align-items: center;
+    gap: pdz.space(sm);
+    min-width: 0;
+    padding: pdz.space(sm);
+  }
+
+  &__more {
+    flex-shrink: 0;
+    margin-bottom: pdz.space(2xs);
+    margin-inline-start: calc(-1 * #{pdz.space(xs)});
+  }
+
+  &__menu-divider {
+    height: 1px;
+    margin: pdz.space(2xs) 0;
+    background-color: pdz.color(border-subtle);
+  }
+
+  &__picker {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-bottom: pdz.space(2xs);
+  }
+
+  &__picker-trigger {
+    min-width: 0;
+  }
+
+  &__picker-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: pdz.color(on-surface);
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    @include pdz.text(body-sm-strong);
+  }
+
+  &__picker-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-bottom: pdz.space(2xs);
+  }
+
+  &__plan-item {
+    width: 18rem;
+    max-width: 100%;
+
+    &--current {
+      @include pdz.nav-current;
+    }
+  }
+
+  &__plan {
+    display: flex;
+    flex-direction: column;
+    gap: pdz.space(2xs);
+    min-width: 0;
+  }
+
+  &__plan-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: pdz.space(sm);
+    min-width: 0;
+  }
+
+  &__plan-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    @include pdz.text(body-sm-strong);
+  }
+
+  &__plan-meta {
+    flex-shrink: 0;
+    color: pdz.color(on-surface-muted);
+    @include pdz.text(meta);
+  }
+
+  &__plan-sprites {
+    display: flex;
+    flex-wrap: wrap;
   }
 
   &__panel-toggle {
-    grid-column: 1;
+    grid-area: toggle;
     justify-self: start;
-    flex-shrink: 0;
-
-    @include pdz.respond-below(small) {
-      padding-inline: pdz.space(2xs);
-
-      span {
-        display: none;
-      }
-    }
   }
 
   &__views {
-    grid-column: 2;
+    grid-area: views;
     justify-self: center;
     max-width: 100%;
-    align-self: center;
   }
 
-  &__save-state {
-    display: flex;
-    flex-shrink: 0;
-    align-self: center;
+  &__save {
+    grid-area: save;
+    justify-self: end;
+    display: inline-flex;
     align-items: center;
-    gap: pdz.space(3xs);
-    margin-left: auto;
-    padding: pdz.space(3xs) pdz.space(sm);
-    border-radius: pdz.shape(corner-full);
+    justify-content: center;
+    width: pdz.control-height(sm);
+    height: pdz.control-height(sm);
     color: pdz.color(on-surface-variant);
-    background-color: pdz.color(state-pressed);
-    white-space: nowrap;
-    @include pdz.text(label);
-    @include pdz.caps;
-    font-size: pdz.font-size(xs);
-    transition:
-      color pdz.duration(base) pdz.easing(standard),
-      background-color pdz.duration(base) pdz.easing(standard);
+    transition: color pdz.duration(base) pdz.easing(standard);
 
-    pdz-icon {
-      animation: planner-save-spin 0.9s linear infinite;
+    &--pending {
+      color: pdz.color(on-surface-muted);
     }
 
-    &--saved {
-      color: pdz.color(on-positive-container);
-      background-color: pdz.color(positive-container);
-
-      pdz-icon {
-        color: pdz.color(positive);
-        animation: none;
-      }
+    &--failed {
+      color: pdz.color(warning);
     }
   }
 
@@ -237,6 +191,13 @@
     flex: 1 1 auto;
     flex-direction: column;
     min-width: 0;
+    min-height: 0;
+  }
+
+  &__scroll {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
     min-height: 0;
     overflow-y: auto;
   }
@@ -371,15 +332,6 @@
     }
   }
 
-  &__compare {
-    width: 100%;
-    padding: pdz.space(lg) pdz.space(md);
-
-    @include pdz.respond-below(medium) {
-      padding: pdz.space(sm);
-    }
-  }
-
   &__finder-status {
     margin: 0;
     padding: pdz.space(3xs) pdz.space(sm);
@@ -404,19 +356,31 @@
     flex: 0 0 8px;
     align-items: center;
     justify-content: center;
-    margin: pdz.space(xs) 0;
-    border-radius: pdz.shape(corner-full);
+    margin-bottom: pdz.space(xs);
+    border-radius: 0 0 pdz.shape(corner-full) pdz.shape(corner-full);
     cursor: col-resize;
     touch-action: none;
     transition: background-color pdz.duration(fast) pdz.easing(standard);
 
-    &::before {
+    &::before,
+    &::after {
       content: "";
       position: absolute;
+      background-color: pdz.color(border-subtle);
+    }
+
+    &::before {
       top: 0;
       bottom: 0;
+      left: 50%;
       width: 1px;
-      background-color: pdz.color(border-subtle);
+    }
+
+    &::after {
+      top: calc(var(--planner-tabs-height) - 1px);
+      left: 0;
+      width: calc(50% + 1px);
+      height: 1px;
     }
 
     &:hover,

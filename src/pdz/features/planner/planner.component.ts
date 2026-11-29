@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -7,6 +8,7 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
   viewChildren,
 } from '@angular/core';
 import {
@@ -18,7 +20,8 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DRAFT_OVERVIEW_PATH } from '@pdz/core/route-paths';
 import { ensureNumber, ensureString } from '@pdz/core/utils';
 import { getNameByPid } from '@pdz/shared/data/namedex';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
@@ -29,6 +32,13 @@ import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.compo
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
+import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
+import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
+import { MenuComponent } from '@pdz/shared/menu/menu.component';
+import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
+import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
+import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
+import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import {
   EMPTY,
   Subject,
@@ -87,7 +97,13 @@ export interface LSDraftData {
   baseline?: string[];
 }
 
-type PlannerView = 'analysis' | 'find' | 'compare';
+type PlannerView = 'analysis' | 'find';
+type SaveStatus = {
+  icon: string;
+  label: string;
+  pending: boolean;
+  failed?: boolean;
+};
 type LoadState = 'loading' | 'ready' | 'error' | 'no-tier-list';
 type DetailsRequest = { team: string[]; format: string; ruleset: string };
 
@@ -99,7 +115,7 @@ const ADD_FEEDBACK_MS = 2500;
 const LARGE_SCREEN_QUERY = '(min-width: 1024px)';
 const DEFAULT_PANEL_RATIO = 0.34;
 const MAX_PANEL_RATIO = 0.6;
-const MIN_PANEL_WIDTH_REM = 18;
+const MIN_PANEL_WIDTH_REM = 22;
 const DEFAULT_PANEL_MAX_WIDTH_REM = 32;
 
 @Component({
@@ -107,11 +123,18 @@ const DEFAULT_PANEL_MAX_WIDTH_REM = 32;
   templateUrl: './planner.component.html',
   styleUrl: './planner.component.scss',
   imports: [
+    NgTemplateOutlet,
     ReactiveFormsModule,
+    RouterLink,
     FormsModule,
     ButtonComponent,
     EmptyStateComponent,
     IconComponent,
+    InputDirective,
+    MenuComponent,
+    MenuItemComponent,
+    MenuTriggerDirective,
+    SpriteComponent,
     SegmentedComponent,
     SegmentedOptionComponent,
     SkeletonLayoutComponent,
@@ -124,6 +147,7 @@ const DEFAULT_PANEL_MAX_WIDTH_REM = 32;
     PlannerTeamComponent,
     PlannerTypechartComponent,
     PokemonSearchCoreComponent,
+    TooltipDirective,
   ],
 })
 export class PlannerComponent implements OnInit, OnDestroy {
@@ -134,6 +158,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
   private readonly tournamentPlanner = inject(TournamentPlannerService);
   private readonly plannerSync = inject(PlannerSyncService);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(DialogService);
 
   readonly maxDrafts = MAX_DRAFTS;
   readonly isTournament = this.route.snapshot.data['planner'] === 'tournament';
@@ -167,12 +192,15 @@ export class PlannerComponent implements OnInit, OnDestroy {
   panelCustomized = signal(false);
   isResizing = signal(false);
   hasUnsavedEdits = signal(false);
-  pendingDeleteIndex = signal<number | null>(null);
+  renaming = signal(false);
 
-  private readonly tabRefs = viewChildren<ElementRef<HTMLElement>>('tabEl');
+  readonly draftPath = DRAFT_OVERVIEW_PATH;
+  readonly teamEditor = viewChild(PlannerTeamComponent);
+
+  private readonly pickerName =
+    viewChildren<ElementRef<HTMLInputElement>>('pickerName');
 
   private lastSavedJson?: string;
-  private pendingDeleteTimeoutId?: ReturnType<typeof setTimeout>;
   private addFeedbackTimeoutId?: ReturnType<typeof setTimeout>;
   private resizingPointerId: number | null = null;
   private resizeStartX = 0;
@@ -184,6 +212,32 @@ export class PlannerComponent implements OnInit, OnDestroy {
     if (event.matches) this.panelOpen.set(false);
   };
 
+  readonly saveStatus = computed((): SaveStatus => {
+    const sync = this.plannerSync.stateOf(this.storageKey);
+    if (sync === 'local')
+      return this.hasUnsavedEdits()
+        ? { icon: 'save', label: 'Saving in this browser', pending: true }
+        : { icon: 'save', label: 'Saved in this browser', pending: false };
+    if (sync === 'failed' && !this.hasUnsavedEdits())
+      return {
+        icon: 'cloud_off',
+        label: 'Not saved to your account, only this browser',
+        pending: false,
+        failed: true,
+      };
+    if (sync === 'syncing' || this.hasUnsavedEdits())
+      return {
+        icon: 'cloud_upload',
+        label: 'Saving to your account',
+        pending: true,
+      };
+    return {
+      icon: 'cloud_done',
+      label: 'Saved to your account',
+      pending: false,
+    };
+  });
+
   hasAnalysis = computed(
     () =>
       !!this.summary() ||
@@ -194,8 +248,9 @@ export class PlannerComponent implements OnInit, OnDestroy {
 
   panelFlex = computed(() => {
     const percent = `${(this.panelRatio() * 100).toFixed(2)}%`;
-    if (this.panelCustomized()) return `0 0 ${percent}`;
-    return `0 0 min(${DEFAULT_PANEL_MAX_WIDTH_REM}rem, ${percent})`;
+    if (this.panelCustomized())
+      return `0 0 max(${MIN_PANEL_WIDTH_REM}rem, ${percent})`;
+    return `0 0 clamp(${MIN_PANEL_WIDTH_REM}rem, ${percent}, ${DEFAULT_PANEL_MAX_WIDTH_REM}rem)`;
   });
 
   ngOnInit(): void {
@@ -333,7 +388,6 @@ export class PlannerComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
     this.flushPendingSave();
-    clearTimeout(this.pendingDeleteTimeoutId);
     clearTimeout(this.addFeedbackTimeoutId);
     this.largeScreenQuery?.removeEventListener(
       'change',
@@ -369,7 +423,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
   }
 
   selectDraft(index: number): void {
-    this.cancelDelete();
+    this.renaming.set(false);
     this.selectedDraft.set(index);
     this.updateDetails();
   }
@@ -415,101 +469,47 @@ export class PlannerComponent implements OnInit, OnDestroy {
       .controls.pokemon.setValue({ id: pokemon.id, name: pokemon.name });
   }
 
-  onTabClick(index: number, nameInput: HTMLInputElement): void {
-    if (index === this.selectedDraft()) {
-      if (document.activeElement !== nameInput) nameInput.focus();
-      return;
-    }
-    this.selectDraft(index);
+  renameCurrent(): void {
+    this.renaming.set(true);
+    setTimeout(() => {
+      const input = this.pickerName()[0]?.nativeElement;
+      input?.focus();
+      input?.select();
+    });
   }
 
-  leaveName(tab: HTMLElement): void {
-    tab.focus();
+  finishRename(): void {
+    this.renaming.set(false);
   }
 
-  onTabKeydown(
-    event: KeyboardEvent,
-    index: number,
-    nameInput: HTMLInputElement,
-  ): void {
-    if (event.target !== event.currentTarget) return;
-    const lastIndex = this.draftSize - 1;
-    let nextIndex: number;
-
-    switch (event.key) {
-      case 'F2':
-        event.preventDefault();
-        nameInput.focus();
-        nameInput.select();
-        return;
-      case 'ArrowRight':
-        nextIndex = index === lastIndex ? 0 : index + 1;
-        break;
-      case 'ArrowLeft':
-        nextIndex = index === 0 ? lastIndex : index - 1;
-        break;
-      case 'Home':
-        nextIndex = 0;
-        break;
-      case 'End':
-        nextIndex = lastIndex;
-        break;
-      default:
-        return;
-    }
-
-    event.preventDefault();
-    this.selectDraft(nextIndex);
-    this.tabRefs()[nextIndex]?.nativeElement.focus();
-  }
-
-  selectNameText(event: MouseEvent): void {
-    (event.target as HTMLInputElement).select();
-  }
-
-  nameWidthCh(name: string | null | undefined): number {
-    return Math.min(Math.max((name ?? '').length, 4), 22) + 1;
-  }
-
-  requestDelete(index: number): void {
-    if (this.pendingDeleteIndex() === index) {
-      this.confirmDelete(index);
-      return;
-    }
-    this.pendingDeleteIndex.set(index);
-    clearTimeout(this.pendingDeleteTimeoutId);
-    this.pendingDeleteTimeoutId = setTimeout(
-      () => this.pendingDeleteIndex.set(null),
-      4000,
-    );
-  }
-
-  confirmDelete(index: number): void {
-    clearTimeout(this.pendingDeleteTimeoutId);
-    this.pendingDeleteIndex.set(null);
-    this.deletePlan(index);
-  }
-
-  cancelDelete(): void {
-    clearTimeout(this.pendingDeleteTimeoutId);
-    this.pendingDeleteIndex.set(null);
-  }
-
-  deletePlan(index: number): void {
+  async deleteCurrent(): Promise<void> {
+    if (this.draftSize < 2) return;
+    const index = this.selectedDraft();
+    const name = this.draftArray.at(index).controls.draftName.value || 'Plan';
+    const confirmed = await this.dialog.confirm(`Delete ${name}?`, {
+      message: 'Deleted plans cannot be recovered.',
+      confirmLabel: 'Delete',
+      confirmColor: 'danger',
+    });
+    if (!confirmed) return;
     this.draftArray.removeAt(index);
     this.selectDraft(Math.min(index, this.draftSize - 1));
   }
 
+  planPicks(group: DraftFormGroup): DraftPokemon[] {
+    return group.controls.team.controls
+      .map((control) => control.controls.pokemon.value)
+      .filter((pokemon): pokemon is DraftPokemon => !!pokemon?.id);
+  }
+
   addDraft(): void {
     if (this.isAtDraftLimit) return;
-    this.cancelDelete();
     this.draftArray.push(this.createDraftFormGroup({}));
     this.selectDraft(this.draftSize - 1);
   }
 
   copyToNew(index: number): void {
     if (this.isAtDraftLimit) return;
-    this.cancelDelete();
     const draftCopy = this.draftArray.at(index).clone();
     const copyName = `${draftCopy.controls.draftName.value} Copy`.trim();
     const nameTaken = this.draftArray.controls.some(
