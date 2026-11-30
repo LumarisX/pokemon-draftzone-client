@@ -10,6 +10,11 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GuardsUnsavedChanges } from '@pdz/core/guards/unsaved-changes/unsaved-changes.guard';
+import {
+  LEAGUE_ORGANIZERS_PATH,
+  LEAGUE_ZONE_PATH,
+} from '@pdz/core/route-paths';
+import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
@@ -118,6 +123,14 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
   protected readonly store = inject(TournamentSettingsStore);
   private readonly dialog = inject(DialogService);
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
+  private readonly league = inject(LeagueZoneService);
+
+  protected readonly organizersLink = computed(() => [
+    '/',
+    LEAGUE_ZONE_PATH,
+    this.league.leagueSlug(),
+    LEAGUE_ORGANIZERS_PATH,
+  ]);
 
   protected readonly blocks = BLOCKS;
   protected readonly gateReason = TIER_LIST_GATE_REASON;

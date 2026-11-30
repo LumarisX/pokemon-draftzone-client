@@ -313,7 +313,8 @@ export class ApplicantsPanelComponent {
       .updateCoachDetails(coachId, changes)
       .pipe(finalize(() => this.busyId.set(null)))
       .subscribe({
-        next: () => this.store.patchSignUp(entry.applicationId, changes),
+        next: ({ name }) =>
+          this.store.patchSignUp(entry.applicationId, { ...changes, name }),
         error: (err) =>
           this.toast.error(
             apiErrorMessage(err, 'Could not save those details.'),

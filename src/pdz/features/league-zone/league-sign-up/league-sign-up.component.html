@@ -80,17 +80,18 @@
       <section class="section" aria-labelledby="sign-up-coach">
         <h2 class="section__title" id="sign-up-coach">Coach Details</h2>
         <div class="section__grid">
-          <label pdz-field label="Display Name" required>
+          <label
+            pdz-field
+            label="Nickname"
+            hint="Leave blank to use your display name."
+          >
             <input
               pdz-input
               type="text"
-              placeholder="Deoxys"
+              [placeholder]="displayName()"
               formControlName="name"
               [attr.maxlength]="limits.name"
             />
-            @if (showError("name")) {
-              <span pdz-error>Required</span>
-            }
           </label>
 
           <label pdz-field label="Showdown Name" required>

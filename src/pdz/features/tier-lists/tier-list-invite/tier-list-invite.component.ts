@@ -6,10 +6,12 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TIER_LIST_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
+import { RoleService } from '@pdz/core/services/role.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
@@ -75,13 +77,13 @@ export const MEMBER_NAME_MAX = 40;
             <form id="accept-tier-list-invite" class="invite__form" (ngSubmit)="accept()">
               <label
                 pdz-field
-                label="Your Name on This List"
-                hint="What others on this list see. Your account name stays private."
-                required
+                label="Nickname"
+                hint="Leave blank to use your display name."
               >
                 <input
                   pdz-input
                   name="memberName"
+                  [placeholder]="me()?.displayName ?? ''"
                   [maxlength]="nameMax"
                   [ngModel]="name()"
                   (ngModelChange)="name.set($event)"
@@ -95,7 +97,6 @@ export const MEMBER_NAME_MAX = 40;
               type="submit"
               form="accept-tier-list-invite"
               [loading]="accepting()"
-              [disabled]="!name().trim()"
             >
               Accept
             </button>
@@ -134,6 +135,9 @@ export class TierListInviteComponent implements OnInit {
   protected readonly preview = signal<InvitePreview | null>(null);
   protected readonly name = signal('');
   protected readonly accepting = signal(false);
+  protected readonly me = toSignal(inject(RoleService).me$, {
+    initialValue: null,
+  });
 
   ngOnInit(): void {
     this.tierLists.previewInvite(this.token).subscribe({
@@ -147,7 +151,7 @@ export class TierListInviteComponent implements OnInit {
 
   protected accept(): void {
     const preview = this.preview();
-    if (!preview || !this.name().trim() || this.accepting()) return;
+    if (!preview || this.accepting()) return;
     this.accepting.set(true);
     this.tierLists.acceptInvite(this.token, this.name().trim()).subscribe({
       next: ({ slug }) => {

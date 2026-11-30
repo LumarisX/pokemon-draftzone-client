@@ -17,7 +17,6 @@ function summary(
     isOwner: true,
     role: 'owner',
     newTournamentDefaults: {
-      ownerName: 'Host',
       copyFrom: { tournamentSlug: 'season01', name: 'Season 1' },
       tierLists: [
         {
@@ -79,13 +78,11 @@ describe('TournamentCreateComponent', () => {
     fixture.detectChanges();
     return fixture.componentInstance as unknown as {
       name: { set(value: string): void };
-      ownerName: () => string;
       copySettings: { (): boolean; set(value: boolean): void };
       tierListFrom: { (): string; set(value: string): void };
       pickedList: () => { slug: string; name: string } | null;
       clearPicked(): void;
       requirementsDropped: () => boolean;
-      showOwnerNameField: () => boolean;
       canSubmit: () => boolean;
       submit(): void;
     };
@@ -103,7 +100,6 @@ describe('TournamentCreateComponent', () => {
 
     expect(createTournament).toHaveBeenCalledWith('league01', {
       name: 'Season 2',
-      ownerName: 'Host',
       tierListSlug: 'community-ou',
       tierListFrom: null,
     });
@@ -119,15 +115,8 @@ describe('TournamentCreateComponent', () => {
 
     expect(createTournament.mock.calls[0][1]).toEqual({
       name: 'Season 2',
-      ownerName: 'Host',
       tierListFrom: 'season01',
     });
-  });
-
-  it('prefills the owner name from the latest tournament', () => {
-    const component = setup();
-    expect(component.ownerName()).toBe('Host');
-    expect(component.showOwnerNameField()).toBe(false);
   });
 
   it('copies the latest tournament by default', () => {
@@ -135,7 +124,7 @@ describe('TournamentCreateComponent', () => {
     expect(component.copySettings()).toBe(true);
   });
 
-  it('sends only the name, organizer and tier list for a blank tournament', () => {
+  it('sends only the name and tier list for a blank tournament', () => {
     const component = setup();
     component.name.set(' Season 2 ');
     component.copySettings.set(false);
@@ -144,7 +133,6 @@ describe('TournamentCreateComponent', () => {
 
     expect(createTournament).toHaveBeenCalledWith('league01', {
       name: 'Season 2',
-      ownerName: 'Host',
       tierListFrom: 'season01',
     });
     expect(navigate).toHaveBeenCalledWith([
@@ -189,7 +177,6 @@ describe('TournamentCreateComponent', () => {
     const component = setup(
       summary({
         newTournamentDefaults: {
-          ownerName: 'Host',
           copyFrom: { tournamentSlug: 'season02', name: 'Season 2' },
           tierLists: [
             {
@@ -209,15 +196,16 @@ describe('TournamentCreateComponent', () => {
     expect(component.requirementsDropped()).toBe(false);
   });
 
-  it('asks for an organizer name when none is known, and blocks submission without one', () => {
+  it('needs only a tournament name to submit', () => {
     const component = setup(
       summary({
-        newTournamentDefaults: { ownerName: null, copyFrom: null, tierLists: [] },
+        newTournamentDefaults: { copyFrom: null, tierLists: [] },
       }),
     );
+    expect(component.canSubmit()).toBe(false);
+
     component.name.set('Season 2');
 
-    expect(component.showOwnerNameField()).toBe(true);
-    expect(component.canSubmit()).toBe(false);
+    expect(component.canSubmit()).toBe(true);
   });
 });

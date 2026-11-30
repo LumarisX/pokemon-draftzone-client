@@ -100,7 +100,7 @@ export class DashboardComponent {
     (this.dashboard()?.leagues ?? []).map((league) => ({
       id: league.leagueSlug,
       name: league.name,
-      meta: league.role === 'owner' ? 'Owner' : 'Admin',
+      meta: league.role === 'owner' ? 'Owner' : 'Organizer',
       logo: getLeagueLogoUrl(league.logo),
       link: leagueLink(league.leagueSlug),
       newTournament: league.canCreateTournament

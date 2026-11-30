@@ -132,7 +132,7 @@ export class LeagueManageService {
       timezone?: string;
     },
   ) {
-    return this.apiService.patch<{ message: string }>(
+    return this.apiService.patch<{ message: string; name: string }>(
       `leagues/${this.leagueZoneService.leagueSlug()}/tournaments/${this.leagueZoneService.tournamentSlug()}/coaches/${coachId}`,
       payload,
     );

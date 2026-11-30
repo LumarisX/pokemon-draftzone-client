@@ -104,19 +104,20 @@ describe('LeagueSignUpComponent prefill', () => {
     me = baseMe;
   });
 
-  it('fills the coach name, Showdown name and time zone from the profile', () => {
+  it('fills the Showdown name and time zone from the profile and leaves the nickname blank', () => {
     me = {
       ...baseMe,
       profile: { gameName: 'AshShowdown', timezone: 'Asia/Tokyo' },
     };
-    const form = create().signupForm;
-    expect(form.getRawValue()).toEqual(
+    const component = create();
+    expect(component.signupForm.getRawValue()).toEqual(
       expect.objectContaining({
-        name: 'Ash Ketchum',
+        name: '',
         gameName: 'AshShowdown',
         timezone: 'Asia/Tokyo',
       }),
     );
+    expect(component.displayName()).toBe('Ash Ketchum');
   });
 
   it('has no Discord control on the form', () => {

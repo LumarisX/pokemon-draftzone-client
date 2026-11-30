@@ -1,9 +1,8 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from '@auth0/auth0-angular';
 import {
-  LEAGUE_ADMIN_INVITE_PATH,
-  LEAGUE_ADMINS_PATH,
   LEAGUE_HALL_OF_FAME_PATH,
+  LEAGUE_ORGANIZERS_PATH,
   LEAGUE_ZONE_MANAGE_PATH,
   ORGANIZER_INVITE_PATH,
   PLANNER_PATH,
@@ -25,12 +24,11 @@ import { PoolDashboardComponent } from './pools/pool-dashboard/pool-dashboard.co
 import { PowerRankingsComponent } from './pools/power-rankings/power-rankings.component';
 import { SchedulePageComponent } from './schedule/schedule-page.component';
 import { LeagueDraftComponent } from './league-drafting/league-drafting.component';
-import { LeagueAdminInviteComponent } from './league-admin-invite/league-admin-invite.component';
-import { LeagueAdminsComponent } from './league-admins/league-admins.component';
 import { LeagueCreateComponent } from './league-create/league-create.component';
 import { LeagueEditComponent } from './league-edit/league-edit.component';
 import { LeagueLandingComponent } from './league-landing/league-landing.component';
 import { LeagueMatchupComponent } from './league-matchup/league-matchup.component';
+import { LeagueOrganizersComponent } from './league-organizers/league-organizers.component';
 import { leagueRoleGuard } from './league-role.guard';
 import { LeagueRulesOverviewComponent } from './league-rules-overview/league-rules-overview.component';
 import { LeagueSignUpComponent } from './league-sign-up/league-sign-up.component';
@@ -69,14 +67,22 @@ export const routes: Routes = [
     canActivate: [AuthGuard],
   },
   {
-    path: `:leagueSlug/${LEAGUE_ADMINS_PATH}`,
-    component: LeagueAdminsComponent,
+    path: `:leagueSlug/${LEAGUE_ORGANIZERS_PATH}`,
+    component: LeagueOrganizersComponent,
     canActivate: [AuthGuard],
   },
   {
-    path: `:leagueSlug/${LEAGUE_ADMIN_INVITE_PATH}`,
-    component: LeagueAdminInviteComponent,
+    path: ':leagueSlug/admins',
+    redirectTo: `:leagueSlug/${LEAGUE_ORGANIZERS_PATH}`,
+  },
+  {
+    path: `:leagueSlug/${ORGANIZER_INVITE_PATH}`,
+    component: OrganizerInviteComponent,
     canActivate: [AuthGuard],
+  },
+  {
+    path: ':leagueSlug/admin-invite',
+    redirectTo: `:leagueSlug/${ORGANIZER_INVITE_PATH}`,
   },
   {
     path: ':leagueSlug/tournaments/new',
@@ -85,8 +91,7 @@ export const routes: Routes = [
   },
   {
     path: `:leagueSlug/tournaments/:tournamentSlug/${ORGANIZER_INVITE_PATH}`,
-    component: OrganizerInviteComponent,
-    canActivate: [AuthGuard],
+    redirectTo: `:leagueSlug/${ORGANIZER_INVITE_PATH}`,
   },
   {
     path: ':leagueSlug/tournaments/:tournamentSlug',

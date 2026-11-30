@@ -381,148 +381,81 @@ export class LeagueZoneService {
     );
   }
 
-  private organizersPath(): string {
-    return `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/organizers`;
-  }
-
-  getOrganizers(): Observable<League.TournamentOrganizers> {
-    return this.apiService.get(this.organizersPath());
-  }
-
-  addOrganizer(body: {
-    coachId: string;
-  }): Observable<League.TournamentOrganizers> {
-    return this.apiService.post(this.organizersPath(), body, {
-      invalidateCache: [this.organizersPath()],
-    });
-  }
-
-  removeOrganizer(sub: string): Observable<League.TournamentOrganizers> {
-    return this.apiService.delete(
-      `${this.organizersPath()}/${encodeURIComponent(sub)}`,
-      { invalidateCache: [this.organizersPath()] },
-    );
-  }
-
-  renameOrganizer(
-    sub: string,
-    name: string,
-  ): Observable<League.TournamentOrganizers> {
-    return this.apiService.patch(
-      `${this.organizersPath()}/${encodeURIComponent(sub)}/name`,
-      { name },
-      { invalidateCache: [this.organizersPath()] },
-    );
+  getLeagueOrganizers(
+    leagueSlug: string,
+  ): Observable<League.LeagueOrganizers> {
+    return this.apiService.get([ROOTPATH, leagueSlug, 'organizers']);
   }
 
   createOrganizerInvite(
+    leagueSlug: string,
     name: string,
   ): Observable<League.CreatedOrganizerInvite> {
     return this.apiService.post(
-      `${this.organizersPath()}/invites`,
+      [ROOTPATH, leagueSlug, 'organizers', 'invites'],
       { name },
-      { invalidateCache: [this.organizersPath()] },
     );
   }
 
   revokeOrganizerInvite(
+    leagueSlug: string,
     inviteId: string,
-  ): Observable<League.TournamentOrganizers> {
-    return this.apiService.delete(
-      `${this.organizersPath()}/invites/${encodeURIComponent(inviteId)}`,
-      { invalidateCache: [this.organizersPath()] },
+  ): Observable<League.LeagueOrganizers> {
+    return this.apiService.delete([
+      ROOTPATH,
+      leagueSlug,
+      'organizers',
+      'invites',
+      inviteId,
+    ]);
+  }
+
+  removeOrganizer(
+    leagueSlug: string,
+    organizerSub: string,
+  ): Observable<League.LeagueOrganizers | { left: true }> {
+    return this.apiService.delete([
+      ROOTPATH,
+      leagueSlug,
+      'organizers',
+      encodeURIComponent(organizerSub),
+    ]);
+  }
+
+  renameOrganizer(
+    leagueSlug: string,
+    organizerSub: string,
+    name: string,
+  ): Observable<League.LeagueOrganizers> {
+    return this.apiService.patch(
+      [
+        ROOTPATH,
+        leagueSlug,
+        'organizers',
+        encodeURIComponent(organizerSub),
+        'name',
+      ],
+      { name },
     );
   }
 
   previewOrganizerInvite(
     leagueSlug: string,
-    tournamentSlug: string,
     token: string,
   ): Observable<League.OrganizerInvitePreview> {
     return this.apiService.post(
-      `${ROOTPATH}/${leagueSlug}/tournaments/${tournamentSlug}/organizer-invites/preview`,
+      [ROOTPATH, leagueSlug, 'organizer-invites', 'preview'],
       { token },
     );
   }
 
   acceptOrganizerInvite(
     leagueSlug: string,
-    tournamentSlug: string,
-    token: string,
-    name: string,
-  ): Observable<{ tournamentSlug: string }> {
-    return this.apiService.post(
-      `${ROOTPATH}/${leagueSlug}/tournaments/${tournamentSlug}/organizer-invites/accept`,
-      { token, name },
-    );
-  }
-
-  getLeagueAdmins(leagueSlug: string): Observable<League.LeagueAdmins> {
-    return this.apiService.get([ROOTPATH, leagueSlug, 'admins']);
-  }
-
-  createLeagueAdminInvite(
-    leagueSlug: string,
-    name: string,
-  ): Observable<League.CreatedLeagueAdminInvite> {
-    return this.apiService.post([ROOTPATH, leagueSlug, 'admins', 'invites'], {
-      name,
-    });
-  }
-
-  revokeLeagueAdminInvite(
-    leagueSlug: string,
-    inviteId: string,
-  ): Observable<League.LeagueAdmins> {
-    return this.apiService.delete([
-      ROOTPATH,
-      leagueSlug,
-      'admins',
-      'invites',
-      inviteId,
-    ]);
-  }
-
-  removeLeagueAdmin(
-    leagueSlug: string,
-    adminSub: string,
-  ): Observable<League.LeagueAdmins | { left: true }> {
-    return this.apiService.delete([
-      ROOTPATH,
-      leagueSlug,
-      'admins',
-      encodeURIComponent(adminSub),
-    ]);
-  }
-
-  renameLeagueAdmin(
-    leagueSlug: string,
-    adminSub: string,
-    name: string,
-  ): Observable<League.LeagueAdmins> {
-    return this.apiService.patch(
-      [ROOTPATH, leagueSlug, 'admins', encodeURIComponent(adminSub), 'name'],
-      { name },
-    );
-  }
-
-  previewLeagueAdminInvite(
-    leagueSlug: string,
-    token: string,
-  ): Observable<League.LeagueAdminInvitePreview> {
-    return this.apiService.post(
-      [ROOTPATH, leagueSlug, 'admin-invites', 'preview'],
-      { token },
-    );
-  }
-
-  acceptLeagueAdminInvite(
-    leagueSlug: string,
     token: string,
     name: string,
   ): Observable<{ leagueSlug: string }> {
     return this.apiService.post(
-      [ROOTPATH, leagueSlug, 'admin-invites', 'accept'],
+      [ROOTPATH, leagueSlug, 'organizer-invites', 'accept'],
       { token, name },
     );
   }
@@ -677,7 +610,7 @@ export class LeagueZoneService {
       timezone?: string;
     },
   ) {
-    return this.apiService.patch<{ message: string }>(
+    return this.apiService.patch<{ message: string; name: string }>(
       this.coachPath(coachId),
       changes,
       {

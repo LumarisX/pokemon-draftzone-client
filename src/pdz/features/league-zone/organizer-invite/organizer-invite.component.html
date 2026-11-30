@@ -12,35 +12,31 @@
         <pdz-empty-state
           bordered
           icon="shield_person"
-          heading="You're already an organizer"
-          [message]="'You can already manage ' + invite.tournamentName + '.'"
+          heading="You already organize this league"
+          [message]="'You already run ' + invite.leagueName + '.'"
         >
-          <a pdz-empty-state-actions pdz-button [routerLink]="manageLink">
-            Open Manage
+          <a pdz-empty-state-actions pdz-button [routerLink]="leagueLink">
+            Go to the League
           </a>
         </pdz-empty-state>
       } @else {
         <pdz-empty-state
           bordered
           icon="shield_person"
-          [heading]="
-            (invite.invitedBy ?? 'The tournament owner') +
-            ' invited you to help organize ' +
-            invite.tournamentName
-          "
-          message="Organizers can manage every part of this tournament: sign-ups, drafts, schedule, and results."
+          [heading]="'You\'re invited to help run ' + invite.leagueName"
+          message="Organizers run the league and every tournament in it."
         >
           <form id="accept-invite" class="invite__form" (ngSubmit)="accept()">
             <label
               pdz-field
-              label="Your organizer name"
-              hint="Only what other organizers of this tournament see. Your account name stays private."
-              required
+              label="Nickname"
+              hint="Leave blank to use your display name."
             >
               <input
                 pdz-input
                 type="text"
                 name="organizerName"
+                [placeholder]="me()?.displayName ?? ''"
                 [maxlength]="nameMax"
                 [ngModel]="name()"
                 (ngModelChange)="name.set($event)"
@@ -64,7 +60,7 @@
             pdz-empty-state-actions
             pdz-button
             variant="outlined"
-            [routerLink]="tournamentLink"
+            [routerLink]="leagueLink"
           >
             Not Now
           </a>
@@ -75,15 +71,15 @@
         bordered
         kind="no-access"
         heading="This invite can't be used"
-        message="It may have expired, been revoked, or already been accepted. Ask the tournament owner for a new link."
+        message="It may have expired, been revoked, or already been accepted. Ask the league owner for a new link."
       >
         <a
           pdz-empty-state-actions
           pdz-button
           variant="outlined"
-          [routerLink]="tournamentLink"
+          [routerLink]="leagueLink"
         >
-          Go to the Tournament
+          Go to the League
         </a>
       </pdz-empty-state>
     }

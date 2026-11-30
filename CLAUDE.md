@@ -110,8 +110,16 @@ Pages inside the tournament shell get **no back button** — the nav does that. 
 exceptions, each rendering the eyebrow as a link through `backLink`/`backLabel`: the
 tournament landing page (up to the league), a pool's draft board (back to Draft Pools,
 `/pools`, when the tournament has more than one pool), a team page (back to Teams), and
-the organizer pages off the rail: Organizers (back to Settings), Edit Rules (back to
-Rules) and Final Results (back to Overview).
+the organizer pages off the rail: Edit Rules (back to Rules) and Final Results (back to
+Overview).
+
+**Organizers belong to the league**, not to a tournament (2026-11-29). `League.organizers`
+plus the owner run the league and every tournament in it with one role (all tournament
+actions, starting tournaments, editing the league); only the owner invites or removes them.
+One page, `/leagues/:league/organizers`, and one invite link (`/leagues/:league/organizer-invite`);
+the Settings page's Organizers row links there. Completing a tournament stores who organized
+it (`finalOrganizers`), and the Hall of Fame shows those names, so removing someone later
+keeps the record. Finer roles may come later; add them to the league entry, not a tournament.
 
 **Organizer pages.** The rail's Manage group is the only map: Overview, Sign-Ups, Draft
 Control, Schedule, Results, Trades, Reports, Settings. Every setting lives on the one Settings page

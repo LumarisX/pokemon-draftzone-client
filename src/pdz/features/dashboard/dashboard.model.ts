@@ -77,7 +77,7 @@ export type DashboardLeague = {
   name: string;
   leagueSlug: string;
   logo?: string;
-  role: 'owner' | 'admin' | null;
+  role: 'owner' | 'organizer' | null;
   canCreateTournament: boolean;
 };
 

@@ -188,7 +188,7 @@ export namespace League {
     | 'denied'
     | 'dropped';
 
-  export type TournamentOrganizer = {
+  export type LeagueOrganizer = {
     sub: string;
     name: string | null;
     profileId?: string;
@@ -203,28 +203,18 @@ export namespace League {
     expiresAt: string;
   };
 
-  export type OrganizerCandidate = {
-    coachId: string;
-    name: string;
-    teamName: string;
-  };
-
-  export type TournamentOrganizers = {
+  export type LeagueOrganizers = {
     canEdit: boolean;
-    organizers: TournamentOrganizer[];
+    organizers: LeagueOrganizer[];
     invites: OrganizerInvite[];
-    candidates: OrganizerCandidate[];
   };
 
-  export type CreatedOrganizerInvite = TournamentOrganizers & {
+  export type CreatedOrganizerInvite = LeagueOrganizers & {
     created: { id: string; token: string };
   };
 
   export type OrganizerInvitePreview = {
-    tournamentName: string;
     leagueName: string;
-    invitedBy: string | null;
-    suggestedName: string;
     expiresAt: string;
     alreadyOrganizer: boolean;
   };
@@ -459,6 +449,7 @@ export namespace League {
     format: string | null;
     ruleset: string | null;
     completedAt: string;
+    organizers?: string[];
     teamCount: number;
     places: FinalPlacement[];
   };
@@ -534,7 +525,6 @@ export namespace League {
   };
 
   export type NewTournamentDefaults = {
-    ownerName: string | null;
     copyFrom: { tournamentSlug: string; name: string } | null;
     tierLists: TierListSource[];
   };
@@ -546,35 +536,10 @@ export namespace League {
     ruleset: string | null;
   };
 
-  export type LeagueRole = 'owner' | 'admin';
+  export type LeagueRole = 'owner' | 'organizer';
 
   export type OwnedLeagues = {
     leagues: OwnedLeague[];
-  };
-
-  export type LeagueAdmin = {
-    sub: string;
-    name: string;
-    profileId?: string;
-    isYou: boolean;
-  };
-
-  export type LeagueAdmins = {
-    canEdit: boolean;
-    ownerIsYou: boolean;
-    admins: LeagueAdmin[];
-    invites: OrganizerInvite[];
-  };
-
-  export type CreatedLeagueAdminInvite = LeagueAdmins & {
-    created: { id: string; token: string };
-  };
-
-  export type LeagueAdminInvitePreview = {
-    leagueName: string;
-    suggestedName: string;
-    expiresAt: string;
-    alreadyAdmin: boolean;
   };
 
   export type LeagueCapabilities = {
@@ -630,7 +595,6 @@ export namespace League {
 
   export type CreateTournamentPayload = {
     name: string;
-    ownerName: string;
     copyFrom?: string;
     tierListFrom?: string | null;
     tierListSlug?: string;

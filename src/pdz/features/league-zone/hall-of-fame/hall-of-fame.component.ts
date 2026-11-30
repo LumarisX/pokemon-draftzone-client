@@ -82,6 +82,9 @@ export class HallOfFameComponent {
         meta: [season.format, season.ruleset, seasonLabel(season)]
           .filter(Boolean)
           .join(' · '),
+        organizers: season.organizers?.length
+          ? `Organized by ${season.organizers.join(', ')}`
+          : '',
         places: podiumPlaces(season.places, (teamSlug) => [
           ...base,
           'teams',

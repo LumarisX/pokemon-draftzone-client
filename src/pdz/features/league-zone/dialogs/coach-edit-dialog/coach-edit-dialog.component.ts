@@ -44,7 +44,7 @@ export class CoachEditDialogComponent {
   protected readonly timezones = Intl.supportedValuesOf('timeZone');
 
   protected readonly form = this.fb.nonNullable.group({
-    name: [this.data.name ?? '', Validators.required],
+    name: [this.data.name ?? ''],
     gameName: [this.data.gameName ?? '', Validators.required],
     timezone: [this.data.timezone ?? '', Validators.required],
   });

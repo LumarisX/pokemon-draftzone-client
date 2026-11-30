@@ -92,7 +92,7 @@ export class LeagueSignUpComponent implements OnInit {
     new URLSearchParams(window.location.search).get('invite') ?? undefined;
 
   readonly signupForm = this.fb.nonNullable.group({
-    name: ['', Validators.required],
+    name: [''],
     gameName: ['', Validators.required],
     timezone: [
       Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -108,6 +108,7 @@ export class LeagueSignUpComponent implements OnInit {
   readonly isSubmitting = signal(false);
   readonly submitError = signal<string | null>(null);
   readonly connectedDiscord = signal<string | null>(null);
+  readonly displayName = signal('');
   readonly discordRefused = signal(false);
   readonly connectingDiscord = signal(false);
   readonly discordConnectError = signal<string | null>(null);
@@ -176,7 +177,7 @@ export class LeagueSignUpComponent implements OnInit {
       .subscribe(() => this.syncAnswerValidators());
   }
 
-  protected showError(control: 'name' | 'gameName') {
+  protected showError(control: 'gameName') {
     const field = this.signupForm.controls[control];
     return field.touched && field.hasError('required');
   }
@@ -293,9 +294,7 @@ export class LeagueSignUpComponent implements OnInit {
 
   private prefill(me: Me | null): void {
     const controls = this.signupForm.controls;
-    if (me?.displayName && !controls.name.value) {
-      controls.name.setValue(me.displayName);
-    }
+    this.displayName.set(me?.displayName ?? '');
     if (me?.profile.gameName && !controls.gameName.value) {
       controls.gameName.setValue(me.profile.gameName);
     }

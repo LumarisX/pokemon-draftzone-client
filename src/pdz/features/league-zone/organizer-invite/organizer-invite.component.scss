@@ -1,5 +1,9 @@
 @use "pdz-theming" as pdz;
 
+:host {
+  display: block;
+}
+
 .invite {
   display: flex;
   flex-direction: column;
@@ -13,7 +17,7 @@
 
   &__expiry {
     @include pdz.text(body-sm);
-    color: pdz.color(on-surface-variant);
+    color: pdz.color(on-surface-muted);
     margin: 0;
   }
 }

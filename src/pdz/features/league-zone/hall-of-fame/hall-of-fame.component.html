@@ -48,6 +48,9 @@
                 @if (entry.meta) {
                   <p class="hall__meta">{{ entry.meta }}</p>
                 }
+                @if (entry.organizers) {
+                  <p class="hall__meta">{{ entry.organizers }}</p>
+                }
               </div>
               <pdz-podium [places]="entry.places" />
             </section>

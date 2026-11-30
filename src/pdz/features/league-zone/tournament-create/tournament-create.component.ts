@@ -36,7 +36,6 @@ import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { LeagueZoneService } from '../league-zone.service';
 import { League } from '../league.interface';
-import { isValidOrganizerName, ORGANIZER_NAME_MAX } from '../league.util';
 
 export const TOURNAMENT_NAME_MAX = 80;
 
@@ -79,13 +78,9 @@ export class TournamentCreateComponent implements OnInit {
   protected readonly saving = signal(false);
 
   protected readonly name = signal('');
-  protected readonly ownerName = signal('');
-  protected readonly knownOwnerName = signal('');
-  protected readonly editingOwnerName = signal(false);
   protected readonly copySettings = signal(false);
 
   protected readonly nameMax = TOURNAMENT_NAME_MAX;
-  protected readonly ownerNameMax = ORGANIZER_NAME_MAX;
 
   protected readonly tierListFrom = signal('');
   protected readonly pickedList = signal<PickedTierList | null>(null);
@@ -161,21 +156,8 @@ export class TournamentCreateComponent implements OnInit {
       this.tierListFrom() !== this.copySource()?.tournamentSlug,
   );
 
-  protected readonly ownerNameValid = computed(() =>
-    isValidOrganizerName(this.ownerName()),
-  );
-
-  protected readonly showOwnerNameField = computed(
-    () =>
-      this.editingOwnerName() ||
-      !isValidOrganizerName(this.knownOwnerName()),
-  );
-
   protected readonly canSubmit = computed(
-    () =>
-      !this.saving() &&
-      this.name().trim().length > 0 &&
-      this.ownerNameValid(),
+    () => !this.saving() && this.name().trim().length > 0,
   );
 
   ngOnInit(): void {
@@ -187,8 +169,6 @@ export class TournamentCreateComponent implements OnInit {
       .subscribe({
         next: (league) => {
           const defaults = league.newTournamentDefaults;
-          this.ownerName.set(defaults?.ownerName ?? '');
-          this.knownOwnerName.set(defaults?.ownerName ?? '');
           this.copySettings.set(!!defaults?.copyFrom);
           this.tierListFrom.set(
             league.newTournamentDefaults?.tierLists[0]?.tournamentSlug ?? '',
@@ -210,7 +190,6 @@ export class TournamentCreateComponent implements OnInit {
     this.leagueService
       .createTournament(this.leagueSlug, {
         name: this.name().trim(),
-        ownerName: this.ownerName().trim(),
         ...(this.pickedList()
           ? { tierListSlug: this.pickedList()!.slug, tierListFrom: null }
           : { tierListFrom: this.tierListFrom() || null }),

@@ -4,6 +4,12 @@
   display: block;
 }
 
+.organizers {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(lg);
+}
+
 .panel {
   display: flex;
   flex-direction: column;
@@ -19,13 +25,13 @@
 .panel__subtitle {
   @include pdz.text(label-caps);
   margin: pdz.space(sm) 0 0;
-  color: pdz.color(on-surface-variant);
+  color: pdz.color(on-surface-muted);
 }
 
 .panel__lead {
   @include pdz.text(body-sm);
   margin: 0;
-  color: pdz.color(on-surface-variant);
+  color: pdz.color(on-surface-muted);
 }
 
 .invite-form {
@@ -39,7 +45,7 @@
   flex: 1 1 16rem;
 }
 
-.invite-created__row {
+.invite-created {
   display: flex;
   gap: pdz.space(sm);
 
@@ -75,12 +81,15 @@
   align-items: center;
   gap: pdz.space(sm);
   padding: pdz.space(sm) 0;
-  @include pdz.row-divider;
+
+  & + & {
+    @include pdz.row-divider;
+  }
 }
 
 .person__icon {
   flex-shrink: 0;
-  color: pdz.color(on-surface-variant);
+  color: pdz.color(on-surface-muted);
 }
 
 .person__body {
@@ -93,7 +102,7 @@
 .person__name {
   @include pdz.text(body-sm-strong);
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: pdz.space(xs);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -115,5 +124,5 @@
 
 .person__note {
   @include pdz.text(meta);
-  color: pdz.color(on-surface-variant);
+  color: pdz.color(on-surface-muted);
 }

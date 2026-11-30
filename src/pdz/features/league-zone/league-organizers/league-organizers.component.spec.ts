@@ -7,37 +7,48 @@ import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { Observable, of, throwError } from 'rxjs';
 import { LeagueZoneService } from '../league-zone.service';
 import { League } from '../league.interface';
-import { LeagueAdminsComponent } from './league-admins.component';
+import { LeagueOrganizersComponent } from './league-organizers.component';
 
-function admins(overrides: Partial<League.LeagueAdmins> = {}): League.LeagueAdmins {
+const OWNER: League.LeagueOrganizer = {
+  sub: 'auth0|oak',
+  name: 'Oak',
+  isOwner: true,
+  isYou: true,
+};
+
+function organizers(
+  overrides: Partial<League.LeagueOrganizers> = {},
+): League.LeagueOrganizers {
   return {
     canEdit: true,
-    ownerIsYou: true,
-    admins: [{ sub: 'auth0|brock', name: 'Brock', isYou: false }],
+    organizers: [
+      OWNER,
+      { sub: 'auth0|brock', name: 'Brock', isOwner: false, isYou: false },
+    ],
     invites: [],
     ...overrides,
   };
 }
 
-describe('LeagueAdminsComponent', () => {
+describe('LeagueOrganizersComponent', () => {
   let service: Record<string, jest.Mock>;
   let navigate: jest.Mock;
 
   function setup(
-    adminsResult: Observable<League.LeagueAdmins> = of(admins()),
+    result: Observable<League.LeagueOrganizers> = of(organizers()),
   ) {
     navigate = jest.fn();
     service = {
       getLeague: jest.fn().mockReturnValue(of({ name: 'Spring League' })),
-      getLeagueAdmins: jest.fn().mockReturnValue(adminsResult),
-      createLeagueAdminInvite: jest.fn().mockReturnValue(
-        of({ ...admins(), created: { id: 'invite1', token: 'secret' } }),
+      getLeagueOrganizers: jest.fn().mockReturnValue(result),
+      createOrganizerInvite: jest.fn().mockReturnValue(
+        of({ ...organizers(), created: { id: 'invite1', token: 'secret' } }),
       ),
-      removeLeagueAdmin: jest.fn().mockReturnValue(of({ left: true })),
+      removeOrganizer: jest.fn().mockReturnValue(of({ left: true })),
     };
 
     TestBed.configureTestingModule({
-      imports: [LeagueAdminsComponent],
+      imports: [LeagueOrganizersComponent],
       providers: [
         {
           provide: ActivatedRoute,
@@ -47,12 +58,15 @@ describe('LeagueAdminsComponent', () => {
         },
         { provide: LeagueZoneService, useValue: service },
         { provide: DialogService, useValue: { confirm: async () => true } },
-        { provide: ToastService, useValue: { success: jest.fn(), error: jest.fn() } },
+        {
+          provide: ToastService,
+          useValue: { success: jest.fn(), error: jest.fn() },
+        },
         { provide: Router, useValue: { navigate } },
       ],
     });
 
-    const fixture = TestBed.createComponent(LeagueAdminsComponent);
+    const fixture = TestBed.createComponent(LeagueOrganizersComponent);
     fixture.detectChanges();
     return {
       fixture,
@@ -61,29 +75,40 @@ describe('LeagueAdminsComponent', () => {
         createdLink: () => { url: string } | null;
         inviteName: { set(value: string): void };
         createInvite(): void;
-        remove(admin: League.LeagueAdmin): Promise<void>;
+        remove(organizer: League.LeagueOrganizer): Promise<void>;
       },
     };
   }
 
-  it('shows the owner the invite form', () => {
+  it('shows the owner the whole list and the invite form', () => {
     const { fixture } = setup();
-    expect(fixture.nativeElement.textContent).toContain('Invite by Link');
-    expect(fixture.nativeElement.textContent).toContain('Brock');
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('Invite by Link');
+    expect(text).toContain('Oak');
+    expect(text).toContain('Brock');
   });
 
-  it('links an admin to their profile when it has an id', () => {
+  it('never offers to remove the owner', () => {
+    const { fixture } = setup();
+    const removeLabels = Array.from(
+      fixture.nativeElement.querySelectorAll('button[aria-label^="Remove"]'),
+    ).map((element) => (element as HTMLElement).getAttribute('aria-label'));
+    expect(removeLabels).toEqual(['Remove Brock']);
+  });
+
+  it('links an organizer to their profile when it has an id', () => {
     const { fixture } = setup(
       of(
-        admins({
-          admins: [
+        organizers({
+          organizers: [
+            { ...OWNER, isYou: false },
             {
               sub: 'auth0|brock',
               name: 'Brock',
               profileId: 'a1b2c3d4e5f6a1b2c3d4e5f6',
+              isOwner: false,
               isYou: false,
             },
-            { sub: 'auth0|misty', name: 'Misty', isYou: false },
           ],
         }),
       ),
@@ -94,10 +119,8 @@ describe('LeagueAdminsComponent', () => {
     expect(links).toEqual(['Brock']);
   });
 
-  it('hides the invite form from an admin', () => {
-    const { fixture } = setup(
-      of(admins({ canEdit: false, ownerIsYou: false })),
-    );
+  it('hides the invite form from an organizer who is not the owner', () => {
+    const { fixture } = setup(of(organizers({ canEdit: false })));
     expect(fixture.nativeElement.textContent).not.toContain('Invite by Link');
   });
 
@@ -119,27 +142,32 @@ describe('LeagueAdminsComponent', () => {
 
     component.createInvite();
 
-    expect(service['createLeagueAdminInvite']).toHaveBeenCalledWith(
+    expect(service['createOrganizerInvite']).toHaveBeenCalledWith(
       'spring',
       'Misty',
     );
     expect(component.createdLink()?.url).toContain(
-      '/leagues/spring/admin-invite?token=secret',
+      '/leagues/spring/organizer-invite?token=secret',
     );
   });
 
-  it('sends an admin who leaves back to the league', async () => {
+  it('sends an organizer who leaves back to the league', async () => {
+    const me: League.LeagueOrganizer = {
+      sub: 'auth0|me',
+      name: 'Me',
+      isOwner: false,
+      isYou: true,
+    };
     const { component } = setup(
       of(
-        admins({
+        organizers({
           canEdit: false,
-          ownerIsYou: false,
-          admins: [{ sub: 'auth0|me', name: 'Me', isYou: true }],
+          organizers: [{ ...OWNER, isYou: false }, me],
         }),
       ),
     );
 
-    await component.remove({ sub: 'auth0|me', name: 'Me', isYou: true });
+    await component.remove(me);
 
     expect(navigate).toHaveBeenCalledWith(['/', 'leagues', 'spring']);
   });

@@ -1,10 +1,10 @@
 <pdz-page type="form">
-  <div class="admins">
+  <div class="organizers">
     <pdz-page-header
-      title="League Admins"
+      title="Organizers"
       [backLink]="leagueLink"
       [backLabel]="leagueName() ?? 'League'"
-      subtitle="Admins can start new tournaments and edit the league's details. Only the owner can change this list."
+      subtitle="Organizers run the league and every tournament in it."
     />
 
     @switch (state()) {
@@ -15,7 +15,7 @@
         <pdz-empty-state
           bordered
           kind="no-access"
-          heading="Only the people who run this league can see its admins"
+          heading="Only this league's organizers can see this list"
         >
           <a pdz-empty-state-actions pdz-button [routerLink]="leagueLink">
             Back to the League
@@ -26,47 +26,34 @@
         <pdz-empty-state
           bordered
           kind="error"
-          heading="Couldn't load the admins"
-          message="The league's admin list did not come back from the server."
+          heading="Couldn't load the organizers"
+          message="The league's organizer list did not come back from the server."
           retry="event"
           (retried)="load()"
         />
       }
       @default {
         <pdz-card padding="lg">
-          <section class="panel" aria-labelledby="admins-current">
-            <h2 class="panel__title" id="admins-current">Current</h2>
+          <section class="panel" aria-labelledby="organizers-current">
+            <h2 class="panel__title" id="organizers-current">Current</h2>
             <ul class="people">
-              <li class="person">
-                <pdz-icon
-                  class="person__icon"
-                  name="shield_person"
-                  [size]="20"
-                  aria-hidden="true"
-                />
-                <span class="person__body">
-                  <span class="person__name">
-                    {{ ownerIsYou() ? "You" : "League Owner" }}
-                  </span>
-                  <span class="person__note">Owner</span>
-                </span>
-              </li>
-              @for (admin of admins(); track admin.sub) {
+              @for (organizer of organizers(); track organizer.sub) {
                 <li class="person">
                   <pdz-icon
                     class="person__icon"
-                    name="person"
+                    [name]="organizer.isOwner ? 'shield_person' : 'person'"
                     [size]="20"
                     aria-hidden="true"
                   />
-                  @if (editingSub() === admin.sub) {
-                    <form class="rename" (ngSubmit)="saveRename(admin)">
+                  @if (editingSub() === organizer.sub) {
+                    <form class="rename" (ngSubmit)="saveRename(organizer)">
                       <label pdz-field class="rename__field">
                         <input
                           pdz-input
                           type="text"
                           name="draftName"
-                          aria-label="Admin Name"
+                          aria-label="Nickname"
+                          placeholder="Display name"
                           [maxlength]="nameMax"
                           [ngModel]="draftName()"
                           (ngModelChange)="draftName.set($event)"
@@ -76,8 +63,8 @@
                         pdz-button
                         type="submit"
                         size="sm"
-                        [loading]="busyId() === admin.sub"
-                        [disabled]="!isValidName(draftName())"
+                        [loading]="busyId() === organizer.sub"
+                        [disabled]="!isValidNickname(draftName())"
                       >
                         Save
                       </button>
@@ -95,19 +82,21 @@
                   } @else {
                     <span class="person__body">
                       <span class="person__name">
-                        @if (admin.profileId; as profileId) {
+                        @if (organizer.profileId; as profileId) {
                           <a
                             class="person__link"
                             [routerLink]="profileLink(profileId)"
-                            >{{ admin.name }}</a
+                            >{{ label(organizer) }}</a
                           >
                         } @else {
-                          {{ admin.name }}
+                          {{ label(organizer) }}
                         }
                       </span>
-                      <span class="person__note">Admin</span>
+                      @if (organizer.isOwner) {
+                        <span class="person__note">Owner</span>
+                      }
                     </span>
-                    @if (canRename(admin)) {
+                    @if (canRename(organizer)) {
                       <button
                         pdz-button
                         iconOnly
@@ -115,23 +104,25 @@
                         size="sm"
                         variant="ghost"
                         color="neutral"
-                        pdzTooltip="Rename"
-                        [attr.aria-label]="'Rename ' + admin.name"
-                        (click)="startRename(admin)"
+                        pdzTooltip="Edit Nickname"
+                        [attr.aria-label]="
+                          'Edit nickname for ' + label(organizer)
+                        "
+                        (click)="startRename(organizer)"
                       ></button>
                     }
-                    @if (admin.isYou) {
+                    @if (!organizer.isOwner && organizer.isYou) {
                       <button
                         pdz-button
                         size="sm"
                         variant="outlined"
                         color="danger"
-                        [disabled]="busyId() === admin.sub"
-                        (click)="remove(admin)"
+                        [disabled]="busyId() === organizer.sub"
+                        (click)="remove(organizer)"
                       >
                         Leave
                       </button>
-                    } @else if (canEdit()) {
+                    } @else if (!organizer.isOwner && canEdit()) {
                       <button
                         pdz-button
                         iconOnly
@@ -140,38 +131,34 @@
                         variant="ghost"
                         color="danger"
                         pdzTooltip="Remove"
-                        [attr.aria-label]="'Remove ' + admin.name"
-                        [disabled]="busyId() === admin.sub"
-                        (click)="remove(admin)"
+                        [attr.aria-label]="'Remove ' + label(organizer)"
+                        [disabled]="busyId() === organizer.sub"
+                        (click)="remove(organizer)"
                       ></button>
                     }
                   }
                 </li>
               }
             </ul>
-            @if (!admins().length) {
-              <p class="panel__lead">No admins yet.</p>
-            }
           </section>
         </pdz-card>
 
         @if (canEdit()) {
           <pdz-card padding="lg">
-            <section class="panel" aria-labelledby="admins-invite">
-              <h2 class="panel__title" id="admins-invite">Invite by Link</h2>
+            <section class="panel" aria-labelledby="organizers-invite">
+              <h2 class="panel__title" id="organizers-invite">
+                Invite by Link
+              </h2>
               <p class="panel__lead">
                 Each link works for one person and expires after 7 days.
-                They'll be asked to sign in or create an account, then accept.
-                Admins don't need hosting access of their own to start
-                tournaments here.
               </p>
 
               <form class="invite-form" (ngSubmit)="createInvite()">
                 <label
                   pdz-field
                   class="invite-form__field"
-                  label="Admin Name"
-                  hint="What you and other admins will see. They can change it when they accept."
+                  label="Who It's For"
+                  hint="Only you see this, to tell pending links apart."
                   required
                 >
                   <input

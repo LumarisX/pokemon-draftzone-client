@@ -1,10 +1,11 @@
 <form [formGroup]="form" (ngSubmit)="onSave()">
   <div class="dialog-body">
-    <label pdz-field label="Display Name" required>
-      <input pdz-input placeholder="Deoxys" formControlName="name" />
-      @if (form.controls.name.touched && form.controls.name.invalid) {
-        <span pdz-error>Required</span>
-      }
+    <label
+      pdz-field
+      label="Nickname"
+      hint="Leave blank to use the display name."
+    >
+      <input pdz-input formControlName="name" />
     </label>
 
     <label pdz-field label="Showdown Name" required>

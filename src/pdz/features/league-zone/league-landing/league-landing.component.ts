@@ -8,7 +8,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
-  LEAGUE_ADMINS_PATH,
+  LEAGUE_ORGANIZERS_PATH,
   LEAGUE_HALL_OF_FAME_PATH,
 } from '@pdz/core/route-paths';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
@@ -56,7 +56,7 @@ const STATUS: Record<
 })
 export class LeagueLandingComponent {
   readonly getLogoUrl = getLeagueLogoUrl;
-  readonly adminsPath = LEAGUE_ADMINS_PATH;
+  readonly organizersPath = LEAGUE_ORGANIZERS_PATH;
   readonly hallOfFamePath = LEAGUE_HALL_OF_FAME_PATH;
 
   readonly league = toSignal(

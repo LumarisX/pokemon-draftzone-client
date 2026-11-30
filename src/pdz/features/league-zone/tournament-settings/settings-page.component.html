@@ -257,15 +257,15 @@
                 <pdz-card padding="lg">
                   <div class="settings__row">
                     <p class="settings__row-text">
-                      Organizers can change every setting, run the draft and
-                      record results. Only the owner can add or remove them.
+                      Organizers are set for the whole league and run every
+                      tournament in it.
                     </p>
                     <a
                       pdz-button
                       size="sm"
                       variant="outlined"
                       color="neutral"
-                      routerLink="../organizers"
+                      [routerLink]="organizersLink()"
                     >
                       Manage Organizers
                     </a>

@@ -411,9 +411,9 @@ export class LeagueTeamComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () =>
+        next: ({ name }) =>
           this.patchTeam({
-            coach: result.name,
+            coach: name,
             gameName: result.gameName,
             timezone: result.timezone,
           }),

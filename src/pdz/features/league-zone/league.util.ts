@@ -40,6 +40,10 @@ export function isValidOrganizerName(name: string): boolean {
   );
 }
 
+export function isValidNickname(name: string): boolean {
+  return name.trim() === '' || isValidOrganizerName(name);
+}
+
 export function formatCountdown(diffMs: number): string {
   const totalSeconds = Math.floor(diffMs / 1000);
   const days = Math.floor(totalSeconds / 86400);
