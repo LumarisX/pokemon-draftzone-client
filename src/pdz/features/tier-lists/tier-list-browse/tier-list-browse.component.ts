@@ -19,7 +19,6 @@ import {
   StartTournamentData,
   StartTournamentDialogComponent,
 } from '../start-tournament-dialog/start-tournament-dialog.component';
-import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { DataService } from '@pdz/core/services/data.service';
 import { DraftPokemon } from '@pdz/features/drafts/draft.model';
@@ -30,12 +29,12 @@ import { PokemonSearchComponent } from '@pdz/shared/dropdowns/pokemon-search/pok
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
-import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { TierListCardComponent } from '../tier-list-card/tier-list-card.component';
+import { TierListCopyService } from '../tier-list-owner/tier-list-copy.service';
 import {
   TierListBrowseResult,
   TierListService,
@@ -87,7 +86,7 @@ export class TierListBrowseComponent {
   private readonly tierListService = inject(TierListService);
   private readonly dataService = inject(DataService);
   private readonly authService = inject(AuthService);
-  private readonly toasts = inject(ToastService);
+  private readonly copier = inject(TierListCopyService);
   private readonly router = inject(Router);
   private readonly dialogs = inject(DialogService);
 
@@ -260,19 +259,11 @@ export class TierListBrowseComponent {
     );
   }
 
-  protected forkList(list: TierListSummary): void {
+  protected async forkList(list: TierListSummary): Promise<void> {
     if (this.forking()) return;
     this.forking.set(list.slug);
-
-    this.tierListService.fork(list.slug).subscribe({
-      next: (created) => {
-        this.forking.set(null);
-        this.router.navigate(['/', TIER_LIST_PATH, created.slug, 'edit']);
-      },
-      error: (err) => {
-        this.forking.set(null);
-        this.toasts.error(apiErrorMessage(err, 'Could not copy that tier list.'));
-      },
-    });
+    const copied = await this.copier.copy(list);
+    this.forking.set(null);
+    if (copied) this.router.navigate(['/', TIER_LIST_PATH, copied.slug, 'edit']);
   }
 }

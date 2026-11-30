@@ -175,8 +175,13 @@ back link to the draft. Seasons end by being marked **Completed** (archive is le
 an owner completes a hosted tournament in settings, a coach can complete their own entry,
 and an external draft is completed from its page menu.
 
-**Tier lists** (`/tier-lists`, plan in `docs/tier-lists-plan.md`): Find, My Tier Lists, New
-(scratch, copy, import), Import, the list, its editor, History and Compare. The same view,
+**Tier lists** (`/tier-lists`): Find, My Tier Lists, New (scratch, copy, import), Import, the
+list, its editor, History and Compare. A list is **owned, not shared** (2026-11-29): its
+`owner` is a person or a league, and a league's lists are edited by its owner and organizers;
+there are no members, roles or invite links. Copies happen only when a list changes hands
+(Copy and Save to Library take an Owner, `tier-lists/tier-list-owner/`; Move to League hands a
+personal list over, one way), each keeping `copiedFrom` so Pull works. A tournament holds its own
+copy, owned by the league and frozen once the tournament completes. The same view,
 editor, import, history and compare components serve a tournament's copy under
 `.../tier-list/...`; build links with `tierListBase()` from `@pdz/features/tier-lists/tier-list-links`,
 never a relative `'..'`. Organizers swap, start or pull a tournament's list from the settings

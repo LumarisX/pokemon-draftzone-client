@@ -17,6 +17,7 @@ import { PokemonSearchComponent } from '@pdz/shared/dropdowns/pokemon-search/pok
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
+import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { HelpComponent } from '@pdz/shared/help/help.component';
 import { ChoiceCardComponent } from '@pdz/shared/inputs/choice-cards/choice-card.component';
@@ -32,6 +33,7 @@ import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { ImportPreview, LayoutId, LeagueTier, MatchOption, MatchStatus } from '../tier-list.model';
 import { tierListBase } from '../tier-list-links';
+import { confirmDraftRulesUnlock } from '../tier-list-lock';
 import { TierListService } from '../tier-list.service';
 import {
   allRows,
@@ -57,6 +59,7 @@ type Target = {
   version: number;
   tiers: LeagueTier[];
   tournament: boolean;
+  locked: boolean;
 };
 
 const STATUS_LABEL: Record<MatchStatus, string> = {
@@ -111,6 +114,7 @@ export class TierListImportComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly league = inject(LeagueZoneService);
+  private readonly dialogs = inject(DialogService);
 
   protected readonly path = TIER_LIST_PATH;
   protected readonly statusLabel = STATUS_LABEL;
@@ -242,6 +246,7 @@ export class TierListImportComponent implements OnInit {
           version: view.meta?.version ?? 0,
           tiers: view.tierList,
           tournament: !!view.meta?.tournament,
+          locked: !!view.meta?.locked,
         }),
       error: () => this.targetFailed.set(true),
     });
@@ -330,11 +335,13 @@ export class TierListImportComponent implements OnInit {
     this.readError.set(null);
   }
 
-  protected apply(): void {
+  protected async apply(): Promise<void> {
     const preview = this.preview();
     if (!preview || !this.canApply()) return;
     const { placed, skipped } = this.plan();
     const target = this.target();
+    const unlocked = !!target?.locked;
+    if (unlocked && !(await confirmDraftRulesUnlock(this.dialogs))) return;
     this.applying.set(true);
 
     const remembered = this.remember() ? rememberedChoices(preview, this.resolutions()) : [];
@@ -374,7 +381,11 @@ export class TierListImportComponent implements OnInit {
         ? mergePayload(this.tiers(), placed, target.tiers)
         : replacePayload(this.tiers(), placed, target.tiers);
     this.tierLists
-      .saveTierListEdit(tiers, { version: target.version, kind: 'import' }, target.slug)
+      .saveTierListEdit(
+        tiers,
+        { version: target.version, kind: 'import', ...(unlocked && { unlocked }) },
+        target.slug,
+      )
       .subscribe({ next: () => done(target.slug), error: failed });
   }
 }

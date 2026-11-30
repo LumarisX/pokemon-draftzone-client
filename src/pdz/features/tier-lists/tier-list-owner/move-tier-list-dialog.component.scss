@@ -1,0 +1,58 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+}
+
+.move__intro {
+  @include pdz.text(body-sm);
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+}
+
+.move__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move__list li {
+  @include pdz.row-divider;
+}
+
+.move__league {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+  width: 100%;
+  padding: pdz.space(sm);
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: transparent;
+  color: pdz.color(on-surface);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color pdz.duration(fast) pdz.easing(standard);
+
+  &:hover:not(:disabled) {
+    background: pdz.color(state-hover);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &[aria-busy="true"] {
+    background: pdz.color(state-pressed);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.move__name {
+  @include pdz.text(body-sm-strong);
+}

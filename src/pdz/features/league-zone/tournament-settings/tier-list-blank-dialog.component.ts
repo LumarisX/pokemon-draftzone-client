@@ -13,7 +13,7 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { TournamentTierListService } from './tournament-tier-list.service';
 
-export type BlankDialogData = { tournamentName: string };
+export type BlankDialogData = { tournamentName: string; unlocked: boolean };
 
 @Component({
   selector: 'pdz-tier-list-blank-dialog',
@@ -100,6 +100,7 @@ export class TierListBlankDialogComponent {
     this.service
       .attach({
         blank: { name: this.name().trim(), format: this.format(), ruleset: this.ruleset() },
+        ...(this.data.unlocked && { unlocked: true }),
       })
       .subscribe({
         next: () => this.ref.close(true),

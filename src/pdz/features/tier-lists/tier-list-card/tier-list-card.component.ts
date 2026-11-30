@@ -6,7 +6,7 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TIER_LIST_PATH } from '@pdz/core/route-paths';
+import { LEAGUE_ZONE_PATH, TIER_LIST_PATH } from '@pdz/core/route-paths';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
@@ -42,7 +42,10 @@ const VISIBILITY_ICON = {
         </div>
 
         <p class="list-card__meta">
-          @if (list().authorName) {
+          @if (tournamentLink(); as tournament) {
+            <span>played in <a [routerLink]="tournament.link">{{ tournament.name }}</a></span>
+            <span aria-hidden="true">·</span>
+          } @else if (list().authorName) {
             <span>by {{ list().authorName }}</span>
             <span aria-hidden="true">·</span>
           }
@@ -69,20 +72,17 @@ const VISIBILITY_ICON = {
           <span><strong>{{ list().tierCount }}</strong> tiers</span>
           @if (list().forkCount) {
             <span aria-hidden="true">·</span>
-            <span><strong>{{ list().forkCount }}</strong> {{ list().forkCount === 1 ? 'fork' : 'forks' }}</span>
+            <span><strong>{{ list().forkCount }}</strong> {{ list().forkCount === 1 ? 'copy' : 'copies' }}</span>
           }
           @if (list().useCount) {
             <span aria-hidden="true">·</span>
-            <span>used <strong>{{ list().useCount }}</strong>×</span>
+            <span>used in <strong>{{ list().useCount }}</strong> {{ list().useCount === 1 ? 'tournament' : 'tournaments' }}</span>
           }
         </p>
 
         <div class="list-card__chips">
           @if (showVisibility()) {
             <pdz-chip size="xs" [icon]="visibilityIcon()">{{ visibilityLabel() }}</pdz-chip>
-          }
-          @if (roleLabel(); as role) {
-            <pdz-chip size="xs" tone="primary">{{ role }}</pdz-chip>
           }
           @for (tag of list().tags; track tag) {
             <pdz-chip size="xs" variant="outline">{{ tag }}</pdz-chip>
@@ -92,7 +92,7 @@ const VISIBILITY_ICON = {
         @if (list().copiedFrom; as source) {
           <p class="list-card__lineage">
             <pdz-icon name="call_split" [size]="14" aria-hidden="true" />
-            Forked from
+            Copied from
             <a [routerLink]="['/', path, source.slug]">{{ source.name }}</a>
           </p>
         }
@@ -111,16 +111,24 @@ export class TierListCardComponent {
 
   protected readonly path = TIER_LIST_PATH;
   protected readonly link = computed(() => ['/', TIER_LIST_PATH, this.list().slug]);
+  protected readonly tournamentLink = computed(() => {
+    const tournament = this.list().tournament;
+    if (!tournament?.name || !tournament.leagueSlug || !tournament.tournamentSlug) return null;
+    return {
+      name: tournament.name,
+      link: [
+        '/',
+        LEAGUE_ZONE_PATH,
+        tournament.leagueSlug,
+        'tournaments',
+        tournament.tournamentSlug,
+      ],
+    };
+  });
   protected readonly visibilityLabel = computed(
     () => VISIBILITY_LABEL[this.list().visibility],
   );
   protected readonly visibilityIcon = computed(
     () => VISIBILITY_ICON[this.list().visibility],
   );
-  protected readonly roleLabel = computed(() => {
-    const role = this.list().role;
-    if (role === 'editor') return 'Editor';
-    if (role === 'viewer') return 'Viewer';
-    return null;
-  });
 }

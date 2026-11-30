@@ -18,10 +18,8 @@ import {
   TierListAccess,
   TierListChange,
   TierListLegality,
-  TierListMembers,
   TierListMeta,
   TierListRevision,
-  TierListRole,
   TierListSettings,
   TierListVisibility,
 } from './tier-list.model';
@@ -30,12 +28,25 @@ import { LeagueZoneService } from '../league-zone/league-zone.service';
 
 const ROOTPATH = 'tier-lists';
 
+export type TierListSummaryOwner =
+  | { kind: 'user' }
+  | { kind: 'league'; id: string; slug: string | null; name: string | null };
+
+export type TierListSummaryTournament = {
+  id: string;
+  name: string | null;
+  tournamentSlug: string | null;
+  leagueSlug: string | null;
+};
+
 export type TierListSummary = {
   id: string;
   slug: string;
   name: string;
   description?: string;
   authorName?: string;
+  owner: TierListSummaryOwner;
+  tournament: TierListSummaryTournament | null;
   format: string;
   ruleset: string;
   tags: string[];
@@ -47,7 +58,6 @@ export type TierListSummary = {
   useCount: number;
   copiedFrom?: { slug: string; name: string } | null;
   access: TierListAccess;
-  role: 'owner' | TierListRole | null;
   topPokemon: { id: string; name: string }[];
   updatedAt?: string;
 };
@@ -59,7 +69,7 @@ export type TierListBrowseResult = {
   skip: number;
 };
 
-export type TierListScope = 'mine' | 'shared' | 'public' | 'featured';
+export type TierListScope = 'mine' | 'leagues' | 'public' | 'featured';
 export type TierListSort = 'updated' | 'forks' | 'uses' | 'name';
 
 export type TierListBrowseQuery = {
@@ -189,6 +199,7 @@ export class TierListService {
     tags?: string[];
     tiers?: ClientTier[];
     bannedMoves?: string[];
+    league?: string;
   }) {
     return this.apiService.post<{ id: string; slug: string; name: string }>(
       ROOTPATH,
@@ -196,13 +207,20 @@ export class TierListService {
     );
   }
 
-  fork(tierListSlug: string, payload: { name?: string } = {}) {
+  fork(tierListSlug: string, payload: { name?: string; league?: string } = {}) {
     return this.apiService.post<{
       id: string;
       slug: string;
       name: string;
       copiedFrom: string;
     }>(`${ROOTPATH}/${tierListSlug}/fork`, payload);
+  }
+
+  move(tierListSlug: string, league: string) {
+    return this.apiService.post<{ slug: string; league: string }>(
+      `${ROOTPATH}/${tierListSlug}/move`,
+      { league },
+    );
   }
 
   remove(tierListSlug: string) {
@@ -307,7 +325,10 @@ export class TierListService {
     );
   }
 
-  updateSettings(settings: Partial<TierListSettings>, slug?: string) {
+  updateSettings(
+    settings: Partial<TierListSettings> & { unlocked?: boolean },
+    slug?: string,
+  ) {
     const id$ = slug ? of(slug) : this.resolveTierListId();
     return id$.pipe(
       switchMap((tierListId) =>
@@ -331,7 +352,12 @@ export class TierListService {
 
   saveTierListEdit(
     tiers: ClientTier[],
-    options: { version?: number; kind?: 'edit' | 'import'; reason?: string } = {},
+    options: {
+      version?: number;
+      kind?: 'edit' | 'import';
+      reason?: string;
+      unlocked?: boolean;
+    } = {},
     slug?: string,
   ) {
     const id$ = slug ? of(slug) : this.resolveTierListId();
@@ -361,10 +387,10 @@ export class TierListService {
     );
   }
 
-  revert(slug: string, version: number, currentVersion: number) {
+  revert(slug: string, version: number, currentVersion: number, unlocked = false) {
     return this.apiService.post<SaveResult>(
       `${ROOTPATH}/${slug}/revisions/${version}/revert`,
-      { version: currentVersion },
+      { version: currentVersion, ...(unlocked && { unlocked }) },
     );
   }
 
@@ -385,70 +411,6 @@ export class TierListService {
 
   exportJson(slug: string) {
     return this.apiService.get<TierListExport>(`${ROOTPATH}/${slug}/export`);
-  }
-
-  members(slug: string) {
-    return this.apiService.get<TierListMembers>(`${ROOTPATH}/${slug}/members`);
-  }
-
-  createInvite(slug: string, role: TierListRole, maxUses?: number) {
-    return this.apiService.post<{
-      id: string;
-      token: string;
-      role: TierListRole;
-      expiresAt: string;
-      maxUses: number;
-    }>(`${ROOTPATH}/${slug}/invites`, { role, ...(maxUses && { maxUses }) });
-  }
-
-  revokeInvite(slug: string, inviteId: string) {
-    return this.apiService.delete<{ message: string }>(
-      `${ROOTPATH}/${slug}/invites/${inviteId}`,
-    );
-  }
-
-  previewInvite(token: string) {
-    return this.apiService.get<{
-      tierList: {
-        slug: string;
-        name: string;
-        authorName: string | null;
-        format: string;
-        ruleset: string;
-      };
-      role: TierListRole;
-      expiresAt: string;
-      alreadyMember: boolean;
-    }>(`${ROOTPATH}/invites/${token}`, {
-      errorHandlingOptions: { suppressStatuses: [404] },
-    });
-  }
-
-  acceptInvite(token: string, name: string) {
-    return this.apiService.post<{ slug: string }>(
-      `${ROOTPATH}/invites/${token}/accept`,
-      { name },
-    );
-  }
-
-  setRole(slug: string, memberId: string, role: TierListRole) {
-    return this.apiService.patch<{ message: string }>(
-      `${ROOTPATH}/${slug}/members/${memberId}`,
-      { role },
-    );
-  }
-
-  removeMember(slug: string, memberId: string) {
-    return this.apiService.delete<{ message: string }>(
-      `${ROOTPATH}/${slug}/members/${memberId}`,
-    );
-  }
-
-  transfer(slug: string, memberId: string) {
-    return this.apiService.post<{ message: string }>(
-      `${ROOTPATH}/${slug}/members/${memberId}/transfer`,
-      {},
-    );
   }
 
   setFeatured(slug: string, featured: boolean) {

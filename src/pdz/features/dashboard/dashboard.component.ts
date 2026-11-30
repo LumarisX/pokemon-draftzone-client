@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import {
   LEAGUE_ADS_PATH,
   PLANNER_PATH,
@@ -113,7 +114,13 @@ export class DashboardComponent {
     (this.tierLists() ?? []).map((list) => ({
       id: list.id,
       name: list.name,
-      meta: `${list.format} · ${list.ruleset}`,
+      meta: [
+        list.owner.kind === 'league' ? list.owner.name : null,
+        list.format,
+        list.ruleset,
+      ]
+        .filter(Boolean)
+        .join(' · '),
       link: ['/', TIER_LIST_PATH, list.slug],
     })),
   );
@@ -196,11 +203,18 @@ export class DashboardComponent {
   protected loadTierLists(): void {
     this.tierListsFailed.set(false);
     this.tierLists.set(null);
-    this.tierListService
-      .browse({ scope: 'mine', limit: TIER_LIST_LIMIT })
+    forkJoin([
+      this.tierListService.browse({ scope: 'mine', limit: TIER_LIST_LIMIT }),
+      this.tierListService.browse({ scope: 'leagues', limit: TIER_LIST_LIMIT }),
+    ])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (result) => this.tierLists.set(result.tierLists),
+        next: ([mine, leagues]) =>
+          this.tierLists.set(
+            [...mine.tierLists, ...leagues.tierLists]
+              .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))
+              .slice(0, TIER_LIST_LIMIT),
+          ),
         error: () => this.tierListsFailed.set(true),
       });
   }

@@ -22,7 +22,7 @@ import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.compo
 import { LOG_REASON_MAX } from '../tournament-log/tournament-log.service';
 import { SourceStatus, TournamentTierListService } from './tournament-tier-list.service';
 
-export type PullDialogData = { version: number };
+export type PullDialogData = { version: number; unlocked: boolean };
 
 @Component({
   selector: 'pdz-tier-list-pull-dialog',
@@ -165,6 +165,7 @@ export class TierListPullDialogComponent implements OnInit {
         version: this.data.version,
         resolutions: this.resolutions(),
         ...(this.reason().trim() && { reason: this.reason().trim() }),
+        ...(this.data.unlocked && { unlocked: true }),
       })
       .subscribe({
         next: (result) => {

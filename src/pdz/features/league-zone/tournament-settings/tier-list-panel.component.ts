@@ -8,9 +8,16 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { TIER_LIST_PATH, TOURNAMENT_LOG_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { tierListBase } from '@pdz/features/tier-lists/tier-list-links';
+import {
+  CopiedTierList,
+  CopyTierListData,
+  CopyTierListDialogComponent,
+} from '@pdz/features/tier-lists/tier-list-owner/copy-tier-list-dialog.component';
+import { TierListOwnersService } from '@pdz/features/tier-lists/tier-list-owner/tier-list-owners.service';
 import {
   PickedTierList,
   TierListPickerComponent,
@@ -72,6 +79,7 @@ export class TierListPanelComponent {
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   private readonly tournamentTierList = inject(TournamentTierListService);
+  private readonly owners = inject(TierListOwnersService);
 
   readonly disabled = input(false);
 
@@ -176,7 +184,12 @@ export class TierListPanelComponent {
       {
         heading: replacing ? `Replace With ${picked.name}?` : `Use ${picked.name}?`,
         size: 'lg',
-        data: { slug: picked.slug, name: picked.name, replacing },
+        data: {
+          slug: picked.slug,
+          name: picked.name,
+          replacing,
+          unlocked: this.store.isUnlocked('draft'),
+        },
       },
     ).closed;
     if (done) this.refresh();
@@ -191,7 +204,10 @@ export class TierListPanelComponent {
       heading: 'Build a Tier List',
       subheading: 'Choose what it is for. You place the Pokémon next.',
       size: 'sm',
-      data: { tournamentName: this.store.read<string>('name') },
+      data: {
+        tournamentName: this.store.read<string>('name'),
+        unlocked: this.store.isUnlocked('draft'),
+      },
     }).closed;
     if (!created) return;
     this.refresh();
@@ -205,32 +221,49 @@ export class TierListPanelComponent {
       {
         heading: `Changes From ${this.source()?.name ?? 'the Source'}`,
         size: 'lg',
-        data: { version },
+        data: { version, unlocked: this.store.isUnlocked('draft') },
       },
     ).closed;
     if (pulled) this.refresh();
   }
 
-  protected saveAsPreset(): void {
+  protected async saveToLibrary(): Promise<void> {
     const name = this.tierList().name;
     if (!name || this.saving()) return;
     this.saving.set(true);
-    this.tournamentTierList.saveAsPreset(name).subscribe({
-      next: (preset) => {
-        this.saving.set(false);
-        this.toasts.show({
-          title: 'Saved to My Tier Lists',
-          message: `${preset.name} is now a private list you can reuse next season.`,
-          tone: 'success',
-          action: {
-            label: 'Open It',
-            run: () => this.router.navigate(['/', TIER_LIST_PATH, preset.slug]),
-          },
-        });
+    const leagueSlug = this.league.leagueSlug();
+    const leagues = (await firstValueFrom(this.owners.leagues())).filter(
+      (league) => league.leagueSlug === leagueSlug,
+    );
+    this.saving.set(false);
+
+    const saved = await this.dialogs.open<
+      CopyTierListDialogComponent,
+      CopiedTierList,
+      CopyTierListData
+    >(CopyTierListDialogComponent, {
+      heading: 'Save to Library',
+      subheading: 'A copy to reuse next season.',
+      size: 'sm',
+      data: {
+        name,
+        leagues,
+        submitLabel: 'Save Copy',
+        failure: 'Could not save a copy of the tier list.',
+        save: (copyName, league) => this.tournamentTierList.saveAsPreset(copyName, league),
       },
-      error: (err) => {
-        this.saving.set(false);
-        this.toasts.error(apiErrorMessage(err, 'Could not save it as a preset.'));
+    }).closed;
+    if (!saved) return;
+
+    const where = saved.league
+      ? (leagues.find((league) => league.leagueSlug === saved.league)?.name ?? 'the league')
+      : 'My Tier Lists';
+    this.toasts.show({
+      title: `Saved to ${where}`,
+      tone: 'success',
+      action: {
+        label: 'Open It',
+        run: () => this.router.navigate(['/', TIER_LIST_PATH, saved.slug]),
       },
     });
   }

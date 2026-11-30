@@ -1,7 +1,7 @@
 <pdz-page type="index">
   <pdz-page-header
     title="My Tier Lists"
-    subtitle="Lists you made, and lists people shared with you."
+    subtitle="Your lists, and the lists of leagues you run."
     [backLink]="['/', path]"
     backLabel="Find Tier Lists"
   >
@@ -27,40 +27,7 @@
             <div class="mine__grid">
               @for (list of lists; track list.id) {
                 <pdz-tier-list-card [list]="list" showVisibility>
-                  <a
-                    pdz-button
-                    size="sm"
-                    variant="tonal"
-                    icon="edit"
-                    [routerLink]="['/', path, list.slug, 'edit']"
-                  >
-                    Edit
-                  </a>
-                  <pdz-menu [aria-label]="'More for ' + list.name">
-                    <button
-                      pdz-button
-                      pdz-menu-trigger
-                      size="sm"
-                      variant="ghost"
-                      color="neutral"
-                      iconOnly
-                      icon="more_vert"
-                      [attr.aria-label]="'More for ' + list.name"
-                      [loading]="busy() === list.slug"
-                    ></button>
-                    <button pdz-menu-item icon="content_copy" (click)="duplicate(list)">
-                      Duplicate
-                    </button>
-                    <button pdz-menu-item icon="emoji_events" (click)="startTournament(list)">
-                      Start a Tournament
-                    </button>
-                    <a pdz-menu-item icon="history" [routerLink]="['/', path, list.slug, 'history']">
-                      History
-                    </a>
-                    <button pdz-menu-item icon="delete" tone="danger" (click)="remove(list)">
-                      Delete
-                    </button>
-                  </pdz-menu>
+                  <ng-container *ngTemplateOutlet="actions; context: { $implicit: list, personal: true }" />
                 </pdz-tier-list-card>
               }
             </div>
@@ -76,39 +43,57 @@
         }
       </section>
 
-      @if (shared()?.length) {
-        <section class="mine__section" aria-labelledby="shared-heading">
-          <h2 id="shared-heading" class="mine__heading">Shared With You</h2>
+      @for (group of groups(); track group.slug) {
+        <section class="mine__section" [attr.aria-labelledby]="'league-' + group.slug">
+          <h2 [id]="'league-' + group.slug" class="mine__heading">{{ group.name }}</h2>
           <div class="mine__grid">
-            @for (list of shared(); track list.id) {
+            @for (list of group.lists; track list.id) {
               <pdz-tier-list-card [list]="list" showVisibility>
-                @if (list.access === 'edit') {
-                  <a
-                    pdz-button
-                    size="sm"
-                    variant="tonal"
-                    icon="edit"
-                    [routerLink]="['/', path, list.slug, 'edit']"
-                  >
-                    Edit
-                  </a>
-                }
-                <button
-                  pdz-button
-                  size="sm"
-                  variant="ghost"
-                  color="neutral"
-                  icon="content_copy"
-                  [loading]="busy() === list.slug"
-                  (click)="duplicate(list)"
-                >
-                  Duplicate
-                </button>
+                <ng-container *ngTemplateOutlet="actions; context: { $implicit: list, personal: false }" />
               </pdz-tier-list-card>
             }
           </div>
         </section>
       }
+
     </div>
   }
 </pdz-page>
+
+<ng-template #actions let-list let-personal="personal">
+  <a
+    pdz-button
+    size="sm"
+    variant="tonal"
+    icon="edit"
+    [routerLink]="['/', path, list.slug, 'edit']"
+  >
+    Edit
+  </a>
+  <pdz-menu [aria-label]="'More for ' + list.name">
+    <button
+      pdz-button
+      pdz-menu-trigger
+      size="sm"
+      variant="ghost"
+      color="neutral"
+      iconOnly
+      icon="more_vert"
+      [attr.aria-label]="'More for ' + list.name"
+      [loading]="busy() === list.slug"
+    ></button>
+    <button pdz-menu-item icon="content_copy" (click)="copy(list)">Copy</button>
+    @if (personal && leagues().length) {
+      <button pdz-menu-item icon="drive_file_move" (click)="moveToLeague(list)">Move to League</button>
+    }
+    <button pdz-menu-item icon="emoji_events" (click)="startTournament(list)">
+      Start a Tournament
+    </button>
+    <a pdz-menu-item icon="history" [routerLink]="['/', path, list.slug, 'history']">
+      History
+    </a>
+    <button pdz-menu-item icon="delete" tone="danger" (click)="remove(list)">
+      Delete
+    </button>
+  </pdz-menu>
+</ng-template>

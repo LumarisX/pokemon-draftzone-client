@@ -22,7 +22,7 @@
         value="copy"
         icon="call_split"
         label="Copy a List"
-        description="Start from one of your lists, one shared with you, or a public one."
+        description="Start from one of your lists, your league's, or a public one."
       />
       <pdz-choice-card
         value="import"
@@ -54,7 +54,7 @@
                 maxlength="500"
                 formControlName="description"
               ></textarea>
-              <span pdz-hint>Shown to anyone you share the list with.</span>
+              <span pdz-hint>Shown to anyone who can see the list.</span>
             </label>
 
             <div class="create__row">
@@ -84,6 +84,10 @@
                 </pdz-select>
               </div>
             </div>
+
+            @if (leagues().length) {
+              <pdz-tier-list-owner-field [leagues]="leagues()" [(owner)]="owner" />
+            }
 
             <p class="create__note">
               The ruleset decides which Pokémon are legal. New lists start private.
@@ -137,6 +141,10 @@
                 (ngModelChange)="copyName.set($event)"
               />
             </label>
+
+            @if (leagues().length) {
+              <pdz-tier-list-owner-field [leagues]="leagues()" [(owner)]="owner" />
+            }
           } @else {
             <p class="create__note">Choose the list to copy.</p>
             <div>

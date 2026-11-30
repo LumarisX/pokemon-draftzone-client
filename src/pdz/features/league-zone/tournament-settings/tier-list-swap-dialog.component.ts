@@ -20,7 +20,12 @@ import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { LOG_REASON_MAX } from '../tournament-log/tournament-log.service';
 import { SwapPreview, TournamentTierListService } from './tournament-tier-list.service';
 
-export type SwapDialogData = { slug: string; name: string; replacing: boolean };
+export type SwapDialogData = {
+  slug: string;
+  name: string;
+  replacing: boolean;
+  unlocked: boolean;
+};
 
 @Component({
   selector: 'pdz-tier-list-swap-dialog',
@@ -82,6 +87,7 @@ export class TierListSwapDialogComponent implements OnInit {
     this.service
       .attach({
         tierListSlug: this.data.slug,
+        ...(this.data.unlocked && { unlocked: true }),
         ...(this.reason().trim() && { reason: this.reason().trim() }),
       })
       .subscribe({

@@ -18,16 +18,22 @@
               {{ info.visibility === 'private' ? 'Private' : info.visibility === 'unlisted' ? 'Unlisted' : 'Public' }}
             </pdz-chip>
           }
+          @if (info.owner.kind === 'league' && !info.tournament) {
+            <a class="header-lineage" [routerLink]="['/', leagueZonePath, info.owner.slug]">
+              <pdz-icon name="groups" [size]="14" aria-hidden="true" />
+              Owned by {{ info.owner.name }}
+            </a>
+          }
           @if (info.copiedFrom; as source) {
             @if (source.slug) {
               <a class="header-lineage" [routerLink]="['/', tierListPath, source.slug]">
                 <pdz-icon name="call_split" [size]="14" aria-hidden="true" />
-                Forked from {{ source.name }}
+                Copied from {{ source.name }}
               </a>
             } @else if (!info.tournament) {
               <span class="header-lineage">
                 <pdz-icon name="call_split" [size]="14" aria-hidden="true" />
-                Forked from a private list
+                Copied from a private list
               </span>
             }
           }
@@ -90,7 +96,7 @@
         <pdz-empty-state
           kind="no-access"
           heading="This tier list isn't available"
-          message="It may be private, or it was deleted. Ask its owner to share it with you."
+          message="It may be private, or it was deleted."
         />
       }
       @case ('error') {

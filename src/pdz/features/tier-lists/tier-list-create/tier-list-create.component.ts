@@ -24,6 +24,12 @@ import {
   TierListPickerComponent,
   TierListPickerData,
 } from '../tier-list-picker/tier-list-picker.component';
+import { TierListOwnerFieldComponent } from '../tier-list-owner/tier-list-owner-field.component';
+import {
+  leagueOf,
+  PERSONAL_OWNER,
+  TierListOwnersService,
+} from '../tier-list-owner/tier-list-owners.service';
 import { TierListService } from '../tier-list.service';
 
 type Start = 'scratch' | 'copy' | 'import';
@@ -45,6 +51,7 @@ type Start = 'scratch' | 'copy' | 'import';
     PageHeaderComponent,
     SelectComponent,
     SelectOptionComponent,
+    TierListOwnerFieldComponent,
   ],
   templateUrl: './tier-list-create.component.html',
   styleUrl: './tier-list-create.component.scss',
@@ -61,6 +68,10 @@ export class TierListCreateComponent {
   protected readonly start = signal<Start>('scratch');
   protected readonly source = signal<PickedTierList | null>(null);
   protected readonly copyName = signal('');
+  protected readonly owner = signal(PERSONAL_OWNER);
+  protected readonly leagues = toSignal(inject(TierListOwnersService).leagues(), {
+    initialValue: [],
+  });
 
   protected readonly formats = toSignal(
     this.dataService.getFormatsLegacy().pipe(catchError(() => of([]))),
@@ -108,7 +119,10 @@ export class TierListCreateComponent {
     if (!source || this.saving()) return;
     this.saving.set(true);
     this.tierListService
-      .fork(source.slug, { name: this.copyName().trim() || undefined })
+      .fork(source.slug, {
+        name: this.copyName().trim() || undefined,
+        league: leagueOf(this.owner()),
+      })
       .subscribe({
         next: (created) => {
           this.router.navigate(['/', TIER_LIST_PATH, created.slug, 'edit']);
@@ -135,6 +149,7 @@ export class TierListCreateComponent {
         description: value.description.trim() || undefined,
         format: value.format,
         ruleset: value.ruleset,
+        league: leagueOf(this.owner()),
       })
       .subscribe({
         next: (created) => {

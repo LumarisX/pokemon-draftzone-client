@@ -60,7 +60,7 @@ type PickerState = {
           (ngModelChange)="scope.set($event)"
         >
           <pdz-segmented-option value="mine" label="Mine" />
-          <pdz-segmented-option value="shared" label="Shared With Me" />
+          <pdz-segmented-option value="leagues" label="Leagues" />
           <pdz-segmented-option value="public" label="Public" />
         </pdz-segmented>
       }
@@ -129,8 +129,8 @@ export class TierListPickerComponent {
   protected readonly emptyMessage = computed(() =>
     this.scope() === 'mine'
       ? "You haven't made a tier list yet."
-      : this.scope() === 'shared'
-        ? 'Nobody has shared a list with you.'
+      : this.scope() === 'leagues'
+        ? 'No league you run has a tier list.'
         : 'No public lists yet.',
   );
 

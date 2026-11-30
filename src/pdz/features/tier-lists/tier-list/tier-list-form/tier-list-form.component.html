@@ -46,6 +46,10 @@
     </div>
   </pdz-page-header>
 
+  @if (showLock()) {
+    <pdz-settings-lock [spec]="draftLock" [locked]="locked()" (unlock)="unlock()" />
+  }
+
   <div class="toolbar">
     <div class="toolbar__history">
       <button

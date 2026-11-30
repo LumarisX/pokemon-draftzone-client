@@ -42,6 +42,12 @@ import {
 } from '@pdz/features/tier-lists/tier-list-legality/tier-list-legality.component';
 import { tierListBase } from '@pdz/features/tier-lists/tier-list-links';
 import {
+  confirmDraftRulesUnlock,
+  DRAFT_RULES_LOCK,
+  TIER_LIST_LOCKED_CODE,
+} from '@pdz/features/tier-lists/tier-list-lock';
+import { SettingsLockComponent } from '@pdz/features/league-zone/tournament-settings/settings-lock.component';
+import {
   ShareDialogData,
   ShareDialogResult,
   TierListShareComponent,
@@ -104,6 +110,7 @@ interface EditableTier {
     MenuTriggerDirective,
     PageComponent,
     PageHeaderComponent,
+    SettingsLockComponent,
   ],
   templateUrl: './tier-list-form.component.html',
   styleUrls: ['./tier-list-form.component.scss'],
@@ -125,6 +132,10 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   meta = signal<TierListMeta | null>(null);
   loadFailed = signal(false);
   logNote = signal('');
+  readonly unlocked = signal(false);
+  readonly draftLock = DRAFT_RULES_LOCK;
+  readonly showLock = computed(() => !!this.meta()?.locked);
+  readonly locked = computed(() => this.showLock() && !this.unlocked());
 
   private readonly router = inject(Router);
   private readonly exporter = inject(TierListExportService);
@@ -132,7 +143,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   readonly isTournamentCopy = computed(() => !!this.meta()?.tournament);
   readonly canShare = computed(() => {
     const meta = this.meta();
-    return !!meta && !meta.tournament && (meta.access === 'manage' || !!meta.role);
+    return !!meta && !meta.tournament && meta.access === 'manage';
   });
   readonly base = computed(() =>
     tierListBase(this.league, this.meta()?.slug ?? this.tierListService.tierListId()),
@@ -931,13 +942,12 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       size: 'md',
       data: {
         slug: meta.slug,
-        name: this.tierListName(),
         visibility: meta.visibility,
         authorName: meta.authorName,
-        canManage: meta.access === 'manage',
+        leagueName: meta.owner.kind === 'league' ? meta.owner.name : null,
       },
     }).closed;
-    if (result && !result.left)
+    if (result)
       this.meta.set({ ...meta, visibility: result.visibility, authorName: result.authorName });
   }
 
@@ -953,13 +963,14 @@ export class TierListFormComponent implements OnInit, OnDestroy {
         >(TierListSettingsDialogComponent, {
           heading: 'Tier List Settings',
           size: 'md',
-          data: settings,
+          data: { ...settings, locked: this.showLock(), unlocked: this.unlocked() },
         }).closed;
 
         if (!result) return;
         this.tierListName.set(result.name);
         const rulesChanged =
           result.ruleset !== settings.ruleset || result.format !== settings.format;
+        if (rulesChanged) this.unlocked.set(false);
         if (rulesChanged && !this.hasUnsavedChanges()) this.loadTierList();
         else if (rulesChanged)
           this.toasts.show({
@@ -970,7 +981,15 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       });
   }
 
-  saveTierList(): void {
+  async unlock(): Promise<void> {
+    if (await confirmDraftRulesUnlock(this.dialogs)) this.unlocked.set(true);
+  }
+
+  async saveTierList(): Promise<void> {
+    if (this.locked()) {
+      await this.unlock();
+      if (!this.unlocked()) return;
+    }
     this.isLoading.set(true);
 
     const tiers = this.tiers();
@@ -1029,6 +1048,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
         {
           ...(meta && { version: meta.version }),
           ...(this.logNote().trim() && { reason: this.logNote().trim() }),
+          ...(this.unlocked() && { unlocked: true }),
         },
         meta?.slug,
       )
@@ -1039,6 +1059,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
           this.savedHistoryDepth = this.undoStack.length;
           this.hasUnsavedChanges.set(false);
           this.logNote.set('');
+          this.unlocked.set(false);
           if (meta) this.meta.set({ ...meta, version: response.version });
           const orphaned = response.orphanedRequirements?.reduce(
             (sum, entry) => sum + entry.requirements,
@@ -1058,6 +1079,8 @@ export class TierListFormComponent implements OnInit, OnDestroy {
             this.handleStale();
             return;
           }
+          if (toApiError(err)?.code === TIER_LIST_LOCKED_CODE && meta)
+            this.meta.set({ ...meta, locked: true });
           this.toasts.error(
             apiErrorMessage(err, 'Could not save the tier list.'),
           );

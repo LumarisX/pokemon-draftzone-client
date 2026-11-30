@@ -24,7 +24,10 @@ import {
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 
-export type TierListSettingsDialogData = TierListSettings;
+export type TierListSettingsDialogData = TierListSettings & {
+  locked?: boolean;
+  unlocked?: boolean;
+};
 
 const MAX_TAGS = 8;
 
@@ -55,7 +58,9 @@ export class TierListSettingsDialogComponent {
   protected readonly saveError = signal<string | null>(null);
 
   protected readonly canChangeRules = computed(
-    () => this.data.isTournamentCopy || this.data.access === 'manage',
+    () =>
+      (this.data.isTournamentCopy || this.data.access === 'manage') &&
+      (!this.data.locked || !!this.data.unlocked),
   );
   protected readonly canTag = computed(
     () => !this.data.isTournamentCopy && this.data.access === 'manage',
@@ -98,7 +103,10 @@ export class TierListSettingsDialogComponent {
     this.saveError.set(null);
 
     const raw = this.form.getRawValue();
-    const payload: Partial<TierListSettings> = {
+    const rulesChanged =
+      this.canChangeRules() &&
+      (raw.format !== this.data.format || raw.ruleset !== this.data.ruleset);
+    const payload: Partial<TierListSettings> & { unlocked?: boolean } = {
       name: raw.name.trim(),
       description: raw.description.trim(),
       ...(this.canTag() && { tags: this.tagsFrom(raw.tags) }),
@@ -106,6 +114,7 @@ export class TierListSettingsDialogComponent {
         raw.format !== this.data.format && { format: raw.format }),
       ...(this.canChangeRules() &&
         raw.ruleset !== this.data.ruleset && { ruleset: raw.ruleset }),
+      ...(rulesChanged && this.data.unlocked && { unlocked: true }),
     };
 
     this.tierListService

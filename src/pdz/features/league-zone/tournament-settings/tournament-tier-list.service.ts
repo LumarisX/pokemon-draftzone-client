@@ -76,6 +76,7 @@ export class TournamentTierListService {
     tierListSlug?: string;
     blank?: { name: string; format: string; ruleset: string };
     reason?: string;
+    unlocked?: boolean;
   }) {
     return this.api.post<{
       slug: string;
@@ -93,6 +94,7 @@ export class TournamentTierListService {
     version: number;
     resolutions?: Record<string, 'source' | 'current'>;
     reason?: string;
+    unlocked?: boolean;
   }) {
     return this.api.post<{ message: string; version: number; summary: string }>(
       this.path('pull'),
@@ -100,9 +102,10 @@ export class TournamentTierListService {
     );
   }
 
-  saveAsPreset(name: string) {
+  saveAsPreset(name: string, league?: string) {
     return this.api.post<{ slug: string; name: string }>(this.path('save-as-preset'), {
       name,
+      ...(league && { league }),
     });
   }
 }

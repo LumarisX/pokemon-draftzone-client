@@ -20,7 +20,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { Router, RouterModule } from '@angular/router';
-import { TIER_LIST_PATH } from '@pdz/core/route-paths';
+import { LEAGUE_ZONE_PATH, TIER_LIST_PATH } from '@pdz/core/route-paths';
+import { TierListCopyService } from '../tier-list-owner/tier-list-copy.service';
 import { ApiError, toApiError } from '@pdz/core/services/api-error';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { AuthService } from '@pdz/core/services/auth0.service';
@@ -148,6 +149,7 @@ export class TierListComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
   private readonly exporter = inject(TierListExportService);
+  private readonly copier = inject(TierListCopyService);
   private readonly league = inject(LeagueZoneService);
   protected readonly isAdmin = toSignal(inject(RoleService).isAdmin$, {
     initialValue: false,
@@ -158,6 +160,7 @@ export class TierListComponent implements OnInit, OnDestroy {
   );
   protected readonly inTournament = !!this.league.tournamentSlug();
   protected readonly tierListPath = TIER_LIST_PATH;
+  protected readonly leagueZonePath = LEAGUE_ZONE_PATH;
   protected readonly links = computed(() => {
     const base = tierListBase(
       this.league,
@@ -175,15 +178,18 @@ export class TierListComponent implements OnInit, OnDestroy {
   });
   protected readonly canShare = computed(() => {
     const meta = this.meta();
-    return !!meta && !meta.tournament && (meta.access === 'manage' || !!meta.role);
+    return !!meta && !meta.tournament && meta.access === 'manage';
   });
   protected readonly headerDetail = computed(() => {
     const meta = this.meta();
     const parts: string[] = [];
-    if (meta?.authorName && !meta.tournament) parts.push(`by ${meta.authorName}`);
+    if (meta?.authorName && !meta.tournament && meta.owner.kind === 'user')
+      parts.push(`by ${meta.authorName}`);
     if (this.format()) parts.push(this.format()!);
     if (this.ruleset()) parts.push(this.ruleset()!);
     if (meta?.version) parts.push(`version ${meta.version}`);
+    if (meta?.useCount && !meta.tournament)
+      parts.push(`used in ${meta.useCount} ${meta.useCount === 1 ? 'tournament' : 'tournaments'}`);
     return parts.join(' · ');
   });
 
@@ -231,20 +237,13 @@ export class TierListComponent implements OnInit, OnDestroy {
     }
   }
 
-  protected fork(): void {
+  protected async fork(): Promise<void> {
     const slug = this.meta()?.slug;
     if (!slug || this.forking()) return;
     this.forking.set(true);
-    this.tierListService.fork(slug).subscribe({
-      next: (created) => {
-        this.forking.set(false);
-        this.router.navigate(['/', TIER_LIST_PATH, created.slug, 'edit']);
-      },
-      error: (err) => {
-        this.forking.set(false);
-        this.toasts.error(apiErrorMessage(err, 'Could not copy the tier list.'));
-      },
-    });
+    const copied = await this.copier.copy({ slug, name: this.tierListName() });
+    this.forking.set(false);
+    if (copied) this.router.navigate(['/', TIER_LIST_PATH, copied.slug, 'edit']);
   }
 
   protected startTournament(): void {
@@ -274,17 +273,12 @@ export class TierListComponent implements OnInit, OnDestroy {
       size: 'md',
       data: {
         slug: meta.slug,
-        name: this.tierListName(),
         visibility: meta.visibility,
         authorName: meta.authorName,
-        canManage: meta.access === 'manage',
+        leagueName: meta.owner.kind === 'league' ? meta.owner.name : null,
       },
     }).closed;
     if (!result) return;
-    if (result.left) {
-      this.router.navigate(['/', TIER_LIST_PATH, 'mine']);
-      return;
-    }
     this.meta.set({ ...meta, visibility: result.visibility, authorName: result.authorName });
   }
 

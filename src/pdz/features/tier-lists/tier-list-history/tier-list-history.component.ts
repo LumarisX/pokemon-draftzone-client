@@ -15,6 +15,7 @@ import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
+import { DRAFT_RULES_LOCK } from '@pdz/features/tier-lists/tier-list-lock';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
@@ -149,14 +150,17 @@ export class TierListHistoryComponent implements OnInit {
   }
 
   protected async restore(revision: TierListRevision): Promise<void> {
+    const locked = !!this.meta()?.locked;
     const confirmed = await this.dialogs.confirm(`Restore version ${revision.version}?`, {
-      message:
-        'The list goes back to how it was then. This is saved as a new version, so nothing in the history is lost.',
-      confirmLabel: 'Restore',
+      message: locked
+        ? DRAFT_RULES_LOCK.unlockMessage
+        : 'The list goes back to how it was then. This is saved as a new version, so nothing in the history is lost.',
+      confirmLabel: locked ? 'Unlock and Restore' : 'Restore',
+      ...(locked && { confirmColor: 'danger' as const }),
     });
     if (!confirmed) return;
     this.restoring.set(revision.version);
-    this.tierLists.revert(this.slug()!, revision.version, this.current()).subscribe({
+    this.tierLists.revert(this.slug()!, revision.version, this.current(), locked).subscribe({
       next: (result) => {
         this.restoring.set(null);
         this.toasts.success(result.message);

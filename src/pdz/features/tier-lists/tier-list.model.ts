@@ -38,12 +38,16 @@ export type LeagueTier = {
 };
 
 export type TierListVisibility = 'private' | 'unlisted' | 'public';
-export type TierListRole = 'editor' | 'viewer';
 export type TierListAccess = 'manage' | 'edit' | 'view' | 'none';
+
+export type TierListMetaOwner =
+  | { kind: 'user' }
+  | { kind: 'league'; slug: string; name: string };
 
 export type TierListMeta = {
   slug: string;
   authorName: string | null;
+  owner: TierListMetaOwner;
   visibility: TierListVisibility;
   tags: string[];
   featured: boolean;
@@ -52,8 +56,8 @@ export type TierListMeta = {
   useCount: number;
   updatedAt: string | null;
   access: TierListAccess;
-  role: 'owner' | TierListRole | null;
   retired: boolean;
+  locked: boolean;
   copiedFrom: {
     slug: string | null;
     name: string | null;
@@ -124,24 +128,6 @@ export type TierListLegality = {
   unusedBans: { moves: string[]; abilities: string[] };
   emptyTiers: string[];
   unpricedTiers: string[];
-};
-
-export type TierListMembers = {
-  owner: { name: string | null; you: boolean };
-  members: {
-    id: string;
-    name: string | null;
-    role: TierListRole;
-    you: boolean;
-  }[];
-  invites: {
-    id: string;
-    role: TierListRole;
-    expiresAt: string;
-    maxUses: number;
-    uses: number;
-  }[];
-  canManage: boolean;
 };
 
 export type LayoutId =
