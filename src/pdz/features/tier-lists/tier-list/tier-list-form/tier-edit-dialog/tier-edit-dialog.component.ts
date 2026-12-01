@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import {
   DIALOG_DATA,
@@ -9,6 +15,11 @@ import {
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { FieldErrorDirective } from '@pdz/shared/inputs/field/field-message.directive';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
+import { isReservedTierName } from '@pdz/features/tier-lists/tier-list/tier-list.utils';
+
+function notReservedTierName(control: AbstractControl<string>): ValidationErrors | null {
+  return isReservedTierName(control.value ?? '') ? { reserved: true } : null;
+}
 
 export interface TierDialogData {
   tier?: { name: string; cost?: number };
@@ -42,7 +53,7 @@ export class TierEditDialogComponent {
   protected readonly form = this.fb.nonNullable.group({
     name: [
       this.data.tier?.name ?? '',
-      [Validators.required, Validators.maxLength(30)],
+      [Validators.required, Validators.maxLength(30), notReservedTierName],
     ],
     cost: [this.data.tier?.cost ?? 0, Validators.required],
   });

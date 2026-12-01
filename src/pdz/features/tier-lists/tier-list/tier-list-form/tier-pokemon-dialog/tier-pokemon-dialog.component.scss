@@ -1,0 +1,57 @@
+@use "pdz-theming" as pdz;
+
+$edge: pdz.space(lg);
+
+:host {
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+
+.tier-dialog__details {
+  margin: calc(#{$edge} * -1);
+}
+
+.tier-dialog__tools {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+}
+
+.tier-dialog__tier {
+  width: 8.5rem;
+}
+
+.tier-dialog__nav {
+  display: flex;
+  align-items: center;
+}
+
+.tier-dialog__rules {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(md);
+}
+
+.tier-dialog__section {
+  display: grid;
+  gap: pdz.space(xs);
+}
+
+.tier-dialog__label {
+  margin: 0;
+  @include pdz.text(label-caps);
+  color: pdz.color(on-surface-muted);
+}
+
+.tier-dialog__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(2xs);
+}
+
+.tier-dialog__hint {
+  margin: 0;
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}

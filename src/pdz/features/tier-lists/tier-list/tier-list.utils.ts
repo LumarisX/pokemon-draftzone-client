@@ -1,4 +1,4 @@
-import { Type } from '@pdz/shared/data';
+import { StatScores, Type } from '@pdz/shared/data';
 import { TierPokemon } from '../tier-list.model';
 
 function normalizeText(text: string): string {
@@ -87,6 +87,15 @@ export function filterBySearch(
   );
 }
 
+export const UNTIERED_LABEL = 'Untiered';
+export const BANNED_LABEL = 'Banned';
+
+const RESERVED_TIER_NAMES = new Set(['untiered', 'banned', 'ban']);
+
+export function isReservedTierName(name: string): boolean {
+  return RESERVED_TIER_NAMES.has(name.trim().toLowerCase());
+}
+
 export function makeBanString(banned?: TierPokemon['banned']): string {
   if (!banned) return '';
   const bans: string[] = [];
@@ -105,18 +114,35 @@ export type SortOption =
   | 'DEF'
   | 'SPA'
   | 'SPD'
-  | 'SPE';
+  | 'SPE'
+  | 'Overall'
+  | 'Power'
+  | 'Bulk'
+  | 'Speed';
 
-export const SORT_OPTIONS: readonly SortOption[] = [
-  'Name',
-  'BST',
-  'HP',
-  'ATK',
-  'DEF',
-  'SPA',
-  'SPD',
-  'SPE',
-] as const;
+export const SORT_OPTIONS: readonly {
+  value: SortOption;
+  label: string;
+  group: string;
+}[] = [
+  { value: 'Name', label: 'A-Z', group: 'Name' },
+  { value: 'BST', label: 'BST', group: 'Base Stats' },
+  { value: 'HP', label: 'HP', group: 'Base Stats' },
+  { value: 'ATK', label: 'Attack', group: 'Base Stats' },
+  { value: 'DEF', label: 'Defense', group: 'Base Stats' },
+  { value: 'SPA', label: 'Sp. Atk', group: 'Base Stats' },
+  { value: 'SPD', label: 'Sp. Def', group: 'Base Stats' },
+  { value: 'SPE', label: 'Speed', group: 'Base Stats' },
+  { value: 'Overall', label: 'Overall Score', group: 'Scores' },
+  { value: 'Power', label: 'Power Score', group: 'Scores' },
+  { value: 'Bulk', label: 'Bulk Score', group: 'Scores' },
+  { value: 'Speed', label: 'Speed Score', group: 'Scores' },
+];
+
+const byScore =
+  (key: keyof StatScores) =>
+  (x: TierPokemon, y: TierPokemon): number =>
+    (y.scores?.[key] ?? -1) - (x.scores?.[key] ?? -1);
 
 export const SORT_MAP: Record<
   SortOption,
@@ -129,5 +155,9 @@ export const SORT_MAP: Record<
   SPA: (x, y) => y.stats.spa - x.stats.spa,
   SPD: (x, y) => y.stats.spd - x.stats.spd,
   SPE: (x, y) => y.stats.spe - x.stats.spe,
+  Overall: byScore('overall'),
+  Power: byScore('power'),
+  Bulk: byScore('bulk'),
+  Speed: byScore('speed'),
   Name: (x, y) => x.id.localeCompare(y.id),
 };

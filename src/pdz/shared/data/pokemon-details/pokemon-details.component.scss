@@ -1,0 +1,246 @@
+@use "pdz-theming" as pdz;
+
+$edge: pdz.space(lg);
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.details__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(xs) pdz.space(sm);
+  padding: pdz.space(xs) $edge;
+  border-bottom: 1px solid pdz.color(border-subtle);
+  flex: none;
+}
+
+.details__tools {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  margin-left: auto;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.details__stack {
+  display: grid;
+  flex: 1;
+  min-height: 21rem;
+}
+
+.details__view {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.details__view--fit {
+  contain: size;
+}
+
+.details__view--hidden {
+  visibility: hidden;
+}
+
+.overview,
+.extra {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(md);
+  padding: pdz.space(md) $edge;
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(lg);
+  padding-inline: pdz.space(xs);
+}
+
+.hero__sprite {
+  flex-shrink: 0;
+}
+
+.hero__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: pdz.space(sm) pdz.space(md);
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+}
+
+.hero__label {
+  @include pdz.text(label-caps);
+  color: pdz.color(on-surface-muted);
+}
+
+.hero__value {
+  margin: 0;
+  min-width: 0;
+}
+
+.hero__types {
+  justify-content: flex-start;
+  align-self: center;
+}
+
+.hero__abilities {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  @include pdz.text(body-sm);
+  line-height: 1.3;
+  color: pdz.color(on-surface);
+}
+
+.hero__ability--banned {
+  color: pdz.color(on-surface-muted);
+}
+
+.hero__banned,
+.moves__banned {
+  margin-left: pdz.space(2xs);
+  @include pdz.text(meta);
+  color: pdz.color(danger);
+}
+
+.hero__tier {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: center;
+  gap: pdz.space(2xs);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: pdz.space(2xs);
+  padding: pdz.space(2xs) pdz.space(sm);
+  border-radius: pdz.shape(corner-full);
+  @include pdz.text(label);
+  font-weight: pdz.font-weight(semibold);
+
+  &--tier {
+    background-color: pdz.color(primary-container);
+    color: pdz.color(on-primary-container);
+  }
+
+  &--cost {
+    background-color: pdz.color(secondary-container);
+    color: pdz.color(on-secondary-container);
+  }
+
+  &--drafted {
+    background-color: pdz.color(success-container);
+    color: pdz.color(on-success-container);
+  }
+}
+
+.stat-strips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(sm);
+}
+
+.stat-strips__base {
+  flex: 7 1 calc(7 * 2.75rem);
+}
+
+.stat-strips__scores {
+  flex: 4 1 calc(4 * 2.75rem);
+}
+
+.info-banner {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  padding: pdz.space(2xs) pdz.space(sm);
+  border-radius: pdz.shape(corner-sm);
+  @include pdz.text(body-sm);
+
+  pdz-icon {
+    flex-shrink: 0;
+  }
+
+  &--addon {
+    background-color: pdz.color(secondary-container);
+    color: pdz.color(on-secondary-container);
+  }
+
+  &--ban {
+    background-color: pdz.color(danger-container);
+    color: pdz.color(on-danger-container);
+  }
+
+  &__detail {
+    margin-left: pdz.space(2xs);
+    font-weight: pdz.font-weight(semibold);
+  }
+}
+
+.moves {
+  display: flex;
+  flex-direction: column;
+
+  pdz-skeleton-layout,
+  pdz-empty-state {
+    padding: pdz.space(md) $edge;
+  }
+}
+
+.moves__search {
+  padding: pdz.space(xs) $edge;
+  border-bottom: 1px solid pdz.color(border-subtle);
+}
+
+.moves__scroll {
+  flex: 1;
+  min-height: 0;
+  border-radius: 0;
+}
+
+.moves__table thead th {
+  background: pdz.color(overlay);
+}
+
+.moves__kind-head {
+  width: 1%;
+}
+
+.moves__kind {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+}
+
+.moves__category {
+  display: block;
+  width: 1.25rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  object-fit: contain;
+  filter: pdz.color(image-tone);
+}
+
+.moves__foot {
+  margin: 0;
+  padding: pdz.space(xs) $edge;
+  border-top: 1px solid pdz.color(border-subtle);
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}
+
+.moves__name--stab {
+  font-weight: pdz.font-weight(semibold);
+}

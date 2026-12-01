@@ -1,5 +1,12 @@
-import { ClientTier } from '../tier-list.service';
-import { ImportEntry, ImportPreview, LeagueTier, MatchOption } from '../tier-list.model';
+import { isReservedTierName } from '../tier-list/tier-list.utils';
+import { ClientTier, ClientTierPayload, ClientTierPokemon } from '../tier-list.service';
+import {
+  ImportEntry,
+  ImportPreview,
+  LeagueTier,
+  MatchOption,
+  TierPokemon,
+} from '../tier-list.model';
 
 export type Resolution = MatchOption[] | 'skip' | null;
 
@@ -97,13 +104,33 @@ function sameName(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
+export function reservedTierNames(tiers: TierDraft[]): string[] {
+  return tiers
+    .filter((draft) => !draft.skip && !draft.banned && isReservedTierName(draft.name))
+    .map((draft) => draft.name.trim());
+}
+
+function existingPokemon(pokemon: TierPokemon): ClientTierPokemon {
+  return {
+    id: pokemon.id,
+    name: pokemon.name,
+    notes: pokemon.notes,
+    bannedAbilities: pokemon.banned?.abilities,
+    formes: pokemon.formes?.map((forme) => forme.id),
+  };
+}
+
+function placedPokemon(pokemon: PlacedPokemon): ClientTierPokemon {
+  return { id: pokemon.id, name: pokemon.name, notes: pokemon.note };
+}
+
 export function replacePayload(
   tiers: TierDraft[],
   placed: PlacedPokemon[],
   existing: LeagueTier[] = [],
-): ClientTier[] {
+): ClientTierPayload {
   const named = existing.filter((tier) => tier.id);
-  const payload: ClientTier[] = [];
+  const payload: ClientTierPayload = { tiers: [], banned: [] };
   const indexToPayload = new Map<number, ClientTier>();
 
   tiers.forEach((draft, index) => {
@@ -115,22 +142,17 @@ export function replacePayload(
       cost: draft.cost ?? 0,
       pokemon: [],
     };
-    payload.push(tier);
+    payload.tiers.push(tier);
     indexToPayload.set(index, tier);
   });
 
-  const untiered: ClientTier = { name: 'Untiered', cost: 0, pokemon: [] };
   for (const pokemon of placed) {
-    const draft = tiers[pokemon.tierIndex];
-    if (draft.banned) {
-      untiered.pokemon.push({ id: pokemon.id, name: pokemon.name, notes: pokemon.note, banned: true });
+    if (tiers[pokemon.tierIndex].banned) {
+      payload.banned.push(placedPokemon(pokemon));
       continue;
     }
-    indexToPayload
-      .get(pokemon.tierIndex)
-      ?.pokemon.push({ id: pokemon.id, name: pokemon.name, notes: pokemon.note });
+    indexToPayload.get(pokemon.tierIndex)?.pokemon.push(placedPokemon(pokemon));
   }
-  if (untiered.pokemon.length) payload.push(untiered);
   return payload;
 }
 
@@ -138,45 +160,33 @@ export function mergePayload(
   tiers: TierDraft[],
   placed: PlacedPokemon[],
   existing: LeagueTier[],
-): ClientTier[] {
+  existingBanned: TierPokemon[] = [],
+): ClientTierPayload {
   const placedIds = new Set(placed.map((pokemon) => pokemon.id));
-  const payload: ClientTier[] = existing
-    .filter((tier) => tier.name !== 'Untiered')
-    .map((tier) => ({
+  const kept = (pokemon: TierPokemon) => !placedIds.has(pokemon.id);
+  const payload: ClientTierPayload = {
+    tiers: existing.map((tier) => ({
       ...(tier.id && { id: tier.id }),
       name: tier.name,
       cost: tier.cost ?? 0,
-      pokemon: tier.pokemon
-        .filter((pokemon) => !placedIds.has(pokemon.id))
-        .map((pokemon) => ({
-          id: pokemon.id,
-          name: pokemon.name,
-          notes: pokemon.notes,
-          banned: pokemon.draftBanned,
-          bannedAbilities: pokemon.banned?.abilities,
-          formes: pokemon.formes?.map((forme) => forme.id),
-        })),
-    }));
-
-  const keptBanned = (existing.find((tier) => tier.name === 'Untiered')?.pokemon ?? [])
-    .filter((pokemon) => pokemon.draftBanned && !placedIds.has(pokemon.id))
-    .map((pokemon) => ({ id: pokemon.id, name: pokemon.name, notes: pokemon.notes, banned: true }));
-  const untiered: ClientTier = { name: 'Untiered', cost: 0, pokemon: keptBanned };
+      pokemon: tier.pokemon.filter(kept).map(existingPokemon),
+    })),
+    banned: existingBanned.filter(kept).map(existingPokemon),
+  };
 
   for (const pokemon of placed) {
     const draft = tiers[pokemon.tierIndex];
     if (draft.banned) {
-      untiered.pokemon.push({ id: pokemon.id, name: pokemon.name, notes: pokemon.note, banned: true });
+      payload.banned.push(placedPokemon(pokemon));
       continue;
     }
-    let target = payload.find((tier) => sameName(tier.name, draft.name));
+    let target = payload.tiers.find((tier) => sameName(tier.name, draft.name));
     if (!target) {
       target = { name: draft.name.trim() || 'Imported', cost: draft.cost ?? 0, pokemon: [] };
-      payload.push(target);
+      payload.tiers.push(target);
     }
-    target.pokemon.push({ id: pokemon.id, name: pokemon.name, notes: pokemon.note });
+    target.pokemon.push(placedPokemon(pokemon));
   }
-  if (untiered.pokemon.length) payload.push(untiered);
   return payload;
 }
 

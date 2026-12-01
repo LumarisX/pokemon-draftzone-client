@@ -1,0 +1,114 @@
+@let mon = pokemon();
+@let formeList = formes();
+<pdz-pokemon-details
+  class="tier-dialog__details"
+  extraTab="Rules"
+  [pokemon]="details()"
+  [rulesetId]="data.ruleset"
+>
+  <div pdz-pokemon-details-toolbar class="tier-dialog__tools">
+    <pdz-select
+      size="sm"
+      class="tier-dialog__tier"
+      aria-label="Tier"
+      [value]="group()"
+      (valueChange)="setGroup($any($event))"
+    >
+      @for (tier of data.tiers; track $index) {
+        <pdz-option
+          [value]="tier"
+          [label]="tier.cost != null ? tier.name + ' · ' + tier.cost + ' pts' : tier.name"
+        />
+      }
+      @if (data.untiered; as untiered) {
+        <pdz-option [value]="untiered" [label]="untiered.name" />
+      }
+      @if (data.banned; as banned) {
+        <pdz-option [value]="banned" [label]="banned.name" />
+      }
+    </pdz-select>
+
+    <div class="tier-dialog__nav">
+      <button
+        pdz-button
+        iconOnly
+        pill
+        size="sm"
+        variant="ghost"
+        color="neutral"
+        icon="keyboard_arrow_up"
+        aria-label="Previous Pokémon in this tier"
+        [disabled]="!hasPrev()"
+        (click)="step('prev')"
+      ></button>
+      <button
+        pdz-button
+        iconOnly
+        pill
+        size="sm"
+        variant="ghost"
+        color="neutral"
+        icon="keyboard_arrow_down"
+        aria-label="Next Pokémon in this tier"
+        [disabled]="!hasNext()"
+        (click)="step('next')"
+      ></button>
+    </div>
+  </div>
+
+  <div pdz-pokemon-details-tab class="tier-dialog__rules">
+    @if (mon.abilities?.length) {
+      <section class="tier-dialog__section">
+        <h3 class="tier-dialog__label">Legal Abilities</h3>
+        <div class="tier-dialog__chips">
+          @for (ability of mon.abilities; track ability) {
+            <button
+              pdz-button
+              size="sm"
+              pill
+              [variant]="allowedAbilities().has(ability) ? 'tonal' : 'outlined'"
+              [color]="allowedAbilities().has(ability) ? 'primary' : 'neutral'"
+              [attr.aria-pressed]="allowedAbilities().has(ability)"
+              (click)="toggleAbility(ability)"
+            >
+              {{ ability }}
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    @if (formeList === "error") {
+      <p class="tier-dialog__hint">Could not load this Pokémon's formes.</p>
+    } @else if (formeList !== "loading" && formeList.length) {
+      <section class="tier-dialog__section">
+        <h3 class="tier-dialog__label">Usable Formes</h3>
+        <div class="tier-dialog__chips">
+          @for (forme of formeList; track forme.id) {
+            <button
+              pdz-button
+              size="sm"
+              pill
+              [variant]="selectedFormes().has(forme.id) ? 'tonal' : 'outlined'"
+              [color]="selectedFormes().has(forme.id) ? 'primary' : 'neutral'"
+              [attr.aria-pressed]="selectedFormes().has(forme.id)"
+              (click)="toggleForme(forme)"
+            >
+              {{ forme.name }}
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    <label pdz-field label="Notes">
+      <input
+        pdz-input
+        type="text"
+        placeholder="Shown on the tier list"
+        [value]="mon.notes ?? ''"
+        (change)="setNotes($event)"
+      />
+    </label>
+  </div>
+</pdz-pokemon-details>

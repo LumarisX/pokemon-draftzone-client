@@ -44,7 +44,6 @@ type PoolRules = {
 const DEFAULT_DRAFT_COUNT = { min: 10, max: 12 };
 const ROSTER_EVENTS = ['league.draft.added', 'league.draft.updated'];
 const ROSTER_EVENT_DEBOUNCE_MS = 500;
-const BAN_TIERS = new Set(['Ban', 'Banned']);
 const NO_POOL_RULES: PoolRules = {
   points: null,
   min: null,
@@ -91,6 +90,7 @@ export class TournamentPlannerService {
   rosterChanged(): Observable<void> {
     return merge(
       ...ROSTER_EVENTS.map((event) => this.eventStream.on<unknown>(event)),
+      this.eventStream.reconnected(),
     ).pipe(
       debounceTime(ROSTER_EVENT_DEBOUNCE_MS),
       map(() => undefined),
@@ -132,7 +132,6 @@ export class TournamentPlannerService {
     const options: PokemonSearchOption[] = [];
 
     for (const tier of tierList) {
-      if (BAN_TIERS.has(tier.name)) continue;
       for (const pokemon of tier.pokemon) {
         if (pokemon.draftBanned || tiers.has(pokemon.id)) continue;
         tiers.set(pokemon.id, {

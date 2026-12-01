@@ -94,11 +94,16 @@
         <pdz-select
           size="sm"
           aria-label="Sort Pokémon by"
+          [showGroupInTrigger]="false"
           [ngModel]="sortBy()"
           (ngModelChange)="setSortOption($event)"
         >
           @for (option of sortOptions; track option.value) {
-            <pdz-option [value]="option.value" [label]="option.label" />
+            <pdz-option
+              [value]="option.value"
+              [label]="option.label"
+              [group]="option.group"
+            />
           }
         </pdz-select>
       </div>
@@ -207,7 +212,7 @@
                   <div
                     class="pokemon-entry"
                     draggable="true"
-                    (dragstart)="onDragStart($event, pokemon, untiered()!)"
+                    [attr.data-pokemon-id]="pokemon.id"                    (dragstart)="onDragStart($event, pokemon, untiered()!)"
                     (dragend)="onDragEnd()"
                     (click)="onPokemonClick(pokemon, untiered()!, $event)"
                     [class.pokemon-entry--selected]="isPokemonSelected(pokemon)"
@@ -235,8 +240,8 @@
                       variant="ghost"
                       icon="edit"
                       class="pokemon-entry__edit"
-                      aria-label="Edit Pokémon"
-                      (click)="onEditPokemon(pokemon, untiered()!, $event)"
+                      [attr.aria-label]="'Edit ' + pokemon.name"
+                      (click)="onEditPokemon(pokemon, $event)"
                     ></button>
                   </div>
                 }
@@ -287,7 +292,7 @@
                   <div
                     class="pokemon-entry"
                     draggable="true"
-                    (dragstart)="onDragStart($event, pokemon, banned()!)"
+                    [attr.data-pokemon-id]="pokemon.id"                    (dragstart)="onDragStart($event, pokemon, banned()!)"
                     (dragend)="onDragEnd()"
                     (click)="onPokemonClick(pokemon, banned()!, $event)"
                     [class.pokemon-entry--selected]="isPokemonSelected(pokemon)"
@@ -315,8 +320,8 @@
                       variant="ghost"
                       icon="edit"
                       class="pokemon-entry__edit"
-                      aria-label="Edit Pokémon"
-                      (click)="onEditPokemon(pokemon, banned()!, $event)"
+                      [attr.aria-label]="'Edit ' + pokemon.name"
+                      (click)="onEditPokemon(pokemon, $event)"
                     ></button>
                   </div>
                 }
@@ -416,7 +421,7 @@
                   <div
                     class="pokemon-entry"
                     draggable="true"
-                    (dragstart)="onDragStart($event, pokemon, tier)"
+                    [attr.data-pokemon-id]="pokemon.id"                    (dragstart)="onDragStart($event, pokemon, tier)"
                     (dragend)="onDragEnd()"
                     (click)="onPokemonClick(pokemon, tier, $event)"
                     [class.pokemon-entry--selected]="isPokemonSelected(pokemon)"
@@ -445,8 +450,8 @@
                       variant="ghost"
                       icon="edit"
                       class="pokemon-entry__edit"
-                      aria-label="Edit Pokémon"
-                      (click)="onEditPokemon(pokemon, tier, $event)"
+                      [attr.aria-label]="'Edit ' + pokemon.name"
+                      (click)="onEditPokemon(pokemon, $event)"
                     ></button>
                   </div>
                 }

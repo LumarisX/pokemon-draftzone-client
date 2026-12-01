@@ -22,6 +22,7 @@ import {
   TierListRevision,
   TierListSettings,
   TierListVisibility,
+  TierPokemon,
 } from './tier-list.model';
 import { ApiService } from '@pdz/core/services/api.service';
 import { LeagueZoneService } from '../league-zone/league-zone.service';
@@ -98,22 +99,30 @@ export type DraftedPools = {
   coachedTeamIds?: string[];
 };
 
+export type ClientTierPokemon = {
+  id: string;
+  name: string;
+  notes?: string;
+  bannedAbilities?: string[];
+  formes?: string[];
+};
+
 export type ClientTier = {
   id?: string;
   name: string;
   cost: number;
-  pokemon: Array<{
-    id: string;
-    name: string;
-    banned?: boolean;
-    notes?: string;
-    bannedAbilities?: string[];
-    formes?: string[];
-  }>;
+  pokemon: ClientTierPokemon[];
+};
+
+export type ClientTierPayload = {
+  tiers: ClientTier[];
+  banned: ClientTierPokemon[];
 };
 
 export type TierListView = {
   tierList: LeagueTier[];
+  banned: TierPokemon[];
+  untiered?: TierPokemon[];
   format?: string;
   ruleset?: string;
   name?: string;
@@ -198,6 +207,7 @@ export class TierListService {
     ruleset: string;
     tags?: string[];
     tiers?: ClientTier[];
+    banned?: ClientTierPokemon[];
     bannedMoves?: string[];
     league?: string;
   }) {
@@ -351,7 +361,7 @@ export class TierListService {
   }
 
   saveTierListEdit(
-    tiers: ClientTier[],
+    payload: ClientTierPayload,
     options: {
       version?: number;
       kind?: 'edit' | 'import';
@@ -364,7 +374,7 @@ export class TierListService {
     return id$.pipe(
       switchMap((tierListId) =>
         this.apiService.patch<SaveResult>(`${ROOTPATH}/${tierListId}`, {
-          tiers,
+          ...payload,
           ...options,
         }),
       ),

@@ -13,7 +13,12 @@
     [tone]="statusTone()"
     >{{ statusLabel() }}</pdz-chip
   >
-  @if (status() === "IN_PROGRESS" && turnNow) {
+  @if (status() === "IN_PROGRESS" && turnNow && clockStuckReason()) {
+    <span pdz-page-header-detail class="manage-draft__clock manage-draft__clock--stuck">
+      {{ turnNow.team.name }} can't finish their roster · {{ clockStuckReason() }}.
+      Fix the roster or skip the turn.
+    </span>
+  } @else if (status() === "IN_PROGRESS" && turnNow) {
     <span pdz-page-header-detail class="manage-draft__clock">
       {{ turnNow.team.name }} is on the clock
       @if (noTimer()) {
@@ -24,10 +29,12 @@
     </span>
   } @else if (waitingOnOwedPicks()) {
     <span pdz-page-header-detail class="manage-draft__clock">
+      Every turn has been taken
       @if (owedSummary(); as owed) {
-        Every turn has been taken · waiting on owed picks from {{ owed }}
-      } @else {
-        Every turn has been taken
+        · waiting on owed picks from {{ owed }}
+      }
+      @if (stuckSummary(); as stuck) {
+        · {{ stuck }} can't finish their roster
       }
     </span>
   } @else if (status() === "PAUSED") {

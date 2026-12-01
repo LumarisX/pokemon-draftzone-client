@@ -31,7 +31,14 @@ import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented
 import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
-import { ImportPreview, LayoutId, LeagueTier, MatchOption, MatchStatus } from '../tier-list.model';
+import {
+  ImportPreview,
+  LayoutId,
+  LeagueTier,
+  MatchOption,
+  MatchStatus,
+  TierPokemon,
+} from '../tier-list.model';
 import { tierListBase } from '../tier-list-links';
 import { confirmDraftRulesUnlock } from '../tier-list-lock';
 import { TierListService } from '../tier-list.service';
@@ -44,6 +51,7 @@ import {
   placements,
   rememberedChoices,
   replacePayload,
+  reservedTierNames,
   Resolution,
   TierDraft,
 } from './import-plan';
@@ -58,6 +66,7 @@ type Target = {
   ruleset: string;
   version: number;
   tiers: LeagueTier[];
+  banned: TierPokemon[];
   tournament: boolean;
   locked: boolean;
 };
@@ -218,10 +227,13 @@ export class TierListImportComponent implements OnInit {
     return counts;
   });
 
+  protected readonly reservedNames = computed(() => reservedTierNames(this.tiers()));
+
   protected readonly canApply = computed(
     () =>
       !this.applying() &&
       this.plan().placed.length > 0 &&
+      !this.reservedNames().length &&
       (this.intoExisting || !!this.listName().trim()),
   );
 
@@ -245,6 +257,7 @@ export class TierListImportComponent implements OnInit {
           ruleset: view.ruleset ?? '',
           version: view.meta?.version ?? 0,
           tiers: view.tierList,
+          banned: view.banned ?? [],
           tournament: !!view.meta?.tournament,
           locked: !!view.meta?.locked,
         }),
@@ -370,19 +383,19 @@ export class TierListImportComponent implements OnInit {
           name: this.listName().trim(),
           format: this.format(),
           ruleset: this.ruleset(),
-          tiers: replacePayload(this.tiers(), placed),
+          ...replacePayload(this.tiers(), placed),
         })
         .subscribe({ next: (created) => done(created.slug), error: failed });
       return;
     }
 
-    const tiers =
+    const payload =
       this.mode() === 'merge'
-        ? mergePayload(this.tiers(), placed, target.tiers)
+        ? mergePayload(this.tiers(), placed, target.tiers, target.banned)
         : replacePayload(this.tiers(), placed, target.tiers);
     this.tierLists
       .saveTierListEdit(
-        tiers,
+        payload,
         { version: target.version, kind: 'import', ...(unlocked && { unlocked }) },
         target.slug,
       )

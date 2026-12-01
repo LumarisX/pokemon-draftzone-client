@@ -6,6 +6,21 @@
 } @else {
   <pdz-page-header title="Sign Up" [eyebrow]="info.name" [logo]="logoUrl()" />
 
+  @if (unavailable() === "closed") {
+    <pdz-empty-state
+      bordered
+      kind="waiting"
+      heading="Sign-ups aren't open"
+      message="The organizers haven't opened sign-ups for this tournament."
+    />
+  } @else if (unavailable() === "invite") {
+    <pdz-empty-state
+      bordered
+      kind="no-access"
+      heading="Sign-ups are invite only"
+      message="Ask an organizer for the invite link."
+    />
+  } @else {
   <form class="sign-up" [formGroup]="signupForm" (ngSubmit)="onSubmit()">
     <pdz-card padding="lg">
       <section class="section" aria-labelledby="sign-up-details">
@@ -328,5 +343,6 @@
       </button>
     </div>
   </form>
+  }
 }
 </pdz-page>

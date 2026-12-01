@@ -32,6 +32,16 @@ describe('tournament milestones', () => {
     );
   });
 
+  it('skips the sign-up deadline while sign-ups are not open', () => {
+    const info = {
+      signUpDeadline: new Date(NOW + DAY),
+      draftStart: new Date(NOW + 7 * DAY),
+      signUpOpen: false,
+    };
+
+    expect(nextMilestone(info, NOW)?.label).toBe('The draft starts');
+  });
+
   it('appends when the next milestone happens', () => {
     const info = { signUpDeadline: new Date(NOW + DAY) };
 

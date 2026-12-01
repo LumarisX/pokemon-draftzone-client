@@ -10,6 +10,10 @@
   color: pdz.color(on-surface-variant);
 }
 
+.manage-draft__clock--stuck {
+  color: pdz.color(warning);
+}
+
 .manage-draft__panels {
   max-width: pdz.content-width(narrow);
 }

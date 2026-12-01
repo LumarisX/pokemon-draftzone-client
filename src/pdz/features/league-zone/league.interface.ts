@@ -344,6 +344,8 @@ export namespace League {
     logo?: string;
   };
 
+  export type StuckTeam = { teamId: string; reason: string };
+
   export type PoolOverview = {
     poolSlug: string;
     name: string;
@@ -356,6 +358,7 @@ export namespace League {
     currentRound?: number;
     onTheClock?: PoolTeamRef;
     owedPicks?: { team: PoolTeamRef; count: number }[];
+    stuckTeams?: { team: PoolTeamRef; reason: string }[];
     skipTime?: string;
     noTimer: boolean;
     draftStart?: string;
@@ -386,6 +389,8 @@ export namespace League {
     seasonStart?: Date;
     seasonEnd?: Date;
     completedAt?: string | null;
+    phase?: TournamentSummary['phase'];
+    signUpOpen?: boolean;
     logo?: string;
     pools: { name: string; poolSlug: string }[];
     discord?: string;

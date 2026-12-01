@@ -45,7 +45,7 @@
     @if (report.unpricedTiers.length) {
       <section class="legality__group">
         <h3 class="legality__label">Tiers Without a Cost</h3>
-        <p class="legality__meta">{{ report.unpricedTiers.join(', ') }} cost 0 points.</p>
+        <p class="legality__meta">{{ report.unpricedTiers.join(', ') }}: drafts can't start until these have a cost.</p>
       </section>
     }
 

@@ -157,11 +157,16 @@
     <pdz-select
       size="sm"
       aria-label="Sort Pokémon by"
+      [showGroupInTrigger]="false"
       [ngModel]="sortBy()"
       (ngModelChange)="sortBy.set($event)"
     >
-      @for (option of SortOptions; track option) {
-        <pdz-option [value]="option" [label]="option" />
+      @for (option of SortOptions; track option.value) {
+        <pdz-option
+          [value]="option.value"
+          [label]="option.label"
+          [group]="option.group"
+        />
       }
     </pdz-select>
   </div>

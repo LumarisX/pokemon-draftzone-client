@@ -44,6 +44,7 @@ import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
+import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { CheckComponent } from '@pdz/shared/inputs/choice/check.component';
 import { ChoiceDirective } from '@pdz/shared/inputs/choice/choice.directive';
 import { FieldErrorDirective } from '@pdz/shared/inputs/field/field-message.directive';
@@ -70,6 +71,7 @@ type AnswerValue = string | string[];
     FieldComponent,
     FieldErrorDirective,
     InputDirective,
+    EmptyStateComponent,
     SkeletonLayoutComponent,
     PageComponent,
     PageHeaderComponent,
@@ -120,6 +122,13 @@ export class LeagueSignUpComponent implements OnInit {
   );
   readonly identity = signal<TeamIdentityChoice | null>(null);
   readonly identityReady = computed(() => isChoiceComplete(this.identity()));
+
+  readonly unavailable = computed<'closed' | 'invite' | null>(() => {
+    const access = this.leagueInfo()?.signUpAccess;
+    if (access === 'closed') return 'closed';
+    if (access === 'invite' && !this.invite) return 'invite';
+    return null;
+  });
 
   readonly closed = computed(() => {
     const deadline = this.leagueInfo()?.signUpDeadline;

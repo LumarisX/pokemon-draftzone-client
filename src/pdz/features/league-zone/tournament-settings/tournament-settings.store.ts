@@ -42,7 +42,6 @@ import {
   withEveryTiebreaker,
 } from './settings-schema';
 
-const NON_DRAFTABLE_TIER_NAMES = new Set(['untiered', 'ban', 'banned']);
 
 const AD_PLATFORMS = [
   'Pokémon Showdown',
@@ -1472,11 +1471,12 @@ function tierListArtifact(
   settings: SettingsResponse,
   tierList: TierListResponse | null,
 ): TierListState {
-  const tiers = (tierList?.tierList ?? []).flatMap((tier) =>
-    tier.id && !NON_DRAFTABLE_TIER_NAMES.has(tier.name.trim().toLowerCase())
-      ? [{ id: tier.id, name: tier.name, cost: tier.cost ?? 0, color: 'neutral' }]
-      : [],
-  );
+  const tiers = (tierList?.tierList ?? []).map((tier) => ({
+    id: tier.id ?? '',
+    name: tier.name,
+    cost: tier.cost ?? 0,
+    color: 'neutral',
+  }));
   return {
     name: tierList?.name ?? null,
     slug: tierList?.meta?.slug ?? (settings.tierListId || null),

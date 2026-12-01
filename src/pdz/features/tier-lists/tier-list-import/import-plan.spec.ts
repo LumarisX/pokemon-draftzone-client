@@ -1,4 +1,4 @@
-import { ImportPreview, LeagueTier, NameMatch } from '../tier-list.model';
+import { ImportPreview, LeagueTier, NameMatch, TierPokemon } from '../tier-list.model';
 import {
   initialResolutions,
   initialTiers,
@@ -6,6 +6,7 @@ import {
   placements,
   rememberedChoices,
   replacePayload,
+  reservedTierNames,
   rowKey,
 } from './import-plan';
 
@@ -106,27 +107,25 @@ describe('import plan', () => {
 
     const payload = replacePayload(initialTiers(data), placed, existing);
 
-    expect(payload).toEqual([
-      {
-        id: 'tier-s',
-        name: 'S',
-        cost: 20,
-        pokemon: [
-          { id: 'garchomp', name: 'Garchomp', notes: undefined },
-          { id: 'gholdengo', name: 'Gholdengo', notes: undefined },
-        ],
-      },
-      {
-        name: 'A',
-        cost: 15,
-        pokemon: [{ id: 'rotomwash', name: 'Rotom-Wash', notes: 'No Trick' }],
-      },
-      {
-        name: 'Untiered',
-        cost: 0,
-        pokemon: [{ id: 'koraidon', name: 'Koraidon', notes: undefined, banned: true }],
-      },
-    ]);
+    expect(payload).toEqual({
+      tiers: [
+        {
+          id: 'tier-s',
+          name: 'S',
+          cost: 20,
+          pokemon: [
+            { id: 'garchomp', name: 'Garchomp', notes: undefined },
+            { id: 'gholdengo', name: 'Gholdengo', notes: undefined },
+          ],
+        },
+        {
+          name: 'A',
+          cost: 15,
+          pokemon: [{ id: 'rotomwash', name: 'Rotom-Wash', notes: 'No Trick' }],
+        },
+      ],
+      banned: [{ id: 'koraidon', name: 'Koraidon', notes: undefined }],
+    });
   });
 
   it('merges imported Pokémon into the existing list and leaves the rest alone', () => {
@@ -152,15 +151,28 @@ describe('import plan', () => {
       },
     ] as LeagueTier[];
 
-    const payload = mergePayload(initialTiers(data), placed, existing);
+    const existingBanned = [
+      { id: 'eternatus', name: 'Eternatus' },
+      { id: 'garchomp', name: 'Garchomp' },
+    ] as TierPokemon[];
+
+    const payload = mergePayload(initialTiers(data), placed, existing, existingBanned);
     const byName = Object.fromEntries(
-      payload.map((tier) => [tier.name, tier.pokemon.map((pokemon) => pokemon.id)]),
+      payload.tiers.map((tier) => [tier.name, tier.pokemon.map((pokemon) => pokemon.id)]),
     );
 
     expect(byName['S']).toEqual(['kingambit', 'garchomp']);
     expect(byName['B']).toEqual([]);
     expect(byName['A']).toEqual(['rotomwash']);
-    expect(byName['Untiered']).toEqual(['koraidon']);
+    expect(payload.banned.map((pokemon) => pokemon.id)).toEqual(['eternatus', 'koraidon']);
+  });
+
+  it('flags a kept tier that uses a built-in name', () => {
+    const tiers = initialTiers(preview());
+    tiers[0] = { ...tiers[0], name: ' untiered ' };
+
+    expect(reservedTierNames(tiers)).toEqual(['untiered']);
+    expect(reservedTierNames(initialTiers(preview()))).toEqual([]);
   });
 
   it('remembers only the names a person decided', () => {

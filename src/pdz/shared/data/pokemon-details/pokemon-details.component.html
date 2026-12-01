@@ -1,0 +1,224 @@
+@let mon = pokemon();
+@let active = tab();
+<div class="details__toolbar">
+  <pdz-segmented
+    size="sm"
+    aria-label="Pokémon detail section"
+    [value]="active"
+    (valueChange)="selectTab($any($event))"
+  >
+    <pdz-segmented-option value="overview" label="Overview" />
+    <pdz-segmented-option value="moves" label="Moves" />
+    @if (extraTab(); as label) {
+      <pdz-segmented-option value="extra" [label]="label" />
+    }
+  </pdz-segmented>
+
+  <div class="details__tools">
+    <ng-content select="[pdz-pokemon-details-toolbar]" />
+  </div>
+</div>
+
+<div class="details__stack">
+  <div
+    class="details__view overview"
+    [class.details__view--hidden]="active !== 'overview'"
+    [inert]="active !== 'overview'"
+  >
+    <div class="hero">
+      <pdz-sprite
+        class="hero__sprite"
+        flipped
+        size="xl"
+        [pokemon]="mon"
+        [tooltipPosition]="null"
+      ></pdz-sprite>
+
+      <dl class="hero__facts">
+        <dt class="hero__label">{{ mon.types.length > 1 ? "Types" : "Type" }}</dt>
+        <dd class="hero__value pdz-types hero__types">
+          @for (type of mon.types; track $index) {
+            <pdz-pokemon-type content="both" [type]="type"></pdz-pokemon-type>
+          }
+        </dd>
+
+        @if (mon.abilities?.length) {
+          <dt class="hero__label">Abilities</dt>
+          <dd class="hero__value">
+            <ul class="hero__abilities">
+              @for (ability of mon.abilities; track $index) {
+                <li
+                  class="hero__ability"
+                  [class.hero__ability--banned]="bannedAbilities().has(ability)"
+                >
+                  {{ ability }}
+                  @if (bannedAbilities().has(ability)) {
+                    <span class="hero__banned">Banned</span>
+                  }
+                </li>
+              }
+            </ul>
+          </dd>
+        }
+
+        @if (tier(); as tier) {
+          <dt class="hero__label">Tier</dt>
+          <dd class="hero__value hero__tier">
+            <span class="badge badge--tier">{{ tier.name }}</span>
+            @if (tier.cost != null) {
+              <span class="badge badge--cost">{{ tier.cost }} pts</span>
+            }
+            @if (isDrafted()) {
+              <span class="badge badge--drafted">
+                <pdz-icon name="check_circle" [height]="14" [fill]="true"></pdz-icon>
+                Drafted
+              </span>
+            }
+          </dd>
+        }
+      </dl>
+    </div>
+
+    <div class="stat-strips">
+      <pdz-stat-strip class="stat-strips__base" [stats]="stripStats()" />
+      @if (stripStats().scores) {
+        <pdz-stat-strip
+          class="stat-strips__scores"
+          group="scores"
+          [stats]="stripStats()"
+        />
+      }
+    </div>
+
+    @if (mon.addons?.length) {
+      <div class="info-banner info-banner--addon">
+        <pdz-icon name="tera" [height]="16"></pdz-icon>
+        <span>
+          <strong>Tera Captain</strong> available
+          <span class="info-banner__detail">+{{ mon.addons![0].cost }} pts</span>
+        </span>
+      </div>
+    }
+
+    @if (banText(); as ban) {
+      <div class="info-banner info-banner--ban">
+        <pdz-icon name="warning" [height]="16"></pdz-icon>
+        <span>{{ ban }}</span>
+      </div>
+    }
+  </div>
+
+  @let view = movesView();
+  <div
+    class="details__view details__view--fit moves"
+    [class.details__view--hidden]="active !== 'moves'"
+    [inert]="active !== 'moves'"
+  >
+    @if (active === "moves") {
+      <div pdz-field class="moves__search">
+        <input
+          pdz-input
+          size="sm"
+          type="search"
+          placeholder="Search moves"
+          aria-label="Search moves"
+          [ngModel]="moveSearch()"
+          (ngModelChange)="moveSearch.set($event)"
+        />
+      </div>
+
+      @if (view === "loading") {
+        <pdz-skeleton-layout layout="table" [count]="6" />
+      } @else if (view === "error") {
+        <pdz-empty-state
+          size="sm"
+          kind="error"
+          message="Could not load this Pokémon's moves."
+          retry="event"
+          (retried)="retryMoves()"
+        />
+      } @else if (view === "unavailable") {
+        <pdz-empty-state size="sm" message="No move data for this Pokémon." />
+      } @else if (!sortedMoves().length) {
+        <pdz-empty-state size="sm" message="No moves match that search." />
+      } @else {
+        <div
+          class="pdz-table-wrapper moves__scroll"
+          data-surface="clear"
+          data-density="compact"
+        >
+          <table
+            class="pdz-table moves__table"
+            data-sticky
+            pdzSort
+            [pdzSortActive]="moveSort().active"
+            [pdzSortDirection]="moveSort().direction"
+            (pdzSortChange)="moveSort.set($event)"
+          >
+            <thead>
+              <tr>
+                <th class="moves__kind-head" pdzSortHeader="type">Type</th>
+                <th pdzSortHeader="name">Move</th>
+                <th class="pdz-table__num" pdzSortHeader="power" start="desc">
+                  Pow.
+                </th>
+                <th class="pdz-table__num" pdzSortHeader="accuracy" start="desc">
+                  Acc.
+                </th>
+                <th class="pdz-table__num" pdzSortHeader="pp" start="desc">
+                  PP
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (move of sortedMoves(); track move.id ?? move.name) {
+                <tr>
+                  <td>
+                    <span class="moves__kind">
+                      @if (move.type) {
+                        <pdz-pokemon-type
+                          content="icon"
+                          [type]="move.type"
+                        ></pdz-pokemon-type>
+                      }
+                      <img
+                        class="moves__category"
+                        [src]="categoryIcon(move.category)"
+                        [alt]="move.category ?? ''"
+                      />
+                    </span>
+                  </td>
+                  <td
+                    class="moves__name"
+                    [class.moves__name--stab]="isStab(move.type)"
+                  >
+                    {{ move.name }}
+                    @if (isMoveBanned(move)) {
+                      <span class="moves__banned">Banned</span>
+                    }
+                  </td>
+                  <td class="pdz-table__num">{{ move.basePower || "—" }}</td>
+                  <td class="pdz-table__num">{{ accuracyText(move) }}</td>
+                  <td class="pdz-table__num">{{ move.pp ?? "—" }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="moves__foot">
+          {{ sortedMoves().length }} moves · STAB in bold
+        </p>
+      }
+    }
+  </div>
+
+  @if (extraTab()) {
+    <div
+      class="details__view extra"
+      [class.details__view--hidden]="active !== 'extra'"
+      [inert]="active !== 'extra'"
+    >
+      <ng-content select="[pdz-pokemon-details-tab]" />
+    </div>
+  }
+</div>

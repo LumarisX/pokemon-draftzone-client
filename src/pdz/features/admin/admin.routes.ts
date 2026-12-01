@@ -16,10 +16,9 @@ export const routes: Routes = [
       ),
   },
   {
-    path: 'reset-display-name',
+    path: 'accounts',
     loadComponent: () =>
-      import('./reset-display-name/reset-display-name.component').then(
-        (c) => c.ResetDisplayNameComponent,
+      import('./admin-accounts/admin-accounts.component').then(
+        (c) => c.AdminAccountsComponent,
       ),
-  },
-];
+  },];

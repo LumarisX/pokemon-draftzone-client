@@ -98,7 +98,7 @@ describe('LeagueManageDraftComponent', () => {
         },
         {
           provide: EventStreamService,
-          useValue: { on: () => EMPTY },
+          useValue: { on: () => EMPTY, reconnected: () => EMPTY },
         },
       ],
     }).compileComponents();

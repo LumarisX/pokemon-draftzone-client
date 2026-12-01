@@ -10,6 +10,9 @@
       @if (form.controls.name.hasError("maxlength")) {
         <span pdz-error>Tier name cannot exceed 30 characters</span>
       }
+      @if (form.controls.name.hasError("reserved")) {
+        <span pdz-error>Untiered and Banned are built in; pick another name</span>
+      }
     </label>
 
     <label

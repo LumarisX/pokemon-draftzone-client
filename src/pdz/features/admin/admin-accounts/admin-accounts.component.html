@@ -1,0 +1,334 @@
+<pdz-page type="detail">
+  <pdz-page-header
+    title="Accounts"
+    eyebrow="Admin"
+    subtitle="Look up an account to change its roles or sign-ins."
+  >
+    <pdz-admin-nav />
+  </pdz-page-header>
+
+  <div class="accounts">
+    <pdz-card>
+      <form class="accounts__lookup" (ngSubmit)="lookUp()">
+        <label
+          pdz-field
+          label="Account"
+          hint="A name, Discord username or profile link."
+          [error]="profileError()"
+        >
+          <input
+            pdz-input
+            type="text"
+            name="profile"
+            autocomplete="off"
+            [invalid]="!!profileError()"
+            [ngModel]="profile()"
+            (ngModelChange)="onProfile($event)"
+          />
+        </label>
+        <div class="accounts__lookup-actions">
+          <button
+            pdz-button
+            type="submit"
+            [loading]="searching() || looking()"
+          >
+            Look Up
+          </button>
+        </div>
+      </form>
+    </pdz-card>
+
+    @if (searching()) {
+      <pdz-skeleton-layout layout="list" [count]="3" />
+    } @else if (matches(); as matches) {
+      <pdz-card>
+        @if (matches.length === 0) {
+          <pdz-empty-state size="sm" message="No accounts match that." />
+        } @else {
+          <ul class="accounts__matches" aria-label="Matching accounts">
+            @for (match of matches; track match.profileId) {
+              <li class="accounts__match-row">
+                <button
+                  type="button"
+                  class="accounts__match"
+                  [class.accounts__match--selected]="
+                    lookedUp() === match.profileId
+                  "
+                  [attr.aria-pressed]="lookedUp() === match.profileId"
+                  (click)="pick(match)"
+                >
+                  <span class="accounts__match-name">
+                    {{ match.displayName ?? 'No Display Name' }}
+                  </span>
+                  <span class="accounts__meta">
+                    @if (match.discordUsername) {
+                      &#64;{{ match.discordUsername }} ·
+                    }
+                    Joined {{ match.joined | date: 'mediumDate' }} · Last
+                    sign-in {{ match.lastLogin | date: 'mediumDate' }}
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </pdz-card>
+    }
+
+    @if (loadError(); as message) {
+      <pdz-empty-state
+        kind="error"
+        heading="Account Not Loaded"
+        [message]="message"
+        retry="event"
+        (retried)="retry()"
+      />
+    } @else if (looking()) {
+      <pdz-skeleton-layout layout="form" />
+    } @else if (account(); as account) {
+      <pdz-card>
+        <div class="accounts__summary">
+          <h2 class="accounts__name">
+            {{ account.displayName ?? 'No Display Name' }}
+          </h2>
+          @if (blockedReason(); as reason) {
+            <p class="accounts__blocked">{{ reason }}</p>
+          }
+          <dl class="accounts__facts">
+            <div class="accounts__fact">
+              <dt>Status</dt>
+              <dd>{{ account.locked ? 'Locked' : 'Active' }}</dd>
+            </div>
+            <div class="accounts__fact">
+              <dt>Joined</dt>
+              <dd>{{ account.joined | date: 'mediumDate' }}</dd>
+            </div>
+            <div class="accounts__fact">
+              <dt>Last Sign-In</dt>
+              <dd>{{ account.lastLogin | date: 'medium' }}</dd>
+            </div>
+            <div class="accounts__fact">
+              <dt>Sign-Ins</dt>
+              <dd>
+                {{ account.signInCount }}
+                @if (account.blockedSignInCount > 0) {
+                  ({{ account.blockedSignInCount }} blocked)
+                }
+              </dd>
+            </div>
+            <div class="accounts__fact">
+              <dt>Data</dt>
+              <dd>{{ footprintLine() }}</dd>
+            </div>
+          </dl>
+        </div>
+      </pdz-card>
+
+      <pdz-card>
+        <div class="accounts__changes">
+          <label
+            pdz-field
+            label="Note"
+            hint="Why you're making a change. Only admins see it."
+            required
+          >
+            <textarea
+              pdz-input
+              rows="2"
+              name="note"
+              [attr.maxlength]="noteMax"
+              [disabled]="!canAct()"
+              [ngModel]="note()"
+              (ngModelChange)="note.set($event)"
+            ></textarea>
+          </label>
+
+          <section class="accounts__group" aria-labelledby="accounts-roles">
+            <h3 id="accounts-roles" class="accounts__group-title">Roles</h3>
+            @if (isOwnerAccount()) {
+              <p class="accounts__meta">Owner, set in the database.</p>
+            }
+            <div class="accounts__roles">
+              @for (option of roleOptions; track option.role) {
+                <label
+                  pdz-check
+                  [label]="option.label"
+                  [description]="option.description"
+                >
+                  <input
+                    #box
+                    pdz-checkbox
+                    type="checkbox"
+                    [attr.data-role]="option.role"
+                    [checked]="roleChecked(option.role)"
+                    [disabled]="roleDisabled(option)"
+                    (change)="setRole(option.role, box.checked)"
+                  />
+                </label>
+              }
+            </div>
+            <div class="accounts__group-actions">
+              <button
+                pdz-button
+                type="button"
+                data-action="save-roles"
+                [disabled]="!canSaveRoles()"
+                [loading]="savingRoles()"
+                (click)="saveRoles()"
+              >
+                Save Roles
+              </button>
+            </div>
+          </section>
+
+          <section class="accounts__group" aria-labelledby="accounts-actions">
+            <h3 id="accounts-actions" class="accounts__group-title">
+              Account Actions
+            </h3>
+            <ul class="accounts__actions">
+              <li class="accounts__action">
+                <div class="accounts__action-text">
+                  <span class="accounts__action-title">Reset Display Name</span>
+                  <span class="accounts__meta">Swaps in a generic name.</span>
+                </div>
+                <button
+                  pdz-button
+                  type="button"
+                  variant="outlined"
+                  color="neutral"
+                  data-action="reset-name"
+                  [disabled]="!canRunAction()"
+                  [loading]="busy() === 'reset-name'"
+                  (click)="run('reset-name')"
+                >
+                  Reset Name
+                </button>
+              </li>
+
+              <li class="accounts__action">
+                @if (account.locked) {
+                  <div class="accounts__action-text">
+                    <span class="accounts__action-title">Unlock Account</span>
+                    <span class="accounts__meta">Lets its sign-ins in again.</span>
+                  </div>
+                  <button
+                    pdz-button
+                    type="button"
+                    variant="outlined"
+                    color="neutral"
+                    data-action="unlock"
+                    [disabled]="!canRunAction()"
+                    [loading]="busy() === 'unlock'"
+                    (click)="run('unlock')"
+                  >
+                    Unlock
+                  </button>
+                } @else {
+                  <div class="accounts__action-text">
+                    <span class="accounts__action-title">Lock Account</span>
+                    <span class="accounts__meta">Blocks every sign-in to it.</span>
+                  </div>
+                  <button
+                    pdz-button
+                    type="button"
+                    variant="outlined"
+                    color="neutral"
+                    data-action="lock"
+                    [disabled]="!canRunAction()"
+                    [loading]="busy() === 'lock'"
+                    (click)="run('lock')"
+                  >
+                    Lock
+                  </button>
+                }
+              </li>
+
+              <li class="accounts__action accounts__action--field">
+                <div class="accounts__action-text">
+                  <span class="accounts__action-title">Transfer Sign-In</span>
+                  <span class="accounts__meta">
+                    Moves a new account's sign-in onto this one.
+                  </span>
+                </div>
+                <div class="accounts__transfer">
+                  <label
+                    pdz-field
+                    label="New Account"
+                    [error]="newAccountError()"
+                  >
+                    <input
+                      pdz-input
+                      type="text"
+                      name="newAccount"
+                      autocomplete="off"
+                      [invalid]="!!newAccountError()"
+                      [disabled]="!canAct()"
+                      [ngModel]="newAccount()"
+                      (ngModelChange)="onNewAccount($event)"
+                    />
+                  </label>
+                  <div class="accounts__transfer-actions">
+                    <button
+                      pdz-button
+                      type="button"
+                      variant="outlined"
+                      color="neutral"
+                      data-action="transfer"
+                      [disabled]="!canRunAction() || !newAccount().trim()"
+                      [loading]="busy() === 'transfer'"
+                      (click)="run('transfer')"
+                    >
+                      Transfer
+                    </button>
+                  </div>
+                </div>
+              </li>
+
+              <li class="accounts__action">
+                <div class="accounts__action-text">
+                  <span class="accounts__action-title">Undo Transfer</span>
+                  <span class="accounts__meta">
+                    Sends the last transferred sign-in back.
+                  </span>
+                </div>
+                <button
+                  pdz-button
+                  type="button"
+                  variant="outlined"
+                  color="neutral"
+                  data-action="undo-transfer"
+                  [disabled]="!canRunAction()"
+                  [loading]="busy() === 'undo-transfer'"
+                  (click)="run('undo-transfer')"
+                >
+                  Undo Transfer
+                </button>
+              </li>
+
+              <li class="accounts__action">
+                <div class="accounts__action-text">
+                  <span class="accounts__action-title">Undo Merge</span>
+                  <span class="accounts__meta">
+                    Splits off the last account merged in.
+                  </span>
+                </div>
+                <button
+                  pdz-button
+                  type="button"
+                  variant="outlined"
+                  color="neutral"
+                  data-action="undo-merge"
+                  [disabled]="!canRunAction()"
+                  [loading]="busy() === 'undo-merge'"
+                  (click)="run('undo-merge')"
+                >
+                  Undo Merge
+                </button>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </pdz-card>
+    }
+  </div>
+</pdz-page>

@@ -23,10 +23,12 @@ export class EventStreamService {
   private auth = inject(AuthService);
   private serverUrl = `${environment.tls ? 'https' : 'http'}://${environment.apiUrl}`;
   private events$ = new Subject<{ event: string; data: unknown }>();
+  private reconnected$ = new Subject<void>();
   private path: string | null = null;
   private connection?: AbortController;
   private retryTimer?: ReturnType<typeof setTimeout>;
   private failures = 0;
+  private connectedBefore = false;
 
   constructor() {
     this.auth.isAuthenticated$
@@ -42,11 +44,13 @@ export class EventStreamService {
     if (this.path === path) return;
     this.path = path;
     this.failures = 0;
+    this.connectedBefore = false;
     this.restart();
   }
 
   close(): void {
     this.path = null;
+    this.connectedBefore = false;
     this.stop();
   }
 
@@ -55,6 +59,10 @@ export class EventStreamService {
       filter((message) => message.event === event),
       map((message) => message.data as T),
     );
+  }
+
+  reconnected(): Observable<void> {
+    return this.reconnected$.asObservable();
   }
 
   private restart(): void {
@@ -99,6 +107,8 @@ export class EventStreamService {
       return response.status === 429 || response.status >= 500;
 
     this.failures = 0;
+    if (this.connectedBefore) this.reconnected$.next();
+    this.connectedBefore = true;
     await this.read(response.body.getReader());
     return true;
   }

@@ -42,8 +42,9 @@ import { ChoiceDirective } from '@pdz/shared/inputs/choice/choice.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
-import { BehaviorSubject, Observable, Subject, interval } from 'rxjs';
+import { BehaviorSubject, EMPTY, Observable, Subject, interval } from 'rxjs';
 import {
+  catchError,
   distinctUntilChanged,
   filter,
   finalize,
@@ -66,12 +67,14 @@ interface DraftCounterEvent {
   currentPick: CurrentPick;
   nextTeam: string;
   canDraftCounts?: Record<string, number>;
+  stuckTeams?: League.StuckTeam[];
 }
 
 interface DraftTeamEvent {
   poolSlug: string;
   team: { id: string; name: string; draft: League.LeaguePokemon[] };
   canDraftCounts?: Record<string, number>;
+  stuckTeams?: League.StuckTeam[];
 }
 
 interface DraftAddedEvent extends DraftTeamEvent {
@@ -190,6 +193,7 @@ export class LeagueManageDraftComponent implements OnInit {
   readonly teamOrder = signal<string[]>([]);
   readonly currentPick = signal<CurrentPick | undefined>(undefined);
   readonly canDraftCounts = signal<Record<string, number>>({});
+  readonly stuckTeams = signal<League.StuckTeam[]>([]);
   readonly pickTimeDisplay = signal<string | null>(null);
 
   readonly useRandomSeeding = signal(true);
@@ -307,6 +311,21 @@ export class LeagueManageDraftComponent implements OnInit {
       .join(', '),
   );
 
+  readonly clockStuckReason = computed(() => {
+    const turn = this.currentTurn();
+    if (!turn) return null;
+    return this.stuckTeams().find((entry) => entry.teamId === turn.team.id)?.reason ?? null;
+  });
+
+  readonly stuckSummary = computed(() =>
+    this.stuckTeams()
+      .flatMap((entry) => {
+        const team = this.teamsById().get(entry.teamId);
+        return team ? [team.name] : [];
+      })
+      .join(', '),
+  );
+
   ngOnInit(): void {
     this.tierListService
       .getTierList()
@@ -343,19 +362,43 @@ export class LeagueManageDraftComponent implements OnInit {
         this.startCountdown();
       });
 
+    this.eventStream
+      .reconnected()
+      .pipe(
+        switchMap(() =>
+          this.leagueZoneService.getPoolDetails(this.poolSlug() ?? undefined).pipe(
+            catchError((error) => {
+              this.showError(
+                'Could not catch up on the draft after reconnecting.',
+                error,
+              );
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((data) => {
+        this.applyPoolDetails(data);
+        this.startCountdown();
+      });
+
     this.on<DraftAddedEvent>('league.draft.added').subscribe((data) => {
       this.replaceDraft(data.team);
       if (data.canDraftCounts) this.canDraftCounts.set(data.canDraftCounts);
+      if (data.stuckTeams) this.stuckTeams.set(data.stuckTeams);
     });
 
     this.on<DraftTeamEvent>('league.draft.updated').subscribe((data) => {
       this.replaceDraft(data.team);
       if (data.canDraftCounts) this.canDraftCounts.set(data.canDraftCounts);
+      if (data.stuckTeams) this.stuckTeams.set(data.stuckTeams);
     });
 
     this.on<DraftCounterEvent>('league.draft.counter').subscribe((data) => {
       this.currentPick.set(data.currentPick);
       if (data.canDraftCounts) this.canDraftCounts.set(data.canDraftCounts);
+      if (data.stuckTeams) this.stuckTeams.set(data.stuckTeams);
       this.startCountdown();
     });
 
@@ -629,6 +672,7 @@ export class LeagueManageDraftComponent implements OnInit {
     this.teamOrder.set(data.teamOrder);
     this.currentPick.set(data.currentPick);
     this.canDraftCounts.set(data.canDraftCounts ?? {});
+    this.stuckTeams.set(data.stuckTeams ?? []);
     this.useRandomSeeding.set(data.useRandomSeeding);
     this.settings.set({
       name: data.poolName,

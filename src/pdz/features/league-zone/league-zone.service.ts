@@ -175,6 +175,7 @@ export class LeagueZoneService {
       };
       canDraft: string[];
       canDraftCounts: Record<string, number>;
+      stuckTeams?: League.StuckTeam[];
       logo: string;
     }>(
       `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/pools/${poolSlug ?? this.poolSlug()}`,

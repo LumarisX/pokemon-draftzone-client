@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '@pdz/core/services/api.service';
+import { UserRole } from '@pdz/core/services/role.service';
 import {
   ChatReport,
   ChatReportResolution,
@@ -56,6 +57,29 @@ export interface SettingsDistributions {
   shinyUnlock: ValueCount[];
 }
 
+export type GrantableRole = Exclude<UserRole, 'owner'>;
+
+export interface AccountDescription {
+  profileId: string;
+  displayName: string | null;
+  roles: UserRole[];
+  joined: string;
+  lastLogin: string;
+  locked: boolean;
+  signInCount: number;
+  blockedSignInCount: number;
+  empty: boolean;
+  footprint: { collection: string; count: number }[];
+}
+
+export interface AccountMatch {
+  profileId: string;
+  displayName: string | null;
+  discordUsername: string | null;
+  joined: string;
+  lastLogin: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private readonly apiService = inject(ApiService);
@@ -104,6 +128,75 @@ export class AdminService {
     note: string,
   ): Observable<{ reset: true }> {
     return this.apiService.post('admin/users/reset-display-name', {
+      profileId,
+      note,
+    });
+  }
+
+  searchAccounts(q: string): Observable<{ accounts: AccountMatch[] }> {
+    return this.apiService.get<{ accounts: AccountMatch[] }>(
+      'admin/accounts/search',
+      { params: { q } },
+    );
+  }
+
+  describeAccount(profileId: string): Observable<AccountDescription> {
+    return this.apiService.get<AccountDescription>(
+      `admin/accounts/${encodeURIComponent(profileId)}`,
+      { errorHandlingOptions: { suppressStatuses: [404] } },
+    );
+  }
+
+  setAccountRoles(
+    profileId: string,
+    roles: GrantableRole[],
+    note: string,
+  ): Observable<{ roles: UserRole[] }> {
+    return this.apiService.post('admin/accounts/roles', {
+      profileId,
+      roles,
+      note,
+    });
+  }
+
+  lockAccount(profileId: string, note: string): Observable<{ locked: true }> {
+    return this.apiService.post('admin/accounts/lock', { profileId, note });
+  }
+
+  unlockAccount(
+    profileId: string,
+    note: string,
+  ): Observable<{ unlocked: true }> {
+    return this.apiService.post('admin/accounts/unlock', { profileId, note });
+  }
+
+  transferAccount(
+    newAccountProfileId: string,
+    existingAccountProfileId: string,
+    note: string,
+  ): Observable<{ transferred: true }> {
+    return this.apiService.post('admin/accounts/transfer', {
+      newAccountProfileId,
+      existingAccountProfileId,
+      note,
+    });
+  }
+
+  undoAccountTransfer(
+    profileId: string,
+    note: string,
+  ): Observable<{ undone: true }> {
+    return this.apiService.post('admin/accounts/transfer/undo', {
+      profileId,
+      note,
+    });
+  }
+
+  undoAccountMerge(
+    profileId: string,
+    note: string,
+  ): Observable<{ undone: true }> {
+    return this.apiService.post('admin/accounts/merge/undo', {
       profileId,
       note,
     });

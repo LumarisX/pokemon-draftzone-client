@@ -142,7 +142,10 @@ export class TournamentPoolsComponent {
   constructor() {
     this.load();
 
-    merge(...DRAFT_EVENTS.map((event) => this.eventStream.on(event)))
+    merge(
+      ...DRAFT_EVENTS.map((event) => this.eventStream.on(event)),
+      this.eventStream.reconnected(),
+    )
       .pipe(debounceTime(500), takeUntilDestroyed())
       .subscribe(() => this.refresh());
 
@@ -220,6 +223,8 @@ export class TournamentPoolsComponent {
     if (!team) return null;
     let timer: string | null = null;
     if (pool.status === 'PAUSED') timer = 'Paused';
+    else if (pool.stuckTeams?.some((entry) => entry.team.id === team.id))
+      timer = 'Waiting on an organizer';
     else if (pool.noTimer) timer = 'No timer';
     else if (pool.skipTime) {
       const left = new Date(pool.skipTime).getTime() - now;
@@ -235,6 +240,8 @@ export class TournamentPoolsComponent {
 
   private turnLine(pool: League.PoolOverview): string | null {
     if (pool.status !== 'IN_PROGRESS') return null;
+    const yourStuck = pool.stuckTeams?.find(({ team }) => team.id === pool.yourTeam?.id);
+    if (yourStuck) return `${yourStuck.reason}. An organizer will sort it out.`;
     if (pool.owedPicks?.length) {
       if (pool.owedPicks.some(({ team }) => team.id === pool.yourTeam?.id))
         return 'Every turn has been taken; the draft is waiting on your owed picks';

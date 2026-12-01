@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  ElementRef,
   HostListener,
   inject,
   OnDestroy,
@@ -31,7 +32,10 @@ import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
 import { Subject } from 'rxjs';
 import { first, takeUntil } from 'rxjs/operators';
 import { TierListMeta, TierPokemon } from '@pdz/features/tier-lists/tier-list.model';
-import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
+import {
+  ClientTierPokemon,
+  TierListService,
+} from '@pdz/features/tier-lists/tier-list.service';
 import {
   ExportList,
   TierListExportService,
@@ -56,12 +60,18 @@ import {
   TierListSettingsDialogComponent,
   TierListSettingsDialogData,
 } from '../tier-list-settings-dialog/tier-list-settings-dialog.component';
-import { matchesSearchText, SORT_MAP, SortOption } from '../tier-list.utils';
 import {
-  PokemonEditDialogComponent,
-  PokemonEditDialogData,
-  PokemonEditDialogResult,
-} from './pokemon-edit-dialog/pokemon-edit-dialog.component';
+  BANNED_LABEL,
+  matchesSearchText,
+  SORT_MAP,
+  SORT_OPTIONS,
+  SortOption,
+  UNTIERED_LABEL,
+} from '../tier-list.utils';
+import {
+  TierPokemonDialogComponent,
+  TierPokemonDialogData,
+} from './tier-pokemon-dialog/tier-pokemon-dialog.component';
 import {
   TierDialogData,
   TierDialogResult,
@@ -119,6 +129,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   private tierListService = inject(TierListService);
   private dialogs = inject(DialogService);
   private toasts = inject(ToastService);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private destroy$ = new Subject<void>();
 
   tiers = signal<EditableTier[] | undefined>(undefined);
@@ -151,8 +162,6 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   readonly viewLink = computed(() => this.base());
   readonly historyLink = computed(() => [...this.base(), 'history']);
 
-  UNTIERED_TIER_NAME = 'Untiered';
-  BANNED_TIER_NAME = 'Banned';
   banned = signal<EditableTier | undefined>(undefined);
   readonly DEFAULT_NULL_PANEL_RATIO = 2 / 3;
   readonly MIN_NULL_PANEL_RATIO = 0.2;
@@ -212,41 +221,20 @@ export class TierListFormComponent implements OnInit, OnDestroy {
           this.ruleset.set(data.ruleset);
           this.meta.set(data.meta ?? null);
           this.loadFailed.set(false);
-          const flatTiers = [...data.tierList];
-
-          const nullTierIndex = flatTiers.findIndex(
-            (tier) =>
-              tier.name.toLowerCase() === this.UNTIERED_TIER_NAME.toLowerCase(),
-          );
-
-          const untieredTier: EditableTier =
-            nullTierIndex !== -1
-              ? (flatTiers.splice(nullTierIndex, 1)[0] as EditableTier)
-              : { name: this.UNTIERED_TIER_NAME, pokemon: [] };
-
-          const bannedPokemon: EditTierPokemon[] = [];
-          const extractBanned = (tier: EditableTier) => {
-            const kept: EditTierPokemon[] = [];
-            (tier.pokemon as EditTierPokemon[]).forEach((p) =>
-              p.draftBanned ? bannedPokemon.push(p) : kept.push(p),
-            );
-            tier.pokemon = kept;
-          };
-          (flatTiers as EditableTier[]).forEach(extractBanned);
-          extractBanned(untieredTier);
-          bannedPokemon.forEach((p) => delete p.draftBanned);
+          const bannedPokemon = (data.banned ?? []).map((pokemon) => {
+            const copy = { ...pokemon };
+            delete copy.draftBanned;
+            return copy;
+          });
 
           this.undoStack = [];
           this.redoStack = [];
           this.savedHistoryDepth = 0;
           this.canUndo.set(false);
           this.canRedo.set(false);
-          this.untiered.set(untieredTier);
-          this.banned.set({
-            name: this.BANNED_TIER_NAME,
-            pokemon: bannedPokemon,
-          });
-          this.tiers.set(flatTiers as EditableTier[]);
+          this.untiered.set({ name: UNTIERED_LABEL, pokemon: [...(data.untiered ?? [])] });
+          this.banned.set({ name: BANNED_LABEL, pokemon: bannedPokemon });
+          this.tiers.set(data.tierList.map((tier) => ({ ...tier, pokemon: [...tier.pokemon] })));
           this.isLoading.set(false);
           this.hasUnsavedChanges.set(false);
         },
@@ -421,14 +409,21 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       return;
     }
 
+    this.movePokemon(pokemon, fromTier, targetTier);
+  }
+
+  private movePokemon(
+    pokemon: EditTierPokemon,
+    fromTier: EditableTier,
+    toTier: EditableTier,
+  ): void {
     const fromIndex = fromTier.pokemon.indexOf(pokemon);
-    this.pushHistory({
-      moves: [{ pokemon, fromTier, fromIndex, toTier: targetTier }],
-    });
+    if (fromIndex === -1 || fromTier === toTier) return;
+    this.pushHistory({ moves: [{ pokemon, fromTier, fromIndex, toTier }] });
 
     fromTier.pokemon.splice(fromIndex, 1);
-    targetTier.pokemon.push(pokemon);
-    targetTier.pokemon.sort(SORT_MAP[this.sortBy()]);
+    toTier.pokemon.push(pokemon);
+    toTier.pokemon.sort(SORT_MAP[this.sortBy()]);
 
     this.flashPokemon([pokemon.id]);
     this.hasUnsavedChanges.set(true);
@@ -496,6 +491,8 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       target.tagName === 'INPUT' ||
       target.tagName === 'TEXTAREA' ||
       target.isContentEditable;
+
+    if (target.ownerDocument.querySelector('dialog[open]')) return;
 
     if (event.key === 'Escape') {
       this.clearSelection();
@@ -640,27 +637,103 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     this.togglePokemonSelection(pokemon, tier);
   }
 
-  onEditPokemon(
-    pokemon: EditTierPokemon,
-    tier: EditableTier,
-    event: Event,
-  ): void {
+  onEditPokemon(pokemon: EditTierPokemon, event: Event): void {
     event.stopPropagation();
-    this.openPokemonDialog(pokemon, tier);
+    this.openPokemonDialog(pokemon);
   }
 
   togglePokemonSelection(pokemon: EditTierPokemon, tier: EditableTier): void {
-    const selectedIds = this.selectedPokemonIds();
-    const newSelected = new Set(selectedIds);
-
-    if (newSelected.has(pokemon.id)) {
-      newSelected.delete(pokemon.id);
-    } else {
-      newSelected.add(pokemon.id);
-    }
-
+    const newSelected = new Set(this.selectedPokemonIds());
+    if (!newSelected.delete(pokemon.id)) newSelected.add(pokemon.id);
     this.selectedPokemonIds.set(newSelected);
     this.lastSelectedPokemon = { pokemon, tier };
+  }
+
+  private allGroups(): EditableTier[] {
+    return [
+      ...(this.tiers() ?? []),
+      ...[this.untiered(), this.banned()].filter(
+        (group): group is EditableTier => !!group,
+      ),
+    ];
+  }
+
+  private groupOf(pokemon: EditTierPokemon): EditableTier | undefined {
+    return this.allGroups().find((group) => group.pokemon.includes(pokemon));
+  }
+
+  private neighborOf(
+    pokemon: EditTierPokemon,
+    direction: 'prev' | 'next',
+  ): EditTierPokemon | undefined {
+    const group = this.groupOf(pokemon);
+    if (!group) return undefined;
+    const visible = group.pokemon.filter((p) => this.filterPokemon(p));
+    const index = visible.indexOf(pokemon);
+    if (index === -1) return undefined;
+    return visible[index + (direction === 'prev' ? -1 : 1)];
+  }
+
+  private showPokemon(pokemon: EditTierPokemon): void {
+    const group = this.groupOf(pokemon);
+    this.selectedPokemonIds.set(new Set([pokemon.id]));
+    this.lastSelectedPokemon = group ? { pokemon, tier: group } : null;
+    this.host.nativeElement
+      .querySelector(`[data-pokemon-id="${CSS.escape(pokemon.id)}"]`)
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  private setAllowedAbilities(pokemon: EditTierPokemon, allowed: string[]): void {
+    const bannedAbilities = (pokemon.abilities ?? []).filter(
+      (ability) => !allowed.includes(ability),
+    );
+    if (bannedAbilities.length > 0) {
+      pokemon.banned = { ...(pokemon.banned ?? {}), abilities: bannedAbilities };
+    } else if (pokemon.banned) {
+      const nextBanned = { ...pokemon.banned };
+      delete nextBanned.abilities;
+      pokemon.banned =
+        nextBanned.moves?.length || nextBanned.tera ? nextBanned : undefined;
+    }
+    this.hasUnsavedChanges.set(true);
+  }
+
+  private openPokemonDialog(pokemon: EditTierPokemon): void {
+    this.showPokemon(pokemon);
+    this.dialogs.open<TierPokemonDialogComponent, void, TierPokemonDialogData>(
+      TierPokemonDialogComponent,
+      {
+        heading: pokemon.name,
+        size: 'md',
+        data: {
+          pokemon,
+          tiers: this.tiers() ?? [],
+          untiered: this.untiered(),
+          banned: this.banned(),
+          ruleset: this.ruleset(),
+          groupOf: (p) => this.groupOf(p),
+          neighbor: (p, direction) => this.neighborOf(p, direction),
+          show: (p) => this.showPokemon(p),
+          moveTo: (p, group) => {
+            const from = this.groupOf(p);
+            if (!from) return;
+            this.movePokemon(p, from, group as EditableTier);
+            this.tiers.set([...(this.tiers() ?? [])]);
+          },
+          setAbilities: (p, allowed) => this.setAllowedAbilities(p, allowed),
+          setFormes: (p, formes) => {
+            p.formes = formes.length ? formes : undefined;
+            this.hasUnsavedChanges.set(true);
+          },
+          setNotes: (p, notes) => {
+            const next = notes.trim() || undefined;
+            if (next === p.notes) return;
+            p.notes = next;
+            this.hasUnsavedChanges.set(true);
+          },
+        },
+      },
+    );
   }
 
   private getPokemonRange(
@@ -730,71 +803,6 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     this.hasUnsavedChanges.set(true);
   }
 
-  private async openPokemonDialog(
-    pokemon: EditTierPokemon,
-    tier: EditableTier,
-  ): Promise<void> {
-    const result = await this.dialogs.open<
-      PokemonEditDialogComponent,
-      PokemonEditDialogResult,
-      PokemonEditDialogData
-    >(PokemonEditDialogComponent, {
-      heading: `Edit ${pokemon.name}`,
-      size: 'md',
-      data: {
-        pokemon,
-        currentTier: tier,
-        tiers: this.tiers() ?? [],
-        ruleset: this.ruleset(),
-      },
-    }).closed;
-
-    if (!result) return;
-
-    const allAbilities = pokemon.abilities ?? [];
-    const selectedAbilities = result.updatedSelectedAbilities ?? [];
-    const bannedAbilities = allAbilities.filter(
-      (ability) => !selectedAbilities.includes(ability),
-    );
-
-    pokemon.notes = result.updatedBanNotes?.trim() || undefined;
-    pokemon.formes = result.updatedFormes?.length
-      ? result.updatedFormes
-      : undefined;
-
-    if (bannedAbilities.length > 0) {
-      pokemon.banned = {
-        ...(pokemon.banned ?? {}),
-        abilities: bannedAbilities,
-      };
-    } else if (pokemon.banned) {
-      const nextBanned = { ...pokemon.banned };
-      delete nextBanned.abilities;
-      pokemon.banned =
-        nextBanned.moves?.length || nextBanned.tera ? nextBanned : undefined;
-    }
-
-    const targetTierName = result.updatedTier;
-    if (targetTierName !== tier.name) {
-      const targetTier =
-        targetTierName === null
-          ? this.untiered()
-          : this.tiers()?.find((t) => t.name === targetTierName);
-
-      if (targetTier) {
-        tier.pokemon = tier.pokemon.filter((p) => p.id !== pokemon.id);
-        targetTier.pokemon.push(pokemon);
-        targetTier.pokemon.sort(SORT_MAP[this.sortBy()]);
-      }
-    }
-
-    this.tiers.set([...(this.tiers() ?? [])]);
-    this.untiered.set(
-      this.untiered() ? { ...(this.untiered() as EditableTier) } : undefined,
-    );
-    this.hasUnsavedChanges.set(true);
-  }
-
   moveTier(fromIndex: number, toIndex: number): void {
     const tiers = this.tiers();
     if (!tiers || toIndex < 0 || toIndex >= tiers.length) return;
@@ -861,10 +869,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     this.hasUnsavedChanges.set(true);
   }
 
-  readonly sortOptions: { value: SortOption; label: string }[] = [
-    { value: 'BST', label: 'BST' },
-    { value: 'Name', label: 'A-Z' },
-  ];
+  readonly sortOptions = SORT_OPTIONS;
 
   setSortOption(option: SortOption): void {
     if (this.sortBy() === option) return;
@@ -993,58 +998,33 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     this.isLoading.set(true);
 
     const tiers = this.tiers();
-    const nullTier = this.untiered();
     if (!tiers) {
       this.isLoading.set(false);
       this.toasts.error('No tier data to save');
       return;
     }
 
-    const allTiers = [...tiers];
-    if (nullTier) allTiers.push(nullTier);
-
-    const tierData = allTiers.map((tier) => ({
-      id: tier.id,
-      name: tier.name,
-      cost: tier.cost ?? 0,
-      pokemon: tier.pokemon.map((p) => ({
-        id: p.id,
-        name: p.name,
-        notes: p.notes,
-        bannedAbilities: p.banned?.abilities,
-        formes: p.formes?.map((forme) => forme.id),
+    const toPayload = (p: EditTierPokemon): ClientTierPokemon => ({
+      id: p.id,
+      name: p.name,
+      notes: p.notes,
+      bannedAbilities: p.banned?.abilities,
+      formes: p.formes?.map((forme) => forme.id),
+    });
+    const payload = {
+      tiers: tiers.map((tier) => ({
+        id: tier.id,
+        name: tier.name,
+        cost: tier.cost ?? 0,
+        pokemon: tier.pokemon.map(toPayload),
       })),
-    }));
-
-    const bannedTier = this.banned();
-    if (bannedTier && bannedTier.pokemon.length > 0) {
-      const untieredEntry = tierData.find(
-        (t) => t.name === this.UNTIERED_TIER_NAME,
-      );
-      const bannedPayload = bannedTier.pokemon.map((p) => ({
-        id: p.id,
-        name: p.name,
-        notes: p.notes,
-        bannedAbilities: p.banned?.abilities,
-        formes: p.formes?.map((forme) => forme.id),
-        banned: true as const,
-      }));
-      if (untieredEntry) {
-        untieredEntry.pokemon.push(...bannedPayload);
-      } else {
-        tierData.push({
-          id: undefined,
-          name: this.UNTIERED_TIER_NAME,
-          cost: 0,
-          pokemon: bannedPayload,
-        });
-      }
-    }
+      banned: (this.banned()?.pokemon ?? []).map(toPayload),
+    };
 
     const meta = this.meta();
     this.tierListService
       .saveTierListEdit(
-        tierData,
+        payload,
         {
           ...(meta && { version: meta.version }),
           ...(this.logNote().trim() && { reason: this.logNote().trim() }),

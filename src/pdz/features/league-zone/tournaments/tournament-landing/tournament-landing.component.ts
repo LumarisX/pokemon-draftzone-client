@@ -42,6 +42,7 @@ import { PlusSignPipe } from '@pdz/shared/pipes/plus-sign.pipe';
 import { catchError, of, switchMap } from 'rxjs';
 
 type Phase =
+  | 'upcoming'
   | 'signup'
   | 'draft-soon'
   | 'drafting'
@@ -216,8 +217,13 @@ export class TournamentLandingComponent implements OnInit {
   });
 
   protected readonly signUpOpen = computed(() => {
-    const deadline = this.info()?.signUpDeadline;
-    return !!deadline && this.now() <= new Date(deadline).getTime();
+    const info = this.info();
+    const deadline = info?.signUpDeadline;
+    return (
+      !!info?.signUpOpen &&
+      !!deadline &&
+      this.now() <= new Date(deadline).getTime()
+    );
   });
 
   protected readonly phaseView = computed<PhaseView | null>(() => {
@@ -245,7 +251,7 @@ export class TournamentLandingComponent implements OnInit {
         tone: 'neutral',
       };
     }
-    if (signUp !== null && now <= signUp) {
+    if (this.signUpOpen() && signUp !== null) {
       return {
         phase: 'signup',
         icon: 'how_to_reg',
@@ -261,6 +267,15 @@ export class TournamentLandingComponent implements OnInit {
         label: 'Draft starts in',
         countdown: until(draftStart),
         tone: 'info',
+      };
+    }
+    if (info.phase === 'upcoming') {
+      return {
+        phase: 'upcoming',
+        icon: 'event_upcoming',
+        label: 'Coming Soon',
+        countdown: null,
+        tone: 'neutral',
       };
     }
     if (draftEnd !== null && now <= draftEnd) {

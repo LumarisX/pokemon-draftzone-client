@@ -311,7 +311,6 @@
                         pdz-input
                         size="sm"
                         type="number"
-                        min="0"
                         class="import__cost"
                         [attr.aria-label]="'Cost of ' + tier.name"
                         [disabled]="tier.banned"
@@ -343,6 +342,11 @@
               </tbody>
             </table>
           </div>
+          @if (reservedNames().length) {
+            <p class="import__error" role="alert">
+              Rename "{{ reservedNames()[0] }}": Untiered and Banned are built in.
+            </p>
+          }
 
           <button
             pdz-button

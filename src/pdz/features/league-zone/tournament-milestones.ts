@@ -5,12 +5,12 @@ export interface TournamentMilestone {
   at: Date;
 }
 
-type MilestoneDates = Pick<
-  League.LeagueInfo,
-  'signUpDeadline' | 'draftStart' | 'seasonStart'
->;
+type MilestoneKey = 'signUpDeadline' | 'draftStart' | 'seasonStart';
 
-const MILESTONES: { key: keyof MilestoneDates; label: string }[] = [
+type MilestoneDates = Pick<League.LeagueInfo, MilestoneKey> &
+  Partial<Pick<League.LeagueInfo, 'signUpOpen'>>;
+
+const MILESTONES: { key: MilestoneKey; label: string }[] = [
   { key: 'signUpDeadline', label: 'Sign-ups close' },
   { key: 'draftStart', label: 'The draft starts' },
   { key: 'seasonStart', label: 'The season starts' },
@@ -22,6 +22,7 @@ export function nextMilestone(
 ): TournamentMilestone | null {
   if (!info) return null;
   for (const { key, label } of MILESTONES) {
+    if (key === 'signUpDeadline' && info.signUpOpen === false) continue;
     const value = info[key];
     if (!value) continue;
     const at = new Date(value);

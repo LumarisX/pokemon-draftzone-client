@@ -20,7 +20,14 @@
     <pdz-chip pdz-page-header-meta size="sm" [tone]="statusTone">{{
       statusLabel
     }}</pdz-chip>
-    @if (onTheClock) {
+    @if (myStuckReason; as reason) {
+      <span pdz-page-header-detail>{{ reason }}. An organizer will sort it out.</span>
+    }
+    @if (myStuckReason) {
+      <pdz-chip pdz-page-header-meta size="sm" tone="warning" icon="block"
+        >Can't Finish Roster</pdz-chip
+      >
+    } @else if (onTheClock) {
       <pdz-chip
         pdz-page-header-meta
         size="sm"
@@ -30,6 +37,10 @@
         >You're on the Clock{{
           skipTimeDisplay ? " · " + skipTimeDisplay : ""
         }}</pdz-chip
+      >
+    } @else if (clockIsStuck) {
+      <pdz-chip pdz-page-header-meta size="sm" icon="hourglass_top"
+        >Waiting on an Organizer</pdz-chip
       >
     } @else if (waitingOnOwedPicks) {
       @if (myOwedPicks) {

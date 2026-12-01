@@ -27,6 +27,6 @@ export class AdminNavComponent {
   protected readonly links = [
     { path: 'users', label: 'Users' },
     { path: 'chat-reports', label: 'Chat Reports' },
-    { path: 'reset-display-name', label: 'Reset Display Name' },
+    { path: 'accounts', label: 'Accounts' },
   ].map((link) => ({ ...link, route: ['/', ADMIN_PATH, link.path] }));
 }

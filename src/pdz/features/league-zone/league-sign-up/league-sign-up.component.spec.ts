@@ -219,6 +219,22 @@ describe('LeagueSignUpComponent prefill', () => {
     expect(submitButton().disabled).toBe(true);
   });
 
+  it('shows no form while the organizers have sign-ups closed', () => {
+    leagueInfo = { signUpAccess: 'closed' };
+    create();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(submitButton()).toBeUndefined();
+    expect(el.textContent).toContain("Sign-ups aren't open");
+  });
+
+  it('shows no form for an invite-only tournament without an invite', () => {
+    leagueInfo = { signUpAccess: 'invite' };
+    create();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(submitButton()).toBeUndefined();
+    expect(el.textContent).toContain('invite only');
+  });
+
   it('does not reload Me when sign-up fails', async () => {
     signUp.mockReturnValue(throwError(() => new Error('nope')));
     const component = create();

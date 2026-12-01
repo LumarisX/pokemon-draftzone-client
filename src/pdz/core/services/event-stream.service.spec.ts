@@ -163,6 +163,33 @@ describe('EventStreamService', () => {
     expect(retryCallbacks()).toHaveLength(1);
   });
 
+  it('announces a reconnect but not the first connection', async () => {
+    fetchMock.mockImplementation(async () =>
+      streamResponse([], { open: false }),
+    );
+    let reconnects = 0;
+    service.reconnected().subscribe(() => reconnects++);
+    service.open(PATH);
+    await flush();
+
+    expect(reconnects).toBe(0);
+    retryCallbacks()[0]();
+    await flush();
+
+    expect(reconnects).toBe(1);
+  });
+
+  it('treats the first connection to a new path as fresh', async () => {
+    let reconnects = 0;
+    service.reconnected().subscribe(() => reconnects++);
+    service.open(PATH);
+    await flush();
+    service.open('leagues/pdz/tournaments/autumn-cup/draft-events');
+    await flush();
+
+    expect(reconnects).toBe(0);
+  });
+
   it('gives up on a client error such as an unknown tournament', async () => {
     fetchMock.mockResolvedValue(streamResponse([], { status: 404 }));
     service.open(PATH);

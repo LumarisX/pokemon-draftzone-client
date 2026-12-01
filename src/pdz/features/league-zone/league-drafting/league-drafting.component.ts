@@ -49,6 +49,7 @@ interface DraftAddedEvent {
     draft: League.LeaguePokemon[];
   };
   canDraftCounts?: Record<string, number>;
+  stuckTeams?: League.StuckTeam[];
 }
 
 interface DraftCounterEvent {
@@ -59,6 +60,7 @@ interface DraftCounterEvent {
     skipTime?: Date;
   };
   canDraftCounts: Record<string, number>;
+  stuckTeams?: League.StuckTeam[];
   nextTeam: string;
 }
 
@@ -73,6 +75,7 @@ interface DraftPickUpdatedEvent {
     draft: League.LeaguePokemon[];
   };
   canDraftCounts?: Record<string, number>;
+  stuckTeams?: League.StuckTeam[];
 }
 
 type DraftStatus = 'PRE_DRAFT' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED';
@@ -150,7 +153,7 @@ export class LeagueDraftComponent implements OnInit {
   private route = inject(ActivatedRoute);
 
   private countdownTick$ = new Subject<void>();
-  private reload$ = new Subject<void>();
+  private reload$ = new Subject<'load' | 'catch-up'>();
   private halfwayReminderTimer?: ReturnType<typeof setTimeout>;
   private hasAutoScrolledToCurrentRound = false;
   private readonly SCROLL_RETRY_DELAY_MS = 50;
@@ -171,6 +174,7 @@ export class LeagueDraftComponent implements OnInit {
 
   teams: League.LeagueTeam[] = [];
   canDraftCounts: Record<string, number> = {};
+  stuckTeams: League.StuckTeam[] = [];
   selectedTeam!: League.LeagueTeam;
 
   private originalDraft: League.LeaguePokemon[] = [];
@@ -338,6 +342,7 @@ export class LeagueDraftComponent implements OnInit {
     this.poolName = data.poolName;
     this.currentPick = data.currentPick;
     this.canDraftCounts = data.canDraftCounts ?? {};
+    this.stuckTeams = data.stuckTeams ?? [];
     this.noTimer = data.noTimer;
     this.draftDetails.orderProgression = data.orderProgression;
     this.draftDetails.sequentialTurns = data.sequentialTurns;
@@ -354,16 +359,21 @@ export class LeagueDraftComponent implements OnInit {
 
   loadDraftDetails(): void {
     this.loadFailed = false;
-    this.reload$.next();
+    this.reload$.next('load');
   }
 
   private watchDraftDetails(): void {
     this.reload$
       .pipe(
-        switchMap(() =>
+        switchMap((reason) =>
           this.leagueService.getPoolDetails().pipe(
             catchError(() => {
-              this.loadFailed = true;
+              if (reason === 'load') this.loadFailed = true;
+              else
+                this.notificationService.show(
+                  'Could not catch up on the draft after reconnecting.',
+                  'error',
+                );
               return EMPTY;
             }),
           ),
@@ -371,15 +381,34 @@ export class LeagueDraftComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((data) => {
-        const previouslySelectedTeamId = this.selectedTeam?.id;
+        const previous = this.selectedTeam;
+        const staged =
+          previous && this.hasPendingChanges
+            ? {
+                draft: previous.draft,
+                picks: previous.picks,
+                original: this.originalDraft,
+                picksChanged: this.picksChanged,
+              }
+            : undefined;
         this.applyDraftDetails(data);
         this.selectedTeam =
-          this.teams.find((team) => team.id === previouslySelectedTeamId) ??
+          this.teams.find((team) => team.id === previous?.id) ??
           this.teams[0];
         this.originalDraft = [...(this.selectedTeam?.draft ?? [])];
+        if (staged && this.selectedTeam?.id === previous?.id)
+          this.restoreStaged(staged);
         this.isLoading = false;
         this.scheduleScrollToCurrentRoundOnLoad();
         this.startCountdown();
+      });
+
+    this.eventStream
+      .reconnected()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.loadFailed) this.loadDraftDetails();
+        else if (!this.isLoading) this.reload$.next('catch-up');
       });
 
     this.route.paramMap
@@ -392,6 +421,42 @@ export class LeagueDraftComponent implements OnInit {
         this.resetBoard();
         this.loadDraftDetails();
       });
+  }
+
+  private restoreStaged(staged: {
+    draft: League.LeaguePokemon[];
+    picks: League.LeaguePokemon[][];
+    original: League.LeaguePokemon[];
+    picksChanged: boolean;
+  }): void {
+    const team = this.selectedTeam;
+    const saved = team.draft.map((pokemon) => pokemon.id);
+    const unchanged =
+      saved.length === staged.original.length &&
+      staged.original.every((pokemon) => saved.includes(pokemon.id));
+    if (!unchanged) {
+      this.notificationService.show(
+        'This roster changed while you were offline, so your unsaved picks were reset.',
+        'warning',
+      );
+      return;
+    }
+    const taken = new Set(
+      this.draftDetails.allowDuplicates
+        ? []
+        : this.teams
+            .filter((entry) => entry.id !== team.id)
+            .flatMap((entry) => entry.draft.map((pokemon) => pokemon.id)),
+    );
+    team.draft = staged.draft.filter((pokemon) => !taken.has(pokemon.id));
+    team.picks = staged.picks.map((round) =>
+      round.filter((pokemon) => !taken.has(pokemon.id)),
+    );
+    team.pointTotal = team.draft.reduce(
+      (points, pokemon) => points + (pokemon.cost ?? 0),
+      0,
+    );
+    this.picksChanged = staged.picksChanged;
   }
 
   private resetBoard(): void {
@@ -472,6 +537,7 @@ export class LeagueDraftComponent implements OnInit {
       }
 
       this.canDraftCounts = data.canDraftCounts ?? {};
+      this.stuckTeams = data.stuckTeams ?? [];
       this.notificationService.show(
         pokemon
           ? `${data.team.name} drafted ${pokemon.name}!`
@@ -510,6 +576,7 @@ export class LeagueDraftComponent implements OnInit {
       }
 
       this.canDraftCounts = data.canDraftCounts ?? {};
+      this.stuckTeams = data.stuckTeams ?? [];
       this.notificationService.show(
         this.pickUpdateMessage(data),
         data.pokemon ? 'info' : 'warning',
@@ -525,6 +592,7 @@ export class LeagueDraftComponent implements OnInit {
       if (this.leagueService.poolSlug() !== data.poolSlug) return;
       this.currentPick = data.currentPick;
       this.canDraftCounts = data.canDraftCounts ?? {};
+      this.stuckTeams = data.stuckTeams ?? [];
       this.startCountdown();
     });
 
@@ -905,6 +973,20 @@ export class LeagueDraftComponent implements OnInit {
 
   get onTheClock(): boolean {
     return this.isInProgress && !!this.currentPickingTeam()?.isCoach;
+  }
+
+  get myStuckReason(): string | null {
+    const mine = new Set(this.teams.filter((team) => team.isCoach).map((team) => team.id));
+    return this.stuckTeams.find((entry) => mine.has(entry.teamId))?.reason ?? null;
+  }
+
+  get clockIsStuck(): boolean {
+    const team = this.currentPickingTeam();
+    return (
+      this.isInProgress &&
+      !!team &&
+      this.stuckTeams.some((entry) => entry.teamId === team.id)
+    );
   }
 
   get waitingOnOwedPicks(): boolean {

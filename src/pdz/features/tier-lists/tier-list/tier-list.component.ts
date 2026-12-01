@@ -79,6 +79,7 @@ import {
 } from '../tier-list.service';
 import { SpriteState } from '@pdz/shared/images/sprite/sprite.component';
 import {
+  BANNED_LABEL,
   filterBySearch,
   makeBanString,
   SORT_MAP,
@@ -86,11 +87,13 @@ import {
   SortOption,
 } from './tier-list.utils';
 
+type ViewTier = LeagueTier & { banned?: boolean };
+
 interface DraftPokemonAction {
   action: 'draft';
   teraCapt: boolean;
   pokemon: TierPokemon;
-  tier: LeagueTier;
+  tier: ViewTier;
 }
 
 @Component({
@@ -138,6 +141,7 @@ export class TierListComponent implements OnInit, OnDestroy {
   private sharedPools = new Set<string>();
   private coachedTeamIds = new Set<string>();
   tiers = signal<LeagueTier[] | undefined>(undefined);
+  banned = signal<TierPokemon[]>([]);
   ruleset = signal<string | undefined>(undefined);
   format = signal<string | undefined>(undefined);
   meta = signal<TierListMeta | null>(null);
@@ -199,16 +203,12 @@ export class TierListComponent implements OnInit, OnDestroy {
       name: this.tierListName(),
       format: this.format(),
       ruleset: this.ruleset(),
-      tiers: tiers
-        .filter((tier) => tier.name !== 'Banned')
-        .map((tier) => ({
-          name: tier.name,
-          cost: tier.cost,
-          pokemon: tier.pokemon.map(({ id, name }) => ({ id, name })),
-        })),
-      banned: (tiers.find((tier) => tier.name === 'Banned')?.pokemon ?? []).map(
-        ({ id, name }) => ({ id, name }),
-      ),
+      tiers: tiers.map((tier) => ({
+        name: tier.name,
+        cost: tier.cost,
+        pokemon: tier.pokemon.map(({ id, name }) => ({ id, name })),
+      })),
+      banned: this.banned().map(({ id, name }) => ({ id, name })),
     };
   }
 
@@ -305,12 +305,16 @@ export class TierListComponent implements OnInit, OnDestroy {
 
   compact: boolean = false;
 
-  readonly sortedTiers = computed(() => {
+  readonly sortedTiers = computed((): ViewTier[] | null => {
     const sortBy = this.sortBy();
     const tiers = this.tiers();
     if (!tiers) return null;
 
-    return tiers.map((tier) => ({
+    const banned = this.banned();
+    const all: ViewTier[] = banned.length
+      ? [{ name: BANNED_LABEL, pokemon: banned, banned: true }, ...tiers]
+      : tiers;
+    return all.map((tier) => ({
       ...tier,
       pokemon: [...tier.pokemon].sort(SORT_MAP[sortBy]),
     }));
@@ -428,6 +432,7 @@ export class TierListComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (data) => {
           this.tiers.set(data.tierList);
+          this.banned.set(data.banned ?? []);
           this.ruleset.set(data.ruleset);
           this.format.set(data.format);
           this.meta.set(data.meta ?? null);
@@ -441,18 +446,30 @@ export class TierListComponent implements OnInit, OnDestroy {
         },
       });
 
+    this.loadDrafted(true);
+  }
+
+  private loadDrafted(selectPool: boolean): void {
     this.tierListService
       .getDraftedByPool()
       .pipe(first())
-      .subscribe(({ pools, selected, sharedPools, coachedTeamIds }) => {
-        this.drafted.set(pools);
-        this.sharedPools = new Set(sharedPools);
-        this.coachedTeamIds = new Set(coachedTeamIds);
-        if (selected) this.selectedPool.set(selected);
+      .subscribe({
+        next: ({ pools, selected, sharedPools, coachedTeamIds }) => {
+          this.drafted.set(pools);
+          this.sharedPools = new Set(sharedPools);
+          this.coachedTeamIds = new Set(coachedTeamIds);
+          if (selectPool && selected) this.selectedPool.set(selected);
+        },
+        error: () => this.toasts.error('Could not load drafted Pokémon.'),
       });
   }
 
   private subscribeToLiveUpdates(): void {
+    this.eventStream
+      .reconnected()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.loadDrafted(false));
+
     this.eventStream
       .on<{
         pick: {
@@ -537,12 +554,12 @@ export class TierListComponent implements OnInit, OnDestroy {
 
   async openPokemonDetails(
     pokemon: TierPokemon,
-    tier: LeagueTier,
+    tier: ViewTier,
   ): Promise<void> {
     const displayedTiers = this.displayedTiers();
     if (!displayedTiers) return;
 
-    const flatList: { pokemon: TierPokemon; tier: LeagueTier }[] = [];
+    const flatList: { pokemon: TierPokemon; tier: ViewTier }[] = [];
     for (const t of displayedTiers) {
       for (const p of this.getVisiblePokemon(t)) {
         flatList.push({ pokemon: p, tier: t });
@@ -591,7 +608,7 @@ export class TierListComponent implements OnInit, OnDestroy {
 
   private buildPokemonDialogData(
     pokemon: TierPokemon,
-    tier: LeagueTier,
+    tier: ViewTier,
   ): PokemonDialogData {
     const isDrafted = this.isPokemonDrafted(pokemon) || this.isBanTier(tier);
     const buttons: PokemonDialogButton[] = [];
@@ -632,7 +649,7 @@ export class TierListComponent implements OnInit, OnDestroy {
     };
   }
 
-  getVisiblePokemon(tier: LeagueTier): TierPokemon[] {
+  getVisiblePokemon(tier: ViewTier): TierPokemon[] {
     return tier.pokemon.filter(
       (p) =>
         this.typeInFilter(p) && (this.showDrafted || !this.isPokemonDrafted(p)),
@@ -655,15 +672,15 @@ export class TierListComponent implements OnInit, OnDestroy {
     return getTeamLogoSrc(this.draftPick(pokemon)?.teamLogo);
   }
 
-  isBanTier(tier: LeagueTier): boolean {
-    return tier.name === 'Ban' || tier.name === 'Banned';
+  isBanTier(tier: ViewTier): boolean {
+    return !!tier.banned;
   }
 
-  isTierExpanded(tier: LeagueTier): boolean {
+  isTierExpanded(tier: ViewTier): boolean {
     return this.expandedTierName() === tier.name;
   }
 
-  toggleTierExpanded(tier: LeagueTier): void {
+  toggleTierExpanded(tier: ViewTier): void {
     this.expandedTierName.update((name) =>
       name === tier.name ? null : tier.name,
     );
