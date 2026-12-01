@@ -6,6 +6,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { SCORES } from '@pdz/shared/data';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { STAT_TABLE_COLUMNS, StatTableSort } from './stat-table';
@@ -33,6 +34,8 @@ export class StatTableComponent {
 
   readonly columns = STAT_TABLE_COLUMNS;
 
+  readonly scoreCount = SCORES.length;
+
   readonly identitySpan = computed(() => (this.lead() ? 4 : 3));
 
   readonly template = computed(() =>
@@ -44,7 +47,7 @@ export class StatTableComponent {
       'repeat(6, var(--stat-table-stat))',
       'var(--stat-table-bst)',
       'var(--stat-table-spacer)',
-      'repeat(4, var(--stat-table-score))',
+      `repeat(${SCORES.length}, var(--stat-table-score))`,
       this.trailLabel() ? 'var(--stat-table-trail)' : null,
     ]
       .filter(Boolean)

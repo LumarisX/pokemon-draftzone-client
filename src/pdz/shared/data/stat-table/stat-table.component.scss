@@ -79,10 +79,6 @@ $border: 1px solid var(--pdz-cmp-stat-table-border, #{pdz.color(border-control)}
     grid-column: span 7;
   }
 
-  &__group--scores {
-    grid-column: span 4;
-  }
-
   &__spacer,
   &__header--spacer {
     padding: 0 pdz.space(2xs);

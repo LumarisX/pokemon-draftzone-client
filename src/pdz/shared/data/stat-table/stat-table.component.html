@@ -22,7 +22,12 @@
     </div>
     <div class="stat-table__header stat-table__group--stats">Stats</div>
     <div class="stat-table__header stat-table__header--spacer"></div>
-    <div class="stat-table__header stat-table__group--scores">Scores</div>
+    <div
+      class="stat-table__header stat-table__group--scores"
+      [style.grid-column]="'span ' + scoreCount"
+    >
+      Scores
+    </div>
     @if (trailLabel(); as label) {
       <div
         class="stat-table__header stat-table__header--trail"
