@@ -46,16 +46,11 @@
   gap: 0;
   min-width: 0;
   flex: 0 0 40%;
-  padding: pdz.space(sm);
-  border: 1px solid pdz.color(border-subtle);
-  border-radius: pdz.shape(corner-lg);
-  background-color: pdz.color(raised);
 
   @include respond-above(medium) {
     flex: 0 0 auto;
     min-width: 280px;
     max-width: 320px;
-    padding: pdz.space(md);
   }
 
   .tier--null {
@@ -79,23 +74,19 @@
   touch-action: none;
   transition: background-color pdz.duration(base) pdz.easing(standard);
 
-  &::before {
-    content: "";
-    position: absolute;
-    left: pdz.space(xs);
-    right: pdz.space(xs);
-    height: 2px;
-    border-radius: pdz.shape(corner-full);
+  &:hover {
+    background-color: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
   }
 
   &__grip {
-    position: relative;
     width: 36px;
     height: 4px;
     border-radius: pdz.shape(corner-full);
-    background-color: pdz.color(outline);
-    opacity: 0.7;
-    transition: background-color pdz.duration(base) pdz.easing(standard);
+    background-color: pdz.color(border-control);
   }
 }
 
@@ -108,12 +99,6 @@
 
   &__header {
     padding-block: pdz.space(2xs);
-
-    &--null {
-      background-color: pdz.color(state-pressed);
-      color: pdz.color(on-surface);
-      border-bottom: 1px solid pdz.color(border-control);
-    }
 
     &--banned {
       background-color: pdz.color(danger-container);
@@ -131,10 +116,6 @@
   &__actions-row {
     display: flex;
     flex-direction: row;
-
-    .pdz-btn:not([data-color="danger"]) {
-      --pdz-btn-accent: currentColor;
-    }
   }
 
   &__pokemon-list {
@@ -154,11 +135,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      color: pdz.color(on-surface-variant);
+      color: pdz.color(on-surface-muted);
       @include text(body-sm);
-      font-style: italic;
       min-height: 120px;
-      border: 2px dashed pdz.color(border-control);
+      border: 1px dashed pdz.color(border-control);
       border-radius: pdz.shape(corner-xs);
       margin: pdz.space(2xs);
 
@@ -243,26 +223,11 @@
   }
 
   &:hover {
-    border-color: pdz.color(primary-accent);
     box-shadow: var(--pdz-elevation-1);
   }
 
-  &__select-indicator {
-    position: absolute;
-    top: calc(-1 * #{pdz.space(xs)});
-    right: calc(-1 * #{pdz.space(xs)});
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: pdz.color(primary);
-    border-radius: pdz.shape(corner-full);
-    padding: pdz.space(2xs);
-    box-shadow: var(--pdz-elevation-2);
-    z-index: 1;
-
-    pdz-icon {
-      color: pdz.color(on-primary);
-    }
+  &:focus-visible {
+    @include pdz.focus-ring;
   }
 
   &__sprite {
@@ -277,28 +242,15 @@
   }
 
   &__edit {
-    --pdz-btn-accent: #{pdz.color(primary-accent)};
     flex-shrink: 0;
-    opacity: 0.7;
-    transition: opacity pdz.duration(base) pdz.easing(standard);
-  }
-
-  &:hover &__edit {
-    opacity: 1;
   }
 
   &--selected {
-    background-color: pdz.color(primary-container);
-    border-color: pdz.color(primary-accent);
-    border-width: 1px;
-
-    &:hover {
-      background-color: pdz.color(primary-container-high);
-    }
-
-    .pokemon-entry__edit {
-      opacity: 1;
-    }
+    background: linear-gradient(
+        pdz.color(state-selected),
+        pdz.color(state-selected)
+      ),
+      pdz.color(raised-high);
   }
 
   &--flash {
@@ -317,15 +269,4 @@
 .toolbar__note {
   width: 16rem;
   max-width: 100%;
-}
-
-.unsaved-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: pdz.space(xs);
-  padding: pdz.space(2xs) pdz.space(sm);
-  background-color: pdz.color(warning-container);
-  color: pdz.color(on-warning-container);
-  border-radius: pdz.shape(corner-full);
-  @include text(label);
 }

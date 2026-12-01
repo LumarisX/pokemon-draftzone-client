@@ -127,7 +127,7 @@
 <ng-template #body>
 <div class="toolbar">
   <div class="toolbar__search">
-    <pdz-icon name="search" size="xs"></pdz-icon>
+    <pdz-icon name="search" size="xs" aria-hidden="true"></pdz-icon>
     <input
       pdz-input
       size="sm"
@@ -176,26 +176,24 @@
       pdz-button
       pdz-menu-trigger
       size="sm"
-      variant="outlined"
-      color="neutral"
+      [color]="hiddenTypeCount() > 0 ? 'primary' : 'neutral'"
+      [variant]="hiddenTypeCount() > 0 ? 'tonal' : 'outlined'"
       icon="filter_list"
-      class="filter-trigger"
-      [class.filter-trigger--active]="hiddenTypeCount() > 0"
     >
-      Filter
       @if (hiddenTypeCount() > 0) {
-        <span class="filter-badge">{{ hiddenTypeCount() }} hidden</span>
+        Filter · {{ hiddenTypeCount() }} Hidden
+      } @else {
+        Filter
       }
     </button>
 
     <div class="filter-panel">
       <div class="filter-panel__header">
-        <div class="filter-type-option">
+        <label pdz-check label="All Types" class="filter-type-option">
           <input
             pdz-checkbox
             type="checkbox"
             #allTypes
-            id="filter-all-types"
             [checked]="selectedTypes().length === types.length"
             [indeterminate]="
               selectedTypes().length > 0 &&
@@ -203,29 +201,28 @@
             "
             (change)="updateFilter(allTypes.checked)"
           />
-          <label for="filter-all-types">All Types</label>
-        </div>
+        </label>
         <button pdz-button size="sm" (click)="applyFilter()">Apply</button>
       </div>
       <div class="filter-panel__list">
         @for (type of types; track $index; let i = $index) {
-          <div class="filter-type-option">
+          <label pdz-check class="filter-type-option">
             <input
               pdz-checkbox
               type="checkbox"
               #typeBox
-              [attr.id]="'filter-type-' + type"
+              [attr.aria-label]="type"
               [checked]="selectedTypes().includes(type)"
               (change)="updateFilter(typeBox.checked, i)"
             />
-            <label [attr.for]="'filter-type-' + type">
+            <span pdz-check-label>
               <pdz-pokemon-type
                 size="sm"
                 [type]="type"
                 [variant]="selectedTypes().includes(type) ? 'solid' : 'outline'"
               />
-            </label>
-          </div>
+            </span>
+          </label>
         }
       </div>
     </div>
@@ -250,12 +247,12 @@
     <button
       pdz-button
       size="sm"
-      [color]="showDrafted ? 'primary' : 'neutral'"
-      [variant]="showDrafted ? 'tonal' : 'outlined'"
-      [icon]="showDrafted ? 'visibility' : 'visibility_off'"
-      [attr.aria-pressed]="showDrafted"
-      pdzTooltip="{{ showDrafted ? 'Hide drafted' : 'Show drafted' }}"
-      (click)="showDrafted = !showDrafted"
+      [color]="showDrafted() ? 'primary' : 'neutral'"
+      [variant]="showDrafted() ? 'tonal' : 'outlined'"
+      [icon]="showDrafted() ? 'visibility' : 'visibility_off'"
+      [attr.aria-pressed]="showDrafted()"
+      pdzTooltip="{{ showDrafted() ? 'Hide drafted' : 'Show drafted' }}"
+      (click)="showDrafted.set(!showDrafted())"
     >
       Drafted
     </button>
@@ -264,12 +261,12 @@
   <button
     pdz-button
     size="sm"
-    [color]="compact ? 'primary' : 'neutral'"
-    [variant]="compact ? 'tonal' : 'outlined'"
-    [icon]="compact ? 'grid_view' : 'view_list'"
-    [attr.aria-pressed]="compact"
-    pdzTooltip="{{ compact ? 'Show details' : 'Compact grid' }}"
-    (click)="compact = !compact"
+    [color]="compact() ? 'primary' : 'neutral'"
+    [variant]="compact() ? 'tonal' : 'outlined'"
+    [icon]="compact() ? 'grid_view' : 'view_list'"
+    [attr.aria-pressed]="compact()"
+    pdzTooltip="{{ compact() ? 'Show details' : 'Compact grid' }}"
+    (click)="compact.set(!compact())"
   >
     Compact
   </button>
@@ -305,6 +302,7 @@
               pill
               size="xs"
               variant="ghost"
+              color="neutral"
               class="tier__expand-button"
               [icon]="
                 isTierExpanded(tier) ? 'close_fullscreen' : 'open_in_full'
@@ -318,7 +316,7 @@
 
           <div
             class="tier__pokemon-list"
-            [class.tier__pokemon-list--compact]="compact"
+            [class.tier__pokemon-list--compact]="compact()"
             [class.tier__pokemon-list--empty]="visiblePokemon.length === 0"
           >
             @if (visiblePokemon.length > 0) {
@@ -329,7 +327,7 @@
             @if (visiblePokemon.length === 0) {
               <span>No Pokémon match</span>
             }
-            @if (compact) {
+            @if (compact()) {
               @for (pokemon of visiblePokemon; track pokemon.id) {
                 <button
                   type="button"
@@ -379,6 +377,12 @@
                         [pdzTooltip]="makeWarningString(pokemon)"
                         name="warning"
                       ></pdz-icon>
+                    }
+                    @if (sortedStatOf(pokemon); as stat) {
+                      <span class="pokemon-entry__stat">
+                        <span class="pokemon-entry__stat-label">{{ stat.label }}</span>
+                        {{ stat.value }}
+                      </span>
                     }
                   </span>
                 </button>

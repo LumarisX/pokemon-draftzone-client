@@ -33,7 +33,7 @@
       pdz-icon {
         position: absolute;
         left: pdz.space(xs);
-        color: pdz.color(on-surface-variant);
+        color: pdz.color(on-surface-muted);
         pointer-events: none;
       }
     }
@@ -88,10 +88,10 @@
       justify-content: space-between;
       gap: pdz.space(sm);
       padding: pdz.space(sm) pdz.space(md);
-      background-color: pdz.color(primary-container);
-      color: pdz.color(on-primary-container);
+      background-color: pdz.color(raised);
+      color: pdz.color(on-surface);
       border-radius: pdz.shape(corner-md) pdz.shape(corner-md) 0 0;
-      border-bottom: 1px solid pdz.color(primary-border);
+      border-bottom: 1px solid pdz.color(border-subtle);
       position: sticky;
       top: 0;
       z-index: pdz.z(sticky);
@@ -117,13 +117,12 @@
       align-items: center;
       gap: pdz.space(2xs);
       @include text(label);
-      color: pdz.color(on-primary-container);
-      opacity: 0.7;
+      color: pdz.color(on-surface-muted);
     }
 
     &__name {
       @include text(subtitle);
-      color: pdz.color(on-primary-container);
+      color: inherit;
     }
 
     &__pokemon-list {

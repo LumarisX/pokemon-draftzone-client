@@ -3,20 +3,19 @@ import {
   booleanAttribute,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
-  EventEmitter,
   inject,
   input,
-  OnDestroy,
   OnInit,
-  Output,
+  output,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { Router, RouterModule } from '@angular/router';
@@ -55,6 +54,7 @@ import {
 import { PokemonTypeComponent } from '@pdz/shared/data/pokemon-type/pokemon-type.component';
 import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
+import { CheckComponent } from '@pdz/shared/inputs/choice/check.component';
 import { ChoiceDirective } from '@pdz/shared/inputs/choice/choice.directive';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
@@ -67,8 +67,7 @@ import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { MenuComponent } from '@pdz/shared/menu/menu.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
-import { Subject } from 'rxjs';
-import { first, takeUntil } from 'rxjs/operators';
+import { first } from 'rxjs/operators';
 import { League } from '@pdz/features/league-zone/league.interface';
 import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
 import { LeagueTier, TierListMeta, TierPokemon } from '../tier-list.model';
@@ -84,6 +83,7 @@ import {
   makeBanString,
   SORT_MAP,
   SORT_OPTIONS,
+  sortedStat,
   SortOption,
 } from './tier-list.utils';
 
@@ -103,6 +103,7 @@ interface DraftPokemonAction {
     RouterModule,
     FormsModule,
     ChoiceDirective,
+    CheckComponent,
     TooltipDirective,
     ReactiveFormsModule,
     SkeletonLayoutComponent,
@@ -126,11 +127,11 @@ interface DraftPokemonAction {
   ],
   styleUrls: ['./tier-list.component.scss'],
 })
-export class TierListComponent implements OnInit, OnDestroy {
+export class TierListComponent implements OnInit {
   private tierListService = inject(TierListService);
   private eventStream = inject(EventStreamService);
   private dialogs = inject(DialogService);
-  private destroy$ = new Subject<void>();
+  private destroyRef = inject(DestroyRef);
 
   readonly header = input<string>();
   readonly showHeader = input(true, { transform: booleanAttribute });
@@ -303,7 +304,7 @@ export class TierListComponent implements OnInit, OnDestroy {
   readonly SortOptions = SORT_OPTIONS;
   readonly types = TYPES;
 
-  compact: boolean = false;
+  readonly compact = signal(false);
 
   readonly sortedTiers = computed((): ViewTier[] | null => {
     const sortBy = this.sortBy();
@@ -419,11 +420,6 @@ export class TierListComponent implements OnInit, OnDestroy {
     this.subscribeToLiveUpdates();
   }
 
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
-
   protected loadTierList(): void {
     this.loadError.set(null);
     this.tierListService
@@ -467,7 +463,7 @@ export class TierListComponent implements OnInit, OnDestroy {
   private subscribeToLiveUpdates(): void {
     this.eventStream
       .reconnected()
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.loadDrafted(false));
 
     this.eventStream
@@ -484,7 +480,7 @@ export class TierListComponent implements OnInit, OnDestroy {
         };
         canDraftTeams: string[];
       }>('league.draft.added')
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((data) => {
         const pokemon = data.pick.pokemon;
         if (!pokemon) return;
@@ -542,7 +538,7 @@ export class TierListComponent implements OnInit, OnDestroy {
 
   readonly altButtonText = input<string>();
 
-  @Output() pokemonSelected = new EventEmitter<{
+  readonly pokemonSelected = output<{
     id: string;
     name: string;
     addons?: string[];
@@ -550,7 +546,7 @@ export class TierListComponent implements OnInit, OnDestroy {
     cost?: number;
   }>();
 
-  showDrafted: boolean = true;
+  readonly showDrafted = signal(true);
 
   async openPokemonDetails(
     pokemon: TierPokemon,
@@ -649,10 +645,15 @@ export class TierListComponent implements OnInit, OnDestroy {
     };
   }
 
+  sortedStatOf(pokemon: TierPokemon): { label: string; value: string } | null {
+    return sortedStat(this.sortBy(), pokemon);
+  }
+
   getVisiblePokemon(tier: ViewTier): TierPokemon[] {
     return tier.pokemon.filter(
       (p) =>
-        this.typeInFilter(p) && (this.showDrafted || !this.isPokemonDrafted(p)),
+        this.typeInFilter(p) &&
+        (this.showDrafted() || !this.isPokemonDrafted(p)),
     );
   }
 

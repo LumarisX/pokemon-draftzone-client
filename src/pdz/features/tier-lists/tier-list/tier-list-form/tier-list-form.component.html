@@ -6,10 +6,9 @@
     backLabel="Back to the List"
   >
     @if (hasUnsavedChanges()) {
-      <div pdz-page-header-meta class="unsaved-indicator">
-        <pdz-icon size="xs" name="edit"></pdz-icon>
+      <pdz-chip pdz-page-header-meta tone="warning" icon="edit">
         Unsaved changes
-      </div>
+      </pdz-chip>
     }
 
     <div pdz-page-header-actions class="header-actions">
@@ -59,6 +58,7 @@
         variant="ghost"
         icon="undo"
         color="neutral"
+        aria-label="Undo"
         [disabled]="!canUndo()"
         (click)="undo()"
         pdzTooltip="Undo (Ctrl+Z)"
@@ -70,6 +70,7 @@
         variant="ghost"
         icon="redo"
         color="neutral"
+        aria-label="Redo"
         [disabled]="!canRedo()"
         (click)="redo()"
         pdzTooltip="Redo (Ctrl+Y)"
@@ -77,7 +78,7 @@
     </div>
 
     <div class="toolbar__search">
-      <pdz-icon class="toolbar__search-icon" name="search" size="xs"></pdz-icon>
+      <pdz-icon class="toolbar__search-icon" name="search" size="xs" aria-hidden="true"></pdz-icon>
       <input
         pdz-input
         size="sm"
@@ -190,6 +191,9 @@
 
             <div
               class="tier__pokemon-list"
+              role="listbox"
+              aria-multiselectable="true"
+              [attr.aria-label]="untiered()!.name"
               (dragover)="onDragOver($event, untiered()!)"
               (dragleave)="onDragLeave($event, untiered()!)"
               (drop)="onDrop($event, untiered()!)"
@@ -199,12 +203,12 @@
               "
             >
               @if (untiered()!.pokemon.length > 0) {
-                <span class="tier__count"
+                <span class="tier__count" aria-hidden="true"
                   >{{ untiered()!.pokemon.length }} Pokémon</span
                 >
               }
               @if (untiered()!.pokemon.length === 0) {
-                <span>Drop Pokémon here to remove from tiers</span>
+                <span aria-hidden="true">Drop Pokémon here to remove from tiers</span>
               }
 
               @for (pokemon of untiered()!.pokemon; track pokemon.id) {
@@ -212,18 +216,18 @@
                   <div
                     class="pokemon-entry"
                     draggable="true"
-                    [attr.data-pokemon-id]="pokemon.id"                    (dragstart)="onDragStart($event, pokemon, untiered()!)"
+                    role="option"
+                    tabindex="0"
+                    [attr.aria-selected]="isPokemonSelected(pokemon)"
+                    [attr.data-pokemon-id]="pokemon.id"
+                    (dragstart)="onDragStart($event, pokemon, untiered()!)"
                     (dragend)="onDragEnd()"
                     (click)="onPokemonClick(pokemon, untiered()!, $event)"
+                    (keydown.enter)="onPokemonKey(pokemon, untiered()!, $event)"
+                    (keydown.space)="onPokemonKey(pokemon, untiered()!, $event)"
                     [class.pokemon-entry--selected]="isPokemonSelected(pokemon)"
                     [class.pokemon-entry--flash]="isPokemonFlashing(pokemon)"
                   >
-                    @if (isPokemonSelected(pokemon)) {
-                      <div class="pokemon-entry__select-indicator">
-                        <pdz-icon name="check_circle" size="xs"></pdz-icon>
-                      </div>
-                    }
-
                     <div class="pokemon-entry__sprite">
                       <pdz-sprite size="sm" [pokemon]="spriteFor(pokemon)"></pdz-sprite>
                     </div>
@@ -238,6 +242,7 @@
                       pill
                       size="xs"
                       variant="ghost"
+                      color="neutral"
                       icon="edit"
                       class="pokemon-entry__edit"
                       [attr.aria-label]="'Edit ' + pokemon.name"
@@ -272,6 +277,9 @@
 
             <div
               class="tier__pokemon-list"
+              role="listbox"
+              aria-multiselectable="true"
+              [attr.aria-label]="banned()!.name"
               (dragover)="onDragOver($event, banned()!)"
               (dragleave)="onDragLeave($event, banned()!)"
               (drop)="onDrop($event, banned()!)"
@@ -279,12 +287,12 @@
               [class.tier__pokemon-list--empty]="banned()!.pokemon.length === 0"
             >
               @if (banned()!.pokemon.length > 0) {
-                <span class="tier__count"
+                <span class="tier__count" aria-hidden="true"
                   >{{ banned()!.pokemon.length }} Pokémon</span
                 >
               }
               @if (banned()!.pokemon.length === 0) {
-                <span>Drag Pokémon here to ban from draft</span>
+                <span aria-hidden="true">Drag Pokémon here to ban from draft</span>
               }
 
               @for (pokemon of banned()!.pokemon; track pokemon.id) {
@@ -292,18 +300,18 @@
                   <div
                     class="pokemon-entry"
                     draggable="true"
-                    [attr.data-pokemon-id]="pokemon.id"                    (dragstart)="onDragStart($event, pokemon, banned()!)"
+                    role="option"
+                    tabindex="0"
+                    [attr.aria-selected]="isPokemonSelected(pokemon)"
+                    [attr.data-pokemon-id]="pokemon.id"
+                    (dragstart)="onDragStart($event, pokemon, banned()!)"
                     (dragend)="onDragEnd()"
                     (click)="onPokemonClick(pokemon, banned()!, $event)"
+                    (keydown.enter)="onPokemonKey(pokemon, banned()!, $event)"
+                    (keydown.space)="onPokemonKey(pokemon, banned()!, $event)"
                     [class.pokemon-entry--selected]="isPokemonSelected(pokemon)"
                     [class.pokemon-entry--flash]="isPokemonFlashing(pokemon)"
                   >
-                    @if (isPokemonSelected(pokemon)) {
-                      <div class="pokemon-entry__select-indicator">
-                        <pdz-icon name="check_circle" size="xs"></pdz-icon>
-                      </div>
-                    }
-
                     <div class="pokemon-entry__sprite">
                       <pdz-sprite size="sm" [pokemon]="spriteFor(pokemon)"></pdz-sprite>
                     </div>
@@ -318,6 +326,7 @@
                       pill
                       size="xs"
                       variant="ghost"
+                      color="neutral"
                       icon="edit"
                       class="pokemon-entry__edit"
                       [attr.aria-label]="'Edit ' + pokemon.name"
@@ -401,6 +410,9 @@
 
             <div
               class="tier__pokemon-list"
+              role="listbox"
+              aria-multiselectable="true"
+              [attr.aria-label]="tier.name"
               (dragover)="onDragOver($event, tier)"
               (dragleave)="onDragLeave($event, tier)"
               (drop)="onDrop($event, tier)"
@@ -408,12 +420,12 @@
               [class.tier__pokemon-list--empty]="tier.pokemon.length === 0"
             >
               @if (tier.pokemon.length > 0) {
-                <span class="tier__count"
+                <span class="tier__count" aria-hidden="true"
                   >{{ tier.pokemon.length }} Pokémon</span
                 >
               }
               @if (tier.pokemon.length === 0) {
-                <span>Drag Pokémon here</span>
+                <span aria-hidden="true">Drag Pokémon here</span>
               }
 
               @for (pokemon of tier.pokemon; track pokemon.id) {
@@ -421,19 +433,19 @@
                   <div
                     class="pokemon-entry"
                     draggable="true"
-                    [attr.data-pokemon-id]="pokemon.id"                    (dragstart)="onDragStart($event, pokemon, tier)"
+                    role="option"
+                    tabindex="0"
+                    [attr.aria-selected]="isPokemonSelected(pokemon)"
+                    [attr.data-pokemon-id]="pokemon.id"
+                    (dragstart)="onDragStart($event, pokemon, tier)"
                     (dragend)="onDragEnd()"
                     (click)="onPokemonClick(pokemon, tier, $event)"
+                    (keydown.enter)="onPokemonKey(pokemon, tier, $event)"
+                    (keydown.space)="onPokemonKey(pokemon, tier, $event)"
                     [class.pokemon-entry--selected]="isPokemonSelected(pokemon)"
                     [class.pokemon-entry--flash]="isPokemonFlashing(pokemon)"
                     [class.pokemon-entry--draft-banned]="pokemon.draftBanned"
                   >
-                    @if (isPokemonSelected(pokemon)) {
-                      <div class="pokemon-entry__select-indicator">
-                        <pdz-icon name="check_circle" size="xs"></pdz-icon>
-                      </div>
-                    }
-
                     <div class="pokemon-entry__sprite">
                       <pdz-sprite size="sm" [pokemon]="spriteFor(pokemon)"></pdz-sprite>
                     </div>
@@ -448,6 +460,7 @@
                       pill
                       size="xs"
                       variant="ghost"
+                      color="neutral"
                       icon="edit"
                       class="pokemon-entry__edit"
                       [attr.aria-label]="'Edit ' + pokemon.name"
@@ -466,12 +479,10 @@
           size="lg"
           variant="outlined"
           color="neutral"
-          class="add-tier-button"
+          icon="add"
           aria-label="Add new tier"
           (click)="addNewTier()"
-        >
-          <pdz-icon name="add" size="xl"></pdz-icon>
-        </button>
+        ></button>
       </div>
     }
   </div>

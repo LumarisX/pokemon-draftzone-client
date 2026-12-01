@@ -1,4 +1,4 @@
-import { StatScores, Type } from '@pdz/shared/data';
+import { formatScore, StatScores, Type } from '@pdz/shared/data';
 import { TierPokemon } from '../tier-list.model';
 
 function normalizeText(text: string): string {
@@ -161,3 +161,29 @@ export const SORT_MAP: Record<
   Speed: byScore('speed'),
   Name: (x, y) => x.id.localeCompare(y.id),
 };
+
+const SORT_STATS: Partial<
+  Record<SortOption, { label: string; value: (p: TierPokemon) => string }>
+> = {
+  BST: { label: 'BST', value: (p) => `${p.bst}` },
+  HP: { label: 'HP', value: (p) => `${p.stats.hp}` },
+  ATK: { label: 'Atk', value: (p) => `${p.stats.atk}` },
+  DEF: { label: 'Def', value: (p) => `${p.stats.def}` },
+  SPA: { label: 'SpA', value: (p) => `${p.stats.spa}` },
+  SPD: { label: 'SpD', value: (p) => `${p.stats.spd}` },
+  SPE: { label: 'Spe', value: (p) => `${p.stats.spe}` },
+  Overall: { label: 'Overall', value: (p) => formatScore(p.scores?.overall) },
+  Power: { label: 'Power', value: (p) => formatScore(p.scores?.power) },
+  Bulk: { label: 'Bulk', value: (p) => formatScore(p.scores?.bulk) },
+  Speed: { label: 'Speed', value: (p) => formatScore(p.scores?.speed) },
+};
+
+export function sortedStat(
+  option: SortOption,
+  pokemon: TierPokemon,
+): { label: string; value: string } | null {
+  const stat = SORT_STATS[option];
+  if (!stat) return null;
+  const value = stat.value(pokemon);
+  return value ? { label: stat.label, value } : null;
+}

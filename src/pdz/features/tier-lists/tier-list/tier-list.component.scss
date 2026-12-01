@@ -44,7 +44,7 @@ a.header-lineage:focus-visible {
 
 .toolbar {
   &__search input {
-    padding-right: calc(pdz.space(xs) * 2 + 1.5rem);
+    padding-right: calc(pdz.space(xs) * 2 + #{pdz.control-height(xs)});
   }
 
   &__search-clear {
@@ -57,21 +57,6 @@ a.header-lineage:focus-visible {
   }
 }
 
-
-.filter-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 pdz.space(xs);
-  background-color: pdz.color(warning-container);
-  color: pdz.color(on-warning-container);
-  border-radius: pdz.shape(corner-full);
-  @include text(label);
-}
-
-.filter-trigger--active {
-  --pdz-btn-border: #{pdz.color(warning)};
-  --pdz-btn-accent: #{pdz.color(on-warning-container)};
-}
 
 .filter-panel {
   display: flex;
@@ -99,15 +84,8 @@ a.header-lineage:focus-visible {
 .filter-type-option {
   display: flex;
   align-items: center;
-  gap: pdz.space(sm);
   padding: pdz.space(2xs) pdz.space(xs);
   border-radius: pdz.shape(corner-xs);
-  cursor: pointer;
-
-  label {
-    flex: 1;
-    cursor: pointer;
-  }
 
   &:hover {
     background-color: pdz.color(state-hover);
@@ -138,13 +116,7 @@ a.header-lineage:focus-visible {
   }
 
   &__expand-button {
-    --pdz-btn-accent: currentColor;
     flex-shrink: 0;
-    opacity: 0.7;
-
-    &:hover {
-      opacity: 1;
-    }
   }
 
   &__count {
@@ -171,12 +143,11 @@ a.header-lineage:focus-visible {
       align-items: center;
       justify-content: center;
       min-height: 5rem;
-      border: 2px dashed pdz.color(border-control);
+      border: 1px dashed pdz.color(border-control);
       border-radius: pdz.shape(corner-xs);
       margin: pdz.space(2xs);
-      color: pdz.color(on-surface-variant);
+      color: pdz.color(on-surface-muted);
       @include text(body-sm);
-      font-style: italic;
 
       span {
         text-align: center;
@@ -204,23 +175,18 @@ a.header-lineage:focus-visible {
   align-items: center;
   gap: pdz.space(xs);
   padding: pdz.space(xs);
-  background-color: pdz.color(raised-high);
-  border: 1px solid pdz.color(border-subtle);
+  background-color: transparent;
+  border: none;
   border-radius: pdz.shape(corner-sm);
   cursor: pointer;
   transition:
     background-color pdz.duration(base) pdz.easing(standard),
-    border-color pdz.duration(base) pdz.easing(standard),
-    box-shadow pdz.duration(base) pdz.easing(standard),
     transform pdz.duration(fast) pdz.easing(standard);
   position: relative;
   user-select: none;
 
   &:hover:not(.is-drafted) {
-    background-color: pdz.color(primary-container-low);
-    border-color: pdz.color(primary-accent);
-    box-shadow: var(--pdz-elevation-1);
-    transform: translateY(-1px);
+    background-color: pdz.color(state-hover);
   }
 
   &:active:not(.is-drafted) {
@@ -234,9 +200,22 @@ a.header-lineage:focus-visible {
   &__side {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-end;
+    align-self: stretch;
     gap: pdz.space(2xs);
     flex-shrink: 0;
+  }
+
+  &__stat {
+    margin-top: auto;
+    @include pdz.text(meta);
+    @include pdz.numeric;
+    color: pdz.color(on-surface-muted);
+    white-space: nowrap;
+  }
+
+  &__stat-label {
+    @include pdz.text(label-caps);
   }
 
   &__tera {
@@ -244,7 +223,7 @@ a.header-lineage:focus-visible {
     align-items: center;
     gap: pdz.space(2xs);
     @include text(label);
-    color: pdz.color(on-surface-variant);
+    color: pdz.color(on-surface-muted);
   }
 
   &__ban-icon {
@@ -253,8 +232,19 @@ a.header-lineage:focus-visible {
   }
 
   &.is-drafted {
-    background-color: pdz.color(surface-disabled);
     cursor: default;
+  }
+}
+
+.tier:not(.tier--expanded) .tier__pokemon-list:not(.tier__pokemon-list--compact) {
+  row-gap: 0;
+
+  .pokemon-entry {
+    border-radius: 0;
+  }
+
+  .pokemon-entry + .pokemon-entry {
+    border-top: 1px solid pdz.color(border-subtle);
   }
 }
 
@@ -274,8 +264,7 @@ a.header-lineage:focus-visible {
     transform pdz.duration(fast) pdz.easing(standard);
 
   &:hover:not(.is-drafted) {
-    background-color: pdz.color(primary-container-low);
-    transform: translateY(-1px);
+    background-color: pdz.color(state-hover);
   }
 
   &:active:not(.is-drafted) {

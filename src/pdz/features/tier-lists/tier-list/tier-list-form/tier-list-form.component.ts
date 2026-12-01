@@ -1,13 +1,15 @@
 import {
   Component,
   computed,
+  DestroyRef,
   ElementRef,
-  HostListener,
   inject,
   OnDestroy,
   OnInit,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { toApiError } from '@pdz/core/services/api-error';
@@ -29,8 +31,7 @@ import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { MenuComponent } from '@pdz/shared/menu/menu.component';
 import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
-import { Subject } from 'rxjs';
-import { first, takeUntil } from 'rxjs/operators';
+import { first } from 'rxjs/operators';
 import { TierListMeta, TierPokemon } from '@pdz/features/tier-lists/tier-list.model';
 import {
   ClientTierPokemon,
@@ -121,16 +122,24 @@ interface EditableTier {
     PageComponent,
     PageHeaderComponent,
     SettingsLockComponent,
+    ChipComponent,
   ],
   templateUrl: './tier-list-form.component.html',
   styleUrls: ['./tier-list-form.component.scss'],
+  host: {
+    '(document:pointermove)': 'onDocumentPointerMove($event)',
+    '(document:pointerup)': 'onDocumentPointerUp($event)',
+    '(document:pointercancel)': 'onDocumentPointerCancel($event)',
+    '(window:keydown)': 'onKeyDown($event)',
+    '(window:beforeunload)': 'onBeforeUnload($event)',
+  },
 })
 export class TierListFormComponent implements OnInit, OnDestroy {
   private tierListService = inject(TierListService);
   private dialogs = inject(DialogService);
   private toasts = inject(ToastService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private destroy$ = new Subject<void>();
+  private destroyRef = inject(DestroyRef);
 
   tiers = signal<EditableTier[] | undefined>(undefined);
   untiered = signal<EditableTier | undefined>(undefined);
@@ -206,15 +215,13 @@ export class TierListFormComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopNullPanelResize();
-    this.destroy$.next();
-    this.destroy$.complete();
   }
 
   loadTierList(): void {
     this.isLoading.set(true);
     this.tierListService
       .getTierListEdit()
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
           if (data.name) this.tierListName.set(data.name);
@@ -317,7 +324,6 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     }
   }
 
-  @HostListener('document:pointermove', ['$event'])
   onDocumentPointerMove(event: PointerEvent): void {
     if (!this.isResizingNullPanel()) return;
     if (
@@ -333,7 +339,6 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     this.nullPanelRatio.set(this.clampNullPanelRatio(nextRatio));
   }
 
-  @HostListener('document:pointerup', ['$event'])
   onDocumentPointerUp(event: PointerEvent): void {
     if (!this.isResizingNullPanel()) return;
     if (
@@ -346,7 +351,6 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     this.stopNullPanelResize();
   }
 
-  @HostListener('document:pointercancel', ['$event'])
   onDocumentPointerCancel(event: PointerEvent): void {
     if (!this.isResizingNullPanel()) return;
     if (
@@ -484,7 +488,6 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     this.canRedo.set(false);
   }
 
-  @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     const target = event.target as HTMLElement;
     const isTyping =
@@ -598,10 +601,20 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     this.flashPokemon(entry.moves.map((m) => m.pokemon.id));
   }
 
+  onPokemonKey(
+    pokemon: EditTierPokemon,
+    tier: EditableTier,
+    event: Event,
+  ): void {
+    if (event.target !== event.currentTarget) return;
+    event.preventDefault();
+    this.onPokemonClick(pokemon, tier, event as KeyboardEvent);
+  }
+
   onPokemonClick(
     pokemon: EditTierPokemon,
     tier: EditableTier,
-    event: MouseEvent,
+    event: MouseEvent | KeyboardEvent,
   ): void {
     event.stopPropagation();
 
@@ -959,7 +972,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   openSettings(): void {
     this.tierListService
       .getSettings()
-      .pipe(first(), takeUntil(this.destroy$))
+      .pipe(first(), takeUntilDestroyed(this.destroyRef))
       .subscribe(async (settings) => {
         const result = await this.dialogs.open<
           TierListSettingsDialogComponent,
@@ -1032,7 +1045,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
         },
         meta?.slug,
       )
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
           this.isLoading.set(false);
@@ -1079,7 +1092,6 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     if (reload) this.loadTierList();
   }
 
-  @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(event: BeforeUnloadEvent): void {
     if (this.hasUnsavedChanges()) {
       event.preventDefault();
