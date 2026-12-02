@@ -107,6 +107,13 @@ import {
   ToastService,
   ToastTone,
 } from '@pdz/shared/feedback/toast/toast.service';
+import {
+  CATCH_UP_FAILED_TOAST,
+  ROSTER_RESET_TOAST,
+  SAVE_FAILED_TOAST,
+  halfwayToast,
+  organizerChangeToast,
+} from '@pdz/features/league-zone/league-drafting/draft-toasts';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { CheckComponent } from '@pdz/shared/inputs/choice/check.component';
 import { ChoiceDirective } from '@pdz/shared/inputs/choice/choice.directive';
@@ -804,10 +811,72 @@ export class DebugComponentsComponent {
 
   private readonly toast = inject(ToastService);
 
-  readonly toastTones: ToastTone[] = ['success', 'error', 'warning', 'info'];
+  readonly toastTones: { tone: ToastTone; label: string }[] = [
+    { tone: 'success', label: 'Success' },
+    { tone: 'error', label: 'Error' },
+    { tone: 'warning', label: 'Warning' },
+    { tone: 'info', label: 'Info' },
+  ];
+
+  readonly draftToasts: { label: string; tone: ToastTone; message: string }[] =
+    [
+      {
+        label: 'Halfway Reminder',
+        tone: 'warning',
+        message: halfwayToast(150_000),
+      },
+      {
+        label: 'Organizer Swapped a Pick',
+        tone: 'info',
+        message: organizerChangeToast({
+          teamName: 'Vermilion Volts',
+          round: 2,
+          previous: { name: 'Garchomp' },
+          pokemon: { name: 'Dragapult' },
+        }),
+      },
+      {
+        label: 'Organizer Set a Pick',
+        tone: 'info',
+        message: organizerChangeToast({
+          teamName: 'Vermilion Volts',
+          round: 4,
+          pokemon: { name: 'Kingambit' },
+        }),
+      },
+      {
+        label: 'Organizer Cleared a Pick',
+        tone: 'warning',
+        message: organizerChangeToast({
+          teamName: 'Vermilion Volts',
+          previous: { name: 'Garchomp' },
+        }),
+      },
+      {
+        label: 'Organizer Changed a Hidden Pick',
+        tone: 'info',
+        message: organizerChangeToast({
+          teamName: 'Vermilion Volts',
+          round: 1,
+          pokemon: { name: 'Dragapult' },
+          picksHidden: true,
+        }),
+      },
+      { label: 'Roster Reset', tone: 'warning', message: ROSTER_RESET_TOAST },
+      { label: 'Save Failed', tone: 'error', message: SAVE_FAILED_TOAST },
+      {
+        label: 'Catch-Up Failed',
+        tone: 'error',
+        message: CATCH_UP_FAILED_TOAST,
+      },
+    ];
 
   fireToast(tone: ToastTone) {
     this.toast.show({ tone, message: TOAST_SAMPLES[tone] });
+  }
+
+  fireDraftToast(toast: { tone: ToastTone; message: string }) {
+    this.toast.show({ tone: toast.tone, message: toast.message });
   }
 
   fireWithTitle() {

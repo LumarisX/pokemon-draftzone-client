@@ -38,7 +38,7 @@ import { LeagueTeamsComponent } from './league-teams/league-teams.component';
 import { LeagueTradesComponent } from './league-trades/league-trades.component';
 import { OrganizerInviteComponent } from './organizer-invite/organizer-invite.component';
 import { TournamentCreateComponent } from './tournament-create/tournament-create.component';
-import { TournamentDraftComponent } from './tournaments/tournament-draft/tournament-draft.component';
+import { tournamentDraftRedirect } from './tournaments/tournament-draft/tournament-draft.guard';
 import { TournamentPoolsComponent } from './tournaments/tournament-pools/tournament-pools.component';
 import { TournamentLandingComponent } from './tournaments/tournament-landing/tournament-landing.component';
 import { TournamentLayoutComponent } from './tournaments/tournament-layout/tournament-layout.component';
@@ -169,7 +169,8 @@ export const routes: Routes = [
       },
       {
         path: 'draft',
-        component: TournamentDraftComponent,
+        canActivate: [tournamentDraftRedirect],
+        children: [],
       },
       {
         path: 'pools',

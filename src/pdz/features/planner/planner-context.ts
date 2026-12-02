@@ -5,6 +5,7 @@ import { StatScores } from '@pdz/shared/data';
 export type PlannerTier = {
   tier: string;
   cost: number | null;
+  rank: number;
   scores?: StatScores;
 };
 

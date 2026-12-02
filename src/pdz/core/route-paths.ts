@@ -1,6 +1,8 @@
 export const DRAFT_OVERVIEW_PATH = 'drafts';
 export const PLANNER_PATH = 'planner';
 export const LEAGUE_ZONE_PATH = 'leagues';
+export const TOURNAMENTS_PATH = 'tournaments';
+export const POOLS_PATH = 'pools';
 export const DASHBOARD_PATH = 'dashboard';
 export const PROFILE_PATH = 'profile';
 export const EXTERNAL_TOURNAMENTS_PATH = 'external-tournaments';

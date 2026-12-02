@@ -130,6 +130,37 @@ describe('search engine', () => {
     });
   });
 
+  describe('tier list fields', () => {
+    const pool = new Map([
+      ['charizard', { tier: 'S', cost: 18 }],
+      ['clefable', { tier: 'A', cost: 12 }],
+      ['landorus', { tier: 'S', cost: 20 }],
+      ['blissey', { tier: 'C', cost: null }],
+    ]);
+    const poolOf = (pokemon: PokemonFullData) => pool.get(pokemon.id);
+    const ids = (searches: Parameters<typeof compileQuery>[0]['searches']) =>
+      LIST.filter(compileQuery({ searches }, index, scoresOf, poolOf)).map((p) => p.id);
+
+    it('matches any picked tier', () => {
+      expect(ids([{ field: 'poolTier', operator: 'eq', value: 'S' }])).toEqual(['charizard', 'landorus']);
+      expect(
+        ids([
+          { field: 'poolTier', operator: 'eq', value: 'a' },
+          { field: 'poolTier', operator: 'eq', value: 'c' },
+        ]),
+      ).toEqual(['clefable', 'blissey']);
+    });
+
+    it('compares cost and skips Pokémon without one', () => {
+      expect(ids([{ field: 'poolCost', operator: 'lte', value: 18 }])).toEqual(['charizard', 'clefable']);
+    });
+
+    it('matches nothing without a tier list', () => {
+      const filter = { field: 'poolTier' as const, operator: 'eq' as const, value: 'S' };
+      expect(LIST.filter(compileFilter(filter, index, scoresOf))).toEqual([]);
+    });
+  });
+
   describe('quick search', () => {
     const rank = (text: string) => {
       const quick = compileQuick(text, index);

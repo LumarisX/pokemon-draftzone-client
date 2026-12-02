@@ -172,6 +172,7 @@ export class LeagueZoneService {
         round: number;
         position: number;
         skipTime?: Date;
+        turnLength?: number;
       };
       canDraft: string[];
       canDraftCounts: Record<string, number>;
@@ -296,9 +297,13 @@ export class LeagueZoneService {
 
   getCoachData(options?: {
     suppressStatuses?: number[];
+    leagueSlug?: string;
+    tournamentSlug?: string;
   }): Observable<League.CoachProfile> {
+    const leagueSlug = options?.leagueSlug ?? this.leagueSlug();
+    const tournamentSlug = options?.tournamentSlug ?? this.tournamentSlug();
     return this.apiService.get(
-      `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/signup`,
+      `${ROOTPATH}/${leagueSlug}/tournaments/${tournamentSlug}/signup`,
       {
         errorHandlingOptions: { suppressStatuses: options?.suppressStatuses },
       },

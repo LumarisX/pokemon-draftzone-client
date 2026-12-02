@@ -131,12 +131,13 @@ export class TournamentPlannerService {
     const tiers = new Map<string, PlannerTier>();
     const options: PokemonSearchOption[] = [];
 
-    for (const tier of tierList) {
+    tierList.forEach((tier, rank) => {
       for (const pokemon of tier.pokemon) {
         if (pokemon.draftBanned || tiers.has(pokemon.id)) continue;
         tiers.set(pokemon.id, {
           tier: tier.name,
           cost: tier.cost ?? null,
+          rank,
           scores: pokemon.scores,
         });
         options.push({
@@ -146,7 +147,7 @@ export class TournamentPlannerService {
           ...(tier.cost != null ? { cost: tier.cost } : {}),
         });
       }
-    }
+    });
 
     const myTeam = group?.teams.find((team) => team.isCoach) ?? null;
     const owners = new Map<string, PlannerOwner>();
@@ -160,6 +161,7 @@ export class TournamentPlannerService {
       tiers.set(pokemon.id, {
         tier: pokemon.tier ?? '',
         cost: pokemon.cost ?? null,
+        rank: tierList.length,
       });
       options.push({
         id: pokemon.id,

@@ -72,6 +72,7 @@ import { InViewDirective } from '../in-view.directive';
 import {
   FIELD_CATEGORIES,
   FIELD_DEFINITIONS,
+  FieldDefinition,
   LegacySearchPokemonRequest,
   SearchField,
   SearchFieldType,
@@ -88,6 +89,7 @@ import { SaveSearchesServices } from '../save-searches.service';
 export type SearchPoolEntry = {
   tier: string;
   cost: number | null;
+  rank?: number;
   scores?: StatScores;
 };
 
@@ -140,11 +142,7 @@ const FIT_SORT: SortFieldOption = {
   defaultDir: 'desc',
 };
 
-const COST_SORT: SortFieldOption = {
-  value: 'cost',
-  label: 'Cost',
-  defaultDir: 'desc',
-};
+const POOL_SORT = 'cost';
 
 const SORT_FIELD_OPTIONS: SortFieldOption[] = [
   { value: 'num', label: 'Dex #', defaultDir: 'asc' },
@@ -358,11 +356,20 @@ export class PokemonSearchCoreComponent implements OnInit {
     () => this.sortField() === FIT_SORT.value && this.canFit(),
   );
 
-  readonly sortOptions = computed(() => [
-    ...(this.canFit() ? [FIT_SORT] : []),
-    ...(this.hasCosts() ? [COST_SORT] : []),
-    ...SORT_FIELD_OPTIONS,
-  ]);
+  readonly poolSortLabel = computed(() =>
+    this.pool()?.size ? (this.hasCosts() ? 'Cost' : 'Tier') : null,
+  );
+
+  readonly sortOptions = computed<SortFieldOption[]>(() => {
+    const poolLabel = this.poolSortLabel();
+    return [
+      ...(this.canFit() ? [FIT_SORT] : []),
+      ...(poolLabel
+        ? [{ value: POOL_SORT, label: poolLabel, defaultDir: 'desc' as const }]
+        : []),
+      ...SORT_FIELD_OPTIONS,
+    ];
+  });
 
   private readonly scoresOf = computed(() => {
     const pool = this.pool();
@@ -386,8 +393,14 @@ export class PokemonSearchCoreComponent implements OnInit {
     const text = this.quickText();
     const searches = this.activeFilters();
     const rank = text ? compileQuick(text, index) : undefined;
+    const pool = this.pool();
     const filter = searches.length
-      ? compileQuery({ searches, combine: this.combine() }, index, this.scoresOf())
+      ? compileQuery(
+          { searches, combine: this.combine() },
+          index,
+          this.scoresOf(),
+          pool ? (pokemon) => pool.get(pokemon.id) : undefined,
+        )
       : undefined;
     if (!rank && !filter) return null;
     return {
@@ -397,12 +410,20 @@ export class PokemonSearchCoreComponent implements OnInit {
     };
   });
 
-  readonly fieldGroups = FIELD_CATEGORIES.map((category) => ({
-    category,
-    fields: FIELD_DEFINITIONS.filter(
-      (field) => (field.category ?? 'Other') === category,
-    ),
-  })).filter((group) => group.fields.length > 0);
+  readonly fieldGroups = computed(() => {
+    const available = (field: FieldDefinition) =>
+      field.requires === 'cost'
+        ? this.hasCosts()
+        : field.requires === 'pool'
+          ? !!this.pool()?.size
+          : true;
+    return FIELD_CATEGORIES.map((category) => ({
+      category,
+      fields: FIELD_DEFINITIONS.filter(
+        (field) => (field.category ?? 'Other') === category && available(field),
+      ),
+    })).filter((group) => group.fields.length > 0);
+  });
 
   readonly hasQuery = computed(
     () => !!this.quickName().trim() || this.filters().length > 0,
@@ -434,6 +455,7 @@ export class PokemonSearchCoreComponent implements OnInit {
       this.learnsetState().learnsets?.moves.map((move) => move.name) ??
       list.flatMap(moveNames);
     return new Map<SearchField, readonly string[]>([
+      ['poolTier', this.poolTiers()],
       ['abilities', uniqueSorted(list.flatMap((p) => p.abilities ?? []))],
       ['tier', uniqueSorted(list.map((p) => p.tier))],
       ['natDexTier', uniqueSorted(list.map((p) => p.natDexTier))],
@@ -445,9 +467,22 @@ export class PokemonSearchCoreComponent implements OnInit {
     ]);
   });
 
+  private readonly poolTiers = computed(() => {
+    const entries = [...(this.pool()?.values() ?? [])].filter(
+      (entry) => !!entry.tier,
+    );
+    entries.sort(
+      (a, b) =>
+        (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER),
+    );
+    return [...new Set(entries.map((entry) => entry.tier))];
+  });
+
   readonly noFilters: readonly SearchFilter[] = [];
 
-  readonly rovingField = signal<SearchField>(this.fieldGroups[0].fields[0].key);
+  readonly rovingField = linkedSignal<SearchField>(
+    () => this.fieldGroups()[0].fields[0].key,
+  );
 
   readonly activeFields = computed(
     () => new Set(this.activeFilters().map((filter) => filter.field)),
@@ -882,8 +917,11 @@ export class PokemonSearchCoreComponent implements OnInit {
   private sortValueOf(pokemon: PokemonFullData): string | number {
     const field = this.sortField();
     switch (field) {
-      case 'cost':
-        return this.pool()?.get(pokemon.id)?.cost ?? 0;
+      case POOL_SORT: {
+        const entry = this.pool()?.get(pokemon.id);
+        if (this.hasCosts()) return entry?.cost ?? 0;
+        return -(entry?.rank ?? Number.MAX_SAFE_INTEGER);
+      }
       case 'name':
         return pokemon.name;
       case 'bst':

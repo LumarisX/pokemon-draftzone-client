@@ -43,7 +43,6 @@ const PAGE_HEADER_EXEMPT = new Set([
   "features/pages/landing/landing.component",
   "features/pages/not-found/not-found.component",
   "features/pages/external-link/external-link.component",
-  "features/league-zone/tournaments/tournament-draft/tournament-draft.component",
   "features/planner/planner.component",
   "features/drafts/legacy/draft-list/legacy-draft-list.component",
   "features/drafts/legacy/draft-team/legacy-draft-team.component",
@@ -54,7 +53,6 @@ const PAGE_TYPE_EXEMPT = new Set([
   "features/pages/landing/landing.component",
   "features/pages/not-found/not-found.component",
   "features/pages/external-link/external-link.component",
-  "features/league-zone/tournaments/tournament-draft/tournament-draft.component",
   "features/drafts/legacy/draft-list/legacy-draft-list.component",
   "features/drafts/legacy/draft-team/legacy-draft-team.component",
 ]);

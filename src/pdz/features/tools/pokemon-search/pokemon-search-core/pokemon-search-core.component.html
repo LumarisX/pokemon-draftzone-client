@@ -103,7 +103,7 @@
   </div>
 
   <div class="pokemon-search__filter-list" role="group" aria-label="Filters">
-    @for (group of fieldGroups; track group.category) {
+    @for (group of fieldGroups(); track group.category) {
       <div class="pokemon-search__filter-group">
         <span class="pokemon-search__group-label">{{ group.category }}</span>
         @for (field of group.fields; track field.key) {
@@ -330,8 +330,8 @@
       <pdz-stat-table
         fit="collapse"
         [lead]="selectable()"
-        [trailLabel]="pool() ? (hasCosts() ? 'Cost' : 'Tier') : null"
-        [trailSort]="hasCosts() ? 'cost' : null"
+        [trailLabel]="poolSortLabel()"
+        [trailSort]="poolSortLabel() ? 'cost' : null"
         [sort]="tableSort()"
         (sortChange)="sortByColumn($event)"
       >

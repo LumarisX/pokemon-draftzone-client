@@ -73,7 +73,9 @@ export type SearchField =
   | 'requiredItems'
   | 'requiredMove'
   | 'learns'
-  | 'coverage';
+  | 'coverage'
+  | 'poolTier'
+  | 'poolCost';
 
 const CONTAINS_OPERATORS: readonly SearchOperator[] = [
   'contains',
@@ -91,6 +93,7 @@ const NUMERIC_OPERATORS: readonly SearchOperator[] = [
 const BOOLEAN_OPERATORS: readonly SearchOperator[] = ['eq'];
 
 export const FIELD_CATEGORIES = [
+  'Tier List',
   'Identity',
   'Typing',
   'Stats',
@@ -110,9 +113,26 @@ export type FieldDefinition = {
   operators: readonly SearchOperator[];
   category?: FieldCategory;
   valueType?: 'type';
+  requires?: 'pool' | 'cost';
 };
 
 export const FIELD_DEFINITIONS: FieldDefinition[] = [
+  {
+    key: 'poolTier',
+    label: 'Tier',
+    type: 'string',
+    operators: EXACT_OPERATORS,
+    category: 'Tier List',
+    requires: 'pool',
+  },
+  {
+    key: 'poolCost',
+    label: 'Cost',
+    type: 'number',
+    operators: NUMERIC_OPERATORS,
+    category: 'Tier List',
+    requires: 'cost',
+  },
   {
     key: 'name',
     label: 'Name',
@@ -259,7 +279,7 @@ export const FIELD_DEFINITIONS: FieldDefinition[] = [
   },
   {
     key: 'tier',
-    label: 'Tier',
+    label: 'Smogon Tier',
     type: 'string',
     operators: EXACT_OPERATORS,
     category: 'Tier / Meta',

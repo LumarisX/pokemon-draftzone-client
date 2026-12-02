@@ -14,9 +14,8 @@
   min-height: 0;
 
   @include pdz.respond-below(large) {
+    flex: none;
     flex-direction: column;
-    height: 100vh;
-    overflow-y: auto;
   }
 }
 
@@ -25,11 +24,12 @@
   flex: 1 1 auto;
   flex-direction: column;
   gap: pdz.space(sm);
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 
   @include pdz.respond-below(large) {
-    min-height: 50rem;
+    overflow: visible;
   }
 }
 
@@ -39,18 +39,14 @@
   overflow-y: auto;
 
   @include pdz.respond-below(large) {
-    min-height: 50rem;
+    flex: none;
+    height: calc(100dvh - var(--pdz-navbar-height));
+    overflow: hidden;
   }
 }
 
 .roster {
-  display: flex;
-  flex-direction: column;
   min-width: 20rem;
-  padding: pdz.space(sm);
-  border: 1px solid pdz.color(border-subtle);
-  border-radius: pdz.shape(corner-lg);
-  background: pdz.color(raised);
 
   @include pdz.respond-below(large) {
     min-width: 0;
@@ -60,7 +56,7 @@
 .roster__head {
   display: flex;
   align-items: center;
-  padding-bottom: pdz.space(xs);
+  padding: pdz.space(sm) pdz.space(sm) pdz.space(xs);
   border-bottom: 1px solid pdz.color(border-subtle);
 }
 
@@ -70,15 +66,16 @@
 
 .roster__list {
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
+  height: 100%;
   margin: 0;
-  padding: pdz.space(xs) 0;
+  padding: pdz.space(xs) pdz.space(sm);
   overflow-y: auto;
   list-style: none;
 
   @include pdz.respond-below(large) {
-    max-height: 20vh;
+    height: auto;
+    overflow: visible;
   }
 }
 
@@ -98,7 +95,7 @@
   align-items: center;
   justify-content: space-between;
   gap: pdz.space(sm);
-  padding-top: pdz.space(sm);
+  padding: pdz.space(sm);
   border-top: 1px solid pdz.color(border-subtle);
 }
 
@@ -228,19 +225,17 @@
   align-items: center;
   gap: pdz.space(xs);
   padding: pdz.space(2xs) pdz.space(xs);
-  border: 1px solid pdz.color(border-control);
   border-radius: pdz.shape(corner-sm);
-  background: pdz.color(raised-high);
-}
-
-.slot--ready .choice:not(.choice--backup) {
-  border-color: pdz.color(primary-border);
-  background: pdz.color(primary-container);
-  color: pdz.color(on-primary-container);
+  background: pdz.color(state-hover);
 }
 
 .choice--backup {
-  border-style: dashed;
+  background: transparent;
+}
+
+.slot--ready .choice:not(.choice--backup) {
+  background: pdz.color(primary-container);
+  color: pdz.color(on-primary-container);
 }
 
 .choice__sprite {
@@ -259,8 +254,11 @@
 
 .choice__rank {
   @include pdz.text(label);
-  color: inherit;
-  opacity: 0.8;
+  color: pdz.color(on-surface-muted);
+
+  .slot--ready .choice:not(.choice--backup) & {
+    color: inherit;
+  }
 }
 
 .choice__name {
@@ -271,13 +269,7 @@
 }
 
 .order {
-  display: flex;
   flex: 0 0 auto;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid pdz.color(border-subtle);
-  border-radius: pdz.shape(corner-lg);
-  background: pdz.color(raised);
 }
 
 .order__title {
@@ -400,6 +392,8 @@
   @include pdz.text(title, $family: false);
   @include pdz.numeric;
   font-family: pdz.font(display);
+  line-height: 1.1;
+  text-align: center;
 }
 
 .pick__name {

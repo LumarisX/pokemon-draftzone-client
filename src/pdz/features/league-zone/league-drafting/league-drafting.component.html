@@ -1,5 +1,5 @@
 <pdz-page type="workspace">
-@if (loadFailed) {
+@if (loadFailed()) {
   <pdz-empty-state
     kind="error"
     heading="Couldn't load this draft"
@@ -7,27 +7,29 @@
     retry="event"
     (retried)="loadDraftDetails()"
   />
-} @else if (isLoading) {
+} @else if (isLoading()) {
   <pdz-skeleton-layout layout="board" count="6" />
 } @else {
+  @let board = settings();
+  @let team = selectedTeam();
   <pdz-page-header
     compact
-    [title]="poolName"
-    [eyebrow]="leagueName"
-    [backLink]="poolsLink"
+    [title]="board.poolName"
+    [eyebrow]="board.leagueName"
+    [backLink]="poolsLink()"
     backLabel="Draft Pools"
   >
-    <pdz-chip pdz-page-header-meta size="sm" [tone]="statusTone">{{
-      statusLabel
+    <pdz-chip pdz-page-header-meta size="sm" [tone]="statusTone()">{{
+      statusLabel()
     }}</pdz-chip>
-    @if (myStuckReason; as reason) {
+    @if (myStuckReason(); as reason) {
       <span pdz-page-header-detail>{{ reason }}. An organizer will sort it out.</span>
     }
-    @if (myStuckReason) {
+    @if (myStuckReason()) {
       <pdz-chip pdz-page-header-meta size="sm" tone="warning" icon="block"
         >Can't Finish Roster</pdz-chip
       >
-    } @else if (onTheClock) {
+    } @else if (onTheClock()) {
       <pdz-chip
         pdz-page-header-meta
         size="sm"
@@ -35,23 +37,23 @@
         variant="solid"
         icon="timer"
         >You're on the Clock{{
-          skipTimeDisplay ? " · " + skipTimeDisplay : ""
+          skipTimeDisplay() ? " · " + skipTimeDisplay() : ""
         }}</pdz-chip
       >
-    } @else if (clockIsStuck) {
+    } @else if (clockIsStuck()) {
       <pdz-chip pdz-page-header-meta size="sm" icon="hourglass_top"
         >Waiting on an Organizer</pdz-chip
       >
-    } @else if (waitingOnOwedPicks) {
-      @if (myOwedPicks) {
+    } @else if (waitingOnOwedPicks()) {
+      @if (myOwedPicks()) {
         <pdz-chip
           pdz-page-header-meta
           size="sm"
           tone="primary"
           variant="solid"
           icon="hourglass_top"
-          >Waiting on You · {{ myOwedPicks }}
-          {{ myOwedPicks === 1 ? "Pick" : "Picks" }} Owed</pdz-chip
+          >Waiting on You · {{ myOwedPicks() }}
+          {{ myOwedPicks() === 1 ? "Pick" : "Picks" }} Owed</pdz-chip
         >
       } @else {
         <pdz-chip pdz-page-header-meta size="sm" icon="hourglass_top"
@@ -74,212 +76,211 @@
   </pdz-page-header>
 
   <div class="board">
-    <section class="roster" aria-label="Roster">
-      <div class="roster__head">
-        <pdz-menu align="start" aria-label="Select team">
-          <button
-            pdz-button
-            pdz-menu-trigger
-            color="neutral"
-            variant="ghost"
-            class="roster__team"
-            [disabled]="teamSwitchLocked"
-          >
-            {{ selectedTeam.name }}
-            @if (!teamSwitchLocked) {
-              <pdz-icon name="arrow_drop_down" />
-            }
-          </button>
-          @for (team of teams; track team.id) {
-            <button pdz-menu-item (click)="selectTeamAndClose(team)">
-              {{ team.name }}
-            </button>
-          }
-        </pdz-menu>
-      </div>
-
-      <ol class="roster__list">
-        @if (selectedTeam.picksHidden) {
-          <li class="roster__hidden">
-            <pdz-icon name="lock" size="sm" />
-            {{ selectedTeam.pickCount ?? 0 }}
-            {{ selectedTeam.pickCount === 1 ? "pick" : "picks" }} hidden until
-            the draft ends
-          </li>
-        }
-        @for (pokemon of selectedTeam.draft; track pokemon.id) {
-          <li
-            class="slot"
-            [class.slot--pending]="pendingPokemonIds.has(pokemon.id)"
-          >
-            <span class="slot__index">{{ $index + 1 }}</span>
-            <pdz-pokemon
-              class="slot__pokemon"
-              [pokemon]="pokemon"
-              [types]="pokemon.types ?? []"
-            />
-            <span class="slot__cost">{{ pokemon.cost || pokemon.tier }}</span>
-            @if (
-              isInProgress &&
-              selectedTeam.isCoach &&
-              (pendingPokemonIds.has(pokemon.id) ||
-                !draftDetails.sequentialTurns)
-            ) {
-              <button
-                pdz-button
-                iconOnly
-                icon="close"
-                size="xs"
-                variant="ghost"
-                color="danger"
-                [attr.aria-label]="
-                  pendingPokemonIds.has(pokemon.id)
-                    ? 'Undo picking ' + pokemon.name
-                    : 'Remove ' + pokemon.name + ' from the draft'
-                "
-                (click)="removeDraftedPokemon(pokemon)"
-              ></button>
-            }
-          </li>
-        }
-        @if (isInProgress && draftDetails.sequentialTurns) {
-          @for (
-            picks of selectedTeam.picks;
-            track $index;
-            let roundIndex = $index
-          ) {
-            <li
-              class="slot slot--queue"
-              [class.slot--selected]="selectedPick === roundIndex"
-              [class.slot--ready]="roundIndex < draftableCount()"
+    @if (team) {
+      <pdz-card class="roster" padding="none" role="region" aria-label="Roster">
+        <div pdz-card-header class="roster__head">
+          <pdz-menu align="start" aria-label="Select team">
+            <button
+              pdz-button
+              pdz-menu-trigger
+              color="neutral"
+              variant="ghost"
+              class="roster__team"
+              [disabled]="teamSwitchLocked()"
             >
-              <button
-                type="button"
-                class="slot__select"
-                [attr.aria-pressed]="selectedPick === roundIndex"
-                [attr.aria-label]="
-                  'Queue picks for slot ' +
-                  (roundIndex + selectedTeam.draft.length + 1)
-                "
-                (click)="selectedPick = roundIndex"
-              >
-                <span class="slot__index">{{
-                  roundIndex + selectedTeam.draft.length + 1
-                }}</span>
-                @if (!picks.length) {
-                  <span class="slot__empty">Select Pokémon</span>
-                }
+              {{ team.name }}
+              @if (!teamSwitchLocked()) {
+                <pdz-icon name="arrow_drop_down" />
+              }
+            </button>
+            @for (option of teams(); track option.id) {
+              <button pdz-menu-item (click)="selectTeam(option)">
+                {{ option.name }}
               </button>
-              @if (picks.length) {
-                <div class="choices">
-                  @for (choice of picks; track choice.id) {
-                    <div class="choice" [class.choice--backup]="$index > 0">
-                      <span class="choice__sprite">
-                        <pdz-sprite
-                          [pokemon]="choice"
-                          flipped
-                          size="md"
-                        ></pdz-sprite>
-                      </span>
-                      <span class="choice__text">
-                        <span class="choice__rank"
-                          >{{ $index + 1 | numbersuffix }} choice</span
-                        >
-                        <span class="choice__name">{{ choice.name }}</span>
-                      </span>
-                      @if (choice.addons?.includes("Tera Captain")) {
-                        <pdz-icon
-                          class="slot__capt"
-                          name="tera"
-                          ariaLabel="Tera captain"
-                        />
-                      }
-                      <span class="slot__cost">{{ choice.cost }}</span>
-                      @if ($index) {
-                        <button
-                          pdz-button
-                          iconOnly
-                          icon="arrow_upward_alt"
-                          size="xs"
-                          variant="ghost"
-                          color="neutral"
-                          [attr.aria-label]="'Move ' + choice.name + ' up'"
-                          (click)="moveUp(picks, $index)"
-                        ></button>
-                      }
-                      <button
-                        pdz-button
-                        iconOnly
-                        icon="close"
-                        size="xs"
-                        variant="ghost"
-                        color="danger"
-                        [attr.aria-label]="'Remove ' + choice.name"
-                        (click)="deleteChoice(picks, $index)"
-                      ></button>
-                    </div>
-                  }
-                </div>
+            }
+          </pdz-menu>
+        </div>
+
+        <ol class="roster__list">
+          @if (team.picksHidden) {
+            <li class="roster__hidden">
+              <pdz-icon name="lock" size="sm" />
+              {{ team.pickCount ?? 0 }}
+              {{ team.pickCount === 1 ? "pick" : "picks" }} hidden until
+              the draft ends
+            </li>
+          }
+          @for (pokemon of team.draft; track pokemon.id) {
+            @let pending = pendingPokemonIds().has(pokemon.id);
+            <li class="slot" [class.slot--pending]="pending">
+              <span class="slot__index">{{ $index + 1 }}</span>
+              <pdz-pokemon
+                class="slot__pokemon"
+                [pokemon]="pokemon"
+                [types]="pokemon.types ?? []"
+              />
+              <span class="slot__cost">{{ pokemon.cost || pokemon.tier }}</span>
+              @if (
+                isInProgress() &&
+                team.isCoach &&
+                (pending || !board.sequentialTurns)
+              ) {
+                <button
+                  pdz-button
+                  iconOnly
+                  icon="close"
+                  size="xs"
+                  variant="ghost"
+                  color="danger"
+                  [attr.aria-label]="
+                    pending
+                      ? 'Undo picking ' + pokemon.name
+                      : 'Remove ' + pokemon.name + ' from the draft'
+                  "
+                  (click)="removeDraftedPokemon(pokemon)"
+                ></button>
               }
             </li>
           }
-        } @else if (isInProgress) {
-          @for (
-            slot of selectedTeam.picks;
-            track $index;
-            let roundIndex = $index
-          ) {
-            <li class="slot slot--queue">
-              <span class="slot__index">{{
-                roundIndex + selectedTeam.draft.length + 1
-              }}</span>
-              <span class="slot__empty">Add Pokémon</span>
-            </li>
+          @if (isInProgress() && board.sequentialTurns) {
+            @for (
+              picks of team.picks;
+              track $index;
+              let roundIndex = $index
+            ) {
+              <li
+                class="slot slot--queue"
+                [class.slot--selected]="selectedPick() === roundIndex"
+                [class.slot--ready]="roundIndex < draftableCount()"
+              >
+                <button
+                  type="button"
+                  class="slot__select"
+                  [attr.aria-pressed]="selectedPick() === roundIndex"
+                  [attr.aria-label]="
+                    'Queue picks for slot ' +
+                    (roundIndex + team.draft.length + 1)
+                  "
+                  (click)="selectedPick.set(roundIndex)"
+                >
+                  <span class="slot__index">{{
+                    roundIndex + team.draft.length + 1
+                  }}</span>
+                  @if (!picks.length) {
+                    <span class="slot__empty">Select Pokémon</span>
+                  }
+                </button>
+                @if (picks.length) {
+                  <div class="choices">
+                    @for (choice of picks; track choice.id) {
+                      <div class="choice" [class.choice--backup]="$index > 0">
+                        <span class="choice__sprite">
+                          <pdz-sprite
+                            [pokemon]="choice"
+                            flipped
+                            size="md"
+                          ></pdz-sprite>
+                        </span>
+                        <span class="choice__text">
+                          <span class="choice__rank"
+                            >{{ $index + 1 | numbersuffix }} choice</span
+                          >
+                          <span class="choice__name">{{ choice.name }}</span>
+                        </span>
+                        @if (choice.addons?.includes("Tera Captain")) {
+                          <pdz-icon
+                            class="slot__capt"
+                            name="tera"
+                            ariaLabel="Tera captain"
+                          />
+                        }
+                        <span class="slot__cost">{{ choice.cost }}</span>
+                        @if ($index) {
+                          <button
+                            pdz-button
+                            iconOnly
+                            icon="arrow_upward_alt"
+                            size="xs"
+                            variant="ghost"
+                            color="neutral"
+                            [attr.aria-label]="'Move ' + choice.name + ' up'"
+                            (click)="moveUp(roundIndex, $index)"
+                          ></button>
+                        }
+                        <button
+                          pdz-button
+                          iconOnly
+                          icon="close"
+                          size="xs"
+                          variant="ghost"
+                          color="danger"
+                          [attr.aria-label]="'Remove ' + choice.name"
+                          (click)="deleteChoice(roundIndex, $index)"
+                        ></button>
+                      </div>
+                    }
+                  </div>
+                }
+              </li>
+            }
+          } @else if (isInProgress()) {
+            @for (
+              slot of team.picks;
+              track $index;
+              let roundIndex = $index
+            ) {
+              <li class="slot slot--queue">
+                <span class="slot__index">{{
+                  roundIndex + team.draft.length + 1
+                }}</span>
+                <span class="slot__empty">Add Pokémon</span>
+              </li>
+            }
           }
-        }
-      </ol>
+        </ol>
 
-      <div class="roster__footer">
-        @if (isInProgress) {
-          <button
-            pdz-button
-            [loading]="isSubmitting"
-            [disabled]="!canSave()"
-            (click)="saveDraft()"
-          >
-            Send
-          </button>
-        }
-        <span class="roster__totals">
-          @if (points) {
-            <span
-              class="roster__points"
-              [class.roster__points--over]="!isRosterValid()"
-              >{{ selectedTeam.pointTotal }} / {{ points }} points</span
+        <div pdz-card-footer class="roster__footer">
+          @if (isInProgress()) {
+            <button
+              pdz-button
+              [loading]="isSubmitting()"
+              [disabled]="!canSave()"
+              (click)="saveDraft()"
             >
+              Save Picks
+            </button>
           }
-          @for (req of unmetTierRequirements(); track req.tierName) {
-            <span class="roster__requirement">
-              {{ req.tierName }} {{ req.have }}/{{ req.required }}
-            </span>
-          }
-        </span>
-      </div>
-    </section>
+          <span class="roster__totals">
+            @if (board.points) {
+              <span
+                class="roster__points"
+                [class.roster__points--over]="!isRosterValid()"
+                >{{ team.pointTotal }} / {{ board.points }} points</span
+              >
+            }
+            @for (req of unmetTierRequirements(); track req.tierName) {
+              <span class="roster__requirement">
+                {{ req.tierName }} {{ req.have }}/{{ req.required }}
+              </span>
+            }
+          </span>
+        </div>
+      </pdz-card>
+    }
 
     <div class="board__main">
-      @if (draftDetails.sequentialTurns) {
-        <section class="order" aria-label="Draft order">
-          <h2 class="order__title">Draft Order</h2>
+      @if (board.sequentialTurns) {
+        <pdz-card class="order" padding="none" role="region" aria-label="Draft order">
+          <h2 pdz-card-header class="order__title">Draft Order</h2>
           <div class="order__rounds" #draftRoundsContainer>
-            @for (round of draftRounds; track $index; let roundIndex = $index) {
+            @for (round of draftRounds(); track $index; let roundIndex = $index) {
               <div class="order__round" [attr.data-round-index]="roundIndex">
                 <span class="order__round-label">
                   Round {{ roundIndex + 1 }}
                   <pdz-icon name="trending_flat" [size]="18" />
                 </span>
                 <div class="order__cards">
-                  @for (position of round; track $index) {
+                  @for (position of round; track position.id) {
                     @let pokemon = position.draft[roundIndex];
                     @let state = pickState(position, roundIndex, $index);
                     <div
@@ -288,14 +289,14 @@
                     >
                       <span
                         class="pick__team"
-                        [class.pick__team--viewed]="position.id === selectedTeam.id"
+                        [class.pick__team--viewed]="position.id === team?.id"
                         >{{ position.name }}</span
                       >
                       <div
                         class="pick__body"
                         [class.pick__body--picking]="state === 'picking'"
                         [class.pick__body--yours]="
-                          state === 'picking' && position.isCoach && isInProgress
+                          state === 'picking' && position.isCoach && isInProgress()
                         "
                       >
                         <div class="pick__icon">
@@ -307,9 +308,9 @@
                               <pdz-icon name="lock" />
                             }
                             @case ("picking") {
-                              @if (draftDetails.status === "PAUSED") {
+                              @if (status() === "PAUSED") {
                                 <pdz-icon name="pause" [size]="48" />
-                              } @else if (noTimer) {
+                              } @else if (noTimer()) {
                                 <pdz-icon
                                   name="timer_off"
                                   size="sm"
@@ -317,7 +318,7 @@
                                 />
                               } @else {
                                 <span class="pick__clock">{{
-                                  skipTimeDisplay
+                                  skipTimeDisplay()
                                 }}</span>
                               }
                             }
@@ -335,7 +336,7 @@
                               Hidden
                             }
                             @case ("picking") {
-                              {{ position.isCoach && isInProgress ? "Your Pick" : "Picking" }}
+                              {{ position.isCoach && isInProgress() ? "Your Pick" : "Picking" }}
                             }
                             @case ("skipped") {
                               Skipped
@@ -352,13 +353,13 @@
               </div>
             }
           </div>
-        </section>
+        </pdz-card>
       }
       <div class="board__tiers">
         <pdz-tier-list
           [buttonText]="buttonText()"
           [altButtonText]="altButtonText()"
-          [localDrafted]="drafted"
+          [localDrafted]="drafted()"
           [showHeader]="false"
           (pokemonSelected)="pokemonSelected($event)"
         ></pdz-tier-list>

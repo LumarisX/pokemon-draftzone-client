@@ -390,6 +390,40 @@
 </section>
 
 <section class="section">
+  <h2 class="section__title">Toast</h2>
+  <p class="section__hint">
+    Words for failures, blocked actions and results that happen off screen.
+  </p>
+  <div class="stack">
+    <h3 class="section__sub">Tones</h3>
+    <div class="row">
+      @for (entry of toastTones; track entry.tone) {
+        <button pdz-button variant="outlined" color="neutral" (click)="fireToast(entry.tone)">
+          {{ entry.label }}
+        </button>
+      }
+    </div>
+    <h3 class="section__sub">Options</h3>
+    <div class="row">
+      <button pdz-button variant="outlined" color="neutral" (click)="fireWithTitle()">With Title</button>
+      <button pdz-button variant="outlined" color="neutral" (click)="fireWithAction()">With Action</button>
+      <button pdz-button variant="outlined" color="neutral" (click)="fireSticky()">Sticky</button>
+      <button pdz-button variant="outlined" color="neutral" (click)="fireUndismissable()">Not Dismissible</button>
+      <button pdz-button variant="outlined" color="neutral" (click)="fireBurst()">Burst of Six</button>
+      <button pdz-button variant="ghost" color="neutral" (click)="clearToasts()">Clear All</button>
+    </div>
+    <h3 class="section__sub">Draft Board</h3>
+    <div class="row">
+      @for (entry of draftToasts; track entry.label) {
+        <button pdz-button variant="outlined" color="neutral" (click)="fireDraftToast(entry)">
+          {{ entry.label }}
+        </button>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="section">
   <h2 class="section__title">Meter</h2>
   <div class="stack">
     <pdz-meter [value]="37" [max]="96" label="Draft progress" />

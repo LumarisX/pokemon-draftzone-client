@@ -19,6 +19,9 @@ type Primitive = string | number | boolean;
 type FieldValue = Primitive | Primitive[];
 
 export type ScoresOf = (pokemon: PokemonFullData) => StatScores | undefined;
+export type PoolOf = (
+  pokemon: PokemonFullData,
+) => { tier: string; cost: number | null } | undefined;
 export type PokemonPredicate = (pokemon: PokemonFullData) => boolean;
 export type QuickRank = (pokemon: PokemonFullData) => number;
 
@@ -27,7 +30,7 @@ export const QUICK_MOVE_MIN_LENGTH = 3;
 const FIELDS = new Map(FIELD_DEFINITIONS.map((field) => [field.key, field]));
 
 export function fieldDefinition(field: SearchField): FieldDefinition {
-  return FIELDS.get(field) ?? FIELD_DEFINITIONS[0];
+  return FIELDS.get(field) ?? FIELDS.get('name')!;
 }
 
 function normalize(value: string): string {
@@ -118,11 +121,12 @@ export function compileQuery(
   request: SearchPokemonRequest,
   index: PokemonIndex,
   scoresOf: ScoresOf,
+  poolOf?: PoolOf,
 ): PokemonPredicate {
   const all: PokemonPredicate[] = [];
   const any = new Map<SearchField, PokemonPredicate[]>();
   for (const filter of request.searches) {
-    const test = compileFilter(filter, index, scoresOf);
+    const test = compileFilter(filter, index, scoresOf, poolOf);
     if (
       isCombinable(filter) &&
       combineFor(filter.field, request.combine) === 'or'
@@ -142,6 +146,7 @@ export function compileFilter(
   filter: SearchFilter,
   index: PokemonIndex,
   scoresOf: ScoresOf,
+  poolOf?: PoolOf,
 ): PokemonPredicate {
   const value = filter.value;
   if (value === undefined) return () => false;
@@ -149,7 +154,7 @@ export function compileFilter(
   if (filter.field === 'learns')
     return compileLearns(filter.operator, value, type, index);
   return (pokemon) => {
-    const fieldValue = resolveField(pokemon, filter.field, scoresOf);
+    const fieldValue = resolveField(pokemon, filter.field, scoresOf, poolOf);
     return (
       fieldValue !== undefined &&
       compareValues(fieldValue, filter.operator, value, type)
@@ -209,8 +214,13 @@ export function resolveField(
   pokemon: PokemonFullData,
   field: SearchField,
   scoresOf: ScoresOf,
+  poolOf?: PoolOf,
 ): FieldValue | undefined {
   switch (field) {
+    case 'poolTier':
+      return poolOf?.(pokemon)?.tier || undefined;
+    case 'poolCost':
+      return poolOf?.(pokemon)?.cost ?? undefined;
     case 'id':
       return pokemon.id;
     case 'name':
