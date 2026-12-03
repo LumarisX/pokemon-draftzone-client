@@ -2,28 +2,21 @@
 
 :host {
   display: block;
+  width: fit-content;
   min-width: 0;
+  max-width: 100%;
   border: 1px solid pdz.color(border-subtle);
   border-radius: pdz.shape(corner-lg);
   overflow: hidden;
 }
 
 .final-standings__caption {
-  padding: pdz.space(md) pdz.space(lg) pdz.space(sm);
-  caption-side: top;
-  text-align: left;
-}
-
-.final-standings__title {
-  @include pdz.text(section-title);
-  margin-right: pdz.space(sm);
-  color: pdz.color(on-surface);
-}
-
-.final-standings__meta {
-  @include pdz.text(meta);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
-  color: pdz.color(on-surface-muted);
 }
 
 .final-standings__place {
@@ -50,4 +43,53 @@
   @include pdz.text(meta);
   @include pdz.numeric;
   color: pdz.color(on-surface-muted);
+}
+
+@container standings (max-width: 34rem) {
+  :host {
+    width: 100%;
+  }
+
+  .pdz-table,
+  .pdz-table tbody {
+    display: block;
+  }
+
+  .pdz-table thead {
+    display: none;
+  }
+
+  .pdz-table tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "place team record"
+      ". mvp mvp";
+    align-items: center;
+  }
+
+  .cell--place {
+    grid-area: place;
+  }
+
+  .cell--team {
+    grid-area: team;
+  }
+
+  .cell--record {
+    grid-area: record;
+  }
+
+  .cell--mvp {
+    grid-area: mvp;
+    padding-top: 0;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .final-standings__team {
+    min-width: 0;
+  }
 }

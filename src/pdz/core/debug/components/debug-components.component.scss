@@ -327,6 +327,17 @@
   margin: pdz.space(lg) 0 pdz.space(sm);
 }
 
+.numbers__plain {
+  @include pdz.text(body-sm-strong);
+  @include pdz.numeric;
+  color: pdz.color(on-surface);
+}
+
+.numbers__unit {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));

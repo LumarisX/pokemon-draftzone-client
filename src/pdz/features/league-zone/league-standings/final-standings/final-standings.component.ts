@@ -21,18 +21,6 @@ export class FinalStandingsComponent {
   readonly placements = input.required<League.FinalPlacement[]>();
   readonly ownTeamSlug = input<string | null>(null);
   readonly teamLinkBase = input<string[] | null>(null);
-  readonly completedAt = input<string | null>(null);
-
-  protected readonly completedOn = computed(() => {
-    const completedAt = this.completedAt();
-    return completedAt
-      ? new Date(completedAt).toLocaleDateString(undefined, {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        })
-      : null;
-  });
 
   protected readonly showDraws = computed(() =>
     this.placements().some((place) => (place.draws ?? 0) > 0),

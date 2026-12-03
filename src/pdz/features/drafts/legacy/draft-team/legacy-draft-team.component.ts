@@ -4,9 +4,8 @@ import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { DRAFT_OVERVIEW_PATH } from '@pdz/core/route-paths';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { BadgeTone } from '@pdz/shared/data/badge/badge.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
-import { ScoreComponent } from '@pdz/shared/data/score/score.component';
+import { ResultBoxComponent } from '@pdz/shared/data/result-box/result-box.component';
 import { SortHeaderComponent } from '@pdz/shared/data/sort/sort-header.component';
 import { Sort, SortDirective } from '@pdz/shared/data/sort/sort.directive';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
@@ -34,8 +33,6 @@ import { Opponent } from '@pdz/features/drafts/opponent-overview/opponent.model'
 
 type Matchup = Opponent & {
   score?: [number, number] | null;
-  scoreString?: string;
-  scoreTone?: BadgeTone;
   logo?: string | null;
 };
 
@@ -53,7 +50,7 @@ type Matchup = Opponent & {
     SortHeaderComponent,
     CdkTableModule,
     ButtonComponent,
-    ScoreComponent,
+    ResultBoxComponent,
     CardComponent,
     EmptyStateComponent,
     MenuComponent,
@@ -114,12 +111,7 @@ export class LegacyDraftTeamComponent implements OnInit {
       if (matchups) {
         this.matchups = matchups.map((m) => {
           const score = this.calculateScore(m);
-          return {
-            ...m,
-            score,
-            scoreString: this.getScoreString(score),
-            scoreTone: this.getScoreTone(score),
-          };
+          return { ...m, score };
         });
       }
 
@@ -154,18 +146,6 @@ export class LegacyDraftTeamComponent implements OnInit {
     } else {
       return null;
     }
-  }
-
-  private getScoreString(score: [number, number] | null): string {
-    if (score) return `${score[0]} - ${score[1]}`;
-    return `Unscored`;
-  }
-
-  private getScoreTone(score: [number, number] | null): BadgeTone {
-    if (!score) return 'neutral';
-    if (score[0] > score[1]) return 'success';
-    if (score[0] < score[1]) return 'danger';
-    return 'neutral';
   }
 
   scheduledExact(matchup: Matchup): string | null {

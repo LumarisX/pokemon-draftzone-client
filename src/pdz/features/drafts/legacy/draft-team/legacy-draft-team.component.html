@@ -49,10 +49,19 @@
                 </div>
               </div>
 
-              @if (matchup.score) {
-                <pdz-score [tone]="matchup.scoreTone ?? 'neutral'">{{
-                  matchup.scoreString
-                }}</pdz-score>
+              @if (matchup.score; as score) {
+                <span
+                  class="match-score"
+                  role="img"
+                  [attr.aria-label]="'Score ' + score[0] + ' to ' + score[1]"
+                >
+                  <pdz-result-box side="team1" size="sm">{{
+                    score[0]
+                  }}</pdz-result-box>
+                  <pdz-result-box side="team2" size="sm">{{
+                    score[1]
+                  }}</pdz-result-box>
+                </span>
               }
 
               <pdz-menu aria-label="Match actions">

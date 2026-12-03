@@ -1,44 +1,58 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   inject,
-  linkedSignal,
   signal,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
-import { podiumPlaces } from '@pdz/features/league-zone/hall-of-fame/final-placements';
+import {
+  takeUntilDestroyed,
+  toObservable,
+  toSignal,
+} from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
+import {
+  LEAGUE_ZONE_PATH,
+  STANDINGS_PATH,
+  STANDINGS_POKEMON_PATH,
+} from '@pdz/core/route-paths';
 import { AuthService } from '@pdz/core/services/auth0.service';
+import { podiumPlaces } from '@pdz/features/league-zone/hall-of-fame/final-placements';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
-import {
-  StageSwitcherComponent,
-  StageSwitcherOption,
-} from '@pdz/features/league-zone/league-widgets/stage-switcher/stage-switcher.component';
+import { PowerRankingsService } from '@pdz/features/league-zone/power-rankings/power-rankings.service';
+import { waitingMessage } from '@pdz/features/league-zone/tournament-milestones';
 import {
   PodiumComponent,
   PodiumPlace,
 } from '@pdz/shared/data/podium/podium.component';
-import { SkeletonComponent } from '@pdz/shared/data/skeleton/skeleton.component';
+import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
+import {
+  PageSection,
+  PageSectionsComponent,
+} from '@pdz/shared/layout/page-sections/page-sections.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import { TabNavLinkComponent } from '@pdz/shared/layout/tab-nav/tab-nav-link.component';
+import { TabNavComponent } from '@pdz/shared/layout/tab-nav/tab-nav.component';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { FinalStandingsComponent } from './final-standings/final-standings.component';
 import { PokemonStandingsComponent } from './pokemon-standings/pokemon-standings.component';
+import {
+  crowdMarks,
+  latestPlayedRound,
+  standingsStages,
+} from './standings.model';
 import { TeamStandingsComponent } from './team-standings/team-standings.component';
 
-const FINAL_VIEW = 'final';
+type StandingsView = 'teams' | 'pokemon';
 
 type StandingsState =
   | { status: 'loading' }
   | { status: 'error' }
-  | {
-      status: 'ready';
-      filters: League.StandingsFilter[];
-      views: Record<string, League.StandingsView>;
-    };
+  | { status: 'ready'; data: League.StandingsResponse };
 
 @Component({
   selector: 'pdz-league-standings',
@@ -47,10 +61,14 @@ type StandingsState =
     FinalStandingsComponent,
     PageComponent,
     PageHeaderComponent,
+    PageSectionsComponent,
     PodiumComponent,
     PokemonStandingsComponent,
-    SkeletonComponent,
-    StageSwitcherComponent,
+    RouterLink,
+    RouterLinkActive,
+    SkeletonLayoutComponent,
+    TabNavComponent,
+    TabNavLinkComponent,
     TeamStandingsComponent,
   ],
   templateUrl: './league-standings.component.html',
@@ -59,24 +77,50 @@ type StandingsState =
 })
 export class LeagueStandingsComponent {
   private readonly leagueService = inject(LeagueZoneService);
+  private readonly rankings = inject(PowerRankingsService);
   private readonly auth = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
 
-  readonly skeletonRows = [0, 1, 2, 3, 4, 5];
-
-  readonly pokemonFilter = signal('all');
-
-  readonly state = toSignal(
-    this.leagueService.getStandings().pipe(
-      map(
-        (data): StandingsState => ({
-          status: 'ready',
-          filters: data.filters,
-          views: data.views,
-        }),
+  readonly view = toSignal(
+    this.route.data.pipe(
+      map((data): StandingsView =>
+        data['standingsView'] === 'pokemon' ? 'pokemon' : 'teams',
       ),
-      catchError(() => of<StandingsState>({ status: 'error' })),
     ),
-    { initialValue: { status: 'loading' } as StandingsState },
+    { initialValue: 'teams' as StandingsView },
+  );
+
+  readonly pokemonPath = STANDINGS_POKEMON_PATH;
+
+  readonly state = signal<StandingsState>({ status: 'loading' });
+
+  constructor() {
+    this.load();
+  }
+
+  load(): void {
+    this.state.set({ status: 'loading' });
+    this.leagueService
+      .getStandings()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => this.state.set({ status: 'ready', data }),
+        error: () => this.state.set({ status: 'error' }),
+      });
+  }
+
+  private readonly data = computed(() => {
+    const state = this.state();
+    return state.status === 'ready' ? state.data : null;
+  });
+
+  readonly crowd = toSignal(
+    this.rankings.load().pipe(
+      map((rankings) => crowdMarks(rankings)),
+      catchError(() => of(null)),
+    ),
+    { initialValue: null },
   );
 
   private readonly profile = toSignal(
@@ -94,42 +138,22 @@ export class LeagueStandingsComponent {
 
   readonly ownTeamId = computed(() => this.profile()?.teamId ?? null);
 
-  readonly ownTeamSlug = computed(() => {
-    const ownTeamId = this.ownTeamId();
-    const state = this.state();
-    if (!ownTeamId || state.status !== 'ready') return null;
-    for (const view of Object.values(state.views)) {
-      const team = view.teamStandings.teams.find(
-        (entry) => entry.id === ownTeamId,
-      );
-      if (team?.teamSlug) return team.teamSlug;
-    }
-    return null;
-  });
-
-  readonly teamLinkBase = computed(() => {
-    const leagueSlug = this.leagueService.leagueSlug();
-    const tournamentSlug = this.leagueService.tournamentSlug();
-    if (!leagueSlug || !tournamentSlug) return null;
-    return [
-      '/',
-      LEAGUE_ZONE_PATH,
-      leagueSlug,
-      'tournaments',
-      tournamentSlug,
-      'teams',
-    ];
-  });
-
-  readonly showSwitchers = computed(() => {
-    const state = this.state();
-    return state.status === 'ready' && state.filters.length > 1;
-  });
-
   readonly info = toSignal(
     this.leagueService.getLeagueInfo().pipe(catchError(() => of(null))),
     { initialValue: null },
   );
+
+  readonly tournamentBase = computed(() => {
+    const leagueSlug = this.leagueService.leagueSlug();
+    const tournamentSlug = this.leagueService.tournamentSlug();
+    if (!leagueSlug || !tournamentSlug) return null;
+    return ['/', LEAGUE_ZONE_PATH, leagueSlug, 'tournaments', tournamentSlug];
+  });
+
+  readonly teamLinkBase = computed(() => {
+    const base = this.tournamentBase();
+    return base ? [...base, 'teams'] : null;
+  });
 
   readonly finalPlacements = toSignal(
     toObservable(this.info).pipe(
@@ -144,31 +168,16 @@ export class LeagueStandingsComponent {
     { initialValue: null },
   );
 
-  private readonly hasFinal = computed(
-    () => !!this.finalPlacements()?.length,
-  );
+  readonly hasFinal = computed(() => !!this.finalPlacements()?.length);
 
-  readonly teamFilter = linkedSignal<string>(() =>
-    this.hasFinal() ? FINAL_VIEW : 'all',
-  );
-
-  readonly showFinal = computed(
-    () => this.hasFinal() && this.teamFilter() === FINAL_VIEW,
-  );
-
-  readonly finalOptions = computed((): StageSwitcherOption[] =>
-    this.hasFinal() ? [{ value: FINAL_VIEW, label: 'Final' }] : [],
-  );
-
-  readonly showTeamSwitcher = computed(
-    () => this.showSwitchers() || this.hasFinal(),
-  );
-
-  readonly teamStandings = computed(() => {
-    const state = this.state();
-    if (state.status !== 'ready') return null;
-    const table = state.views[this.teamFilter()]?.teamStandings;
-    return table?.teams.length ? table : null;
+  readonly ownTeamSlug = computed(() => {
+    const own = this.ownTeamId();
+    if (!own) return null;
+    for (const stage of this.stages()) {
+      const team = stage.table.teams.find((entry) => entry.id === own);
+      if (team?.teamSlug) return team.teamSlug;
+    }
+    return null;
   });
 
   readonly podium = computed((): PodiumPlace[] => {
@@ -180,9 +189,52 @@ export class LeagueStandingsComponent {
     );
   });
 
-  readonly pokemonStandings = computed(() => {
-    const state = this.state();
-    if (state.status !== 'ready') return [];
-    return state.views[this.pokemonFilter()]?.pokemonStandings ?? [];
+  readonly stages = computed(() => {
+    const data = this.data();
+    return data ? standingsStages(data) : [];
   });
+
+  readonly rounds = computed(() => this.data()?.rounds ?? []);
+
+  readonly latestRound = computed(() =>
+    latestPlayedRound(this.stages().map((stage) => stage.table)),
+  );
+
+  readonly pokemonStandings = computed(
+    () => this.data()?.views['all']?.pokemonStandings ?? [],
+  );
+
+  readonly headerDetail = computed(() => {
+    const completedAt = this.info()?.completedAt;
+    return completedAt
+      ? `Completed ${new Date(completedAt).toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })}`
+      : null;
+  });
+
+  readonly sections = computed((): PageSection[] =>
+    this.view() === 'pokemon'
+      ? []
+      : [
+          ...(this.hasFinal()
+            ? [{ id: 'final', label: 'Final Placements' }]
+            : []),
+          ...this.stages().map((stage) => ({
+            id: `stage-${stage.id}`,
+            label: stage.label,
+          })),
+        ],
+  );
+
+  readonly standingsLink = computed(() => {
+    const base = this.tournamentBase();
+    return base ? [...base, STANDINGS_PATH] : null;
+  });
+
+  readonly waitingText = computed(() =>
+    waitingMessage('Standings appear once teams are placed.', this.info()),
+  );
 }

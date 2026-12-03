@@ -85,10 +85,12 @@
                   </a>
                 }
               </div>
-              @if (draft.score) {
-                <pdz-score [tone]="scoreTone(draft.score)">{{
-                  scoreString(draft.score)
-                }}</pdz-score>
+              @if (draft.score; as score) {
+                <pdz-record
+                  size="sm"
+                  [wins]="score.wins"
+                  [losses]="score.losses"
+                />
               }
               <pdz-menu aria-label="Draft actions">
                 <button
@@ -198,10 +200,12 @@
             <div class="card-title">
               <h2 class="league-name">{{ archive.leagueName }}</h2>
             </div>
-            @if (archive.score) {
-              <pdz-score [tone]="scoreTone(archive.score)">{{
-                scoreString(archive.score)
-              }}</pdz-score>
+            @if (archive.score; as score) {
+              <pdz-record
+                size="sm"
+                [wins]="score.wins"
+                [losses]="score.losses"
+              />
             }
             <pdz-menu aria-label="Archive actions">
               <button
@@ -258,10 +262,12 @@
         <span class="league-label">{{ tournament.leagueName }}</span>
         <h2 class="league-name">{{ tournament.tournamentName }}</h2>
       </div>
-      @if (tournament.score) {
-        <pdz-score [tone]="scoreTone(tournament.score)">{{
-          scoreString(tournament.score)
-        }}</pdz-score>
+      @if (tournament.score; as score) {
+        <pdz-record
+          size="sm"
+          [wins]="score.wins"
+          [losses]="score.losses"
+        />
       }
     </div>
 

@@ -2,31 +2,24 @@
 
 :host {
   display: block;
-  min-width: 0;
 }
 
-.standings__skeleton {
+.standings {
   display: flex;
   flex-direction: column;
-  gap: pdz.space(xs);
-}
-
-.standings__body {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
   gap: pdz.layout(section-gap);
 }
 
-.standings__block {
+.standings__section {
   display: flex;
-  flex: 0 1 auto;
   flex-direction: column;
   gap: pdz.layout(stack);
   min-width: 0;
-  max-width: 100%;
+  container: standings / inline-size;
+}
 
-  > pdz-stage-switcher {
-    align-self: flex-start;
-  }
+.standings__title {
+  @include pdz.text(section-title);
+  margin: 0;
+  color: pdz.color(on-surface);
 }

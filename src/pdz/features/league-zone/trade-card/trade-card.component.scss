@@ -14,13 +14,15 @@
 }
 
 .trade-card__points {
-  @include pdz.text(label-strong);
+  @include pdz.text(body-sm-strong);
   @include pdz.numeric;
   flex-shrink: 0;
-  padding: pdz.space(2xs) pdz.space(xs);
-  border-radius: pdz.shape(corner-full);
-  background: pdz.color(state-pressed);
   color: pdz.color(on-surface);
+}
+
+.trade-card__unit {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
 }
 
 .trade-card__time {

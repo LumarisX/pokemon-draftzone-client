@@ -4,9 +4,8 @@ import { RouterModule } from '@angular/router';
 import { DRAFT_OVERVIEW_PATH, PLANNER_PATH } from '@pdz/core/route-paths';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { BadgeTone } from '@pdz/shared/data/badge/badge.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
-import { ScoreComponent } from '@pdz/shared/data/score/score.component';
+import { RecordComponent } from '@pdz/shared/data/record/record.component';
 import { SkeletonComponent } from '@pdz/shared/data/skeleton/skeleton.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
@@ -22,8 +21,6 @@ import { LSDraftData } from '@pdz/features/planner/planner.component';
 import { Draft } from '@pdz/features/drafts/draft.model';
 import { Archive } from '@pdz/features/drafts/draft-overview/archive.model';
 import { DraftService } from '@pdz/features/drafts/draft-overview/draft.service';
-
-type Score = { wins: number; losses: number };
 
 function completedTime(tournament: TournamentDetails): number {
   return tournament.completedAt
@@ -43,7 +40,7 @@ function completedTime(tournament: TournamentDetails): number {
     SpriteComponent,
     IconComponent,
     ButtonComponent,
-    ScoreComponent,
+    RecordComponent,
     CardComponent,
     EmptyStateComponent,
     MenuComponent,
@@ -176,18 +173,6 @@ export class LegacyDraftListComponent {
       draftName: draft.leagueName,
     };
     return JSON.stringify(plannerData);
-  }
-
-  scoreString(score: Score) {
-    if (score) return `${score.wins} - ${score.losses}`;
-    return `Unscored`;
-  }
-
-  scoreTone(score: Score): BadgeTone {
-    if (!score) return 'neutral';
-    if (score.wins > score.losses) return 'success';
-    if (score.wins < score.losses) return 'danger';
-    return 'neutral';
   }
 
   hasAnyDrafts(): boolean {

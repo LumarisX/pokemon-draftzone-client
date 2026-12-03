@@ -25,20 +25,18 @@ import {
   getTeamLogoSrc,
 } from '@pdz/features/league-zone/league.util';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { BadgeTone } from '@pdz/shared/data/badge/badge.component';
 import { ChipComponent, ChipTone } from '@pdz/shared/data/chip/chip.component';
+import { DiffComponent } from '@pdz/shared/data/diff/diff.component';
 import {
   PodiumComponent,
   PodiumPlace,
 } from '@pdz/shared/data/podium/podium.component';
 import { RecordComponent } from '@pdz/shared/data/record/record.component';
-import { ScoreComponent } from '@pdz/shared/data/score/score.component';
 import { SkeletonComponent } from '@pdz/shared/data/skeleton/skeleton.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { TeamComponent } from '@pdz/shared/data/team/team.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
-import { PlusSignPipe } from '@pdz/shared/pipes/plus-sign.pipe';
 import { catchError, of, switchMap } from 'rxjs';
 
 type Phase =
@@ -88,10 +86,9 @@ const STANDINGS_PREVIEW_ROWS = 8;
     PageComponent,
     PageHeaderComponent,
     LeagueScheduleWidgetComponent,
-    PlusSignPipe,
+    DiffComponent,
     PodiumComponent,
     RecordComponent,
-    ScoreComponent,
     SkeletonComponent,
     TeamComponent,
   ],
@@ -182,12 +179,6 @@ export class TournamentLandingComponent implements OnInit {
       (!!profile.teamId && row.teamId === profile.teamId) ||
       (!!profile.teamSlug && row.teamSlug === profile.teamSlug)
     );
-  }
-
-  protected diffTone(diff: number): BadgeTone {
-    if (diff > 0) return 'success';
-    if (diff < 0) return 'danger';
-    return 'neutral';
   }
 
   protected readonly facts = computed(() => {

@@ -183,9 +183,7 @@
                     />
                   }
                   @if (row.diff !== null) {
-                    <pdz-score [tone]="diffTone(row.diff)">{{
-                      row.diff | plusSign
-                    }}</pdz-score>
+                    <pdz-diff size="sm" [value]="row.diff" />
                   }
                 </li>
               }

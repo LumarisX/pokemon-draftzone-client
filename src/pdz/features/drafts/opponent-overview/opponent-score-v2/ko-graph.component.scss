@@ -207,16 +207,17 @@
   height: 1.25rem;
   margin-inline-start: auto;
   padding-inline: pdz.space(xs);
-  border-radius: pdz.shape(corner-full);
-  background-color: pdz.color(team1);
-  color: pdz.color(on-team1);
+  border-radius: pdz.shape(corner-xs);
+  background-color: pdz.color(team1-container);
+  color: pdz.color(on-team1-container);
   pointer-events: none;
   @include pdz.text(label-strong);
+  @include pdz.numeric;
 }
 
 .column[data-side="side2"] .mon__kos {
-  background-color: pdz.color(team2);
-  color: pdz.color(on-team2);
+  background-color: pdz.color(team2-container);
+  color: pdz.color(on-team2-container);
 }
 
 .column__empty {

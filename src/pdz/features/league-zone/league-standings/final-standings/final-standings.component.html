@@ -1,11 +1,6 @@
 <div class="pdz-table-wrapper">
   <table class="pdz-table" data-sticky>
-    <caption class="final-standings__caption">
-      <span class="final-standings__title">Final Placements</span>
-      @if (completedOn(); as on) {
-        <span class="final-standings__meta">Completed {{ on }}</span>
-      }
-    </caption>
+    <caption class="final-standings__caption">Final placements</caption>
     <thead>
       <tr>
         <th class="pdz-table__num pdz-table__center" scope="col">Place</th>
@@ -19,10 +14,10 @@
     <tbody>
       @for (row of rows(); track row.teamSlug) {
         <tr [class.pdz-table__row--you]="row.you">
-          <td class="pdz-table__num pdz-table__center">
+          <td class="pdz-table__num pdz-table__center cell--place">
             <span class="final-standings__place">{{ row.placement }}</span>
           </td>
-          <td>
+          <td class="cell--team">
             <pdz-team
               class="final-standings__team"
               [name]="row.name"
@@ -37,7 +32,7 @@
               }
             </pdz-team>
           </td>
-          <td class="pdz-table__center">
+          <td class="pdz-table__center cell--record">
             @if (row.wins !== null && row.losses !== null) {
               <pdz-record
                 size="sm"
@@ -48,7 +43,7 @@
               />
             }
           </td>
-          <td>
+          <td class="cell--mvp">
             @if (row.mvp; as mvp) {
               <span class="final-standings__mvp">
                 <pdz-pokemon

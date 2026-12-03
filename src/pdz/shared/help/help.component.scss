@@ -12,6 +12,9 @@
   flex-direction: column;
   gap: pdz.space(xs);
   padding: pdz.space(sm);
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: break-word;
 }
 
 .pdz-help__title {

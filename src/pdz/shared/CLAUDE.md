@@ -1,0 +1,93 @@
+# pdz primitives — details
+
+The root CLAUDE.md maps each native control to its primitive. This file holds the details.
+When you add or change a primitive, update the gallery at `/debug/components`
+(`src/pdz/core/debug/`) in the same pass.
+
+Inventory: buttons, data (badge, card, chip, meter, record, result-box, diff, grade, podium, season-mvp,
+team-roster, skeleton, sort, stat-table, stat-strip, pokemon-type, pokemon, team, matchup),
+dialogs, dropdowns (select, pokemon-search, format, ruleset), feedback (empty-state,
+save-bar, toast), images (icon, sprite, team-logo, roster-sprites, roster-pattern, loading),
+inputs (field, choice, choice-cards, segmented, slide-toggle, slider), layout (page,
+page-header, page-sections, tabs, tab-nav, widget, disclosure, masonry), help, menu, pipes,
+time, tooltip, widgets.
+
+## Page header slots
+
+`[pdz-page-header-detail]` (meta line under the title), `[pdz-page-header-meta]` (status
+chips, records), `[pdz-page-header-actions]` (a `div` wrapper already lays its buttons out
+in a spaced, wrapping row; don't restate that), `[pdz-page-header-center]` (fills the bar
+between title and actions: the matchup versus strip, a team's sprite row),
+`[pdz-page-header-backdrop]` (a faint layer that fades toward the title, such as
+`<pdz-roster-pattern [pokemon]>`; unused since 2026-10-15), and default content below the
+bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched by
+`$-header-backdrop` in `themes/_defaults.scss`: `none` (current) or `lines`.
+
+## Primitive notes
+
+- **`pdz-roster-sprites`** `[pokemon] [spots] [name] layout="wrap|tiers"`: every Pokémon as a
+  bare sprite in draft order, no floor, shadow or fill. `wrap` (default): `md` sprites
+  wrapping and centered (roster cards). `tiers`: two rows at a fixed height on a faint
+  `team1-subtle` fade (`tone="team2"` for another team), split in half (odd count puts the
+  extra below), first picks 1.2× bigger (`TIER_STEP`), sized to fit; as a card banner put it
+  in `pdz-card`'s `[pdz-card-media]`. Pass `spots` only when the pick count is known.
+  `[states]` lines up a `SpriteState` per Pokémon; `[fade]="false"` drops the tier fade.
+  Sprites never take a ground shadow.
+- **`pdz-season-mvp`** `[pokemon] [knockouts] [detail] [types] [stats]`: most KOs, ties to
+  fewer faints then fewer games; the page picks the Pokémon and builds `SeasonMvpStat[]`
+  (games, fainted, KOs/game, share of team KOs); the card owns the look. Hide it until
+  something has a KO.
+- **`pdz-achievement-badge`** `[name] [icon] [rarity] size="sm|md|lg" labelled`: rarity
+  colors (`bronze`, `silver`, `gold`, `platinum`, used nowhere else); `rarity` null is
+  locked (dashed). Catalog and rules live on the server
+  (`modules/achievement/domain/catalog.ts`, person ones in `person-catalog.ts`, shown only
+  on profiles); the client renders what `hall-of-fame` returns. A `hidden` achievement
+  stays off the wall and team page until earned.
+- **`pdz-podium`** `[places]` (`PodiumPlace[]` in finishing order: name, logo, coach,
+  record, top three scorers as `pokemon`, `link`). Only once the tournament is completed,
+  from stored final placements (`podiumPlaces()`), never guessed from standings.
+- **`pdz-sprite`** `state="taken|banned|fainted|benched"`, `[takenLogo] [takenBy]`; shiny
+  sparkles are automatic; forme cycling is opt-in with `interactive`.
+- **`pdz-team`** `[name] [logo] [coach] [link] size="inline|row|card|hero" align`: extra
+  lines in `[pdz-team-meta]`; `align="end"` for the far side of a versus layout;
+  `[headingLevel]` when the name is the heading; `[showLogo]="false"` where teams never have
+  logos (external draft opponents).
+- **`pdz-matchup`** `[team1] [team2] size="hero|card|row" [label]` with `MatchupTeam` sides
+  (name, logo, coach, link, you, score, result, pending, selectable, pokemon), ordered with
+  `orderForViewer()`. `hero` is the scoreboard (versus wash, display-font numerals in team
+  colors, "VS" while `score` is null, rosters facing). Slots: `[pdz-matchup-status]`,
+  `[pdz-matchup-center]`, `[pdz-matchup-team1]`/`[pdz-matchup-team2]`,
+  `[pdz-matchup-actions]`. A pending `selectable` side emits `(sideSelect)`.
+- **`pdz-pokemon`** `[pokemon] size="inline|row|card|hero" [tier] [cost] [types] align`:
+  captain marks from `pokemon.capt`; `[pdz-pokemon-badge]` beside the name,
+  `[pdz-pokemon-meta]` under it; `state`/`takenLogo`/`takenBy` pass to the sprite.
+  Sprite-only strips and grids stay `pdz-sprite`.
+- **`pdz-result-box`** `size="sm|md|lg"`: `[result]` for an outcome (green won, red lost,
+  gray drew); `side="team1|team2"` for a score. A team page match row shows its outcome as a
+  faint success/danger wash instead. Neutral two-sided cards get no W/L; the loser's name is
+  muted. The hero scoreboard keeps team-colored numerals with a small W/L box under each.
+- **`pdz-meter`** `[value] [max] [label] [segments] tone="secondary|primary|neutral|warning"
+  size="md|sm"`: secondary by default; primary when it is yours; `segments` for equal steps.
+- **`pdz-stat-table`** `[sort] (sortChange) [neutral] [lead] [trailLabel] [trailSort]
+  fit="scroll|collapse"` around `pdz-stat-table-row [entry] clickable (activated)
+  [selected]`, each projecting `[pdz-stat-table-sprite]`, plus `[pdz-stat-table-lead]` and
+  `[pdz-stat-table-trail]`; `pdz-stat-table-foot [entries]` adds Average/Median/Max. The
+  consumer sorts. `collapse` drops abilities, then base stats, then scores as it narrows.
+  Colors from `statColor`/`bstColor`/`scoreColor` in `@pdz/core/utils/styling`.
+- **`pdz-stat-strip`** `[stats] group="base|scores" [neutral]`: one Pokémon's cells; put two
+  strips in a wrapping row. Never stat bars.
+- **`pdz-page-sections`** `[sections] heading` (`PageSection[]`: `id`, `label`, `count`):
+  wraps the whole page body, `pdz-page-header` included. Sticky left column at 768px+,
+  sticky strip when narrower; fewer than two sections drops the nav. `pdz-page` widens by
+  the nav on both sides so the content stays centered.
+- **`pdz-choice-cards`** + `pdz-choice-card [label] [description] [icon] [note]`: `note`
+  marks a suggestion. Quick Setup uses it.
+- **`pdz-help`** `[label] [text]`: `text` takes a string, paragraphs or projected content.
+  Every settings node carries one (`help` is required on `NodeFor`).
+- **`pdz-select`**: `searchable` adds a filter box; `showGroupInTrigger` (default true);
+  `collapsibleGroups` (`openGroups="all"` to open all); `descriptions="help"` moves each
+  description into a tooltip; `disabled` is a `model()`, so `[disabled]="true"`.
+- **`.pdz-table`**: `data-sticky`, `pdzSort`; `data-surface="clear"` on the table and its
+  `.pdz-table-wrapper` drops their fill (ignored with `data-sticky`).
+- **`pdz-empty-state`** `kind="empty|waiting|error|no-access"` stands Ditto, Slowpoke,
+  Psyduck or Snorlax above the message (`md`/`lg`); `sm` keeps an inline icon.

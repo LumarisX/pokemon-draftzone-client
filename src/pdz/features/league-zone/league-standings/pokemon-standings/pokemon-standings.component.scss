@@ -1,54 +1,74 @@
 @use "pdz-theming" as pdz;
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.grouping {
+  align-self: flex-start;
+}
+
+.frame {
   min-width: 0;
   border: 1px solid pdz.color(border-subtle);
   border-radius: pdz.shape(corner-lg);
+  background: pdz.color(raised);
   overflow: hidden;
 }
 
-.standings__caption {
-  padding: pdz.space(md) pdz.space(lg) pdz.space(sm);
-  caption-side: top;
-  text-align: left;
-
-  > span {
-    @include pdz.text(section-title);
-    color: pdz.color(on-surface);
-    margin-inline-end: pdz.space(lg);
-  }
-
-  [pdz-check] {
-    display: inline-flex;
-    vertical-align: middle;
-  }
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .rank {
-  display: inline-flex;
-  align-items: center;
-  gap: pdz.space(3xs);
   font-weight: pdz.font-weight(semibold);
-}
-
-.rank__move {
-  color: pdz.color(on-surface-variant);
-
-  &--up {
-    color: pdz.color(positive);
-  }
-
-  &--down {
-    color: pdz.color(negative);
-  }
 }
 
 .mon {
   min-width: 11rem;
 }
 
+.mon__teams {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(xs);
+}
+
 .mon__team {
+  flex: 1 1 0;
+  min-width: 0;
   @include pdz.text(meta);
-  color: pdz.color(on-surface-variant);
+  color: pdz.color(on-surface-muted);
+}
+
+@container standings (max-width: 34rem) {
+  :host {
+    width: 100%;
+  }
+
+  .extra {
+    display: none;
+  }
+
+  .mon {
+    min-width: 0;
+  }
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  padding: pdz.space(xs);
+  border-top: 1px solid pdz.color(border-subtle);
 }

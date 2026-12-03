@@ -8,7 +8,7 @@
   min-inline-size: pdz.control-height(md);
   block-size: pdz.control-height(sm);
   padding-inline: pdz.space(xs);
-  border-radius: pdz.shape(corner-sm);
+  border-radius: pdz.shape(corner-xs);
   background-color: var(--pdz-grade-fill, #{pdz.color(state-pressed)});
   color: pdz.color(on-surface);
   @include pdz.text(body-sm-strong);
@@ -26,7 +26,7 @@
   min-inline-size: pdz.control-height(lg);
   block-size: pdz.control-height(md);
   padding-inline: pdz.space(sm);
-  border-radius: pdz.shape(corner-md);
+  border-radius: pdz.shape(corner-sm);
   @include pdz.text(subtitle);
 }
 

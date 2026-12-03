@@ -1,77 +1,121 @@
-<div class="pdz-table-wrapper">
-  <table
-    class="pdz-table"
-    data-sticky
-    pdzSort
-    pdzSortActive="diff"
-    pdzSortDirection="desc"
-    pdzSortDisableClear
-    (pdzSortChange)="onSort($event)"
-  >
-    <caption class="standings__caption">
-      <span>Pokémon standings</span>
-      <label pdz-check label="Combine Teams">
-        <input
-          pdz-checkbox
-          type="checkbox"
-          [checked]="combineTeams()"
-          (change)="combineTeams.set(!combineTeams())"
-        />
-      </label>
-    </caption>
-    <thead>
-      <tr>
-        <th class="pdz-table__num pdz-table__center" scope="col">#</th>
-        <th scope="col">Pokémon</th>
-        <th class="pdz-table__num" scope="col" pdzSortHeader="brought" start="desc">
-          Brought
-        </th>
-        <th class="pdz-table__num" scope="col" pdzSortHeader="kills" start="desc">
-          Kills
-        </th>
-        <th class="pdz-table__num" scope="col" pdzSortHeader="deaths" start="desc">
-          Deaths
-        </th>
-        <th class="pdz-table__num" scope="col" pdzSortHeader="diff" start="desc">
-          +/-
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (pokemon of rows(); track pokemon.id + pokemon.teamName) {
+<pdz-segmented
+  size="sm"
+  class="grouping"
+  aria-label="Group Pokémon"
+  [value]="grouping()"
+  (valueChange)="setGrouping($event)"
+>
+  <pdz-segmented-option value="team" label="By Team" />
+  <pdz-segmented-option value="combined" label="Combined" />
+</pdz-segmented>
+
+<div class="frame">
+  <div class="pdz-table-wrapper">
+    <table
+      class="pdz-table"
+      data-sticky
+      pdzSort
+      pdzSortActive="kills"
+      pdzSortDirection="desc"
+      pdzSortDisableClear
+      (pdzSortChange)="onSort($event)"
+    >
+      <caption class="hidden">Pokémon standings</caption>
+      <thead>
         <tr>
-          <td class="pdz-table__num pdz-table__center">
-            <span class="rank">
-              {{ $index + 1 }}
-              @if (pokemon.direction !== undefined && pokemon.direction !== 0) {
-                <pdz-icon
-                  class="rank__move"
-                  [class.rank__move--up]="pokemon.direction > 0"
-                  [class.rank__move--down]="pokemon.direction < 0"
-                  [name]="pokemon.direction > 0 ? 'arrow_upward' : 'arrow_downward'"
-                  [ariaLabel]="pokemon.direction > 0 ? 'Moved up' : 'Moved down'"
-                  [size]="14"
-                />
-              }
-            </span>
-          </td>
-          <td>
-            <pdz-pokemon class="mon" [pokemon]="pokemon">
-              <span pdz-pokemon-meta class="mon__team">{{
-                pokemon.teamName
-              }}</span>
-            </pdz-pokemon>
-          </td>
-          <td class="pdz-table__num">{{ pokemon.record.brought }}</td>
-          <td class="pdz-table__num">{{ pokemon.record.kills }}</td>
-          <td class="pdz-table__num">{{ pokemon.record.deaths }}</td>
-          <td class="pdz-table__num">
-            <pdz-score [tone]="diffTone(pokemon.record.diff)">{{
-              pokemon.record.diff | plusSign
-            }}</pdz-score>
-          </td>
+          <th class="pdz-table__num pdz-table__center" scope="col">#</th>
+          <th scope="col">Pokémon</th>
+          <th
+            class="pdz-table__num extra"
+            scope="col"
+            pdzSortHeader="brought"
+            start="desc"
+          >
+            Games
+          </th>
+          <th
+            class="pdz-table__num"
+            scope="col"
+            pdzSortHeader="kills"
+            start="desc"
+          >
+            KOs
+          </th>
+          <th
+            class="pdz-table__num extra"
+            scope="col"
+            pdzSortHeader="deaths"
+            start="desc"
+          >
+            Faints
+          </th>
+          <th
+            class="pdz-table__num"
+            scope="col"
+            pdzSortHeader="diff"
+            start="desc"
+          >
+            +/−
+          </th>
         </tr>
-      }
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        @for (row of rows(); track trackRow(row)) {
+          <tr [class.pdz-table__row--you]="row.you">
+            <td class="pdz-table__num pdz-table__center rank">
+              {{ $index + 1 }}
+            </td>
+            <td>
+              <pdz-pokemon class="mon" [pokemon]="row">
+                <span
+                  pdz-pokemon-meta
+                  class="mon__teams"
+                  [pdzTooltip]="row.teams.length > 1 ? teamNames(row) : null"
+                >
+                  @for (team of row.teams; track $index) {
+                    <pdz-team-logo
+                      size="xs"
+                      decorative
+                      [src]="team.logo"
+                    />
+                  }
+                  @if (row.teams.length === 1) {
+                    <span class="mon__team">{{ row.teams[0].name }}</span>
+                  } @else {
+                    <span class="hidden">{{ teamNames(row) }}</span>
+                  }
+                </span>
+              </pdz-pokemon>
+            </td>
+            <td class="pdz-table__num extra">{{ row.record.brought }}</td>
+            <td class="pdz-table__num">
+              <pdz-result-box result="win">{{ row.record.kills }}</pdz-result-box>
+            </td>
+            <td class="pdz-table__num extra">
+              <pdz-result-box result="loss">{{
+                row.record.deaths
+              }}</pdz-result-box>
+            </td>
+            <td class="pdz-table__num">
+              <pdz-diff [value]="row.record.diff" />
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (total() > pageSize()) {
+    <div class="more">
+      <button
+        pdz-button
+        variant="ghost"
+        color="neutral"
+        size="sm"
+        [icon]="expanded() ? 'expand_less' : 'expand_more'"
+        (click)="expanded.set(!expanded())"
+      >
+        {{ expanded() ? "Show Fewer" : "Show All " + total() }}
+      </button>
+    </div>
+  }
 </div>

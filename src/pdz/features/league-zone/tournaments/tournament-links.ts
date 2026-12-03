@@ -1,6 +1,7 @@
 import {
   PLANNER_PATH,
   POWER_RANKINGS_PATH,
+  STANDINGS_PATH,
   TOURNAMENT_LOG_PATH,
 } from '@pdz/core/route-paths';
 import { League } from '../league.interface';
@@ -67,7 +68,7 @@ export function tournamentLinkGroups(
         {
           id: 'standings',
           label: 'Standings',
-          route: [...base, 'standings'],
+          route: [...base, STANDINGS_PATH],
           icon: 'leaderboard',
           description: 'Records, differentials and placement',
         },

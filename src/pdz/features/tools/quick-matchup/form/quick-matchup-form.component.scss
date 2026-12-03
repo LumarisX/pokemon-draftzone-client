@@ -82,13 +82,9 @@
   }
 
   &__panel-count {
-    @include pdz.text(label-strong, $family: false);
-    min-width: 1.5rem;
-    text-align: center;
-    padding: pdz.space(2xs) pdz.space(xs);
-    border-radius: pdz.shape(corner-full);
-    background: pdz.color(primary-subtle);
-    color: pdz.color(on-primary-container);
+    @include pdz.text(meta);
+    @include pdz.numeric;
+    color: pdz.color(on-surface-muted);
   }
 
   &__form {

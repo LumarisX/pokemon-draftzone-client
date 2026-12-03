@@ -558,10 +558,7 @@ export class LeagueZoneService {
     );
   }
 
-  getStandings(): Observable<{
-    filters: League.StandingsFilter[];
-    views: Record<string, League.StandingsView>;
-  }> {
+  getStandings(): Observable<League.StandingsResponse> {
     return this.apiService.get(
       `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/standings`,
     );

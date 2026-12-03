@@ -6,31 +6,36 @@ import {
   signal,
 } from '@angular/core';
 import { League } from '@pdz/features/league-zone/league.interface';
-import { BadgeTone } from '@pdz/shared/data/badge/badge.component';
-import { ScoreComponent } from '@pdz/shared/data/score/score.component';
+import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
+import { DiffComponent } from '@pdz/shared/data/diff/diff.component';
+import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
+import { ResultBoxComponent } from '@pdz/shared/data/result-box/result-box.component';
 import { SortHeaderComponent } from '@pdz/shared/data/sort/sort-header.component';
 import { Sort, SortDirective } from '@pdz/shared/data/sort/sort.directive';
-import { IconComponent } from '@pdz/shared/images/icon/icon.component';
-import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
-import { CheckComponent } from '@pdz/shared/inputs/choice/check.component';
-import { ChoiceDirective } from '@pdz/shared/inputs/choice/choice.directive';
-import { PlusSignPipe } from '@pdz/shared/pipes/plus-sign.pipe';
+import { TeamLogoComponent } from '@pdz/shared/images/team-logo/team-logo.component';
+import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
+import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
+import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
+import { PokemonRow, pokemonRows } from '../standings.model';
 
 type SortKey = 'brought' | 'kills' | 'deaths' | 'diff';
+type Grouping = 'team' | 'combined';
 
 const SORT_KEYS: SortKey[] = ['brought', 'kills', 'deaths', 'diff'];
 
 @Component({
   selector: 'pdz-pokemon-standings',
   imports: [
-    CheckComponent,
-    ChoiceDirective,
-    IconComponent,
-    PlusSignPipe,
-    ScoreComponent,
+    ButtonComponent,
+    DiffComponent,
+    PokemonComponent,
+    ResultBoxComponent,
+    SegmentedComponent,
+    SegmentedOptionComponent,
     SortDirective,
     SortHeaderComponent,
-    PokemonComponent,
+    TeamLogoComponent,
+    TooltipDirective,
   ],
   templateUrl: './pokemon-standings.component.html',
   styleUrl: './pokemon-standings.component.scss',
@@ -38,23 +43,38 @@ const SORT_KEYS: SortKey[] = ['brought', 'kills', 'deaths', 'diff'];
 })
 export class PokemonStandingsComponent {
   readonly standingData = input.required<League.PokemonStanding[]>();
-  readonly showCount = input<number>(100);
+  readonly ownTeamId = input<string | null>(null);
+  readonly pageSize = input(25);
 
   readonly sort = signal<{ key: SortKey; descending: boolean }>({
-    key: 'diff',
+    key: 'kills',
     descending: true,
   });
-  readonly combineTeams = signal(false);
+  readonly grouping = signal<Grouping>('team');
+  readonly expanded = signal(false);
 
-  readonly rows = computed(() => {
-    const data = this.combineTeams()
-      ? combineByPokemon(this.standingData())
-      : [...this.standingData()];
+  private readonly sorted = computed(() => {
     const { key, descending } = this.sort();
     const direction = descending ? -1 : 1;
-    return data
-      .sort((a, b) => (a.record[key] - b.record[key]) * direction)
-      .slice(0, this.showCount());
+    return pokemonRows(this.standingData(), this.grouping() === 'combined').sort(
+      (a, b) =>
+        (a.record[key] - b.record[key]) * direction ||
+        b.record.diff - a.record.diff ||
+        a.record.brought - b.record.brought,
+    );
+  });
+
+  readonly total = computed(() => this.sorted().length);
+
+  readonly rows = computed(() => {
+    const own = this.grouping() === 'team' ? this.ownTeamId() : null;
+    const rows = this.expanded()
+      ? this.sorted()
+      : this.sorted().slice(0, this.pageSize());
+    return rows.map((row) => ({
+      ...row,
+      you: !!own && row.teamId === own,
+    }));
   });
 
   onSort(sort: Sort): void {
@@ -63,37 +83,15 @@ export class PokemonStandingsComponent {
     this.sort.set({ key, descending: sort.direction !== 'asc' });
   }
 
-  diffTone(diff: number): BadgeTone {
-    if (diff > 0) return 'success';
-    if (diff < 0) return 'danger';
-    return 'neutral';
-  }
-}
-
-function combineByPokemon(
-  standingData: League.PokemonStanding[],
-): League.PokemonStanding[] {
-  const groups = new Map<string, League.PokemonStanding[]>();
-  for (const pokemon of standingData) {
-    const group = groups.get(pokemon.id);
-    if (group) group.push(pokemon);
-    else groups.set(pokemon.id, [pokemon]);
+  setGrouping(grouping: Grouping | undefined): void {
+    if (grouping) this.grouping.set(grouping);
   }
 
-  return Array.from(groups.values()).map((group) => {
-    const [first] = group;
-    const brought = group.reduce((sum, p) => sum + p.record.brought, 0);
-    const kills = group.reduce((sum, p) => sum + p.record.kills, 0);
-    const deaths = group.reduce((sum, p) => sum + p.record.deaths, 0);
-    const teamNames = [...new Set(group.map((p) => p.teamName))];
+  trackRow(row: PokemonRow): string {
+    return `${row.id}:${row.teamId ?? row.teamName}`;
+  }
 
-    return {
-      ...first,
-      direction: undefined,
-      teamName:
-        teamNames.length > 1 ? `${teamNames.length} Teams` : teamNames[0],
-      coach: teamNames.join(', '),
-      record: { brought, kills, deaths, diff: kills - deaths },
-    };
-  });
+  teamNames(row: PokemonRow): string {
+    return row.teams.map((team) => team.name).join(', ');
+  }
 }

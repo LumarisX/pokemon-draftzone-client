@@ -1,85 +1,107 @@
-<pdz-page type="index">
-  <pdz-page-header title="Standings" />
+<pdz-page type="detail" density="compact">
+  <pdz-page-sections heading="Standings" [sections]="sections()">
+    <pdz-page-header title="Standings">
+      @if (headerDetail(); as detail) {
+        <span pdz-page-header-detail>{{ detail }}</span>
+      }
+      @if (standingsLink(); as link) {
+        <pdz-tab-nav label="Standings views">
+          <a
+            pdz-tab-link
+            [routerLink]="link"
+            routerLinkActive
+            [routerLinkActiveOptions]="{ exact: true }"
+            >Teams</a
+          >
+          <a
+            pdz-tab-link
+            [routerLink]="[...link, pokemonPath]"
+            routerLinkActive
+            >Pokémon</a
+          >
+        </pdz-tab-nav>
+      }
+    </pdz-page-header>
 
-  @switch (state().status) {
-    @case ("loading") {
-      <div class="standings__skeleton" role="status" aria-label="Loading standings">
-        @for (row of skeletonRows; track row) {
-          <pdz-skeleton
-            variant="block"
-            height="2.75rem"
-            radius="var(--pdz-shape-corner-sm)"
+    @switch (state().status) {
+      @case ("loading") {
+        <pdz-skeleton-layout layout="table" />
+      }
+      @case ("error") {
+        <pdz-empty-state
+          kind="error"
+          heading="Could not load standings"
+          message="The standings didn't come back from the server."
+          retry="event"
+          (retried)="load()"
+        />
+      }
+      @default {
+        @if (!stages().length && !hasFinal()) {
+          <pdz-empty-state
+            kind="waiting"
+            heading="No standings yet"
+            [message]="waitingText()"
           />
-        }
-      </div>
-    }
-    @case ("error") {
-      <pdz-empty-state
-        bordered
-        kind="error"
-        heading="Could not load standings"
-        message="The standings did not come back from the server."
-        retry="reload"
-      />
-    }
-    @default {
-      <div class="standings__body">
-        <section class="standings__block" aria-label="Team standings">
-          @if (podium().length) {
-            <pdz-podium [places]="podium()" />
-          }
-          @if (showTeamSwitcher()) {
-            <pdz-stage-switcher
-              [allStagesLabel]="showSwitchers() ? 'All stages' : 'Season'"
-              [leadingOptions]="finalOptions()"
-              [showStages]="showSwitchers()"
-              [currentStageSlug]="teamFilter()"
-              (stageSelected)="teamFilter.set($event)"
-            />
-          }
-          @if (showFinal() && finalPlacements(); as placements) {
-            <pdz-final-standings
-              [placements]="placements"
-              [ownTeamSlug]="ownTeamSlug()"
-              [teamLinkBase]="teamLinkBase()"
-              [completedAt]="info()?.completedAt ?? null"
-            />
-          } @else if (teamStandings(); as table) {
-            <pdz-team-standings
-              [standingData]="table"
-              [ownTeamId]="ownTeamId()"
-              [teamLinkBase]="teamLinkBase()"
-            />
-          } @else {
-            <pdz-empty-state
-              bordered
-              size="sm"
-              icon="leaderboard"
-              message="No results recorded yet."
-            />
-          }
-        </section>
-
-        <section class="standings__block" aria-label="Pokémon standings">
-          @if (showSwitchers()) {
-            <pdz-stage-switcher
-              allStagesLabel="All stages"
-              [currentStageSlug]="pokemonFilter()"
-              (stageSelected)="pokemonFilter.set($event)"
-            />
-          }
+        } @else if (view() === "pokemon") {
           @if (pokemonStandings().length) {
-            <pdz-pokemon-standings [standingData]="pokemonStandings()" />
+            <div class="standings__section">
+              <pdz-pokemon-standings
+                [standingData]="pokemonStandings()"
+                [ownTeamId]="ownTeamId()"
+              />
+            </div>
           } @else {
             <pdz-empty-state
-              bordered
-              size="sm"
-              icon="pokeball"
-              message="No Pokémon standings yet."
+              kind="waiting"
+              heading="No Pokémon have played yet"
+              message="Pokémon show up here after their first match."
             />
           }
-        </section>
-      </div>
+        } @else {
+          <div class="standings">
+            @if (hasFinal() && finalPlacements(); as placements) {
+              <section
+                class="standings__section"
+                id="final"
+                aria-labelledby="final-title"
+              >
+                <h2 class="standings__title" id="final-title">
+                  Final Placements
+                </h2>
+                <pdz-podium [places]="podium()" />
+                <pdz-final-standings
+                  [placements]="placements"
+                  [ownTeamSlug]="ownTeamSlug()"
+                  [teamLinkBase]="teamLinkBase()"
+                />
+              </section>
+            }
+
+            @for (stage of stages(); track stage.id) {
+              <section
+                class="standings__section"
+                [id]="'stage-' + stage.id"
+                [attr.aria-labelledby]="'stage-' + stage.id + '-title'"
+              >
+                <h2 class="standings__title" [id]="'stage-' + stage.id + '-title'">
+                  {{ stage.label }}
+                </h2>
+                <pdz-team-standings
+                  [standingData]="stage.table"
+                  [label]="stage.label + ' standings'"
+                  [rounds]="rounds()"
+                  [latestRound]="latestRound()"
+                  [cuts]="stage.cuts"
+                  [ownTeamId]="ownTeamId()"
+                  [tournamentBase]="tournamentBase()"
+                  [crowd]="crowd()"
+                />
+              </section>
+            }
+          </div>
+        }
+      }
     }
-  }
+  </pdz-page-sections>
 </pdz-page>

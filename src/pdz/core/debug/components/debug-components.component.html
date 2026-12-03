@@ -369,6 +369,37 @@
 </section>
 
 <section class="section">
+  <h2 class="section__title">Diff</h2>
+  <h3 class="section__sub">
+    A signed margin (GD, PD, +/−) in the outcome square: green ahead, red
+    behind, gray even, with a real minus sign
+  </h3>
+  <div class="row">
+    <pdz-diff [value]="7" />
+    <pdz-diff [value]="-3" />
+    <pdz-diff [value]="0" />
+    <pdz-diff size="sm" [value]="12" />
+    <pdz-diff size="sm" [value]="-1" />
+  </div>
+</section>
+
+<section class="section">
+  <h2 class="section__title">Numbers</h2>
+  <h3 class="section__sub">
+    Plain by default. A square only when the number is a verdict or belongs to
+    a side. Never a pill
+  </h3>
+  <div class="row">
+    <span class="numbers__plain">14</span>
+    <span class="numbers__plain">520 <span class="numbers__unit">pts</span></span>
+    <pdz-record size="sm" [wins]="5" [losses]="2" />
+    <pdz-diff size="sm" [value]="4" />
+    <pdz-result-box size="sm" side="team1">3</pdz-result-box>
+    <pdz-result-box size="sm" side="team2">1</pdz-result-box>
+  </div>
+</section>
+
+<section class="section">
   <h2 class="section__title">Grade</h2>
   <h3 class="section__sub">
     A draft grade from F to S on the score scale: B and up lean positive,

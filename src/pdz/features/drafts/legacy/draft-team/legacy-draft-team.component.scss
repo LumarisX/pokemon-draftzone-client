@@ -139,6 +139,11 @@ section {
   flex-shrink: 0;
 }
 
+.match-score {
+  display: inline-flex;
+  gap: pdz.space(2xs);
+}
+
 .score-placeholder {
   padding: pdz.space(lg);
 }

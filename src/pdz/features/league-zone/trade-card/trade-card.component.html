@@ -5,7 +5,7 @@
     </pdz-badge>
     @if (tradePoints()) {
       <span class="trade-card__points" [title]="tradePointsBreakdown()">
-        {{ tradePoints() }} TP
+        {{ tradePoints() }} <span class="trade-card__unit">TP</span>
       </span>
     }
     @if (showTime()) {

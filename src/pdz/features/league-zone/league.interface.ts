@@ -241,12 +241,20 @@ export namespace League {
     draft: DraftPick[];
   };
 
+  export type StandingOutcome = 'w' | 'd' | 'l' | 't' | 'ff';
+
+  export type StandingResult = {
+    outcome: StandingOutcome;
+    score: number;
+    for?: number;
+    against?: number;
+    matchupSlug?: string;
+    opponent?: { name: string; teamSlug: string; logo?: string };
+  } | null;
+
   export type TeamStandingData = {
     name: string;
-    results: ({
-      outcome: 'w' | 'd' | 'l' | 't' | 'ff';
-      score: number;
-    } | null)[];
+    results: StandingResult[];
     coach: string;
     coaches?: string[];
     streak: number;
@@ -283,6 +291,9 @@ export namespace League {
     direction?: number;
     coach: string;
     teamName: string;
+    teamId?: string;
+    teamSlug?: string;
+    logo?: string;
     record: {
       brought: number;
       kills: number;
@@ -291,7 +302,20 @@ export namespace League {
     };
   }>;
 
-  export type StandingsFilter = { value: string; label: string };
+  export type StandingsCut = { after: number; label: string };
+
+  export type StandingsFilter = {
+    value: string;
+    label: string;
+    type?: string;
+    cuts?: StandingsCut[];
+  };
+
+  export type StandingsResponse = {
+    filters: StandingsFilter[];
+    rounds?: { name: string }[];
+    views: Record<string, StandingsView>;
+  };
 
   export type StandingsView = {
     teamStandings: TeamStandingsTable;

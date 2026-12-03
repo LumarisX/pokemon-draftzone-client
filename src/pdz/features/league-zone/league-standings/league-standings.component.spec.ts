@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { EventStreamService } from '@pdz/core/services/event-stream.service';
 import { EMPTY, of } from 'rxjs';
@@ -13,6 +14,7 @@ describe('LeagueStandingsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [LeagueStandingsComponent],
       providers: [
+        provideRouter([]),
         {
           provide: EventStreamService,
           useValue: { open: () => {}, close: () => {}, on: () => EMPTY },

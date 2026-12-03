@@ -1,54 +1,42 @@
-import { UpperCasePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   input,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { League } from '@pdz/features/league-zone/league.interface';
 import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
-import { BadgeTone } from '@pdz/shared/data/badge/badge.component';
+import { DiffComponent } from '@pdz/shared/data/diff/diff.component';
+import { GradeComponent } from '@pdz/shared/data/grade/grade.component';
 import { RecordComponent } from '@pdz/shared/data/record/record.component';
-import { ScoreComponent } from '@pdz/shared/data/score/score.component';
-import { IconComponent } from '@pdz/shared/images/icon/icon.component';
+import { ResultBoxComponent } from '@pdz/shared/data/result-box/result-box.component';
 import { TeamComponent } from '@pdz/shared/data/team/team.component';
-import { PlusSignPipe } from '@pdz/shared/pipes/plus-sign.pipe';
+import { HelpComponent } from '@pdz/shared/help/help.component';
+import { IconComponent } from '@pdz/shared/images/icon/icon.component';
+import { TeamLogoComponent } from '@pdz/shared/images/team-logo/team-logo.component';
+import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import {
-  ResultBoxComponent,
-  ResultBoxResult,
-} from '@pdz/shared/data/result-box/result-box.component';
-
-type ResultOutcome = League.TeamStandingData['results'][number];
-
-const OUTCOME_LABELS: Record<NonNullable<ResultOutcome>['outcome'], string> = {
-  w: 'Win',
-  d: 'Draw',
-  t: 'Tie',
-  l: 'Loss',
-  ff: 'Forfeit loss',
-};
-
-const OUTCOME_RESULTS: Record<
-  NonNullable<ResultOutcome>['outcome'],
-  ResultBoxResult
-> = {
-  w: 'win',
-  d: 'draw',
-  t: 'draw',
-  l: 'loss',
-  ff: 'loss',
-};
+  CrowdMark,
+  narrowWindow,
+  roundName,
+  stageRoundCount,
+  trailSlots,
+} from '../standings.model';
 
 @Component({
   selector: 'pdz-team-standings',
   imports: [
+    DiffComponent,
+    GradeComponent,
+    HelpComponent,
     IconComponent,
-    PlusSignPipe,
     RecordComponent,
     ResultBoxComponent,
-    ScoreComponent,
+    RouterLink,
     TeamComponent,
-    UpperCasePipe,
+    TeamLogoComponent,
+    TooltipDirective,
   ],
   templateUrl: './team-standings.component.html',
   styleUrl: './team-standings.component.scss',
@@ -56,8 +44,13 @@ const OUTCOME_RESULTS: Record<
 })
 export class TeamStandingsComponent {
   readonly standingData = input.required<League.TeamStandingsTable>();
+  readonly label = input('Team standings');
+  readonly rounds = input<readonly { name: string }[]>([]);
+  readonly latestRound = input(-1);
+  readonly cuts = input<readonly League.StandingsCut[]>([]);
   readonly ownTeamId = input<string | null>(null);
-  readonly teamLinkBase = input<string[] | null>(null);
+  readonly tournamentBase = input<string[] | null>(null);
+  readonly crowd = input<ReadonlyMap<string, CrowdMark> | null>(null);
 
   protected readonly showDraws = computed(() =>
     this.standingData().teams.some((team) => (team.draws ?? 0) > 0),
@@ -68,20 +61,75 @@ export class TeamStandingsComponent {
       this.showDraws() || (this.standingData().rules?.points.loss ?? 0) > 0,
   );
 
-  protected logo(team: League.TeamStandingData): string | undefined {
-    return getTeamLogoSrc(team.logo);
+  protected readonly roundCount = computed(() => stageRoundCount(this.standingData()));
+
+  protected readonly roundHeads = computed(() => {
+    const count = this.roundCount();
+    const { start, end } = narrowWindow(count, this.latestRound());
+    return Array.from({ length: count }, (_, index) => ({
+      number: index + 1,
+      name: roundName(this.rounds(), index),
+      narrow: index >= start && index <= end,
+      latest: index === this.latestRound(),
+    }));
+  });
+
+  protected readonly showCrowd = computed(() => {
+    const crowd = this.crowd();
+    return (
+      !!crowd?.size &&
+      this.standingData().teams.some((team) => crowd.has(team.id))
+    );
+  });
+
+  protected readonly crowdHelp = computed(() => {
+    const crowd = this.crowd();
+    const preseason = !!crowd && [...crowd.values()].some((m) => m.preseason);
+    return preseason
+      ? 'Power Rankings grade from before the first result.'
+      : 'Grade from Power Rankings so far.';
+  });
+
+  protected readonly columnCount = computed(
+    () =>
+      6 + (this.showPoints() ? 1 : 0) + (this.showCrowd() ? 1 : 0),
+  );
+
+  protected readonly rows = computed(() => {
+    const base = this.tournamentBase();
+    const own = this.ownTeamId();
+    const crowd = this.crowd();
+    const cuts = new Map(this.cuts().map((cut) => [cut.after, cut.label]));
+    const teams = this.standingData().teams;
+    return teams.map((team, index) => {
+      return {
+        team,
+        rank: index + 1,
+        you: !!own && team.id === own,
+        logo: getTeamLogoSrc(team.logo),
+        link: base && team.teamSlug ? [...base, 'teams', team.teamSlug] : null,
+        move: team.direction ?? 0,
+        slots: trailSlots(
+          team.results.slice(0, this.roundCount()),
+          this.rounds().slice(0, this.roundCount()),
+          this.latestRound(),
+        ),
+        crowd: crowd?.get(team.id) ?? null,
+        cut: index < teams.length - 1 ? (cuts.get(index + 1) ?? null) : null,
+      };
+    });
+  });
+
+  protected matchupLink(slug: string | null): string[] | null {
+    const base = this.tournamentBase();
+    return base && slug ? [...base, 'matchups', slug] : null;
   }
 
-  protected diffTone(diff: number): BadgeTone {
-    if (diff > 0) return 'success';
-    if (diff < 0) return 'danger';
-    return 'neutral';
+  protected moveLabel(move: number): string {
+    return move > 0 ? `Up ${move} since last round` : `Down ${-move} since last round`;
   }
 
-  protected readonly outcomeResult = OUTCOME_RESULTS;
-
-  protected resultLabel(result: NonNullable<ResultOutcome>): string {
-    const score = result.score > 0 ? `+${result.score}` : `${result.score}`;
-    return `${OUTCOME_LABELS[result.outcome]} ${score}`;
+  protected crowdLabel(mark: CrowdMark): string {
+    return mark.rank ? `Power Rankings: ${mark.rank} of ${mark.of}` : '';
   }
 }

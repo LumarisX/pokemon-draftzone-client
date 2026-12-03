@@ -136,6 +136,7 @@ import {
 } from '@pdz/shared/data/chip/chip.component';
 import { RecordComponent } from '@pdz/shared/data/record/record.component';
 import { ResultBoxComponent } from '@pdz/shared/data/result-box/result-box.component';
+import { DiffComponent } from '@pdz/shared/data/diff/diff.component';
 import { GradeComponent } from '@pdz/shared/data/grade/grade.component';
 import { GradePickerComponent } from '@pdz/shared/inputs/grade-picker/grade-picker.component';
 import { MeterComponent } from '@pdz/shared/data/meter/meter.component';
@@ -276,6 +277,7 @@ const MODE_ATTR = 'pdz-theme-mode';
     TeamLogoComponent,
     RecordComponent,
     ResultBoxComponent,
+    DiffComponent,
     GradeComponent,
     GradePickerComponent,
     MeterComponent,

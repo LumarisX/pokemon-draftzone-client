@@ -7,6 +7,8 @@ import {
   ORGANIZER_INVITE_PATH,
   PLANNER_PATH,
   POWER_RANKINGS_PATH,
+  STANDINGS_PATH,
+  STANDINGS_POKEMON_PATH,
   TOURNAMENT_LOG_PATH,
 } from '@pdz/core/route-paths';
 import { HallOfFameComponent } from './hall-of-fame/hall-of-fame.component';
@@ -192,8 +194,13 @@ export const routes: Routes = [
         data: { matchup: LEAGUE_MATCHUP_PAGE },
       },
       {
-        path: 'standings',
+        path: STANDINGS_PATH,
         component: LeagueStandingsComponent,
+      },
+      {
+        path: `${STANDINGS_PATH}/${STANDINGS_POKEMON_PATH}`,
+        component: LeagueStandingsComponent,
+        data: { standingsView: 'pokemon' },
       },
       {
         path: 'pools/:poolSlug/draft',

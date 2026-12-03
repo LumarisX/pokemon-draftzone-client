@@ -115,7 +115,7 @@
   place-items: center;
   width: pdz.control-height(xs);
   height: pdz.control-height(xs);
-  border-radius: pdz.shape(corner-full);
+  border-radius: pdz.shape(corner-xs);
   background: pdz.color(state-pressed);
   color: pdz.color(on-surface-variant);
 }
