@@ -4,18 +4,22 @@
     <pdz-page type="dashboard">
     <pdz-page-header
       compact
-      [title]="matchupTitle()"
+      [title]="pageTitle()"
       [eyebrow]="details.leagueName"
       [backLink]="config.back ? backLink : undefined"
       [backLabel]="details.leagueName"
     >
       <span pdz-page-header-detail class="matchup__facts">
-        <span>{{ details.stage }}</span>
         <span>{{ details.format }}</span>
         <span>{{ details.ruleset }}</span>
       </span>
       @if (matchupData.summary.length === 2) {
-        <div pdz-page-header-center class="versus" aria-hidden="true">
+        <div
+          pdz-page-header-center
+          class="versus"
+          aria-hidden="true"
+          [style.--versus-count]="versusCount()"
+        >
           <div class="versus__side versus__side--team1">
             @for (pokemon of matchupData.summary[0].team; track pokemon.index) {
               <pdz-sprite

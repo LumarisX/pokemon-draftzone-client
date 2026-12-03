@@ -60,8 +60,17 @@ $fab-stack-clearance: calc(
   min-width: 0;
 
   pdz-sprite {
-    width: var(--versus-sprite);
-    height: var(--versus-sprite);
+    width: max(
+      #{pdz.sprite-size(xs)},
+      min(
+        var(--versus-sprite),
+        calc(
+          (100% - (var(--versus-count, 1) - 1) * #{pdz.space(3xs)}) /
+            var(--versus-count, 1)
+        )
+      )
+    );
+    aspect-ratio: 1;
   }
 
   &--team1 {

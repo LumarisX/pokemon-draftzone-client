@@ -87,7 +87,7 @@ const IMAGE = {
   logo: 52,
   logoGap: 14,
   markIcon: 22,
-  outline: 0.75,
+  outline: 0.5,
 };
 
 const OUTLINE_OFFSETS = [-1, 0, 1]

@@ -113,6 +113,17 @@ export class MatchupOverviewComponent implements OnInit {
     this.panelTool = null;
   }
 
+  versusCount(): number {
+    const sizes = (this.matchupData?.summary ?? []).map(
+      (side) => side.team.length,
+    );
+    return Math.max(1, ...sizes);
+  }
+
+  pageTitle(): string {
+    return this.matchupData?.details.stage?.trim() || 'Matchup';
+  }
+
   matchupTitle(): string {
     const [team1, team2] = this.matchupData?.summary ?? [];
     return team1 && team2 ? `${team1.teamName} vs ${team2.teamName}` : '';
