@@ -92,7 +92,8 @@ Every routed page opens with `<pdz-page-header>` — never a hand-rolled title b
 It carries `title`/`eyebrow`/`subtitle`/`logo`/`backLink`/`backLabel`/`compact`,
 and projects `[pdz-page-header-detail]` (meta line under the title),
 `[pdz-page-header-meta]` (status chips, records), `[pdz-page-header-actions]`
-(buttons), `[pdz-page-header-center]` (fills the bar between title and actions, e.g.
+(buttons; a `div[pdz-page-header-actions]` wrapper already lays its buttons out in a
+spaced, wrapping row, so don't restate that in the page's styles), `[pdz-page-header-center]` (fills the bar between title and actions, e.g.
 the matchup versus strip, or a team's sprite row), `[pdz-page-header-backdrop]` (a faint
 layer behind the header that fades out toward the title, such as `<pdz-roster-pattern [pokemon]>`;
 no page uses one since both team pages dropped it, 2026-10-15), and default

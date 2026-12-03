@@ -1,0 +1,8 @@
+@use "pdz-theming" as pdz;
+
+:where(div[pdz-page-header-actions]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(xs);
+}

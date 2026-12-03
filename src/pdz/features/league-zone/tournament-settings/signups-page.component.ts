@@ -3,8 +3,12 @@ import {
   Component,
   computed,
   inject,
+  signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { apiErrorMessage } from '@pdz/core/services/api.service';
+import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
+import { finalize } from 'rxjs';
 import { GuardsUnsavedChanges } from '@pdz/core/guards/unsaved-changes/unsaved-changes.guard';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
@@ -38,6 +42,8 @@ import { TournamentSettingsStore } from './tournament-settings.store';
 export class SignupsPageComponent implements GuardsUnsavedChanges {
   protected readonly store = inject(TournamentSettingsStore);
   private readonly dialog = inject(DialogService);
+  private readonly toast = inject(ToastService);
+  protected readonly refreshing = signal(false);
 
   protected readonly status = computed(() => {
     const saved = this.store.saved();
@@ -59,6 +65,26 @@ export class SignupsPageComponent implements GuardsUnsavedChanges {
       { label: 'denied', value: counts.denied },
     ].filter((entry) => entry.value > 0);
   });
+
+  protected async refresh(): Promise<void> {
+    if (this.refreshing()) return;
+    if (this.store.applicantsDirtyCount()) {
+      const discard = await this.dialog.confirm('Discard unsaved decisions?', {
+        message: 'Refreshing reloads the applicants from the server.',
+        confirmLabel: 'Discard and Refresh',
+        confirmColor: 'danger',
+      });
+      if (!discard) return;
+    }
+    this.refreshing.set(true);
+    this.store
+      .reloadRoster()
+      .pipe(finalize(() => this.refreshing.set(false)))
+      .subscribe({
+        error: (err) =>
+          this.toast.error(apiErrorMessage(err, 'Could not refresh the applicants.')),
+      });
+  }
 
   protected save(): void {
     this.store.saveApplicants().subscribe();

@@ -21,6 +21,16 @@
           }
         </span>
         <div pdz-page-header-actions>
+          <button
+            pdz-button
+            variant="outlined"
+            color="neutral"
+            icon="refresh"
+            iconOnly
+            aria-label="Refresh"
+            [loading]="refreshing()"
+            (click)="refresh()"
+          ></button>
           <a
             pdz-button
             variant="outlined"
@@ -28,8 +38,9 @@
             icon="settings"
             routerLink="../settings"
             fragment="signup"
+            iconOnly
+            aria-label="Sign-Up Settings"
           >
-            Sign-Up Settings
           </a>
         </div>
       </pdz-page-header>

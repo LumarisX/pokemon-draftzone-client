@@ -9,6 +9,7 @@
 @use "components/table";
 @use "components/dialog";
 @use "components/chart-tooltip";
+@use "components/page-header";
 
 @include pdz-theming.init-tokens();
 

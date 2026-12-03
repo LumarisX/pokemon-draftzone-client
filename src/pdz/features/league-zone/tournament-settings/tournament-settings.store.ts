@@ -474,7 +474,16 @@ export class TournamentSettingsStore {
   }
 
   refreshRoster(): void {
-    this.league
+    this.reloadRoster().subscribe({
+      error: (err) =>
+        this.saveError.set(
+          apiErrorMessage(err, 'Saved, but the applicant list did not refresh.'),
+        ),
+    });
+  }
+
+  reloadRoster(): Observable<void> {
+    return this.league
       .getSignUps()
       .pipe(
         switchMap((coaches) => {
@@ -486,9 +495,7 @@ export class TournamentSettingsStore {
             ),
           ).pipe(map((details) => ({ coaches, details })));
         }),
-      )
-      .subscribe({
-        next: ({ coaches, details }) => {
+        map(({ coaches, details }) => {
           const { signUps, pools } = buildRoster(coaches, details);
           const withTeams = (current: DraftPoolValue[]) =>
             pools.map((fresh) => {
@@ -499,12 +506,8 @@ export class TournamentSettingsStore {
           this.draftPools.set(clone(withTeams(this.draftPools())));
           this.savedSignUps.set(signUps);
           this.draftSignUps.set(clone(signUps));
-        },
-        error: (err) =>
-          this.saveError.set(
-            apiErrorMessage(err, 'Saved, but the applicant list did not refresh.'),
-          ),
-      });
+        }),
+      );
   }
 
   signUpById(id: string): SignUpValue | undefined {
