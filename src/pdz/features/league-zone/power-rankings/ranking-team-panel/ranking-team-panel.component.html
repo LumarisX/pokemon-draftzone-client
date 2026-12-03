@@ -4,7 +4,7 @@
       <section class="panel__section" aria-labelledby="panel-crowd">
         <h3 class="panel__heading" id="panel-crowd">Crowd</h3>
         <div class="panel__grades">
-          <pdz-grade size="lg" [value]="crowd()?.mean" />
+          <pdz-grade size="lg" [value]="crowd()?.median" />
           <span class="panel__count">
             {{ crowd()?.ballots ?? 0 }}
             {{ crowd()?.ballots === 1 ? "grade" : "grades" }}
@@ -12,7 +12,7 @@
           @if (preseason(); as before) {
             <span class="panel__preseason">
               Preseason
-              <pdz-grade size="sm" [value]="before.mean" />
+              <pdz-grade size="sm" [value]="before.median" />
             </span>
           }
         </div>

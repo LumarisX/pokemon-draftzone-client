@@ -371,8 +371,8 @@
 <section class="section">
   <h2 class="section__title">Grade</h2>
   <h3 class="section__sub">
-    A draft grade from F to S on the score scale: above B− leans positive,
-    below it negative
+    A draft grade from F to S on the score scale: B and up lean positive,
+    C and below negative
   </h3>
   <div class="row">
     @for (value of gradeScale; track value) {
@@ -380,10 +380,10 @@
     }
   </div>
   <div class="row">
-    <pdz-grade size="lg" [value]="13" />
-    <pdz-grade size="lg" [value]="11" />
-    <pdz-grade [value]="8.4" />
-    <pdz-grade size="sm" [value]="4" />
+    <pdz-grade size="lg" [value]="5" />
+    <pdz-grade size="lg" [value]="4" />
+    <pdz-grade [value]="3.4" />
+    <pdz-grade size="sm" [value]="1" />
     <pdz-grade size="sm" [value]="null" />
   </div>
   <h3 class="section__sub">Grade Picker</h3>

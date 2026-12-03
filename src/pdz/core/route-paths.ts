@@ -16,6 +16,7 @@ export const TOURNAMENT_FINAL_RESULTS_PATH = 'final-results';
 export const TOURNAMENT_LOG_PATH = 'log';
 export const POWER_RANKINGS_PATH = 'power-rankings';
 export const EXTERNAL_LINK_PATH = 'external';
+export const SHARED_MATCHUP_PATH = 'matchup';
 export const STATISTICS_PATH = 'statistics';
 export const TIER_LIST_PATH = 'tier-lists';
 export const LEAGUE_ADS_PATH = 'league-list';

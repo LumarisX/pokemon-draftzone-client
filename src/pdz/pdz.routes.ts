@@ -15,6 +15,7 @@ import {
   PRIVACY_PATH,
   PROFILE_PATH,
   SETTINGS_PATH,
+  SHARED_MATCHUP_PATH,
   STATISTICS_PATH,
   TERMS_PATH,
   TIER_LIST_PATH,
@@ -133,7 +134,7 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'matchup/:id',
+        path: `${SHARED_MATCHUP_PATH}/:id`,
         loadComponent: () =>
           import(
             '@pdz/features/drafts/matchup-overview/matchup-overview.component'

@@ -345,11 +345,11 @@ export class DebugComponentsComponent {
             : 'desc',
     }));
   }
-  protected readonly pickedGrade = signal<number | null>(9);
+  protected readonly pickedGrade = signal<number | null>(3);
 
   protected readonly gradeScale = Array.from(
-    { length: 14 },
-    (_, index) => 13 - index,
+    { length: 6 },
+    (_, index) => 5 - index,
   );
 
   protected readonly spriteBasic = { id: 'charizard', name: 'Charizard' };

@@ -59,6 +59,7 @@ export type Summary = {
   team: SummaryPokemon[];
   teamName: String;
   coach?: string;
+  logo?: string | null;
   stats: {
     mean: SummaryAggregate;
     median: SummaryAggregate;

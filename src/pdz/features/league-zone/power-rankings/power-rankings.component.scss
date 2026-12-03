@@ -69,6 +69,14 @@
   }
 }
 
+.grader__heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  min-block-size: pdz.control-height(xs);
+}
+
 .grader__heading {
   margin: 0;
   @include pdz.text(label-caps);

@@ -32,8 +32,8 @@ function shared(overrides: Partial<SharedBallot> = {}): SharedBallot {
     ballot: {
       updatedAt: null,
       grades: [
-        { team: 't2', grade: 12, order: 0, note: 'Scary speed', factors: { speed: 5 } },
-        { team: 't1', grade: 4, order: 1 },
+        { team: 't2', grade: 4, order: 0, note: 'Scary speed', factors: { speed: 5 } },
+        { team: 't1', grade: 2, order: 1 },
       ],
     },
     ...overrides,

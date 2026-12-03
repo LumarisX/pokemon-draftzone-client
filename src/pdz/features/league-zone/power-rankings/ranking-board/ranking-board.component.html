@@ -44,9 +44,6 @@
                 @if (hasNote(team.id)) {
                   <pdz-icon class="board__note" name="sticky_note_2" size="xs" ariaLabel="Has a note" />
                 }
-                @if (modified(team.id); as grade) {
-                  <pdz-grade size="sm" [value]="grade" />
-                }
               </span>
               @if (team.roster.length) {
                 <span class="board__roster" aria-hidden="true">

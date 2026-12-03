@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { SPRITE_OUTLINE_COLOR } from '@pdz/core/services/sprite.service';
 
 @Component({
   selector: 'pdz-sprite-filters',
@@ -13,7 +14,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
             in="SourceAlpha"
             result="border"
           />
-          <feFlood flood-color="#64748b" result="borderColor" />
+          <feFlood [attr.flood-color]="outline" result="borderColor" />
           <feComposite
             in="borderColor"
             in2="border"
@@ -39,7 +40,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
             in2="SourceAlpha"
             result="ring"
           />
-          <feFlood flood-color="#64748b" result="color" />
+          <feFlood [attr.flood-color]="outline" result="color" />
           <feComposite
             in="color"
             in2="ring"
@@ -71,4 +72,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     }
   `,
 })
-export class SpriteFiltersComponent {}
+export class SpriteFiltersComponent {
+  protected readonly outline = SPRITE_OUTLINE_COLOR;
+}

@@ -30,8 +30,8 @@ function rankings(): PowerRankings {
     pools: [{ id: 'p1', slug: 'a', name: 'Pool A', open: true }],
     teams: [team('t1', 'Lowly Larvitars'), team('t2', 'Mighty Mews')],
     crowd: [
-      { team: 't1', ballots: 5, mean: 4, median: 4, distribution: [], factors: {}, rank: 2 },
-      { team: 't2', ballots: 5, mean: 11, median: 11, distribution: [], factors: {}, rank: 1 },
+      { team: 't1', ballots: 5, mean: 1, median: 1, distribution: [], factors: {}, rank: 2 },
+      { team: 't2', ballots: 5, mean: 4, median: 4, distribution: [], factors: {}, rank: 1 },
     ],
     cutoff: null,
     preseason: null,
@@ -114,8 +114,25 @@ describe('PowerRankingsComponent', () => {
     harness.detectChanges();
     await settleSave();
 
-    expect(service.saveBallot).toHaveBeenCalledWith([{ team: 't1', grade: 11, order: 0 }]);
+    expect(service.saveBallot).toHaveBeenCalledWith([{ team: 't1', grade: 4, order: 0 }]);
     expect(url()).toBe('/rankings?team=t1-slug');
+  });
+
+  it('clears a grade from beside the Grade heading', async () => {
+    await create(true);
+    const heading = () => element().querySelector('.grader__heading-row')!;
+    expect(heading().querySelector('button')).toBeNull();
+
+    ([...element().querySelectorAll('.picker__letter')].find(
+      (button) => button.textContent?.trim() === 'B',
+    ) as HTMLButtonElement).click();
+    harness.detectChanges();
+    (heading().querySelector('button') as HTMLButtonElement).click();
+    harness.detectChanges();
+    await settleSave();
+
+    expect(service.saveBallot).toHaveBeenLastCalledWith([]);
+    expect(heading().querySelector('button')).toBeNull();
   });
 
   it('saves factors on a team before it has a grade', async () => {
@@ -139,8 +156,8 @@ describe('PowerRankingsComponent', () => {
 
     expect(service.saveBallot).toHaveBeenCalledTimes(1);
     expect(service.saveBallot).toHaveBeenCalledWith([
-      { team: 't2', grade: 11, order: 0 },
-      { team: 't1', grade: 2, order: 1 },
+      { team: 't2', grade: 4, order: 0 },
+      { team: 't1', grade: 1, order: 1 },
     ]);
   });
 });

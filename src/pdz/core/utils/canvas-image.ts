@@ -18,6 +18,72 @@ export async function loadFirstImage(
   return null;
 }
 
+export async function loadFirstSource<T extends { path: string }>(
+  sources: readonly T[],
+): Promise<{ image: HTMLImageElement; source: T } | null> {
+  for (const source of sources) {
+    const image = await loadImage(source.path);
+    if (image) return { image, source };
+  }
+  return null;
+}
+
+export function silhouette(
+  image: HTMLImageElement,
+  color: string,
+): HTMLCanvasElement | null {
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth || image.width;
+  canvas.height = image.naturalHeight || image.height;
+  const context = canvas.getContext('2d');
+  if (!context || !canvas.width || !canvas.height) return null;
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  context.globalCompositeOperation = 'source-in';
+  context.fillStyle = color;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+export function loadLogo(src: string): Promise<HTMLImageElement | null> {
+  const retry = `${src}${src.includes('?') ? '&' : '?'}pdz-export=1`;
+  return loadFirstImage([src, retry]);
+}
+
+export async function loadIcon(
+  path: string,
+  color: string,
+): Promise<HTMLImageElement | null> {
+  try {
+    const response = await fetch(path);
+    if (!response.ok) return null;
+    const doc = new DOMParser().parseFromString(
+      await response.text(),
+      'image/svg+xml',
+    );
+    const svg = doc.querySelector('svg');
+    if (!svg) return null;
+    const [, , boxWidth, boxHeight] = (svg.getAttribute('viewBox') ?? '')
+      .split(/[\s,]+/)
+      .map(Number);
+    if (boxWidth && boxHeight) {
+      svg.setAttribute('width', `${boxWidth}`);
+      svg.setAttribute('height', `${boxHeight}`);
+    }
+    svg.setAttribute('color', color);
+    svg.style.color = color;
+    const url = URL.createObjectURL(
+      new Blob([new XMLSerializer().serializeToString(svg)], {
+        type: 'image/svg+xml',
+      }),
+    );
+    const image = await loadImage(url);
+    URL.revokeObjectURL(url);
+    return image;
+  } catch {
+    return null;
+  }
+}
+
 function rootStyle(): CSSStyleDeclaration {
   return getComputedStyle(document.body);
 }

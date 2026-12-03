@@ -12,14 +12,8 @@ import {
   input,
   output,
 } from '@angular/core';
-import { GradeComponent } from '@pdz/shared/data/grade/grade.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
-import {
-  gradeColor,
-  GradeLetter,
-  gradeFrom,
-  gradeModifier,
-} from '@pdz/shared/data/grade/grade';
+import { gradeColor, GradeLetter, gradeFrom } from '@pdz/shared/data/grade/grade';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { TeamLogoComponent } from '@pdz/shared/images/team-logo/team-logo.component';
 import {
@@ -44,7 +38,6 @@ const UNGRADED = 'ungraded';
     CdkDrag,
     CdkDropList,
     CdkDropListGroup,
-    GradeComponent,
     IconComponent,
     SpriteComponent,
     TeamLogoComponent,
@@ -82,10 +75,6 @@ export class RankingBoardComponent {
         ];
   });
 
-  private readonly gradeByTeam = computed(
-    () => new Map(this.grades().map((grade) => [grade.team, grade.grade])),
-  );
-
   private readonly noted = computed(
     () =>
       new Set(
@@ -107,11 +96,6 @@ export class RankingBoardComponent {
 
   protected letterFill(letter: GradeLetter): string | null {
     return gradeColor(gradeFrom(letter));
-  }
-
-  protected modified(teamId: string): number | null {
-    const grade = this.gradeByTeam().get(teamId);
-    return grade != null && gradeModifier(grade) ? grade : null;
   }
 
   protected meta(team: RankingTeam): string {

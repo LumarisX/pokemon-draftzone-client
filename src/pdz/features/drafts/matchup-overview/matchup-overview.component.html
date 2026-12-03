@@ -85,17 +85,30 @@
           </pdz-menu>
         </div>
       }
-      @if (config.share) {
-        <button
-          pdz-page-header-actions
-          pdz-button
-          icon="share"
-          variant="outlined"
-          color="neutral"
-          (click)="openShareDialog()"
-        >
-          Share
-        </button>
+      @if (config.share && matchupData.summary.length === 2) {
+        <pdz-menu pdz-page-header-actions aria-label="Share this matchup">
+          <button
+            pdz-button
+            pdz-menu-trigger
+            variant="outlined"
+            color="neutral"
+            icon="share"
+            [loading]="sharing()"
+          >
+            Share
+          </button>
+          <button pdz-menu-item icon="link" (click)="copyLink()">
+            Copy Link
+          </button>
+          @if (canCopy) {
+            <button pdz-menu-item icon="content_copy" (click)="copyImage()">
+              Copy Image
+            </button>
+          }
+          <button pdz-menu-item icon="download" (click)="downloadImage()">
+            Download Image
+          </button>
+        </pdz-menu>
       }
     </pdz-page-header>
 

@@ -1,12 +1,25 @@
 import { inject, Injectable } from '@angular/core';
 import { ApiService } from '@pdz/core/services/api.service';
+import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
+import { map } from 'rxjs';
 import { LeagueZoneService } from '../league-zone.service';
 import {
   BallotGrade,
   PowerRankings,
+  RankingTeam,
   SharedBallot,
   TeamAnalysis,
 } from './power-rankings.model';
+
+function withLogoUrls<T extends { teams: RankingTeam[] }>(response: T): T {
+  return {
+    ...response,
+    teams: response.teams.map((team) => ({
+      ...team,
+      logo: getTeamLogoSrc(team.logo) ?? null,
+    })),
+  };
+}
 
 @Injectable({ providedIn: 'root' })
 export class PowerRankingsService {
@@ -18,11 +31,13 @@ export class PowerRankingsService {
   }
 
   load() {
-    return this.api.get<PowerRankings>(this.base());
+    return this.api.get<PowerRankings>(this.base()).pipe(map(withLogoUrls));
   }
 
   ballot(profileId: string) {
-    return this.api.get<SharedBallot>(`${this.base()}/ballots/${profileId}`);
+    return this.api
+      .get<SharedBallot>(`${this.base()}/ballots/${profileId}`)
+      .pipe(map(withLogoUrls));
   }
 
   analysis(teamId: string) {
@@ -30,7 +45,7 @@ export class PowerRankingsService {
   }
 
   saveBallot(grades: readonly BallotGrade[]) {
-    return this.api.put<PowerRankings>(`${this.base()}/ballot`, {
+    const body = {
       grades: grades.flatMap((grade) => {
         const factors =
           grade.factors && Object.keys(grade.factors).length
@@ -48,6 +63,9 @@ export class PowerRankingsService {
           },
         ];
       }),
-    });
+    };
+    return this.api
+      .put<PowerRankings>(`${this.base()}/ballot`, body)
+      .pipe(map(withLogoUrls));
   }
 }

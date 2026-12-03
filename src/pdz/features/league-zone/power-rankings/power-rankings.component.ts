@@ -518,7 +518,7 @@ export class PowerRankingsComponent {
     });
     const { rows } = boardRows(this.teams(), this.grades());
     return this.images.render(
-      buildRankingImage(rows, this.grades(), (id) => this.poolNameById(id), {
+      buildRankingImage(rows, (id) => this.poolNameById(id), {
         eyebrow: this.info()?.name ?? null,
         detail: [pool?.name, date].filter(Boolean).join(' · '),
       }),

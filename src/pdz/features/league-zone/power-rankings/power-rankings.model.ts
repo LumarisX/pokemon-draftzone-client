@@ -11,7 +11,6 @@ import {
   GradeLetter,
   gradeFrom,
   gradeLetter,
-  gradeModifier,
 } from '@pdz/shared/data/grade/grade';
 
 export const RANKING_FACTORS = [
@@ -139,10 +138,7 @@ export function placeTeam(
       ...current,
       team: teamId,
       order: 0,
-      grade: gradeFrom(
-        letter,
-        current?.grade != null ? gradeModifier(current.grade) : 0,
-      ),
+      grade: gradeFrom(letter),
     };
     const target = before
       ? ordered.findIndex((grade) => grade.team === before)
@@ -184,13 +180,8 @@ export function setGrade(
 ): BallotGrade[] {
   if (grade === null) return placeTeam(grades, teamId, null, null);
   const current = grades.find((entry) => entry.team === teamId);
-  if (current?.grade != null && gradeLetter(current.grade) === gradeLetter(grade))
-    return grades.map((entry) =>
-      entry.team === teamId ? { ...entry, grade } : entry,
-    );
-  return placeTeam(grades, teamId, gradeLetter(grade), null).map((entry) =>
-    entry.team === teamId ? { ...entry, grade } : entry,
-  );
+  if (current?.grade === grade) return [...grades];
+  return placeTeam(grades, teamId, gradeLetter(grade), null);
 }
 
 export function updateGrade(
@@ -222,7 +213,10 @@ export function crowdOrder(
         return left.rank - right.rank;
       if (left?.rank != null) return -1;
       if (right?.rank != null) return 1;
-      return (right?.mean ?? -1) - (left?.mean ?? -1);
+      return (
+        (right?.median ?? -1) - (left?.median ?? -1) ||
+        (right?.mean ?? -1) - (left?.mean ?? -1)
+      );
     });
 }
 

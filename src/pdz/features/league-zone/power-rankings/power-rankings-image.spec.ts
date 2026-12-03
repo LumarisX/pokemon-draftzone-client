@@ -26,11 +26,11 @@ describe('power rankings image', () => {
   it('keeps every grade letter and only graded teams, in ballot order', () => {
     const teams = [team('a'), team('b'), team('c')];
     const grades = [
-      { team: 'b', grade: 12, order: 0 },
-      { team: 'a', grade: 11, order: 1 },
+      { team: 'b', grade: 4, order: 0 },
+      { team: 'a', grade: 4, order: 1 },
     ];
     const { rows } = boardRows(teams, grades);
-    const image = buildRankingImage(rows, grades, () => null, {
+    const image = buildRankingImage(rows, () => null, {
       eyebrow: 'Season 4',
       detail: 'Dec 2, 2026',
     });
@@ -43,20 +43,19 @@ describe('power rankings image', () => {
       'D',
       'F',
     ]);
-    expect(image.rows[1].teams.map((entry) => [entry.name, entry.grade])).toEqual([
-      ['Team b', 12],
-      ['Team a', 11],
+    expect(image.rows[1].teams.map((entry) => entry.name)).toEqual([
+      'Team b',
+      'Team a',
     ]);
     expect(image.rows.flatMap((row) => row.teams)).toHaveLength(2);
   });
 
   it('labels each team with its pool when asked', () => {
     const teams = [team('a', 'p2')];
-    const grades = [{ team: 'a', grade: 5, order: 0 }];
+    const grades = [{ team: 'a', grade: 2, order: 0 }];
     const { rows } = boardRows(teams, grades);
     const image = buildRankingImage(
       rows,
-      grades,
       (pool) => (pool === 'p2' ? 'Pool B' : null),
       { eyebrow: null, detail: '' },
     );
@@ -89,17 +88,17 @@ describe('power rankings image', () => {
 
   it('grows with the number of graded teams', () => {
     const teams = Array.from({ length: 8 }, (_, index) => team(`t${index}`));
-    const few = boardRows(teams, [{ team: 't0', grade: 13, order: 0 }]);
+    const few = boardRows(teams, [{ team: 't0', grade: 5, order: 0 }]);
     const many = boardRows(
       teams,
-      teams.map((entry, order) => ({ team: entry.id, grade: 13, order })),
+      teams.map((entry, order) => ({ team: entry.id, grade: 5, order })),
     );
     const heading = { eyebrow: null, detail: '' };
 
     expect(
-      imageHeight(buildRankingImage(many.rows, [], () => null, heading)),
+      imageHeight(buildRankingImage(many.rows, () => null, heading)),
     ).toBeGreaterThan(
-      imageHeight(buildRankingImage(few.rows, [], () => null, heading)),
+      imageHeight(buildRankingImage(few.rows, () => null, heading)),
     );
   });
 });

@@ -1,13 +1,20 @@
-import { Component, HostListener, inject, OnInit } from '@angular/core';
+import { Clipboard } from '@angular/cdk/clipboard';
+import { Component, HostListener, inject, OnInit, signal } from '@angular/core';
 import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, Params, Router } from '@angular/router';
-import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
+import { LEAGUE_ZONE_PATH, SHARED_MATCHUP_PATH } from '@pdz/core/route-paths';
+import {
+  canCopyImage,
+  copyImage,
+  downloadBlob,
+  fileName,
+} from '@pdz/core/utils/canvas-image';
 import { DRAFT_AREA } from '@pdz/features/drafts/draft-area';
 import { ErrorService } from '@pdz/layout/error/error.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { SkeletonComponent } from '@pdz/shared/data/skeleton/skeleton.component';
+import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
-import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
@@ -15,16 +22,9 @@ import { CountdownComponent } from '@pdz/shared/time/countdown/countdown.compone
 import { Observable, combineLatest } from 'rxjs';
 import { MatchupData, Summary } from './matchup-interface';
 import { DRAFT_MATCHUP_PAGE, MatchupPageConfig } from './matchup-page.config';
-import {
-  MatchupNotesTarget,
-  matchupPath,
-  MatchupService,
-} from './matchup.service';
+import { MatchupNotesTarget, MatchupService } from './matchup.service';
+import { buildMatchupImage, MatchupImageService } from './matchup-image';
 import { MatchupBreakdownComponent } from './matchup/matchup-breakdown.component';
-import {
-  ShareDialogComponent,
-  ShareDialogData,
-} from './share-dialog/share-dialog.component';
 import { TeambuilderComponent } from '@pdz/features/teambuilder/ui/teambuilder.component';
 import type { TeambuilderContext } from '@pdz/features/teambuilder/teambuilder.context';
 import { MatchupNotesComponent } from './notes/matchup-notes.component';
@@ -36,8 +36,6 @@ import { MenuComponent } from '@pdz/shared/menu/menu.component';
 import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
 import { RouterLink } from '@angular/router';
-
-const SITE_URL = 'https://pokemondraftzone.com';
 
 type PanelTool = 'teambuilder' | 'notes';
 
@@ -68,8 +66,13 @@ export class MatchupOverviewComponent implements OnInit {
   private matchupService = inject(MatchupService);
   private errorService = inject(ErrorService);
   private meta = inject(Meta);
-  private dialogs = inject(DialogService);
   private matchActions = inject(DraftMatchActionsService);
+  private clipboard = inject(Clipboard);
+  private toasts = inject(ToastService);
+  private images = inject(MatchupImageService);
+
+  protected readonly sharing = signal(false);
+  protected readonly canCopy = canCopyImage();
 
   readonly skeletonWidgets = ['14rem', '10rem', '18rem', '12rem'];
 
@@ -187,10 +190,11 @@ export class MatchupOverviewComponent implements OnInit {
   }
 
   private resolveShareUrl(params: Params): string {
+    const origin = window.location.origin;
     if (this.config.source === 'league') {
-      return `${SITE_URL}/${LEAGUE_ZONE_PATH}/${params['leagueSlug']}/tournaments/${params['tournamentSlug']}/matchups/${this.matchupId}`;
+      return `${origin}/${LEAGUE_ZONE_PATH}/${params['leagueSlug']}/tournaments/${params['tournamentSlug']}/matchups/${this.matchupId}`;
     }
-    return `${SITE_URL}/matchup/${this.matchupId}`;
+    return `${origin}/${SHARED_MATCHUP_PATH}/${this.matchupId}`;
   }
 
   private resolveNotesTarget(params: Params): MatchupNotesTarget | null {
@@ -292,7 +296,7 @@ export class MatchupOverviewComponent implements OnInit {
           this.config.source === 'draft' &&
           (error?.status === 401 || error?.status === 403)
         ) {
-          this.router.navigate(['/' + matchupPath, this.matchupId]);
+          this.router.navigate(['/' + SHARED_MATCHUP_PATH, this.matchupId]);
           return;
         }
         this.errorService.reportError(error);
@@ -314,15 +318,41 @@ export class MatchupOverviewComponent implements OnInit {
     this.meta.updateTag({ name: 'og:url', content: this.shareUrl ?? '' });
   }
 
-  openShareDialog(): void {
-    if (!this.matchupData || !this.shareUrl) return;
-    this.dialogs.open<ShareDialogComponent, void, ShareDialogData>(
-      ShareDialogComponent,
-      {
-        heading: 'Share Your Matchup',
-        size: 'lg',
-        data: { shareUrl: this.shareUrl, matchupData: this.matchupData },
-      },
+  copyLink(): void {
+    if (this.shareUrl && this.clipboard.copy(this.shareUrl))
+      this.toasts.success('Link copied.');
+    else this.toasts.error('Could not copy the link.');
+  }
+
+  copyImage(): void {
+    if (this.sharing()) return;
+    this.sharing.set(true);
+    copyImage(this.drawImage())
+      .then(() => this.toasts.success('Image copied.'))
+      .catch(() => this.toasts.error('Could not copy the image.'))
+      .finally(() => this.sharing.set(false));
+  }
+
+  async downloadImage(): Promise<void> {
+    if (this.sharing()) return;
+    this.sharing.set(true);
+    try {
+      downloadBlob(
+        await this.drawImage(),
+        fileName(this.matchupTitle(), 'png', 'matchup'),
+      );
+    } catch {
+      this.toasts.error('Could not draw the image.');
+    } finally {
+      this.sharing.set(false);
+    }
+  }
+
+  private drawImage(): Promise<Blob> {
+    if (!this.matchupData)
+      return Promise.reject(new Error('The matchup has not loaded.'));
+    return this.images.render(
+      buildMatchupImage(this.matchupData, this.scheduledLabel()),
     );
   }
 

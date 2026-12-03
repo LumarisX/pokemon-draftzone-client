@@ -5,26 +5,20 @@ import {
   fitText,
   loadFirstImage,
   loadFonts,
+  loadLogo,
   themeColor,
   themeFont,
 } from '@pdz/core/utils/canvas-image';
 import { Pokemon } from '@pdz/core/utils/pokemon';
-import {
-  GradeLetter,
-  gradeColor,
-  gradeFrom,
-  gradeLabel,
-  gradeModifier,
-} from '@pdz/shared/data/grade/grade';
+import { GradeLetter, gradeColor, gradeFrom } from '@pdz/shared/data/grade/grade';
 import { DEFAULT_TEAM_LOGO } from '@pdz/shared/images/team-logo/team-logo.component';
-import { BoardRow, BallotGrade } from './power-rankings.model';
+import { BoardRow } from './power-rankings.model';
 
 export type ImageTeam = {
   name: string;
   logo: string | null;
   coach: string | null;
   pool: string | null;
-  grade: number;
   roster: Pokemon[];
 };
 
@@ -82,11 +76,9 @@ const SPRITES_PER_LINE = Math.floor(
 
 export function buildRankingImage(
   rows: readonly BoardRow[],
-  grades: readonly BallotGrade[],
   poolName: (pool: string) => string | null,
   heading: { eyebrow: string | null; detail: string },
 ): RankingImage {
-  const byTeam = new Map(grades.map((grade) => [grade.team, grade.grade]));
   return {
     eyebrow: heading.eyebrow,
     title: 'Power Rankings',
@@ -98,7 +90,6 @@ export function buildRankingImage(
         logo: team.logo,
         coach: team.coach,
         pool: poolName(team.pool),
-        grade: byTeam.get(team.id) ?? gradeFrom(row.letter),
         roster: team.roster,
       })),
     })),
@@ -148,10 +139,6 @@ function spriteKey(pokemon: Pokemon): string {
   return `${pokemon.id}:${(pokemon as { shiny?: boolean }).shiny ? 1 : 0}`;
 }
 
-function corsRetry(src: string): string {
-  return `${src}${src.includes('?') ? '&' : '?'}pdz-export=1`;
-}
-
 @Injectable({ providedIn: 'root' })
 export class PowerRankingsImageService {
   private readonly sprites = inject(SpriteService);
@@ -182,7 +169,7 @@ export class PowerRankingsImageService {
     const sprites = new Map<string, HTMLImageElement>();
     await Promise.all([
       ...[...logoSources].map(async (src) => {
-        logos.set(src, await loadFirstImage([src, corsRetry(src)]));
+        logos.set(src, await loadLogo(src));
       }),
       ...[...pokemon].map(async ([key, mon]) => {
         const loaded = await loadFirstImage(this.sprites.canvasPaths(mon));
@@ -324,24 +311,8 @@ export class PowerRankingsImageService {
     const logo = (team.logo ? assets.logos.get(team.logo) : null) ?? assets.brand;
     if (logo) this.drawContained(context, logo, inner, top, IMAGE.logo);
 
-    const label = gradeModifier(team.grade) ? gradeLabel(team.grade) : null;
-    let chipWidth = 0;
-    if (label) {
-      context.font = `600 15px ${fonts.body}`;
-      chipWidth = Math.max(36, context.measureText(label).width + 16);
-      context.fillStyle = gradeFill(team.grade, colors.inset);
-      context.beginPath();
-      context.roundRect(inner + innerWidth - chipWidth, top + 8, chipWidth, 28, 6);
-      context.fill();
-      context.fillStyle = colors.ink;
-      context.textAlign = 'center';
-      context.textBaseline = 'middle';
-      context.fillText(label, inner + innerWidth - chipWidth / 2, top + 22);
-      context.textAlign = 'left';
-    }
-
     const textLeft = inner + IMAGE.logo + 12;
-    const textWidth = innerWidth - IMAGE.logo - 12 - (chipWidth ? chipWidth + 8 : 0);
+    const textWidth = innerWidth - IMAGE.logo - 12;
     const meta = [team.coach, team.pool].filter(Boolean).join(' · ');
     context.textBaseline = 'middle';
     context.fillStyle = colors.ink;

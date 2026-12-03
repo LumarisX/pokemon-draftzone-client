@@ -16,7 +16,11 @@ export type SpriteData = {
   flip: boolean;
 };
 
-export type SpriteKind = 'render' | 'pixel' | 'headshot';
+export type CanvasSprite = { path: string; flip: boolean; outline: boolean };
+
+export const SPRITE_OUTLINE_COLOR = '#64748b';
+
+export type SpriteKind ='render' | 'pixel' | 'headshot';
 
 const PIXEL_SETS: ReadonlySet<string> = new Set(['bw', 'afd', 'ani']);
 
@@ -97,24 +101,41 @@ export class SpriteService {
     return { path, fallbackPaths, classes, flip };
   }
 
-  public canvasPaths(pokemon: Pick<DraftPokemon, 'id' | 'shiny'>): string[] {
+  public canvasSprites(
+    pokemon: Pick<DraftPokemon, 'id' | 'shiny'>,
+  ): CanvasSprite[] {
     const pokemonId = isPokemonId(pokemon.id)
       ? pokemon.id
       : getPidByName(pokemon.id);
     const pokemonData = pokemonId ? getPokemonData(pokemonId) : undefined;
     if (!pokemonData) return [];
     const data = this.getSpriteData(pokemon);
-    const own = data ? [data.path, ...data.fallbackPaths] : [];
+    const own = data
+      ? [data.path, ...data.fallbackPaths].map((path) => ({
+          path,
+          flip: data.flip,
+          outline: data.classes.includes('sprite-border'),
+        }))
+      : [];
     const pokeapiId = pokemonData.sources.pokeapi?.id;
     const shiny = !!pokemon.shiny;
+    const homeFlip = !!pokemonData.sources.ps?.flip;
     const home = pokeapiId
       ? [
           `${POKEAPI_HOME}/${shiny ? 'shiny/' : ''}${pokeapiId}.png`,
           SpriteSets.pokeapi.getPath(pokeapiId, shiny),
-        ]
+        ].map((path) => ({ path, flip: homeFlip, outline: true }))
       : [];
-    return [...new Set([...own, ...home])].filter((path) =>
-      path.startsWith(CANVAS_SAFE_HOST),
-    );
+    const seen = new Set<string>();
+    return [...own, ...home].filter((sprite) => {
+      if (!sprite.path.startsWith(CANVAS_SAFE_HOST) || seen.has(sprite.path))
+        return false;
+      seen.add(sprite.path);
+      return true;
+    });
+  }
+
+  public canvasPaths(pokemon: Pick<DraftPokemon, 'id' | 'shiny'>): string[] {
+    return this.canvasSprites(pokemon).map((sprite) => sprite.path);
   }
 }

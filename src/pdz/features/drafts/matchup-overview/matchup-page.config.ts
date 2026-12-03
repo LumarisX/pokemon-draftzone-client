@@ -27,7 +27,7 @@ export const LEAGUE_MATCHUP_PAGE: MatchupPageConfig = {
 export const SHARED_MATCHUP_PAGE: MatchupPageConfig = {
   source: 'shared',
   back: false,
-  share: false,
+  share: true,
   teambuilder: false,
   notes: false,
 };

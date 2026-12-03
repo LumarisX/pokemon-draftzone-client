@@ -199,7 +199,21 @@
                     class="grader__section"
                     aria-labelledby="grader-grade"
                   >
-                    <h3 class="grader__heading" id="grader-grade">Grade</h3>
+                    <div class="grader__heading-row">
+                      <h3 class="grader__heading" id="grader-grade">Grade</h3>
+                      @if (selectedGrade()?.grade != null) {
+                        <button
+                          pdz-button
+                          variant="ghost"
+                          color="neutral"
+                          size="xs"
+                          [attr.aria-label]="'Clear grade for ' + team.name"
+                          (click)="onGrade(null)"
+                        >
+                          Clear
+                        </button>
+                      }
+                    </div>
                     <pdz-grade-picker
                       [aria-label]="'Grade for ' + team.name"
                       [value]="selectedGrade()?.grade ?? null"
@@ -287,7 +301,7 @@
                     {{ row.crowd?.rank ?? "–" }}
                   </td>
                   <td>
-                    <pdz-grade size="md" [value]="row.crowd?.mean" />
+                    <pdz-grade size="md" [value]="row.crowd?.median" />
                   </td>
                   <td>
                     <pdz-team
@@ -313,7 +327,7 @@
                     <td>
                       <pdz-grade
                         size="sm"
-                        [value]="preseasonOf(row.team.id)?.mean"
+                        [value]="preseasonOf(row.team.id)?.median"
                       />
                     </td>
                   }

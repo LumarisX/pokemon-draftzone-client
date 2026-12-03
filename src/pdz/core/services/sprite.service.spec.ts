@@ -41,3 +41,22 @@ describe('SpriteService.canvasPaths', () => {
     expect(setup('home').canvasPaths({ id: 'notapokemon' })).toEqual([]);
   });
 });
+
+describe('SpriteService.canvasSprites', () => {
+  it('carries the facing pdz-sprite uses so every render faces one way', () => {
+    const service = setup('home');
+
+    expect(service.canvasSprites({ id: 'garchomp' })[0]).toEqual(
+      expect.objectContaining({ flip: false, outline: true }),
+    );
+    expect(service.canvasSprites({ id: 'ivysaur' })[0].flip).toBe(true);
+  });
+
+  it('flips every headshot like the PMD set does', () => {
+    const [headshot] = setup('pmd').canvasSprites({ id: 'garchomp' });
+
+    expect(headshot).toEqual(
+      expect.objectContaining({ flip: true, outline: false }),
+    );
+  });
+});

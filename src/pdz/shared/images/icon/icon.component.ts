@@ -52,7 +52,11 @@ const svgIconPaths: Readonly<Record<string, string>> = {
   status: 'assets/icons/moves/status.svg',
 };
 
-export type IconSizeName = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export function svgIconPath(name: string): string | undefined {
+  return svgIconPaths[name.toLowerCase()];
+}
+
+export type IconSizeName ='xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type IconSize = number | IconSizeName;
 
 const SIZE_MAP: Readonly<Record<IconSizeName, number>> = {

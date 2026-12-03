@@ -12,9 +12,7 @@ describe('GradePickerComponent', () => {
 
   function press(label: string) {
     const button = [...fixture.nativeElement.querySelectorAll('button')].find(
-      (element: HTMLButtonElement) =>
-        element.getAttribute('aria-label') === label ||
-        element.textContent?.trim() === label,
+      (element: HTMLButtonElement) => element.textContent?.trim() === label,
     ) as HTMLButtonElement;
     button.click();
     fixture.detectChanges();
@@ -25,32 +23,26 @@ describe('GradePickerComponent', () => {
   it('grades an ungraded team with the letter pressed', () => {
     render(null);
     press('B');
-    expect(value()).toBe(8);
+    expect(value()).toBe(3);
   });
 
-  it('keeps the plus or minus when the letter changes', () => {
-    render(12);
+  it('moves the grade to another letter', () => {
+    render(4);
     press('C');
-    expect(value()).toBe(6);
+    expect(value()).toBe(2);
   });
 
-  it('toggles a modifier on and off', () => {
-    render(8);
-    press('Minus');
-    expect(value()).toBe(7);
-    press('Minus');
-    expect(value()).toBe(8);
+  it('offers only the six letters', () => {
+    render(null);
+    const labels = [...fixture.nativeElement.querySelectorAll('button')].map(
+      (button: HTMLButtonElement) => button.textContent?.trim(),
+    );
+    expect(labels).toEqual(['S', 'A', 'B', 'C', 'D', 'F']);
   });
 
-  it('disables plus and minus on S, F and ungraded', () => {
-    render(13);
-    const modifiers = fixture.nativeElement.querySelectorAll('.picker__modifier');
-    expect([...modifiers].every((button: HTMLButtonElement) => button.disabled)).toBe(true);
-  });
-
-  it('clears the grade', () => {
+  it('marks the current letter pressed', () => {
     render(5);
-    press('Clear');
-    expect(value()).toBeNull();
+    const pressed = fixture.nativeElement.querySelector('[aria-pressed="true"]');
+    expect(pressed.textContent.trim()).toBe('S');
   });
 });
