@@ -117,6 +117,8 @@ export class FinalResultsPageComponent {
     })),
   );
 
+  protected readonly hasCrowd = computed(() => this.rows().some((row) => row.crowd));
+
   protected readonly places = computed(() =>
     podiumPlaces(this.results()?.results ?? [], (teamSlug) => [
       ...this.tournamentBase(),

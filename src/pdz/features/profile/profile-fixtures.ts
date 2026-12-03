@@ -12,6 +12,7 @@ export const EMPTY_PROFILE: Profile = {
   },
   completed: [],
   achievements: [],
+  rankings: [],
 };
 
 export const FULL_PROFILE: Profile = {
@@ -47,5 +48,15 @@ export const FULL_PROFILE: Profile = {
   ],
   achievements: [
     { id: 'champ', name: 'Champion', icon: 'trophy', rarity: 'gold', seasons: 1 },
+  ],
+  rankings: [
+    {
+      leagueSlug: 'kanto',
+      leagueName: 'Kanto League',
+      tournamentSlug: 'one',
+      tournamentName: 'Season One',
+      graded: 12,
+      updatedAt: '2026-11-02T00:00:00.000Z',
+    },
   ],
 };

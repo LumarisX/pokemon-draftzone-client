@@ -129,7 +129,7 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     key: 'league-power-rankings',
     match: 'exact',
     scope: 'device',
-    holds: 'Power rankings scratch scores',
+    holds: 'Legacy power rankings scratch scores',
   },
 ];
 

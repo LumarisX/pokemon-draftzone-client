@@ -22,6 +22,11 @@ const PIXEL_SETS: ReadonlySet<string> = new Set(['bw', 'afd', 'ani']);
 
 const MEGA_FORME_PATH_ID = /-mega[xyz]?(-|$)/;
 
+const CANVAS_SAFE_HOST = 'https://raw.githubusercontent.com/';
+
+const POKEAPI_HOME =
+  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home';
+
 function baseFormeIds(id: string): string[] {
   const segments = id.split('-');
   const ids: string[] = [];
@@ -90,5 +95,26 @@ export class SpriteService {
     const flip = !!(config.flip || facing?.flip);
 
     return { path, fallbackPaths, classes, flip };
+  }
+
+  public canvasPaths(pokemon: Pick<DraftPokemon, 'id' | 'shiny'>): string[] {
+    const pokemonId = isPokemonId(pokemon.id)
+      ? pokemon.id
+      : getPidByName(pokemon.id);
+    const pokemonData = pokemonId ? getPokemonData(pokemonId) : undefined;
+    if (!pokemonData) return [];
+    const data = this.getSpriteData(pokemon);
+    const own = data ? [data.path, ...data.fallbackPaths] : [];
+    const pokeapiId = pokemonData.sources.pokeapi?.id;
+    const shiny = !!pokemon.shiny;
+    const home = pokeapiId
+      ? [
+          `${POKEAPI_HOME}/${shiny ? 'shiny/' : ''}${pokeapiId}.png`,
+          SpriteSets.pokeapi.getPath(pokeapiId, shiny),
+        ]
+      : [];
+    return [...new Set([...own, ...home])].filter((path) =>
+      path.startsWith(CANVAS_SAFE_HOST),
+    );
   }
 }

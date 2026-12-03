@@ -1,17 +1,22 @@
 <pdz-card padding="lg">
   <section class="achievements" aria-labelledby="team-achievements">
-    <div class="achievements__head">
-      <div class="achievements__heading">
+    <div class="achievements__heading">
+      <div class="achievements__head">
         <h2 class="achievements__title" id="team-achievements">Achievements</h2>
-        @if (data()) {
-          <span class="achievements__summary">
-            {{ earnedCount() }} of {{ total() }} earned this season
-          </span>
-        }
+        <a class="achievements__link" [routerLink]="hallOfFameLink()" fragment="achievements">
+          Hall of Fame
+        </a>
       </div>
-      <a class="achievements__link" [routerLink]="hallOfFameLink()" fragment="achievements">
-        Hall of Fame
-      </a>
+      @if (data(); as data) {
+        <div class="achievements__summary">
+          <span>
+            {{ earnedCount() }} of {{ total() }} earned{{ data.final ? " this season" : "" }}
+          </span>
+          @if (!data.final) {
+            <span>Added to coach profiles once the tournament is completed.</span>
+          }
+        </div>
+      }
     </div>
 
     @switch (state().status) {

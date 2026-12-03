@@ -1,0 +1,126 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  container: ranking-panel / inline-size;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+}
+
+.panel__columns {
+  display: grid;
+  gap: pdz.layout(section-gap);
+  align-items: start;
+
+  @container ranking-panel (min-width: 36rem) {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+}
+
+.panel__section {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  min-inline-size: 0;
+}
+
+.panel__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  min-block-size: pdz.control-height(xs);
+}
+
+.panel__heading {
+  @include pdz.text(label-caps);
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+}
+
+.panel__grades {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(sm);
+}
+
+.panel__count {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}
+
+.panel__preseason {
+  display: inline-flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  margin-inline-start: auto;
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}
+
+.panel__bars {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+  min-inline-size: 16rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel__bar {
+  display: grid;
+  grid-template-columns: pdz.space(lg) minmax(0, 1fr) pdz.space(xl);
+  align-items: center;
+  gap: pdz.space(sm);
+
+  &--factor {
+    grid-template-columns: 9rem minmax(0, 1fr) pdz.space(xl);
+  }
+}
+
+.panel__bar-label {
+  @include pdz.text(body-sm);
+  color: pdz.color(on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.panel__bar-count {
+  @include pdz.text(body-sm);
+  @include pdz.numeric;
+  text-align: end;
+  color: pdz.color(on-surface-muted);
+}
+
+.panel__factors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: pdz.space(xs) pdz.space(md);
+}
+
+.panel__factor-label {
+  @include pdz.text(body-sm);
+  color: pdz.color(on-surface);
+}
+
+.panel__columns--fill {
+  align-items: stretch;
+}
+
+.panel__blurb {
+  grid-template-rows: auto minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+.panel__blurb-input {
+  block-size: 100%;
+  resize: none;
+}

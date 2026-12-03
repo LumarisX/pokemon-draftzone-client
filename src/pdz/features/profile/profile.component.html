@@ -15,7 +15,7 @@
       (retried)="load()"
     />
   } @else if (profile(); as data) {
-    <pdz-profile-body [profile]="data" />
+    <pdz-profile-body [profile]="data" [profileId]="profileId()" />
   } @else {
     <pdz-skeleton-layout layout="list" count="6" />
   }

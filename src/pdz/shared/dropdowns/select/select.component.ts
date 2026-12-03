@@ -43,6 +43,19 @@ interface OptionRow {
 
 type SelectRow = GroupRow | OptionRow;
 
+function gatherGroups(
+  options: readonly SelectOptionComponent[],
+): SelectOptionComponent[] {
+  const buckets = new Map<string | undefined, SelectOptionComponent[]>();
+  for (const option of options) {
+    const group = option.group() || undefined;
+    const bucket = buckets.get(group);
+    if (bucket) bucket.push(option);
+    else buckets.set(group, [option]);
+  }
+  return [...buckets.values()].flat();
+}
+
 @Component({
   selector: 'pdz-select',
   imports: [IconComponent, TooltipDirective],
@@ -273,7 +286,7 @@ export class SelectComponent implements ControlValueAccessor {
     const expanded = this.expandedGroups();
     const rows: SelectRow[] = [];
     let current: GroupRow | undefined;
-    for (const option of this.filtered()) {
+    for (const option of gatherGroups(this.filtered())) {
       const group = option.group();
       if (group && group !== current?.group) {
         current = {

@@ -94,6 +94,28 @@ describe('SelectComponent groups and help descriptions', () => {
     expect(labels()).toEqual(['Singles', 'VGC']);
   });
 
+  it('gathers options from one group under a single header', () => {
+    TestBed.resetTestingModule();
+    TestBed.overrideTemplate(
+      HostComponent,
+      `<pdz-select aria-label="Team" value="a">
+        <pdz-option group="Speed" value="a" label="Alpha" />
+        <pdz-option group="Defense" value="b" label="Bravo" />
+        <pdz-option group="Speed" value="c" label="Charlie" />
+        <pdz-option group="Defense" value="d" label="Delta" />
+      </pdz-select>`,
+    );
+    fixture = TestBed.createComponent(HostComponent);
+    element = fixture.nativeElement;
+    fixture.detectChanges();
+    open();
+    const groups = Array.from(element.querySelectorAll('.pdz-select__group')).map(
+      (node) => node.textContent?.trim(),
+    );
+    expect(groups).toEqual(['Speed', 'Defense']);
+    expect(labels()).toEqual(['Alpha', 'Charlie', 'Bravo', 'Delta']);
+  });
+
   it('toggles a group from its header', () => {
     open();
     headers()[1].click();

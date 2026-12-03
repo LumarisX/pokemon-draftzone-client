@@ -93,13 +93,16 @@ export class TeamAchievementsComponent {
           (a.earnedAt ?? '').localeCompare(b.earnedAt ?? ''),
       )
       .map((entry) => {
-        const target = entry.next ?? entry.tiers.at(-1)!.count;
+        const tiers = entry.tiers.filter(
+          (tier) => !tier.hidden || rank(entry) >= RARITY_ORDER.indexOf(tier.rarity),
+        );
+        const next = tiers.some((tier) => tier.count === entry.next) ? entry.next : null;
+        const target = next ?? tiers.at(-1)!.count;
         const targetTier =
-          entry.tiers.find((tier) => tier.count === target) ??
-          entry.tiers.at(-1)!;
+          tiers.find((tier) => tier.count === target) ?? tiers.at(-1)!;
         const progress =
-          !data.final && entry.next !== null && entry.count > 0
-            ? { value: Math.min(entry.count, entry.next), max: entry.next }
+          !data.final && next !== null && entry.count > 0
+            ? { value: Math.min(entry.count, next), max: next }
             : null;
         return {
           entry,

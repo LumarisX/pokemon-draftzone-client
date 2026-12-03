@@ -1,9 +1,3 @@
-import {
-  Coverage,
-  MoveChart,
-  TypeChart,
-  Summary,
-} from '../drafts/matchup-overview/matchup-interface';
 import { DraftPokemon } from '../drafts/draft.model';
 import { Pokemon } from '@pdz/core/utils/pokemon';
 import { Type } from '@pdz/shared/data';
@@ -164,15 +158,6 @@ export namespace League {
   export type RuleSection = {
     title: string;
     body: string;
-  };
-
-  export type PowerRankingTeam = {
-    info: { name: string; index: number; id: string };
-    coverage: Coverage;
-    movechart: MoveChart;
-    typechart: TypeChart;
-    summary: Summary;
-    score?: number;
   };
 
   export type DraftRound = {
@@ -444,7 +429,10 @@ export namespace League {
     hasBracket: boolean;
     unplayed: number;
     pendingReports: number;
-    results: (FinalPlacement & { of: number })[];
+    results: (FinalPlacement & {
+      of: number;
+      crowd?: { rank: number; of: number } | null;
+    })[];
   };
 
   export type HallOfFameSeason = {
@@ -466,7 +454,7 @@ export namespace League {
     name: string;
     icon: string;
     hidden: boolean;
-    tiers: { rarity: AchievementRarity; count: number; hint: string }[];
+    tiers: { rarity: AchievementRarity; count: number; hint: string; hidden?: boolean }[];
   };
 
   export type AchievementProgress = AchievementDefinition & {

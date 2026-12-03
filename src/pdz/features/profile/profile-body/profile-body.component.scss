@@ -126,6 +126,47 @@
   }
 }
 
+.ranking {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(md);
+  padding: pdz.space(sm);
+  border-radius: pdz.shape(corner-sm);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color pdz.duration(fast) pdz.easing(standard);
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.ranking__name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ranking__tournament {
+  color: pdz.color(on-surface);
+  @include pdz.text(body-sm-strong);
+}
+
+.ranking__league,
+.ranking__count {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}
+
+.ranking__count {
+  @include pdz.numeric;
+}
+
 .season--champion {
   background: pdz.color(team2-subtle);
 }

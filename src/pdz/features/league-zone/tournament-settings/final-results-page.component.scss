@@ -61,6 +61,10 @@
   gap: pdz.space(sm);
 }
 
+.final__crowd {
+  color: pdz.color(on-surface-muted);
+}
+
 .final__kos {
   color: pdz.color(on-surface-muted);
   @include pdz.text(meta);

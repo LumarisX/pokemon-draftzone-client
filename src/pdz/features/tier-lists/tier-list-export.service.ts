@@ -1,5 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import { SpriteService } from '@pdz/core/services/sprite.service';
+import {
+  canvasBlob,
+  downloadBlob,
+  fileName as safeFileName,
+  loadFirstImage,
+  themeColor,
+} from '@pdz/core/utils/canvas-image';
 
 export type ExportTier = {
   name: string;
@@ -55,15 +62,7 @@ export function toCsv(list: ExportList): string {
 }
 
 export function fileName(name: string, extension: string): string {
-  const base = name.trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'tier-list';
-  return `${base}.${extension}`;
-}
-
-function cssColor(name: string, fallback: string): string {
-  const value = getComputedStyle(document.body)
-    .getPropertyValue(`--pdz-color-${name}`)
-    .trim();
-  return value || fallback;
+  return safeFileName(name, extension, 'tier-list');
 }
 
 @Injectable({ providedIn: 'root' })
@@ -71,12 +70,7 @@ export class TierListExportService {
   private readonly sprites = inject(SpriteService);
 
   download(content: Blob, name: string): void {
-    const url = URL.createObjectURL(content);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(content, name);
   }
 
   downloadCsv(list: ExportList): void {
@@ -106,28 +100,11 @@ export class TierListExportService {
     const loaded = new Map<string, HTMLImageElement>();
     await Promise.all(
       [...ids].map(async (id) => {
-        const data = this.sprites.getSpriteData({ id });
-        if (!data) return;
-        for (const path of [data.path, ...data.fallbackPaths]) {
-          const image = await this.loadImage(path);
-          if (image) {
-            loaded.set(id, image);
-            return;
-          }
-        }
+        const image = await loadFirstImage(this.sprites.canvasPaths({ id }));
+        if (image) loaded.set(id, image);
       }),
     );
     return loaded;
-  }
-
-  private loadImage(src: string): Promise<HTMLImageElement | null> {
-    return new Promise((resolve) => {
-      const image = new Image();
-      image.crossOrigin = 'anonymous';
-      image.onload = () => resolve(image);
-      image.onerror = () => resolve(null);
-      image.src = src;
-    });
   }
 
   private layout(list: ExportList) {
@@ -157,11 +134,11 @@ export class TierListExportService {
     const context = canvas.getContext('2d');
     if (!context) return Promise.resolve(null);
 
-    const ground = cssColor('ground', '#14151a');
-    const raised = cssColor('raised', '#1d1f26');
-    const ink = cssColor('on-surface', '#f2f2f5');
-    const muted = cssColor('on-surface-muted', '#a5a7b0');
-    const accent = cssColor('primary', '#6f8cff');
+    const ground = themeColor('ground', '#14151a');
+    const raised = themeColor('raised', '#1d1f26');
+    const ink = themeColor('on-surface', '#f2f2f5');
+    const muted = themeColor('on-surface-muted', '#a5a7b0');
+    const accent = themeColor('primary', '#6f8cff');
     const font = getComputedStyle(document.body).fontFamily || 'sans-serif';
 
     context.fillStyle = ground;
@@ -218,12 +195,6 @@ export class TierListExportService {
       y += row.height + IMAGE.rowGap;
     }
 
-    return new Promise((resolve) => {
-      try {
-        canvas.toBlob((blob) => resolve(blob), 'image/png');
-      } catch {
-        resolve(null);
-      }
-    });
+    return canvasBlob(canvas);
   }
 }

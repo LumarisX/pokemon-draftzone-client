@@ -369,6 +369,31 @@
 </section>
 
 <section class="section">
+  <h2 class="section__title">Grade</h2>
+  <h3 class="section__sub">
+    A draft grade from F to S on the score scale: above B− leans positive,
+    below it negative
+  </h3>
+  <div class="row">
+    @for (value of gradeScale; track value) {
+      <pdz-grade [value]="value" />
+    }
+  </div>
+  <div class="row">
+    <pdz-grade size="lg" [value]="13" />
+    <pdz-grade size="lg" [value]="11" />
+    <pdz-grade [value]="8.4" />
+    <pdz-grade size="sm" [value]="4" />
+    <pdz-grade size="sm" [value]="null" />
+  </div>
+  <h3 class="section__sub">Grade Picker</h3>
+  <div class="row">
+    <pdz-grade-picker [(value)]="pickedGrade" />
+    <pdz-grade [value]="pickedGrade()" />
+  </div>
+</section>
+
+<section class="section">
   <h2 class="section__title">Save Bar</h2>
   <p class="section__hint">
     Sticks to the bottom of its page and shows only while something is unsaved.
@@ -2158,6 +2183,42 @@
       </button>
     </div>
     <button pdz-dialog-footer pdz-button (click)="tooltipDialogOpen.set(false)">
+      Done
+    </button>
+  </pdz-dialog>
+</section>
+
+<section class="section">
+  <h2 class="section__title">Side Sheet</h2>
+  <p class="section__hint">
+    <code>placement="end"</code> on <code>pdz-dialog</code>: full height from
+    the right. Add <code>[modal]="false"</code> to keep the page usable
+    beside it (no backdrop, no scroll lock, below the navbar); a click outside
+    it closes it. <code>[pdz-dialog-header-actions]</code> sits beside the
+    close button.
+  </p>
+  <div class="row">
+    <button pdz-button (click)="sheetOpen.set(true)">Open a Side Sheet</button>
+  </div>
+  <pdz-dialog
+    placement="end"
+    size="lg"
+    heading="Mighty Mews"
+    subheading="Coach 1 · Pool A"
+    [(open)]="sheetOpen"
+  >
+    <button
+      pdz-dialog-header-actions
+      pdz-button
+      variant="outlined"
+      color="neutral"
+      size="sm"
+      icon="share"
+    >
+      Share
+    </button>
+    <p>The body scrolls on its own; the footer stays put.</p>
+    <button pdz-dialog-footer pdz-button (click)="sheetOpen.set(false)">
       Done
     </button>
   </pdz-dialog>

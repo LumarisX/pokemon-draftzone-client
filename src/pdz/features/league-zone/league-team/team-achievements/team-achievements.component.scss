@@ -30,6 +30,10 @@
 }
 
 .achievements__summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 pdz.space(sm);
   color: pdz.color(on-surface-muted);
   @include pdz.text(meta);
 }

@@ -140,12 +140,6 @@ export class LeagueZoneService {
     );
   }
 
-  powerRankingDetails() {
-    return this.apiService.get<League.PowerRankingTeam[]>(
-      `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/pools/${this.poolSlug()}/power-rankings`,
-    );
-  }
-
   getPoolDetails(poolSlug?: string) {
     return this.apiService.get<{
       leagueName: string;

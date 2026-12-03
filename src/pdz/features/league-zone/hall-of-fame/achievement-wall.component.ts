@@ -75,11 +75,13 @@ export class AchievementWallComponent {
         return {
           definition,
           top,
-          tiers: definition.tiers.map((tier) => ({
-            ...tier,
-            holders: holders.filter((entry) => rank(entry.rarity) >= rank(tier.rarity))
-              .length,
-          })),
+          tiers: definition.tiers
+            .map((tier) => ({
+              ...tier,
+              holders: holders.filter((entry) => rank(entry.rarity) >= rank(tier.rarity))
+                .length,
+            }))
+            .filter((tier) => tier.holders || !tier.hidden),
           holders: holders.slice(0, HOLDERS_SHOWN).map((entry) => ({
             ...entry,
             logoSrc: getTeamLogoSrc(entry.team.logo),

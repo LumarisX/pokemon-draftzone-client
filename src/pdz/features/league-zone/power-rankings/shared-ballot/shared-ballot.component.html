@@ -1,0 +1,91 @@
+<pdz-page type="detail">
+  <pdz-page-header eyebrow="Power Rankings" [title]="title()">
+    @if (detail(); as line) {
+      <span pdz-page-header-detail>{{ line }}</span>
+    }
+    @if (data(); as ballot) {
+      <div pdz-page-header-actions>
+        <a pdz-button variant="outlined" color="neutral" icon="how_to_vote" routerLink="..">
+          {{ ballot.isYou ? "Edit Grades" : "Grade Teams" }}
+        </a>
+      </div>
+    }
+  </pdz-page-header>
+
+  @switch (state().status) {
+    @case ("loading") {
+      <pdz-skeleton-layout layout="list" />
+    }
+    @case ("missing") {
+      <pdz-empty-state
+        kind="empty"
+        heading="No grades here"
+        message="This link doesn't match anyone's grades."
+      />
+    }
+    @case ("error") {
+      <pdz-empty-state
+        kind="error"
+        heading="Grades didn't load"
+        message="This person's grades didn't come back."
+        retry="event"
+        (retried)="retry()"
+      />
+    }
+    @default {
+      @if (data(); as ballot) {
+        @if (ballot.private && !ballot.isYou) {
+          <pdz-empty-state
+            kind="no-access"
+            heading="These grades are private"
+            [message]="ballot.displayName + ' keeps their profile private.'"
+          />
+        } @else if (!graded()) {
+          <pdz-empty-state
+            kind="empty"
+            heading="No grades yet"
+            [message]="
+              ballot.isYou
+                ? 'You haven\'t graded any teams here yet.'
+                : ballot.displayName + ' hasn\'t graded any teams here yet.'
+            "
+          />
+        } @else {
+          <pdz-ranking-board
+            readonly
+            [teams]="ballot.teams"
+            [grades]="ballot.ballot!.grades"
+            [pools]="ballot.pools"
+            [selected]="selectedId()"
+            (selectTeam)="selectedId.set($event)"
+          />
+        }
+      }
+    }
+  }
+</pdz-page>
+
+<pdz-dialog
+  size="sm"
+  [heading]="selected()?.team?.name"
+  [subheading]="selected()?.subheading"
+  [open]="!!selected()"
+  (openChange)="onDialogOpen($event)"
+>
+  @if (selected(); as entry) {
+    <div class="entry">
+      <pdz-grade size="md" [value]="entry.grade" />
+      <span class="entry__roster" aria-hidden="true">
+        @for (pokemon of entry.team.roster; track $index) {
+          <pdz-sprite size="md" [pokemon]="pokemon" />
+        }
+      </span>
+      @if (entry.note; as note) {
+        <p class="entry__note">{{ note }}</p>
+      }
+      @if (entry.factors; as factors) {
+        <p class="entry__factors">{{ factors }}</p>
+      }
+    </div>
+  }
+</pdz-dialog>

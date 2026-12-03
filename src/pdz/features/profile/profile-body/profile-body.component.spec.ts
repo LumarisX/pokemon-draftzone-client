@@ -35,6 +35,24 @@ describe('ProfileBodyComponent', () => {
     expect(fixture.nativeElement.querySelector('a.season')).not.toBeNull();
   });
 
+  it('links each graded tournament to the shared grades page', () => {
+    fixture.componentRef.setInput('profile', FULL_PROFILE);
+    fixture.componentRef.setInput('profileId', 'abc123');
+    fixture.detectChanges();
+    expect(text()).toContain('Power Rankings');
+    expect(text()).toContain('12 teams graded');
+    const link = fixture.nativeElement.querySelector('a.ranking');
+    expect(link.getAttribute('href')).toBe(
+      '/leagues/kanto/tournaments/one/power-rankings/abc123',
+    );
+  });
+
+  it('leaves out power rankings without a profile id to link to', () => {
+    fixture.componentRef.setInput('profile', FULL_PROFILE);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('a.ranking')).toBeNull();
+  });
+
   it('speaks to the owner when there are no seasons', () => {
     fixture.componentRef.setInput('profile', EMPTY_PROFILE);
     fixture.detectChanges();

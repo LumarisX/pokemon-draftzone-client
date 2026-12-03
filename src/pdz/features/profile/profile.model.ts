@@ -50,6 +50,16 @@ export type Profile = {
   };
   completed: ProfileSeason[];
   achievements: ProfileAchievement[];
+  rankings: ProfileRanking[];
+};
+
+export type ProfileRanking = {
+  leagueSlug: string;
+  leagueName: string;
+  tournamentSlug: string;
+  tournamentName: string;
+  graded: number;
+  updatedAt: string | null;
 };
 
 export type PublicProfile = {

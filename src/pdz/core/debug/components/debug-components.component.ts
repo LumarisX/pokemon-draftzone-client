@@ -136,6 +136,8 @@ import {
 } from '@pdz/shared/data/chip/chip.component';
 import { RecordComponent } from '@pdz/shared/data/record/record.component';
 import { ResultBoxComponent } from '@pdz/shared/data/result-box/result-box.component';
+import { GradeComponent } from '@pdz/shared/data/grade/grade.component';
+import { GradePickerComponent } from '@pdz/shared/inputs/grade-picker/grade-picker.component';
 import { MeterComponent } from '@pdz/shared/data/meter/meter.component';
 import { SaveBarComponent } from '@pdz/shared/feedback/save-bar/save-bar.component';
 import {
@@ -274,6 +276,8 @@ const MODE_ATTR = 'pdz-theme-mode';
     TeamLogoComponent,
     RecordComponent,
     ResultBoxComponent,
+    GradeComponent,
+    GradePickerComponent,
     MeterComponent,
     SaveBarComponent,
     StatStripComponent,
@@ -341,6 +345,13 @@ export class DebugComponentsComponent {
             : 'desc',
     }));
   }
+  protected readonly pickedGrade = signal<number | null>(9);
+
+  protected readonly gradeScale = Array.from(
+    { length: 14 },
+    (_, index) => 13 - index,
+  );
+
   protected readonly spriteBasic = { id: 'charizard', name: 'Charizard' };
   protected readonly spriteSizes: SpriteSize[] = ['xs', 'sm', 'md', 'lg', 'xl'];
   protected readonly nestTeams = [
@@ -970,6 +981,7 @@ export class DebugComponentsComponent {
 
   readonly dialogSizes: DialogSize[] = ['sm', 'md', 'lg', 'full'];
   readonly sizeDialogOpen = signal(false);
+  readonly sheetOpen = signal(false);
   readonly lockedDialogOpen = signal(false);
   readonly dialogSize = signal<DialogSize>('md');
   readonly dialogResult = signal('—');

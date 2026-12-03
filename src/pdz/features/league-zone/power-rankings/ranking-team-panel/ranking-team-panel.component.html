@@ -1,0 +1,110 @@
+<div class="panel">
+  @if (mode() === "crowd") {
+    <div class="panel__columns">
+      <section class="panel__section" aria-labelledby="panel-crowd">
+        <h3 class="panel__heading" id="panel-crowd">Crowd</h3>
+        <div class="panel__grades">
+          <pdz-grade size="lg" [value]="crowd()?.mean" />
+          <span class="panel__count">
+            {{ crowd()?.ballots ?? 0 }}
+            {{ crowd()?.ballots === 1 ? "grade" : "grades" }}
+          </span>
+          @if (preseason(); as before) {
+            <span class="panel__preseason">
+              Preseason
+              <pdz-grade size="sm" [value]="before.mean" />
+            </span>
+          }
+        </div>
+
+        @if (letters().length) {
+          <ul class="panel__bars">
+            @for (row of letters(); track row.letter) {
+              <li class="panel__bar">
+                <span class="panel__bar-label">{{ row.letter }}</span>
+                <pdz-meter
+                  size="sm"
+                  tone="neutral"
+                  [value]="row.count"
+                  [max]="crowd()!.ballots"
+                  [label]="row.letter + ': ' + row.count"
+                />
+                <span class="panel__bar-count">{{ row.count }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      @if (crowdFactors().length) {
+        <section class="panel__section" aria-labelledby="panel-crowd-factors">
+          <h3 class="panel__heading" id="panel-crowd-factors">Factors</h3>
+          <ul class="panel__bars">
+            @for (factor of crowdFactors(); track factor.key) {
+              <li class="panel__bar panel__bar--factor">
+                <span class="panel__bar-label">{{ factor.label }}</span>
+                <pdz-meter
+                  size="sm"
+                  tone="neutral"
+                  [value]="factor.value"
+                  [max]="5"
+                  [label]="factor.label"
+                />
+                <span class="panel__bar-count">{{
+                  formatFactor(factor.value)
+                }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  } @else {
+    <div class="panel__columns panel__columns--fill">
+      <section class="panel__section" aria-labelledby="panel-factors">
+        <div class="panel__title-row">
+          <h3 class="panel__heading" id="panel-factors">Factors</h3>
+          @if (hasFactors()) {
+            <button
+              pdz-button
+              variant="ghost"
+              color="neutral"
+              size="xs"
+              (click)="clearFactors()"
+            >
+              Clear
+            </button>
+          }
+        </div>
+        <div class="panel__factors">
+          @for (factor of factors; track factor.key) {
+            <span class="panel__factor-label" [id]="'factor-' + factor.key">{{
+              factor.label
+            }}</span>
+            <pdz-segmented
+              size="sm"
+              [aria-labelledby]="'factor-' + factor.key"
+              [ngModel]="grade()?.factors?.[factor.key]"
+              (ngModelChange)="setFactor(factor.key, $event)"
+            >
+              @for (value of factorValues; track value) {
+                <pdz-segmented-option [value]="value" [label]="'' + value" />
+              }
+            </pdz-segmented>
+          }
+        </div>
+      </section>
+
+      <label pdz-field class="panel__blurb" label="Blurb">
+        <textarea
+          pdz-input
+          class="panel__blurb-input"
+          rows="4"
+          [attr.maxlength]="noteMax"
+          [value]="grade()?.note ?? ''"
+          (input)="setNote($any($event.target).value)"
+        ></textarea>
+      </label>
+    </div>
+  }
+</div>

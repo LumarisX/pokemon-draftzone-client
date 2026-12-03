@@ -1,0 +1,48 @@
+<div class="picker" role="group" [attr.aria-label]="ariaLabel()">
+  <div class="picker__track picker__letters">
+    @for (option of letters; track option) {
+      <button
+        type="button"
+        class="picker__segment picker__letter"
+        [class.picker__segment--on]="option === letter()"
+        [style.--pdz-picker-fill]="fill(option)"
+        [attr.aria-pressed]="option === letter()"
+        [disabled]="disabled()"
+        (click)="pick(option)"
+      >
+        {{ option }}
+      </button>
+    }
+  </div>
+
+  <div class="picker__row">
+    <div class="picker__track picker__modifiers">
+      @for (option of modifiers; track option.value) {
+        <button
+          type="button"
+          class="picker__segment picker__modifier"
+          [class.picker__segment--on]="option.value === modifier()"
+          [attr.aria-pressed]="option.value === modifier()"
+          [attr.aria-label]="option.name"
+          [disabled]="disabled() || !canModify()"
+          (click)="toggle(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+
+    @if (value() !== null) {
+      <button
+        pdz-button
+        variant="ghost"
+        color="neutral"
+        size="sm"
+        [disabled]="disabled()"
+        (click)="clear()"
+      >
+        Clear
+      </button>
+    }
+  </div>
+</div>

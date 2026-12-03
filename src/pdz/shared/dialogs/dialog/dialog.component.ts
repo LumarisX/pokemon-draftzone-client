@@ -15,6 +15,7 @@ import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 
 export type DialogSize = 'sm' | 'md' | 'lg' | 'full';
+export type DialogPlacement = 'center' | 'end';
 
 let nextDialogId = 0;
 
@@ -26,6 +27,9 @@ let nextDialogId = 0;
       #surface
       class="pdz-dialog__surface"
       [attr.data-size]="size()"
+      [attr.data-placement]="placement()"
+      [attr.data-modal]="modal()"
+      (keydown.escape)="onEscape($event)"
       [attr.aria-labelledby]="heading() ? headingId : null"
       (cancel)="onCancel($event)"
       (click)="onSurfaceClick($event)"
@@ -44,6 +48,7 @@ let nextDialogId = 0;
             }
             <ng-content select="[pdz-dialog-header]" />
           </div>
+          <ng-content select="[pdz-dialog-header-actions]" />
           @if (dismissible()) {
             <button
               pdz-button
@@ -76,6 +81,8 @@ export class DialogComponent {
   heading = input<string>();
   subheading = input<string>();
   size = input<DialogSize>('md');
+  placement = input<DialogPlacement>('center');
+  modal = input(true, { transform: booleanAttribute });
   dismissible = input(true, { transform: booleanAttribute });
 
   closed = output<void>();
@@ -89,15 +96,40 @@ export class DialogComponent {
   constructor() {
     effect(() => {
       const element = this.surface().nativeElement;
+      const modal = this.modal();
       if (this.open()) {
-        if (!element.open) element.showModal();
+        if (!element.open) {
+          if (modal) element.showModal();
+          else element.show();
+        }
       } else if (element.open) {
         element.close();
       }
       this.document.body.classList.toggle(
         'pdz-dialog-scroll-lock',
-        this.open(),
+        this.open() && modal,
       );
+    });
+
+    effect((onCleanup) => {
+      if (!this.open() || this.modal() || !this.dismissible()) return;
+      const element = this.surface().nativeElement;
+      const outside = (event: Event) =>
+        !event.composedPath().includes(element);
+      let pressedOutside = false;
+      const onPointerDown = (event: PointerEvent) => {
+        pressedOutside = outside(event);
+      };
+      const onClick = (event: MouseEvent) => {
+        if (pressedOutside && outside(event)) this.close();
+        pressedOutside = false;
+      };
+      this.document.addEventListener('pointerdown', onPointerDown, true);
+      this.document.addEventListener('click', onClick);
+      onCleanup(() => {
+        this.document.removeEventListener('pointerdown', onPointerDown, true);
+        this.document.removeEventListener('click', onClick);
+      });
     });
   }
 
@@ -108,6 +140,12 @@ export class DialogComponent {
   protected onCancel(event: Event) {
     event.preventDefault();
     if (this.dismissible()) this.close();
+  }
+
+  protected onEscape(event: Event) {
+    if (this.modal() || !this.dismissible()) return;
+    event.preventDefault();
+    this.close();
   }
 
   protected onSurfaceClick(event: MouseEvent) {

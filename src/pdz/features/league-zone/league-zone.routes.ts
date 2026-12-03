@@ -6,6 +6,7 @@ import {
   LEAGUE_ZONE_MANAGE_PATH,
   ORGANIZER_INVITE_PATH,
   PLANNER_PATH,
+  POWER_RANKINGS_PATH,
   TOURNAMENT_LOG_PATH,
 } from '@pdz/core/route-paths';
 import { HallOfFameComponent } from './hall-of-fame/hall-of-fame.component';
@@ -21,7 +22,8 @@ import { TierListImportComponent } from '../tier-lists/tier-list-import/tier-lis
 import { plannerSyncResolver } from '../planner/planner-sync.service';
 import { TournamentLogComponent } from './tournament-log/tournament-log.component';
 import { PoolDashboardComponent } from './pools/pool-dashboard/pool-dashboard.component';
-import { PowerRankingsComponent } from './pools/power-rankings/power-rankings.component';
+import { PowerRankingsComponent } from './power-rankings/power-rankings.component';
+import { SharedBallotComponent } from './power-rankings/shared-ballot/shared-ballot.component';
 import { SchedulePageComponent } from './schedule/schedule-page.component';
 import { LeagueDraftComponent } from './league-drafting/league-drafting.component';
 import { LeagueCreateComponent } from './league-create/league-create.component';
@@ -198,8 +200,16 @@ export const routes: Routes = [
         component: LeagueDraftComponent,
       },
       {
-        path: 'pools/:poolSlug/power-rankings',
+        path: POWER_RANKINGS_PATH,
         component: PowerRankingsComponent,
+      },
+      {
+        path: `${POWER_RANKINGS_PATH}/:profileId`,
+        component: SharedBallotComponent,
+      },
+      {
+        path: `pools/:poolSlug/${POWER_RANKINGS_PATH}`,
+        redirectTo: POWER_RANKINGS_PATH,
       },
       {
         path: 'pools/:poolSlug/tier-list',
@@ -220,8 +230,8 @@ export const routes: Routes = [
         redirectTo: 'pools/:poolSlug/draft',
       },
       {
-        path: 'drafts/:poolSlug/power-rankings',
-        redirectTo: 'pools/:poolSlug/power-rankings',
+        path: `drafts/:poolSlug/${POWER_RANKINGS_PATH}`,
+        redirectTo: POWER_RANKINGS_PATH,
       },
       {
         path: 'drafts/:poolSlug/tier-list',

@@ -30,7 +30,11 @@
         </pdz-page-header>
 
         @if (person.profile; as profile) {
-          <pdz-profile-body [profile]="profile" [isYou]="person.isYou" />
+          <pdz-profile-body
+            [profile]="profile"
+            [isYou]="person.isYou"
+            [profileId]="person.profileId"
+          />
         } @else {
           <pdz-empty-state
             bordered

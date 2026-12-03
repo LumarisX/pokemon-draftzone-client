@@ -1,4 +1,8 @@
-import { PLANNER_PATH, TOURNAMENT_LOG_PATH } from '@pdz/core/route-paths';
+import {
+  PLANNER_PATH,
+  POWER_RANKINGS_PATH,
+  TOURNAMENT_LOG_PATH,
+} from '@pdz/core/route-paths';
 import { League } from '../league.interface';
 
 export type TournamentLink = {
@@ -74,6 +78,13 @@ export function tournamentLinkGroups(
           icon: 'groups',
           description: 'Every roster in the tournament',
           exact: true,
+        },
+        {
+          id: 'power-rankings',
+          label: 'Power Rankings',
+          route: [...base, POWER_RANKINGS_PATH],
+          icon: 'how_to_vote',
+          description: 'Grade every draft and see what the crowd thinks',
         },
         {
           id: 'schedule',

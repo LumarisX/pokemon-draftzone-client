@@ -5,7 +5,8 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ordinal } from '@pdz/features/dashboard/dashboard.model';
+import { POWER_RANKINGS_PATH } from '@pdz/core/route-paths';
+import { ordinal, tournamentLink } from '@pdz/features/dashboard/dashboard.model';
 import { DashboardSectionComponent } from '@pdz/features/dashboard/section/dashboard-section.component';
 import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
 import { AchievementBadgeComponent } from '@pdz/shared/data/achievement/achievement-badge.component';
@@ -68,8 +69,22 @@ function headingFor(year: string, seasons: ProfileSeason[]): string {
 export class ProfileBodyComponent {
   readonly profile = input.required<Profile>();
   readonly isYou = input(true);
+  readonly profileId = input<string | null | undefined>(null);
 
   protected readonly ordinal = ordinal;
+
+  protected readonly rankings = computed(() => {
+    const profileId = this.profileId();
+    if (!profileId) return [];
+    return this.profile().rankings.map((ranking) => ({
+      ...ranking,
+      link: [
+        ...tournamentLink(ranking.leagueSlug, ranking.tournamentSlug),
+        POWER_RANKINGS_PATH,
+        profileId,
+      ],
+    }));
+  });
 
   protected readonly years = computed<YearGroup[]>(() => {
     const groups = new Map<string, SeasonRow[]>();

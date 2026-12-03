@@ -1,0 +1,64 @@
+<div class="board" cdkDropListGroup>
+  @for (row of rows(); track row.id; let index = $index) {
+    <section
+      class="board__row"
+      [style.--board-row]="index"
+      [class.board__row--tray]="!row.letter"
+      [attr.aria-label]="row.label"
+    >
+      @if (row.letter; as letter) {
+        <span class="board__letter" [style.--pdz-grade-fill]="letterFill(letter)">
+          {{ letter }}
+        </span>
+      } @else {
+        <span class="board__tray-label">{{ row.label }}</span>
+      }
+      <ul
+        class="board__teams"
+        [class.board__teams--empty]="!row.teams.length"
+        cdkDropList
+        cdkDropListOrientation="mixed"
+        [cdkDropListData]="row.id"
+        [cdkDropListDisabled]="readonly()"
+        (cdkDropListDropped)="drop($event)"
+      >
+        @for (team of row.teams; track team.id) {
+          <li class="board__item" cdkDrag [cdkDragData]="team.id" [cdkDragDisabled]="readonly()">
+            <button
+              type="button"
+              class="board__team"
+              [class.board__team--readonly]="readonly()"
+              [class.board__team--selected]="team.id === selected()"
+              [class.board__team--own]="team.own"
+              [attr.aria-current]="team.id === selected() ? 'true' : null"
+              (click)="selectTeam.emit(team.id)"
+            >
+              <span class="board__head">
+                <pdz-team-logo size="md" decorative [src]="team.logo" [name]="team.name" />
+                <span class="board__text">
+                  <span class="board__name">{{ team.name }}</span>
+                  @if (meta(team); as line) {
+                    <span class="board__meta">{{ line }}</span>
+                  }
+                </span>
+                @if (hasNote(team.id)) {
+                  <pdz-icon class="board__note" name="sticky_note_2" size="xs" ariaLabel="Has a note" />
+                }
+                @if (modified(team.id); as grade) {
+                  <pdz-grade size="sm" [value]="grade" />
+                }
+              </span>
+              @if (team.roster.length) {
+                <span class="board__roster" aria-hidden="true">
+                  @for (pokemon of team.roster; track $index) {
+                    <pdz-sprite size="sm" [pokemon]="pokemon" />
+                  }
+                </span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

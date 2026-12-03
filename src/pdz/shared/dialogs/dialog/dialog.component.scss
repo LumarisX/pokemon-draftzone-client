@@ -94,6 +94,49 @@ $sizes: (
   height: 100%;
 }
 
+.pdz-dialog__surface[data-placement="end"] {
+  padding: 0;
+  place-items: stretch end;
+}
+
+.pdz-dialog__surface[data-placement="end"] .pdz-dialog__panel {
+  height: 100%;
+  border-block: none;
+  border-inline-end: none;
+  border-radius: pdz.shape(corner-lg) 0 0 pdz.shape(corner-lg);
+  transform: translateX(100%);
+}
+
+.pdz-dialog__surface[data-placement="end"][open] .pdz-dialog__panel {
+  transform: none;
+}
+
+@starting-style {
+  .pdz-dialog__surface[data-placement="end"][open] .pdz-dialog__panel {
+    transform: translateX(100%);
+  }
+}
+
+.pdz-dialog__surface[data-modal="false"] {
+  position: fixed;
+  inset: calc(var(--pdz-navbar-height) + #{pdz.space(md)}) 0 pdz.space(md) auto;
+  z-index: pdz.z(drawer);
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+}
+
+.pdz-dialog__surface[data-modal="false"][data-placement="end"] .pdz-dialog__panel {
+  border-block: 1px solid pdz.color(border-subtle);
+}
+
+@each $name, $width in $sizes {
+  .pdz-dialog__surface[data-modal="false"][data-size="#{$name}"] {
+    inline-size: min(#{$width}, 100%);
+  }
+}
+
 .pdz-dialog__header {
   display: flex;
   align-items: flex-start;

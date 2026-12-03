@@ -1,0 +1,399 @@
+<pdz-page type="index">
+  <pdz-page-header title="Power Rankings">
+    <div pdz-page-header-actions class="actions">
+      @if (openPools().length > 1) {
+        <pdz-select
+          size="sm"
+          aria-label="Pool"
+          [value]="poolFilter()"
+          (valueChange)="setPool($event)"
+        >
+          <pdz-option value="all" label="All Pools" />
+          @for (pool of openPools(); track pool.id) {
+            <pdz-option [value]="pool.id" [label]="pool.name" />
+          }
+        </pdz-select>
+      }
+      @if (view() === "mine" && data()?.teams?.length) {
+        <button
+          pdz-button
+          variant="outlined"
+          color="neutral"
+          size="sm"
+          icon="view_list"
+          [attr.aria-expanded]="boardOpen()"
+          (click)="toggleBoard()"
+        >
+          Tier List
+        </button>
+        @if (canShare()) {
+          <ng-container [ngTemplateOutlet]="shareMenu" />
+        }
+      }
+      @if (showSaveStatus()) {
+        <span
+          class="actions__save"
+          role="status"
+          [class.actions__save--pending]="saveStatus().pending"
+          [pdzTooltip]="saveStatus().label"
+          pdzTooltipPosition="below"
+        >
+          <pdz-icon
+            [name]="saveStatus().icon"
+            [size]="20"
+            [ariaLabel]="saveStatus().label"
+          />
+        </span>
+      }
+      @if (!signedIn()) {
+        <button pdz-button size="sm" icon="how_to_vote" (click)="auth.login()">
+          Sign In to Grade
+        </button>
+      }
+    </div>
+
+    @if (signedIn() && state() === "ok" && data()?.teams?.length) {
+      <pdz-segmented
+        size="sm"
+        aria-label="Whose grades to show"
+        [ngModel]="view()"
+        (ngModelChange)="setView($event)"
+      >
+        <pdz-segmented-option value="mine" label="Your Grades" />
+        <pdz-segmented-option value="crowd" label="Crowd" />
+      </pdz-segmented>
+    }
+  </pdz-page-header>
+
+  @switch (state()) {
+    @case ("loading") {
+      <pdz-skeleton-layout layout="board" />
+    }
+    @case ("error") {
+      <pdz-empty-state
+        kind="error"
+        heading="Power rankings didn't load"
+        message="The teams and their grades didn't come back."
+        retry="event"
+        (retried)="load()"
+      />
+    }
+    @default {
+      @if (!data()?.teams?.length) {
+        <pdz-empty-state
+          kind="waiting"
+          heading="No teams to grade yet"
+          [message]="waitingText()"
+        />
+      } @else if (selectedTeam(); as team) {
+        <div class="team">
+          <div class="team__layout">
+            <pdz-card class="grader" [attr.aria-label]="team.name">
+              <div class="grader__body">
+                <div class="grader__section grader__nav">
+                  @if (view() === "crowd") {
+                    <a
+                      pdz-button
+                      variant="ghost"
+                      color="neutral"
+                      size="sm"
+                      icon="arrow_back"
+                      class="grader__back"
+                      [routerLink]="[]"
+                      [queryParams]="{ team: null }"
+                      queryParamsHandling="merge"
+                    >
+                      All Teams
+                    </a>
+                  }
+                  <div class="grader__steps">
+                    <button
+                      pdz-button
+                      variant="outlined"
+                      color="neutral"
+                      size="sm"
+                      iconOnly
+                      aria-label="Previous Team"
+                      [disabled]="!previousId()"
+                      (click)="show(previousId(), true)"
+                    >
+                      <pdz-icon
+                        name="chevron_left"
+                        aria-hidden="true"
+                        [size]="18"
+                      />
+                    </button>
+                    <pdz-select
+                      size="sm"
+                      searchable
+                      class="grader__picker"
+                      aria-label="Team"
+                      [showGroupInTrigger]="false"
+                      [value]="team.id"
+                      (valueChange)="pickTeam($event)"
+                    >
+                      @for (option of teamOptions(); track option.id) {
+                        <pdz-option
+                          [value]="option.id"
+                          [label]="option.name"
+                          [group]="poolName(option) ?? undefined"
+                        />
+                      }
+                    </pdz-select>
+                    <button
+                      pdz-button
+                      variant="outlined"
+                      color="neutral"
+                      size="sm"
+                      iconOnly
+                      aria-label="Next Team"
+                      [disabled]="!nextId()"
+                      (click)="show(nextId(), true)"
+                    >
+                      <pdz-icon
+                        name="chevron_right"
+                        aria-hidden="true"
+                        [size]="18"
+                      />
+                    </button>
+                  </div>
+                  @if (view() === "mine") {
+                    <div class="grader__progress">
+                      <pdz-meter
+                        size="sm"
+                        tone="primary"
+                        label="Teams graded"
+                        [value]="progress().graded"
+                        [max]="progress().total"
+                      />
+                      <span class="grader__count">
+                        {{ progress().graded }} of {{ progress().total }} graded
+                      </span>
+                    </div>
+                  }
+                </div>
+
+                <div class="grader__section">
+                  <pdz-team
+                    size="row"
+                    [headingLevel]="2"
+                    [name]="team.name"
+                    [logo]="team.logo"
+                    [coach]="team.coach"
+                  >
+                    @if (poolName(team); as pool) {
+                      <span pdz-team-meta class="grader__pool">{{ pool }}</span>
+                    }
+                  </pdz-team>
+                  @if (team.roster.length) {
+                    <span class="grader__roster" aria-hidden="true">
+                      @for (pokemon of team.roster; track $index) {
+                        <pdz-sprite size="md" [pokemon]="pokemon" />
+                      }
+                    </span>
+                  }
+                </div>
+
+                @if (view() === "mine") {
+                  <section
+                    class="grader__section"
+                    aria-labelledby="grader-grade"
+                  >
+                    <h3 class="grader__heading" id="grader-grade">Grade</h3>
+                    <pdz-grade-picker
+                      [aria-label]="'Grade for ' + team.name"
+                      [value]="selectedGrade()?.grade ?? null"
+                      (valueChange)="onGrade($event)"
+                    />
+                  </section>
+                }
+
+                <div class="grader__section">
+                  <pdz-ranking-team-panel
+                    [mode]="view()"
+                    [crowd]="selectedCrowd()"
+                    [preseason]="selectedPreseason()"
+                    [grade]="selectedGrade()"
+                    (factorsChange)="onFactors($event)"
+                    (noteChange)="onNote($event)"
+                  />
+                </div>
+              </div>
+            </pdz-card>
+
+            <section
+              class="analysis"
+              [attr.aria-label]="team.name + ' Analysis'"
+            >
+              @switch (analysis()) {
+                @case ("loading") {
+                  <pdz-skeleton-layout layout="chart" />
+                }
+                @case ("error") {
+                  <pdz-empty-state
+                    kind="error"
+                    size="sm"
+                    message="This team's analysis didn't come back."
+                    retry="event"
+                    (retried)="retryAnalysis()"
+                  />
+                }
+                @default {
+                  @if (analysisData(); as details) {
+                    <pdz-planner-summary [summary]="details.summary" />
+                    <pdz-planner-typechart [typechart]="details.typechart" />
+                    <div class="analysis__moves">
+                      <pdz-planner-moves [movechart]="details.movechart" />
+                    </div>
+                    <div class="analysis__coverage">
+                      <pdz-planner-move-coverage
+                        [coverage]="details.coverage"
+                      />
+                      <pdz-planner-team-coverage
+                        [coverage]="details.coverage"
+                      />
+                    </div>
+                  }
+                }
+              }
+            </section>
+          </div>
+        </div>
+      } @else if (view() === "crowd") {
+        <div class="pdz-table-wrapper crowd">
+          <table class="pdz-table">
+            <thead>
+              <tr>
+                <th class="pdz-table__num crowd__rank" scope="col">#</th>
+                <th scope="col">Crowd</th>
+                <th scope="col">Team</th>
+                <th scope="col" class="crowd__roster-cell">Roster</th>
+                @if (hasPreseason()) {
+                  <th scope="col">Preseason</th>
+                }
+                <th scope="col">Spread</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of crowdList(); track row.team.id) {
+                <tr
+                  class="pdz-table__row--interactive"
+                  [class.pdz-table__row--you]="row.team.own"
+                  tabindex="0"
+                  (click)="show(row.team.id, false)"
+                  (keydown.enter)="show(row.team.id, false)"
+                >
+                  <td class="pdz-table__num crowd__rank">
+                    {{ row.crowd?.rank ?? "–" }}
+                  </td>
+                  <td>
+                    <pdz-grade size="md" [value]="row.crowd?.mean" />
+                  </td>
+                  <td>
+                    <pdz-team
+                      size="inline"
+                      [name]="row.team.name"
+                      [logo]="row.team.logo"
+                    >
+                      @if (row.meta) {
+                        <span pdz-team-meta class="crowd__meta">{{
+                          row.meta
+                        }}</span>
+                      }
+                    </pdz-team>
+                  </td>
+                  <td class="crowd__roster-cell">
+                    <span class="crowd__roster">
+                      @for (pokemon of row.team.roster; track $index) {
+                        <pdz-sprite size="sm" [pokemon]="pokemon" />
+                      }
+                    </span>
+                  </td>
+                  @if (hasPreseason()) {
+                    <td>
+                      <pdz-grade
+                        size="sm"
+                        [value]="preseasonOf(row.team.id)?.mean"
+                      />
+                    </td>
+                  }
+                  <td>
+                    <span class="crowd__spread">
+                      <span class="crowd__bar" aria-hidden="true">
+                        @for (segment of row.spread; track segment.letter) {
+                          <span
+                            class="crowd__segment"
+                            [style.flex-grow]="segment.share"
+                            [style.background-color]="segment.fill"
+                          ></span>
+                        }
+                      </span>
+                      <span class="crowd__count">
+                        {{ row.crowd?.ballots ?? 0 }}
+                        {{ row.crowd?.ballots === 1 ? "grade" : "grades" }}
+                      </span>
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <pdz-skeleton-layout layout="chart" />
+      }
+    }
+  }
+</pdz-page>
+
+@if (view() === "mine") {
+  <pdz-dialog
+    placement="end"
+    size="lg"
+    heading="Tier List"
+    [modal]="false"
+    [(open)]="boardOpen"
+  >
+    @if (canShare()) {
+      <ng-container
+        ngProjectAs="[pdz-dialog-header-actions]"
+        [ngTemplateOutlet]="shareMenu"
+      />
+    }
+    <pdz-ranking-board
+      [teams]="teams()"
+      [grades]="grades()"
+      [pools]="openPools()"
+      [selected]="selectedId()"
+      (placed)="onPlaced($event)"
+      (selectTeam)="show($event, true)"
+    />
+  </pdz-dialog>
+}
+
+<ng-template #shareMenu>
+  <pdz-menu aria-label="Share your grades">
+    <button
+      pdz-button
+      pdz-menu-trigger
+      variant="outlined"
+      color="neutral"
+      size="sm"
+      icon="share"
+      [loading]="sharing()"
+    >
+      Share
+    </button>
+    @if (shareProfileId()) {
+      <button pdz-menu-item icon="link" (click)="copyLink()">Copy Link</button>
+    }
+    @if (canCopy) {
+      <button pdz-menu-item icon="content_copy" (click)="copyImage()">
+        Copy Image
+      </button>
+    }
+    <button pdz-menu-item icon="download" (click)="downloadImage()">
+      Download Image
+    </button>
+  </pdz-menu>
+</ng-template>

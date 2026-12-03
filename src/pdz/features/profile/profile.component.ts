@@ -5,9 +5,11 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DASHBOARD_PATH } from '@pdz/core/route-paths';
 import { ApiService } from '@pdz/core/services/api.service';
+import { RoleService } from '@pdz/core/services/role.service';
+import { map } from 'rxjs';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
@@ -33,6 +35,11 @@ export class ProfileComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly dashboardLink = ['/', DASHBOARD_PATH];
+
+  protected readonly profileId = toSignal(
+    inject(RoleService).me$.pipe(map((me) => me?.profileId ?? null)),
+    { initialValue: null },
+  );
 
   protected readonly profile = signal<Profile | null>(null);
   protected readonly failed = signal(false);

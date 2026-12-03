@@ -65,6 +65,34 @@
       </pdz-dashboard-section>
     }
 
+    @if (rankings().length) {
+      <pdz-dashboard-section heading="Power Rankings" [count]="rankings().length">
+        <pdz-card padding="none">
+          <ol class="seasons">
+            @for (ranking of rankings(); track ranking.leagueSlug + "/" + ranking.tournamentSlug) {
+              <li>
+                <a class="ranking" [routerLink]="ranking.link">
+                  <span class="ranking__name">
+                    <span class="ranking__tournament">{{ ranking.tournamentName }}</span>
+                    <span class="ranking__league">{{ ranking.leagueName }}</span>
+                  </span>
+                  <span class="ranking__count">
+                    {{ ranking.graded }} {{ ranking.graded === 1 ? "team" : "teams" }} graded
+                  </span>
+                  <pdz-icon
+                    class="season__chevron"
+                    name="chevron_right"
+                    size="sm"
+                    aria-hidden="true"
+                  />
+                </a>
+              </li>
+            }
+          </ol>
+        </pdz-card>
+      </pdz-dashboard-section>
+    }
+
     @if (years().length) {
       <pdz-dashboard-section
         heading="Completed Seasons"

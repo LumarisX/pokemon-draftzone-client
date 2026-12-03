@@ -81,6 +81,9 @@
                 <thead>
                   <tr>
                     <th class="pdz-table__num" scope="col">Place</th>
+                    @if (hasCrowd()) {
+                      <th class="pdz-table__num" scope="col">Crowd Rank</th>
+                    }
                     <th scope="col">Team</th>
                     <th scope="col">Record</th>
                     <th scope="col">Season MVP</th>
@@ -90,6 +93,11 @@
                   @for (row of rows(); track row.teamSlug) {
                     <tr>
                       <td class="pdz-table__num">{{ row.placement }}</td>
+                      @if (hasCrowd()) {
+                        <td class="pdz-table__num final__crowd">
+                          {{ row.crowd ? "#" + row.crowd.rank : "—" }}
+                        </td>
+                      }
                       <td>
                         <pdz-team
                           size="inline"
