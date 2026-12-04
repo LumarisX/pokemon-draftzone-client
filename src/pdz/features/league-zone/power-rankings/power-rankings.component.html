@@ -1,6 +1,16 @@
 <pdz-page type="index">
   <pdz-page-header title="Power Rankings">
     <div pdz-page-header-actions class="actions">
+      @if (locked()) {
+        <span
+          class="actions__status"
+          tabindex="0"
+          [pdzTooltip]="lockedLabel"
+          pdzTooltipPosition="below"
+        >
+          <pdz-icon name="lock" [size]="20" [ariaLabel]="lockedLabel" />
+        </span>
+      }
       @if (openPools().length > 1) {
         <pdz-select
           size="sm"
@@ -32,9 +42,9 @@
       }
       @if (showSaveStatus()) {
         <span
-          class="actions__save"
+          class="actions__status"
           role="status"
-          [class.actions__save--pending]="saveStatus().pending"
+          [class.actions__status--pending]="saveStatus().pending"
           [pdzTooltip]="saveStatus().label"
           pdzTooltipPosition="below"
         >
@@ -45,7 +55,7 @@
           />
         </span>
       }
-      @if (!signedIn()) {
+      @if (!signedIn() && state() === "ok" && !locked()) {
         <button pdz-button size="sm" icon="how_to_vote" (click)="auth.login()">
           Sign In to Grade
         </button>
@@ -201,7 +211,7 @@
                   >
                     <div class="grader__heading-row">
                       <h3 class="grader__heading" id="grader-grade">Grade</h3>
-                      @if (selectedGrade()?.grade != null) {
+                      @if (selectedGrade()?.grade != null && !locked()) {
                         <button
                           pdz-button
                           variant="ghost"
@@ -217,6 +227,7 @@
                     <pdz-grade-picker
                       [aria-label]="'Grade for ' + team.name"
                       [value]="selectedGrade()?.grade ?? null"
+                      [disabled]="locked()"
                       (valueChange)="onGrade($event)"
                     />
                   </section>
@@ -226,8 +237,8 @@
                   <pdz-ranking-team-panel
                     [mode]="view()"
                     [crowd]="selectedCrowd()"
-                    [preseason]="selectedPreseason()"
                     [grade]="selectedGrade()"
+                    [readonly]="locked()"
                     (factorsChange)="onFactors($event)"
                     (noteChange)="onNote($event)"
                   />
@@ -282,9 +293,6 @@
                 <th scope="col">Crowd</th>
                 <th scope="col">Team</th>
                 <th scope="col" class="crowd__roster-cell">Roster</th>
-                @if (hasPreseason()) {
-                  <th scope="col">Preseason</th>
-                }
                 <th scope="col">Spread</th>
               </tr>
             </thead>
@@ -323,14 +331,6 @@
                       }
                     </span>
                   </td>
-                  @if (hasPreseason()) {
-                    <td>
-                      <pdz-grade
-                        size="sm"
-                        [value]="preseasonOf(row.team.id)?.median"
-                      />
-                    </td>
-                  }
                   <td>
                     <span class="crowd__spread">
                       <span class="crowd__bar" aria-hidden="true">
@@ -366,6 +366,8 @@
     size="lg"
     heading="Tier List"
     [modal]="false"
+    resizable
+    resizeKey="powerRankings:boardWidth"
     [(open)]="boardOpen"
   >
     @if (canShare()) {
@@ -379,6 +381,7 @@
       [grades]="grades()"
       [pools]="openPools()"
       [selected]="selectedId()"
+      [readonly]="locked()"
       (placed)="onPlaced($event)"
       (selectTeam)="show($event, true)"
     />

@@ -44,7 +44,6 @@ type Fonts = { display: string; body: string };
 
 const IMAGE = {
   scale: 2,
-  width: 1200,
   padding: 40,
   headerHeight: 112,
   footerHeight: 64,
@@ -52,7 +51,8 @@ const IMAGE = {
   labelGap: 16,
   rowGap: 12,
   emptyRow: 72,
-  columns: 2,
+  columns: 3,
+  tileWidth: 500,
   tileGap: 12,
   tilePad: 14,
   logo: 44,
@@ -61,16 +61,15 @@ const IMAGE = {
   radius: 12,
 };
 
-const TILE_WIDTH =
-  (IMAGE.width -
-    IMAGE.padding * 2 -
-    IMAGE.labelWidth -
-    IMAGE.labelGap -
-    IMAGE.tileGap * (IMAGE.columns - 1)) /
-  IMAGE.columns;
+const IMAGE_WIDTH =
+  IMAGE.padding * 2 +
+  IMAGE.labelWidth +
+  IMAGE.labelGap +
+  IMAGE.tileWidth * IMAGE.columns +
+  IMAGE.tileGap * (IMAGE.columns - 1);
 
 const SPRITES_PER_LINE = Math.floor(
-  (TILE_WIDTH - IMAGE.tilePad * 2 + IMAGE.spriteGap) /
+  (IMAGE.tileWidth - IMAGE.tilePad * 2 + IMAGE.spriteGap) /
     (IMAGE.sprite + IMAGE.spriteGap),
 );
 
@@ -186,7 +185,7 @@ export class PowerRankingsImageService {
   ): Promise<Blob | null> {
     const height = imageHeight(image);
     const canvas = document.createElement('canvas');
-    canvas.width = IMAGE.width * IMAGE.scale;
+    canvas.width = IMAGE_WIDTH * IMAGE.scale;
     canvas.height = height * IMAGE.scale;
     const context = canvas.getContext('2d');
     if (!context) return Promise.resolve(null);
@@ -203,11 +202,11 @@ export class PowerRankingsImageService {
     };
 
     context.fillStyle = colors.ground;
-    context.fillRect(0, 0, IMAGE.width, height);
+    context.fillRect(0, 0, IMAGE_WIDTH, height);
     context.textBaseline = 'alphabetic';
 
     const left = IMAGE.padding;
-    const right = IMAGE.width - IMAGE.padding;
+    const right = IMAGE_WIDTH - IMAGE.padding;
     let y = IMAGE.padding;
 
     if (image.eyebrow) {
@@ -260,7 +259,7 @@ export class PowerRankingsImageService {
         row.teams
           .slice(line * IMAGE.columns, line * IMAGE.columns + IMAGE.columns)
           .forEach((team, column) => {
-            const x = tilesLeft + column * (TILE_WIDTH + IMAGE.tileGap);
+            const x = tilesLeft + column * (IMAGE.tileWidth + IMAGE.tileGap);
             this.drawTile(context, team, x, lineTop, lineHeight, assets, colors, fonts);
           });
         lineTop += lineHeight;
@@ -300,12 +299,12 @@ export class PowerRankingsImageService {
     context.strokeStyle = colors.border;
     context.lineWidth = 1;
     context.beginPath();
-    context.roundRect(x + 0.5, y + 0.5, TILE_WIDTH - 1, height - 1, IMAGE.radius);
+    context.roundRect(x + 0.5, y + 0.5, IMAGE.tileWidth - 1, height - 1, IMAGE.radius);
     context.fill();
     context.stroke();
 
     const inner = x + IMAGE.tilePad;
-    const innerWidth = TILE_WIDTH - IMAGE.tilePad * 2;
+    const innerWidth = IMAGE.tileWidth - IMAGE.tilePad * 2;
     const top = y + IMAGE.tilePad;
 
     const logo = (team.logo ? assets.logos.get(team.logo) : null) ?? assets.brand;

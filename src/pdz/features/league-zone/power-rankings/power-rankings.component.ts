@@ -13,6 +13,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Clipboard } from '@angular/cdk/clipboard';
+import { ApiError } from '@pdz/core/services/api-error';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { RoleService } from '@pdz/core/services/role.service';
@@ -89,6 +90,7 @@ type View = 'mine' | 'crowd';
 type AnalysisEntry = TeamAnalysis | 'loading' | 'error';
 
 const SAVE_DEBOUNCE_MS = 800;
+const RANKINGS_LOCKED = 'TRN-027';
 const ALL_POOLS = 'all';
 
 @Component({
@@ -163,7 +165,7 @@ export class PowerRankingsComponent {
   protected readonly data = signal<PowerRankings | null>(null);
   protected readonly state = signal<'loading' | 'ok' | 'error'>('loading');
   protected readonly grades = signal<BallotGrade[]>([]);
-  protected readonly chosenView = signal<View>('mine');
+  protected readonly chosenView = signal<View | null>(null);
   protected readonly poolFilter = signal<string>(ALL_POOLS);
   protected readonly boardOpen = signal(false);
   protected readonly sharing = signal(false);
@@ -175,7 +177,9 @@ export class PowerRankingsComponent {
   );
 
   protected readonly view = computed<View>(() =>
-    this.signedIn() ? this.chosenView() : 'crowd',
+    this.signedIn()
+      ? (this.chosenView() ?? (this.locked() ? 'crowd' : 'mine'))
+      : 'crowd',
   );
 
   protected readonly pools = computed(() => this.data()?.pools ?? []);
@@ -225,14 +229,10 @@ export class PowerRankingsComponent {
     () => new Map((this.data()?.crowd ?? []).map((row) => [row.team, row])),
   );
 
-  private readonly preseasonByTeam = computed(
-    () =>
-      new Map(
-        (this.data()?.preseason?.teams ?? []).map((row) => [row.team, row]),
-      ),
-  );
+  protected readonly locked = computed(() => !!this.data()?.lockedAt);
 
-  protected readonly hasPreseason = computed(() => !!this.data()?.preseason);
+  protected readonly lockedLabel =
+    'Power Rankings lock after the first match result is submitted';
 
   protected readonly canShare = computed(() => {
     const shown = new Set(this.teams().map((team) => team.id));
@@ -290,10 +290,6 @@ export class PowerRankingsComponent {
     () => this.crowdByTeam().get(this.selectedId() ?? '') ?? null,
   );
 
-  protected readonly selectedPreseason = computed(
-    () => this.preseasonByTeam().get(this.selectedId() ?? '') ?? null,
-  );
-
   protected readonly analysis = computed(
     () => this.analyses().get(this.selectedId() ?? '') ?? 'loading',
   );
@@ -339,11 +335,13 @@ export class PowerRankingsComponent {
               if (this.grades() === sent) this.dirty.set(false);
             }),
             catchError((err) => {
-              this.failed.set(true);
               this.dirty.set(false);
               this.toasts.error(
                 apiErrorMessage(err, 'Your grades did not save.'),
               );
+              if (err instanceof ApiError && err.code === RANKINGS_LOCKED)
+                this.load();
+              else this.failed.set(true);
               return EMPTY;
             }),
           );
@@ -435,10 +433,6 @@ export class PowerRankingsComponent {
 
   protected poolName(team: RankingTeam): string | null {
     return this.poolNames()?.get(team.pool) ?? null;
-  }
-
-  protected preseasonOf(teamId: string) {
-    return this.preseasonByTeam().get(teamId) ?? null;
   }
 
   protected onPlaced(placement: BoardPlacement): void {
@@ -542,6 +536,7 @@ export class PowerRankingsComponent {
   }
 
   private edit(next: BallotGrade[]): void {
+    if (this.locked()) return;
     this.grades.set(next);
     this.dirty.set(true);
     this.save$.next();
@@ -553,8 +548,7 @@ export class PowerRankingsComponent {
         ? {
             ...data,
             crowd: result.crowd,
-            preseason: result.preseason,
-            cutoff: result.cutoff,
+            lockedAt: result.lockedAt,
             ballot: result.ballot,
           }
         : result,

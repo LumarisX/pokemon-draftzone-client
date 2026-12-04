@@ -10,17 +10,22 @@
   gap: pdz.space(sm);
 }
 
-.actions__save {
+.actions__status {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: pdz.control-height(sm);
   height: pdz.control-height(sm);
+  border-radius: pdz.shape(corner-sm);
   color: pdz.color(on-surface-variant);
   transition: color pdz.duration(base) pdz.easing(standard);
 
   &--pending {
     color: pdz.color(on-surface-muted);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
   }
 }
 

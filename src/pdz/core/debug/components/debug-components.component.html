@@ -2260,7 +2260,8 @@
     the right. Add <code>[modal]="false"</code> to keep the page usable
     beside it (no backdrop, no scroll lock, below the navbar); a click outside
     it closes it. <code>[pdz-dialog-header-actions]</code> sits beside the
-    close button.
+    close button. <code>resizable</code> adds a drag edge on desktop
+    (double-click resets); <code>resizeKey</code> remembers the width.
   </p>
   <div class="row">
     <button pdz-button (click)="sheetOpen.set(true)">Open a Side Sheet</button>
@@ -2270,6 +2271,7 @@
     size="lg"
     heading="Mighty Mews"
     subheading="Coach 1 · Pool A"
+    resizable
     [(open)]="sheetOpen"
   >
     <button

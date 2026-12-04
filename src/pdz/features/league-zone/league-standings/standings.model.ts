@@ -43,7 +43,7 @@ export type CrowdMark = {
   grade: number;
   rank: number | null;
   of: number;
-  preseason: boolean;
+  locked: boolean;
 };
 
 const OUTCOME_RESULT: Record<
@@ -235,21 +235,18 @@ export function crowdMarks(rankings: {
     median: number | null;
     rank: number | null;
   }[];
-  preseason: {
-    teams: { team: string; median: number | null; rank: number | null }[];
-  } | null;
+  lockedAt: string | null;
 }): Map<string, CrowdMark> {
-  const source = rankings.preseason?.teams ?? rankings.crowd;
-  const preseason = !!rankings.preseason;
-  const of = source.filter((entry) => entry.rank !== null).length;
+  const locked = !!rankings.lockedAt;
+  const of = rankings.crowd.filter((entry) => entry.rank !== null).length;
   const marks = new Map<string, CrowdMark>();
-  for (const entry of source) {
+  for (const entry of rankings.crowd) {
     if (entry.median === null || entry.rank === null) continue;
     marks.set(entry.team, {
       grade: entry.median,
       rank: entry.rank,
       of,
-      preseason,
+      locked,
     });
   }
   return marks;

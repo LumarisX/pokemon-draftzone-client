@@ -25,7 +25,7 @@ function team(id: string, name: string): RankingTeam {
   };
 }
 
-function rankings(): PowerRankings {
+function rankings(lockedAt: string | null = null): PowerRankings {
   return {
     pools: [{ id: 'p1', slug: 'a', name: 'Pool A', open: true }],
     teams: [team('t1', 'Lowly Larvitars'), team('t2', 'Mighty Mews')],
@@ -33,8 +33,7 @@ function rankings(): PowerRankings {
       { team: 't1', ballots: 5, mean: 1, median: 1, distribution: [], factors: {}, rank: 2 },
       { team: 't2', ballots: 5, mean: 4, median: 4, distribution: [], factors: {}, rank: 1 },
     ],
-    cutoff: null,
-    preseason: null,
+    lockedAt,
     ballot: null,
   };
 }
@@ -43,11 +42,11 @@ describe('PowerRankingsComponent', () => {
   let harness: RouterTestingHarness;
   let service: { load: jest.Mock; analysis: jest.Mock; saveBallot: jest.Mock };
 
-  async function create(signedIn: boolean) {
+  async function create(signedIn: boolean, lockedAt: string | null = null) {
     service = {
-      load: jest.fn(() => of(rankings())),
+      load: jest.fn(() => of(rankings(lockedAt))),
       analysis: jest.fn(() => NEVER),
-      saveBallot: jest.fn(() => of(rankings())),
+      saveBallot: jest.fn(() => of(rankings(lockedAt))),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -159,5 +158,30 @@ describe('PowerRankingsComponent', () => {
       { team: 't2', grade: 4, order: 0 },
       { team: 't1', grade: 1, order: 1 },
     ]);
+  });
+
+  it('opens on the crowd and takes no grades once locked', async () => {
+    await create(true, '2026-11-01T12:00:00.000Z');
+    expect(element().querySelector('pdz-icon[name="lock"]')).not.toBeNull();
+    expect(element().querySelector('pdz-page-header')?.hasAttribute('title')).toBe(false);
+    expect(element().querySelectorAll('tbody tr')).toHaveLength(2);
+
+    await TestBed.inject(Router).navigateByUrl('/rankings?team=t1-slug');
+    const page = harness.routeDebugElement!.componentInstance as {
+      setView(view: 'mine' | 'crowd'): void;
+    };
+    page.setView('mine');
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    const letters = [...element().querySelectorAll<HTMLButtonElement>('.picker__letter')];
+    expect(letters.length).toBeGreaterThan(0);
+    expect(letters.every((button) => button.disabled)).toBe(true);
+    const board = harness.fixture.debugElement.query(By.directive(RankingBoardComponent));
+    board.componentInstance.placed.emit({ team: 't2', letter: 'A', before: null });
+    await settleSave();
+
+    expect(service.saveBallot).not.toHaveBeenCalled();
   });
 });

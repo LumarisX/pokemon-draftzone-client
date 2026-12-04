@@ -137,6 +137,72 @@ $sizes: (
   }
 }
 
+.pdz-dialog__resize {
+  display: none;
+}
+
+@include pdz.respond-above(large) {
+  .pdz-dialog__surface[data-modal="false"][data-resized] {
+    inline-size: min(var(--pdz-dialog-width), 100%);
+  }
+
+  .pdz-dialog__surface[data-resized] .pdz-dialog__panel {
+    max-width: var(--pdz-dialog-width);
+  }
+
+  .pdz-dialog__panel:has(.pdz-dialog__resize) {
+    position: relative;
+  }
+
+  .pdz-dialog__resize {
+    display: block;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 1;
+    inline-size: pdz.space(md);
+    cursor: col-resize;
+    touch-action: none;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: 2px;
+      background-color: transparent;
+      transition: background-color pdz.duration(fast) pdz.easing(standard);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: pdz.space(2xs);
+      inline-size: 4px;
+      block-size: pdz.space(2xl);
+      border-radius: pdz.shape(corner-full);
+      background-color: pdz.color(outline);
+      transform: translateY(-50%);
+      transition: background-color pdz.duration(fast) pdz.easing(standard);
+    }
+
+    &:hover::before,
+    &--dragging::before {
+      background-color: pdz.color(outline);
+    }
+
+    &:hover::after,
+    &--dragging::after {
+      background-color: pdz.color(on-surface-muted);
+    }
+
+    &:focus-visible {
+      @include pdz.focus-ring;
+    }
+  }
+}
+
 .pdz-dialog__header {
   display: flex;
   align-items: flex-start;

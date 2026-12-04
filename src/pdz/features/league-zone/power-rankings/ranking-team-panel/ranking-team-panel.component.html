@@ -9,12 +9,6 @@
             {{ crowd()?.ballots ?? 0 }}
             {{ crowd()?.ballots === 1 ? "grade" : "grades" }}
           </span>
-          @if (preseason(); as before) {
-            <span class="panel__preseason">
-              Preseason
-              <pdz-grade size="sm" [value]="before.median" />
-            </span>
-          }
         </div>
 
         @if (letters().length) {
@@ -64,7 +58,7 @@
       <section class="panel__section" aria-labelledby="panel-factors">
         <div class="panel__title-row">
           <h3 class="panel__heading" id="panel-factors">Factors</h3>
-          @if (hasFactors()) {
+          @if (hasFactors() && !readonly()) {
             <button
               pdz-button
               variant="ghost"
@@ -84,6 +78,7 @@
             <pdz-segmented
               size="sm"
               [aria-labelledby]="'factor-' + factor.key"
+              [disabled]="readonly()"
               [ngModel]="grade()?.factors?.[factor.key]"
               (ngModelChange)="setFactor(factor.key, $event)"
             >
@@ -101,6 +96,7 @@
           class="panel__blurb-input"
           rows="4"
           [attr.maxlength]="noteMax"
+          [readOnly]="readonly()"
           [value]="grade()?.note ?? ''"
           (input)="setNote($any($event.target).value)"
         ></textarea>

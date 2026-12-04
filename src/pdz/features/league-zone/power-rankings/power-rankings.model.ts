@@ -67,12 +67,7 @@ export type PowerRankings = {
   pools: RankingPool[];
   teams: RankingTeam[];
   crowd: TeamCrowd[];
-  cutoff: string | null;
-  preseason: {
-    cutoff: string;
-    takenAt: string;
-    teams: (TeamCrowd & { pool: string; roster: string[] })[];
-  } | null;
+  lockedAt: string | null;
   ballot: { grades: BallotGrade[]; updatedAt: string | null } | null;
 };
 

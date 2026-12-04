@@ -83,9 +83,9 @@ export class TeamStandingsComponent {
 
   protected readonly crowdHelp = computed(() => {
     const crowd = this.crowd();
-    const preseason = !!crowd && [...crowd.values()].some((m) => m.preseason);
-    return preseason
-      ? 'Power Rankings grade from before the first result.'
+    const locked = !!crowd && [...crowd.values()].some((m) => m.locked);
+    return locked
+      ? 'Power Rankings grade, locked at the first result.'
       : 'Grade from Power Rankings so far.';
   });
 

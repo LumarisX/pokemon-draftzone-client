@@ -80,6 +80,7 @@ export type PageHeaderTone = 'panel' | 'plain';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'pdz-page-header',
+    '[attr.title]': 'null',
     '[attr.data-tone]': 'tone()',
     '[class.pdz-page-header--compact]': 'isCompact()',
   },

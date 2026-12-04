@@ -3,14 +3,18 @@ import {
   Component,
   ElementRef,
   booleanAttribute,
+  computed,
   effect,
   inject,
   input,
+  linkedSignal,
   model,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { safeStorage } from '@pdz/core/utils/storage';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 
@@ -18,6 +22,10 @@ export type DialogSize = 'sm' | 'md' | 'lg' | 'full';
 export type DialogPlacement = 'center' | 'end';
 
 let nextDialogId = 0;
+
+const RESIZE_MIN = 320;
+const RESIZE_GUTTER = 48;
+const RESIZE_STEP = 32;
 
 @Component({
   selector: 'pdz-dialog',
@@ -29,13 +37,33 @@ let nextDialogId = 0;
       [attr.data-size]="size()"
       [attr.data-placement]="placement()"
       [attr.data-modal]="modal()"
+      [attr.data-resized]="canResize() && width() ? '' : null"
+      [style.--pdz-dialog-width]="canResize() && width() ? width() + 'px' : null"
       (keydown.escape)="onEscape($event)"
       [attr.aria-labelledby]="heading() ? headingId : null"
       (cancel)="onCancel($event)"
       (click)="onSurfaceClick($event)"
       (close)="onNativeClose()"
     >
-      <div class="pdz-dialog__panel">
+      <div class="pdz-dialog__panel" #panel>
+        @if (canResize()) {
+          <div
+            class="pdz-dialog__resize"
+            role="separator"
+            tabindex="0"
+            aria-orientation="vertical"
+            aria-label="Resize panel"
+            [attr.aria-valuenow]="width() ?? null"
+            [attr.aria-valuemin]="minWidth"
+            [class.pdz-dialog__resize--dragging]="dragging()"
+            (pointerdown)="startResize($event)"
+            (pointermove)="moveResize($event)"
+            (pointerup)="endResize($event)"
+            (pointercancel)="endResize($event)"
+            (dblclick)="resetWidth()"
+            (keydown)="resizeByKey($event)"
+          ></div>
+        }
         <header class="pdz-dialog__header">
           <div class="pdz-dialog__titles">
             @if (heading()) {
@@ -84,13 +112,27 @@ export class DialogComponent {
   placement = input<DialogPlacement>('center');
   modal = input(true, { transform: booleanAttribute });
   dismissible = input(true, { transform: booleanAttribute });
+  resizable = input(false, { transform: booleanAttribute });
+  resizeKey = input<string>();
 
   closed = output<void>();
 
   protected readonly headingId = `pdz-dialog-heading-${nextDialogId++}`;
+  protected readonly minWidth = RESIZE_MIN;
+  protected readonly canResize = computed(
+    () => this.resizable() && this.placement() === 'end',
+  );
+  protected readonly width = linkedSignal<number | null>(() => {
+    const key = this.resizeKey();
+    const stored = key ? Number(safeStorage.get(key)) : 0;
+    return stored >= RESIZE_MIN ? stored : null;
+  });
+  protected readonly dragging = signal(false);
 
   private readonly surface =
     viewChild.required<ElementRef<HTMLDialogElement>>('surface');
+  private readonly panel =
+    viewChild.required<ElementRef<HTMLElement>>('panel');
   private readonly document = inject(DOCUMENT);
 
   constructor() {
@@ -156,5 +198,56 @@ export class DialogComponent {
   protected onNativeClose() {
     this.open.set(false);
     this.closed.emit();
+  }
+
+  protected startResize(event: PointerEvent) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    this.dragging.set(true);
+  }
+
+  protected moveResize(event: PointerEvent) {
+    if (!this.dragging()) return;
+    const right = this.panel().nativeElement.getBoundingClientRect().right;
+    this.width.set(this.clampWidth(right - event.clientX));
+  }
+
+  protected endResize(event: PointerEvent) {
+    if (!this.dragging()) return;
+    (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
+    this.dragging.set(false);
+    this.storeWidth();
+  }
+
+  protected resizeByKey(event: KeyboardEvent) {
+    const direction =
+      event.key === 'ArrowLeft' ? 1 : event.key === 'ArrowRight' ? -1 : 0;
+    if (!direction) return;
+    event.preventDefault();
+    const current =
+      this.width() ?? this.panel().nativeElement.getBoundingClientRect().width;
+    this.width.set(this.clampWidth(current + direction * RESIZE_STEP));
+    this.storeWidth();
+  }
+
+  protected resetWidth() {
+    this.width.set(null);
+    const key = this.resizeKey();
+    if (key) safeStorage.remove(key);
+  }
+
+  private clampWidth(value: number): number {
+    const max = Math.max(
+      RESIZE_MIN,
+      this.document.documentElement.clientWidth - RESIZE_GUTTER,
+    );
+    return Math.round(Math.min(Math.max(value, RESIZE_MIN), max));
+  }
+
+  private storeWidth() {
+    const key = this.resizeKey();
+    const width = this.width();
+    if (key && width) safeStorage.set(key, String(width));
   }
 }

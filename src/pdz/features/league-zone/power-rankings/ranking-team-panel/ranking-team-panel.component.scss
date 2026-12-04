@@ -54,15 +54,6 @@
   color: pdz.color(on-surface-muted);
 }
 
-.panel__preseason {
-  display: inline-flex;
-  align-items: center;
-  gap: pdz.space(xs);
-  margin-inline-start: auto;
-  @include pdz.text(meta);
-  color: pdz.color(on-surface-muted);
-}
-
 .panel__bars {
   display: flex;
   flex-direction: column;

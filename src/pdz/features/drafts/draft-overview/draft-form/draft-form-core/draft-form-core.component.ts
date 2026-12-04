@@ -39,6 +39,7 @@ import { DEFAULT_RULESET } from '@pdz/core/rulesets';
 
 @Component({
   selector: 'pdz-draft-form-core',
+  host: { '[attr.title]': 'null' },
   imports: [
     RouterModule,
     ReactiveFormsModule,

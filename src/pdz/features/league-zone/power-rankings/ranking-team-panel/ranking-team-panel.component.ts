@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -43,8 +44,8 @@ const FACTOR_VALUES = [1, 2, 3, 4, 5] as const;
 export class RankingTeamPanelComponent {
   readonly mode = input<'mine' | 'crowd'>('crowd');
   readonly crowd = input<TeamCrowd | null>(null);
-  readonly preseason = input<TeamCrowd | null>(null);
   readonly grade = input<BallotGrade | null>(null);
+  readonly readonly = input(false, { transform: booleanAttribute });
 
   readonly factorsChange = output<FactorScores | undefined>();
   readonly noteChange = output<string>();

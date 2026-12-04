@@ -72,16 +72,17 @@ describe('power rankings image', () => {
     );
   });
 
-  it('lays tiles two to a line, the line as tall as its tallest tile', () => {
+  it('lays tiles three to a line, the line as tall as its tallest tile', () => {
     const layout = rowLayout([
       team('a', 'p1', 4),
       team('b', 'p1', 20),
       team('c', 'p1', 4),
+      team('d', 'p1', 4),
     ]);
 
     expect(layout.lines).toEqual([
       tileHeight(team('b', 'p1', 20)),
-      tileHeight(team('c', 'p1', 4)),
+      tileHeight(team('d', 'p1', 4)),
     ]);
     expect(rowLayout([]).height).toBeGreaterThan(0);
   });

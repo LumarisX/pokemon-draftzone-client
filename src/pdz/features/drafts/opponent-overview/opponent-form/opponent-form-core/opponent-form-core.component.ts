@@ -43,6 +43,7 @@ import { CountdownComponent } from '@pdz/shared/time/countdown/countdown.compone
 
 @Component({
   selector: 'pdz-opponent-form-core',
+  host: { '[attr.title]': 'null' },
   imports: [
     RouterModule,
     ReactiveFormsModule,

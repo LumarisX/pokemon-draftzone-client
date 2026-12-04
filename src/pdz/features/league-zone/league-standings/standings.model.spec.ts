@@ -207,16 +207,13 @@ describe('crowdMarks', () => {
     { team: 'b', median: 2, rank: null },
   ];
 
-  it('prefers the preseason snapshot when one was taken', () => {
-    const marks = crowdMarks({
-      crowd,
-      preseason: { teams: [{ team: 'a', median: 3, rank: 2 }] },
-    });
-    expect(marks.get('a')).toEqual({ grade: 3, rank: 2, of: 1, preseason: true });
+  it('marks the crowd as locked once the first result is in', () => {
+    const marks = crowdMarks({ crowd, lockedAt: '2026-11-01T00:00:00.000Z' });
+    expect(marks.get('a')).toEqual({ grade: 4, rank: 1, of: 1, locked: true });
   });
 
   it('leaves out teams without enough grades', () => {
-    const marks = crowdMarks({ crowd, preseason: null });
+    const marks = crowdMarks({ crowd, lockedAt: null });
     expect([...marks.keys()]).toEqual(['a']);
   });
 });
