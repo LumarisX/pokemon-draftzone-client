@@ -67,8 +67,9 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   gray drew); `side="team1|team2"` for a score. A team page match row shows its outcome as a
   faint success/danger wash instead. Neutral two-sided cards get no W/L; the loser's name is
   muted. The hero scoreboard keeps team-colored numerals with a small W/L box under each.
-- **`pdz-meter`** `[value] [max] [label] [segments] tone="secondary|primary|neutral|warning"
-  size="md|sm"`: secondary by default; primary when it is yours; `segments` for equal steps.
+- **`pdz-meter`** `[value] [max] [label] [segments] tone="secondary|primary|neutral|warning|danger"
+  size="md|sm"`: secondary by default; primary when it is yours; danger when over a limit
+  that blocks you; `segments` for equal steps.
 - **`pdz-stat-table`** `[sort] (sortChange) [neutral] [lead] [trailLabel] [trailSort]
   fit="scroll|collapse"` around `pdz-stat-table-row [entry] clickable (activated)
   [selected]`, each projecting `[pdz-stat-table-sprite]`, plus `[pdz-stat-table-lead]` and
@@ -90,5 +91,10 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   description into a tooltip; `disabled` is a `model()`, so `[disabled]="true"`.
 - **`.pdz-table`**: `data-sticky`, `pdzSort`; `data-surface="clear"` on the table and its
   `.pdz-table-wrapper` drops their fill (ignored with `data-sticky`).
+- **`pdz-pokemon-dialog`** (`PokemonDialogData`): `panel` (`label`, `component`, `inputs`,
+  `injector`) renders a component as the first tab and opens on it, for when acting on the
+  Pokémon is the point (the draft board's Draft tab); stats and moves stay a tab away. The
+  panel gets the dialog's `DialogRef`; pass the opener's `injector` so it reaches page state.
+  `pdz-tier-list [pickPanel]` builds it.
 - **`pdz-empty-state`** `kind="empty|waiting|error|no-access"` stands Ditto, Slowpoke,
   Psyduck or Snorlax above the message (`md`/`lg`); `sm` keeps an inline icon.

@@ -1,0 +1,119 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(xs) pdz.space(md);
+}
+
+.budget {
+  @include pdz.text(body-sm);
+  @include pdz.numeric;
+  display: inline-flex;
+  align-items: center;
+  gap: pdz.space(2xs);
+  margin: 0 0 0 auto;
+  color: pdz.color(on-surface-muted);
+}
+
+.budget--over {
+  @include pdz.text(body-sm-strong);
+  color: pdz.color(danger);
+}
+
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+}
+
+.queue__title {
+  @include pdz.text(label-caps);
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+}
+
+.queue__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.queue__item {
+  @include pdz.row-divider;
+}
+
+.queue__row {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+  width: 100%;
+  min-height: pdz.control-height(lg);
+  padding: pdz.space(xs) pdz.space(sm);
+  border: none;
+  border-radius: pdz.shape(corner-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color pdz.duration(fast) pdz.easing(standard);
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.queue__row--queued {
+  background: pdz.color(state-selected);
+}
+
+.queue__when {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-width: 6rem;
+}
+
+.queue__round {
+  @include pdz.text(body-sm-strong);
+}
+
+.queue__meta {
+  @include pdz.text(meta);
+  @include pdz.numeric;
+  color: pdz.color(on-surface-muted);
+}
+
+.queue__choices {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: pdz.space(2xs);
+  min-width: 0;
+}
+
+.queue__action {
+  @include pdz.text(label-strong);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: pdz.space(2xs);
+  color: pdz.color(primary-accent);
+}
+
+.queue__row--queued .queue__action {
+  color: pdz.color(on-surface-muted);
+}

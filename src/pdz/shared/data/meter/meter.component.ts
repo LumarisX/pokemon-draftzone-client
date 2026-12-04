@@ -5,7 +5,12 @@ import {
   input,
 } from '@angular/core';
 
-export type MeterTone = 'primary' | 'secondary' | 'neutral' | 'warning';
+export type MeterTone =
+  | 'primary'
+  | 'secondary'
+  | 'neutral'
+  | 'warning'
+  | 'danger';
 export type MeterSize = 'sm' | 'md';
 
 @Component({

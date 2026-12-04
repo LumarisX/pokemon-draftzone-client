@@ -1,6 +1,9 @@
+import { NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  Injector,
+  Type,
   computed,
   inject,
   signal,
@@ -25,11 +28,19 @@ export interface PokemonDialogButton {
 
 export type PokemonDialogPokemon = PokemonDetails;
 
+export interface PokemonDialogPanel {
+  label: string;
+  component: Type<unknown>;
+  inputs: Record<string, unknown>;
+  injector?: Injector;
+}
+
 export interface PokemonDialogData {
   pokemon: PokemonDialogPokemon;
   tier?: { name: string; cost?: number };
   isDrafted?: boolean;
   buttons?: PokemonDialogButton[];
+  panel?: PokemonDialogPanel;
   rulesetId?: string;
   prev?: PokemonDialogData;
   next?: PokemonDialogData;
@@ -39,16 +50,29 @@ export type PokemonDialogResult = unknown;
 
 @Component({
   selector: 'pdz-pokemon-dialog',
-  imports: [ButtonComponent, IconComponent, PokemonDetailsComponent],
+  imports: [
+    ButtonComponent,
+    IconComponent,
+    NgComponentOutlet,
+    PokemonDetailsComponent,
+  ],
   templateUrl: './pokemon-dialog.component.html',
   styleUrl: './pokemon-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PokemonDialogComponent {
   protected readonly ref = inject(DialogRef) as DialogRef<PokemonDialogResult>;
+  private readonly injector = inject(Injector);
 
   readonly data = signal(inject<PokemonDialogData>(DIALOG_DATA));
   readonly pokemon = computed(() => this.data().pokemon);
+  readonly panel = computed(() => this.data().panel ?? null);
+  readonly panelInjector = computed(() =>
+    Injector.create({
+      providers: [{ provide: DialogRef, useValue: this.ref }],
+      parent: this.panel()?.injector ?? this.injector,
+    }),
+  );
 
   constructor() {
     this.syncHeading();

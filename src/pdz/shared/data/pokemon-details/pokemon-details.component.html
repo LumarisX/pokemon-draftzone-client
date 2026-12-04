@@ -7,6 +7,9 @@
     [value]="active"
     (valueChange)="selectTab($any($event))"
   >
+    @if (leadTab(); as label) {
+      <pdz-segmented-option value="lead" [label]="label" />
+    }
     <pdz-segmented-option value="overview" label="Overview" />
     <pdz-segmented-option value="moves" label="Moves" />
     @if (extraTab(); as label) {
@@ -20,6 +23,15 @@
 </div>
 
 <div class="details__stack">
+  @if (leadTab()) {
+    <div
+      class="details__view lead"
+      [class.details__view--hidden]="active !== 'lead'"
+      [inert]="active !== 'lead'"
+    >
+      <ng-content select="[pdz-pokemon-details-lead]" />
+    </div>
+  }
   <div
     class="details__view overview"
     [class.details__view--hidden]="active !== 'overview'"

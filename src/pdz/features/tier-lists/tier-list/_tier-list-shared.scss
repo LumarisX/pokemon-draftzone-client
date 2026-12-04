@@ -63,7 +63,6 @@
     gap: pdz.space(sm);
     overflow-x: auto;
     overflow-y: hidden;
-    padding-bottom: pdz.space(sm);
 
     &__empty {
       @include text(body);

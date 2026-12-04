@@ -1,8 +1,8 @@
 import { formatCountdown } from '@pdz/features/league-zone/league.util';
 
-export const ROSTER_RESET_TOAST =
-  'Your roster changed, so your unsaved picks were reset.';
-export const SAVE_FAILED_TOAST = 'Could not save your picks.';
+export const DRAFT_FAILED_TOAST = 'Could not draft that Pokémon.';
+export const REMOVE_FAILED_TOAST = 'Could not remove that Pokémon.';
+export const LOCK_IN_FAILED_TOAST = 'Could not lock in your queue.';
 export const CATCH_UP_FAILED_TOAST =
   'Could not catch up on the draft after reconnecting.';
 

@@ -109,8 +109,8 @@ import {
 } from '@pdz/shared/feedback/toast/toast.service';
 import {
   CATCH_UP_FAILED_TOAST,
-  ROSTER_RESET_TOAST,
-  SAVE_FAILED_TOAST,
+  DRAFT_FAILED_TOAST,
+  LOCK_IN_FAILED_TOAST,
   halfwayToast,
   organizerChangeToast,
 } from '@pdz/features/league-zone/league-drafting/draft-toasts';
@@ -875,8 +875,8 @@ export class DebugComponentsComponent {
           picksHidden: true,
         }),
       },
-      { label: 'Roster Reset', tone: 'warning', message: ROSTER_RESET_TOAST },
-      { label: 'Save Failed', tone: 'error', message: SAVE_FAILED_TOAST },
+      { label: 'Draft Failed', tone: 'error', message: DRAFT_FAILED_TOAST },
+      { label: 'Lock In Failed', tone: 'error', message: LOCK_IN_FAILED_TOAST },
       {
         label: 'Catch-Up Failed',
         tone: 'error',

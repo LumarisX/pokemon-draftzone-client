@@ -5,7 +5,19 @@
   [rulesetId]="info.rulesetId"
   [tier]="info.tier ?? null"
   [isDrafted]="info.isDrafted ?? false"
+  [leadTab]="panel()?.label ?? null"
 >
+  @if (panel(); as panel) {
+    <div pdz-pokemon-details-lead>
+      <ng-container
+        *ngComponentOutlet="
+          panel.component;
+          inputs: panel.inputs;
+          injector: panelInjector()
+        "
+      />
+    </div>
+  }
   @if (info.prev || info.next) {
     <div pdz-pokemon-details-toolbar class="dialog__nav">
       <button

@@ -7,10 +7,11 @@ import {
   effect,
   ElementRef,
   inject,
+  Injector,
   input,
   OnInit,
-  output,
   signal,
+  Type as AngularType,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -47,7 +48,6 @@ import { Pokemon } from '@pdz/core/utils/pokemon';
 import { Type, TYPES } from '@pdz/shared/data';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import {
-  PokemonDialogButton,
   PokemonDialogComponent,
   PokemonDialogData,
 } from '@pdz/shared/dialogs/pokemon-dialog/pokemon-dialog.component';
@@ -89,11 +89,19 @@ import {
 
 type ViewTier = LeagueTier & { banned?: boolean };
 
-interface DraftPokemonAction {
-  action: 'draft';
-  teraCapt: boolean;
-  pokemon: TierPokemon;
-  tier: ViewTier;
+export interface PickCandidate {
+  id: string;
+  name: string;
+  types: Type[];
+  tier: string;
+  cost?: number;
+  teraCost?: number;
+  unavailable: boolean;
+}
+
+export interface TierPickPanel {
+  label: string;
+  component: AngularType<unknown>;
 }
 
 @Component({
@@ -534,24 +542,12 @@ export class TierListComponent implements OnInit {
     this.filterMenu()?.close();
   }
 
-  readonly buttonText = input<string>();
-
-  readonly altButtonText = input<string>();
-
-  readonly pokemonSelected = output<{
-    id: string;
-    name: string;
-    addons?: string[];
-    tier: string;
-    cost?: number;
-  }>();
+  readonly pickPanel = input<TierPickPanel | null>(null);
+  private readonly injector = inject(Injector);
 
   readonly showDrafted = signal(true);
 
-  async openPokemonDetails(
-    pokemon: TierPokemon,
-    tier: ViewTier,
-  ): Promise<void> {
+  openPokemonDetails(pokemon: TierPokemon, tier: ViewTier): void {
     const displayedTiers = this.displayedTiers();
     if (!displayedTiers) return;
 
@@ -574,32 +570,10 @@ export class TierListComponent implements OnInit {
     const dialogData =
       idx >= 0 ? dataList[idx] : this.buildPokemonDialogData(pokemon, tier);
 
-    const result = await this.dialogs.open<
+    this.dialogs.open<PokemonDialogComponent, unknown, PokemonDialogData>(
       PokemonDialogComponent,
-      DraftPokemonAction,
-      PokemonDialogData
-    >(PokemonDialogComponent, { size: 'md', data: dialogData }).closed;
-
-    if (result?.action !== 'draft') return;
-
-    const { pokemon: picked, tier: pickedTier, teraCapt } = result;
-    const emit: {
-      id: string;
-      name: string;
-      addons?: string[];
-      tier: string;
-      cost?: number;
-    } = {
-      id: picked.id,
-      name: picked.name,
-      tier: pickedTier.name,
-      cost: pickedTier.cost,
-    };
-    if (teraCapt) {
-      emit.cost = picked.addons![0].cost;
-      emit.addons = ['Tera Captain'];
-    }
-    this.pokemonSelected.emit(emit);
+      { size: 'md', data: dialogData },
+    );
   }
 
   private buildPokemonDialogData(
@@ -607,26 +581,26 @@ export class TierListComponent implements OnInit {
     tier: ViewTier,
   ): PokemonDialogData {
     const isDrafted = this.isPokemonDrafted(pokemon) || this.isBanTier(tier);
-    const buttons: PokemonDialogButton[] = [];
-    const buttonText = this.buttonText();
-    if (buttonText && tier.cost != null) {
-      buttons.push({
-        label: buttonText,
-        result: { action: 'draft', teraCapt: false, pokemon, tier },
-        variant: 'primary',
-        disabled: isDrafted,
-      });
-    }
-    const altButtonText = this.altButtonText();
-    if (altButtonText && pokemon.addons?.length) {
-      buttons.push({
-        label: altButtonText,
-        result: { action: 'draft', teraCapt: true, pokemon, tier },
-        variant: 'secondary',
-        disabled: isDrafted,
-      });
-    }
+    const pickPanel = this.pickPanel();
+    const candidate: PickCandidate = {
+      id: pokemon.id,
+      name: pokemon.name,
+      types: pokemon.types,
+      tier: tier.name,
+      cost: tier.cost,
+      teraCost: pokemon.addons?.[0]?.cost,
+      unavailable: isDrafted,
+    };
     return {
+      panel:
+        pickPanel && tier.cost != null
+          ? {
+              label: pickPanel.label,
+              component: pickPanel.component,
+              inputs: { candidate },
+              injector: this.injector,
+            }
+          : undefined,
       pokemon: {
         id: pokemon.id,
         name: pokemon.name,
@@ -640,7 +614,6 @@ export class TierListComponent implements OnInit {
       },
       tier: { name: tier.name, cost: tier.cost },
       isDrafted,
-      buttons,
       rulesetId: this.ruleset(),
     };
   }

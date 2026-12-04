@@ -205,6 +205,7 @@ export const routes: Routes = [
       {
         path: 'pools/:poolSlug/draft',
         component: LeagueDraftComponent,
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: POWER_RANKINGS_PATH,

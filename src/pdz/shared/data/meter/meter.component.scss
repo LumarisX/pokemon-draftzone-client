@@ -24,6 +24,10 @@
   --pdz-meter-fill: #{pdz.color(warning)};
 }
 
+:host([data-tone="danger"]) {
+  --pdz-meter-fill: #{pdz.color(danger)};
+}
+
 .pdz-meter__track {
   flex: 1 1 0;
   min-width: 0;

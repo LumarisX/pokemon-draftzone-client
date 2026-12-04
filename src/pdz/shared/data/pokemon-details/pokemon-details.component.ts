@@ -50,7 +50,7 @@ export interface PokemonDetails {
   draftFormes?: Pokemon[];
 }
 
-export type PokemonDetailsTab = 'overview' | 'moves' | 'extra';
+export type PokemonDetailsTab = 'lead' | 'overview' | 'moves' | 'extra';
 
 type MovesLoad = PokemonSearchMoveData[] | 'loading' | 'error';
 
@@ -110,8 +110,11 @@ export class PokemonDetailsComponent {
   readonly tier = input<{ name: string; cost?: number } | null>(null);
   readonly isDrafted = input(false);
   readonly extraTab = input<string | null>(null);
+  readonly leadTab = input<string | null>(null);
 
-  readonly tab = signal<PokemonDetailsTab>('overview');
+  readonly tab = linkedSignal<PokemonDetailsTab>(() =>
+    this.leadTab() ? 'lead' : 'overview',
+  );
   readonly moveSearch = linkedSignal({
     source: () => this.pokemon().id,
     computation: () => '',
