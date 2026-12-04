@@ -226,6 +226,7 @@ export namespace League {
     poolSlug?: string;
     hasDiscordRole?: boolean;
     inDiscordServer?: boolean;
+    discordConnected?: boolean;
     hasValidTeam?: boolean;
   };
 

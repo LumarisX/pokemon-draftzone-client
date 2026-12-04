@@ -1,0 +1,120 @@
+<ng-template #teamRow let-entry>
+  <pdz-signup-row [entry]="entry">
+    @if (entry.teamId) {
+      <pdz-menu pdz-signup-row-actions [attr.aria-label]="entry.teamName + ' actions'">
+        <button
+          pdz-button
+          variant="ghost"
+          color="neutral"
+          size="sm"
+          iconOnly
+          pdz-menu-trigger
+          [disabled]="actions.busyId() === entry.applicationId"
+          [attr.aria-label]="entry.teamName + ' actions'"
+        >
+          <pdz-icon name="more_vert" [size]="18" aria-hidden="true" />
+        </button>
+        @if (entry.id) {
+          <button
+            pdz-menu-item
+            type="button"
+            icon="badge"
+            (click)="actions.editCoach(entry)"
+          >
+            Edit Coach Info
+          </button>
+        }
+        <button
+          pdz-menu-item
+          type="button"
+          icon="swap_horiz"
+          (click)="actions.replaceCoach(entry)"
+        >
+          Replace Coach
+        </button>
+        <button
+          pdz-menu-item
+          type="button"
+          icon="person_remove"
+          tone="danger"
+          (click)="drop(entry)"
+        >
+          Drop Team
+        </button>
+        @if (entry.id) {
+          <button
+            pdz-menu-item
+            type="button"
+            icon="delete"
+            tone="danger"
+            (click)="actions.remove(entry)"
+          >
+            Remove Participant
+          </button>
+        }
+      </pdz-menu>
+    }
+  </pdz-signup-row>
+</ng-template>
+
+<div class="rosters">
+  @if (unplaced().length) {
+    <pdz-card padding="none">
+      <header class="rosters__head">
+        <h2 class="rosters__title">
+          Not in a Pool
+          <span class="rosters__count">{{ unplaced().length }}</span>
+        </h2>
+        <a
+          pdz-button
+          variant="ghost"
+          color="neutral"
+          size="sm"
+          routerLink="../settings"
+          fragment="pools"
+        >
+          Place in Settings
+        </a>
+      </header>
+      @for (entry of unplaced(); track entry.applicationId) {
+        <ng-container
+          [ngTemplateOutlet]="teamRow"
+          [ngTemplateOutletContext]="{ $implicit: entry }"
+        />
+      }
+    </pdz-card>
+  }
+
+  @for (roster of rosters(); track roster.id) {
+    <pdz-card padding="none">
+      <header class="rosters__head">
+        <h2 class="rosters__title">
+          {{ roster.name }}
+          <span class="rosters__count">
+            {{ roster.entries.length }}
+            {{ roster.entries.length === 1 ? "team" : "teams" }}
+          </span>
+        </h2>
+        @if (roster.status) {
+          <pdz-chip size="xs" tone="neutral">{{ roster.status }}</pdz-chip>
+        }
+        @if (roster.closed) {
+          <p class="rosters__hint">Drafting in turns, so no new teams.</p>
+        }
+      </header>
+      @for (entry of roster.entries; track entry.applicationId) {
+        <ng-container
+          [ngTemplateOutlet]="teamRow"
+          [ngTemplateOutletContext]="{ $implicit: entry }"
+        />
+      } @empty {
+        <pdz-empty-state
+          class="rosters__empty"
+          size="sm"
+          icon="group_add"
+          message="Accepted coaches land here."
+        />
+      }
+    </pdz-card>
+  }
+</div>

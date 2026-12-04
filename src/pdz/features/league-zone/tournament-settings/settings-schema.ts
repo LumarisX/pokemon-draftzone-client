@@ -240,45 +240,30 @@ export type SignUpStatus =
   | 'denied'
   | 'dropped';
 
-export const SIGNUP_STATUS_LABELS: Record<SignUpStatus, string> = {
-  pending: 'Pending',
-  waitlisted: 'Waitlisted',
-  approved: 'Approved',
-  denied: 'Denied',
-  dropped: 'Dropped',
-};
-
-export const TEAM_STATUSES: readonly SignUpStatus[] = ['approved', 'dropped'];
-
 export interface SignUpAnswerValue {
   questionId: string;
   label: string;
   values: string[];
 }
 
-export type SignUpSeat = { kind: 'team'; pool: string | null } | { kind: 'sub' };
+export type SignUpSeat = { pool: string | null };
 
-export type SignUpChoice = {
+export type SignUpSeatChoice = {
   key: string;
-  label: string;
+  poolName: string | null;
   disabled: boolean;
 };
 
-export function signUpChoices(pools: readonly DraftPoolValue[]): SignUpChoice[] {
-  const seats: SignUpChoice[] = pools.length
+export function signUpSeatChoices(
+  pools: readonly DraftPoolValue[],
+): SignUpSeatChoice[] {
+  return pools.length
     ? pools.map((pool) => ({
         key: `team:${pool.slug}`,
-        label: `Add to ${pool.name}`,
+        poolName: pool.name,
         disabled: poolClosedToNewTeams(pool),
       }))
-    : [{ key: 'team:', label: 'Add Team', disabled: false }];
-  return [
-    { key: 'pending', label: SIGNUP_STATUS_LABELS.pending, disabled: false },
-    { key: 'waitlisted', label: SIGNUP_STATUS_LABELS.waitlisted, disabled: false },
-    ...seats,
-    { key: 'sub', label: 'Add as Sub', disabled: false },
-    { key: 'denied', label: SIGNUP_STATUS_LABELS.denied, disabled: false },
-  ];
+    : [{ key: 'team:', poolName: null, disabled: false }];
 }
 
 export function poolClosedToNewTeams(pool: DraftPoolValue): boolean {
@@ -286,9 +271,7 @@ export function poolClosedToNewTeams(pool: DraftPoolValue): boolean {
 }
 
 export function signUpChoiceKey(entry: SignUpValue): string {
-  if (entry.seat?.kind === 'team') return `team:${entry.seat.pool ?? ''}`;
-  if (entry.seat?.kind === 'sub') return 'sub';
-  if (entry.status === 'approved' && !entry.teamId) return 'sub';
+  if (entry.seat) return `team:${entry.seat.pool ?? ''}`;
   return entry.status;
 }
 
@@ -297,8 +280,7 @@ export function parseSignUpChoice(key: string): {
   seat: SignUpSeat | null;
 } {
   if (key.startsWith('team:'))
-    return { status: 'approved', seat: { kind: 'team', pool: key.slice(5) || null } };
-  if (key === 'sub') return { status: 'approved', seat: { kind: 'sub' } };
+    return { status: 'approved', seat: { pool: key.slice(5) || null } };
   return { status: key as SignUpStatus, seat: null };
 }
 
@@ -321,6 +303,7 @@ export interface SignUpValue {
   timezone: string;
   experience: string;
   signedUpAt: string;
+  discordConnected: boolean;
   inDiscordServer: boolean;
   hasDiscordRole: boolean;
 }

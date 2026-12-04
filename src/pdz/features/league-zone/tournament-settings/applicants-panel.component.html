@@ -1,13 +1,76 @@
-<div class="apps">
+<ng-template #seatButtons let-entry let-isBulk="bulk">
+  @if (!multiPool()) {
+    <button
+      pdz-button
+      size="sm"
+      variant="tonal"
+      icon="check"
+      [disabled]="seats()[0].disabled"
+      (click)="isBulk ?decideSelected(seats()[0].key) : decide(entry, seats()[0].key)"
+    >
+      Accept
+    </button>
+  } @else if (seatsInline()) {
+    @if (isBulk) {
+      <span class="applicants__seat-label">Accept into</span>
+    }
+    @for (seat of seats(); track seat.key) {
+      <button
+        pdz-button
+        size="sm"
+        variant="tonal"
+        [icon]="isBulk ? undefined : 'add'"
+        [disabled]="seat.disabled"
+        [attr.aria-label]="
+          'Accept ' + (isBulk ? 'selected' : entry.coach) + ' into ' + seat.label
+        "
+        (click)="isBulk ?decideSelected(seat.key) : decide(entry, seat.key)"
+      >
+        {{ seat.label }}
+      </button>
+    }
+  } @else {
+    <pdz-menu aria-label="Choose a pool">
+      <button
+        pdz-button
+        size="sm"
+        variant="tonal"
+        icon="expand_more"
+        pdz-menu-trigger
+      >
+        Accept
+      </button>
+      @for (seat of seats(); track seat.key) {
+        <button
+          pdz-menu-item
+          type="button"
+          [disabled]="seat.disabled"
+          (click)="isBulk ?decideSelected(seat.key) : decide(entry, seat.key)"
+        >
+          {{ seat.label }}
+        </button>
+      }
+    </pdz-menu>
+  }
+</ng-template>
+
+<div class="applicants">
   @if (selectedIds().length) {
-    <div class="apps__bulk">
-      <span class="apps__bulk-count">{{ selectedIds().length }} selected</span>
-      <div class="apps__bulk-actions">
+    <div class="applicants__bulk">
+      <span class="applicants__bulk-count">
+        {{ selectedIds().length }} selected
+      </span>
+      <div class="applicants__bulk-actions">
+        <ng-container
+          [ngTemplateOutlet]="seatButtons"
+          [ngTemplateOutletContext]="{ $implicit: null, bulk: true }"
+        />
         @if (openPools().length > 1) {
           <button
             pdz-button
-            type="button"
             size="sm"
+            variant="outlined"
+            color="neutral"
             icon="shuffle"
             [disabled]="!canRandomize()"
             (click)="randomize()"
@@ -15,243 +78,276 @@
             Add at Random
           </button>
         }
-        @for (choice of choices(); track choice.key) {
-          @if (choice.key !== 'pending' && !choice.disabled) {
-            <button
-              pdz-button
-              type="button"
-              size="sm"
-              variant="outlined"
-              [color]="choice.key === 'denied' ? 'danger' : 'neutral'"
-              (click)="bulk(choice.key)"
-            >
-              {{ choice.label }}
-            </button>
-          }
-        }
+        <button
+          pdz-button
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          (click)="decideSelected('waitlisted')"
+        >
+          Waitlist
+        </button>
+        <button
+          pdz-button
+          size="sm"
+          variant="outlined"
+          color="danger"
+          (click)="decideSelected('denied')"
+        >
+          Deny
+        </button>
+        <button
+          pdz-button
+          size="sm"
+          variant="ghost"
+          color="neutral"
+          (click)="clearSelection()"
+        >
+          Clear
+        </button>
       </div>
       @if (openPools().length > 1 && store.applicantsDirtyCount()) {
-        <p class="apps__bulk-note">
+        <p class="applicants__bulk-note">
           Save or discard your other changes to add at random.
         </p>
       }
     </div>
   }
 
-  @if (!store.signUps().length) {
-    <p class="apps__empty">
-      No one has applied yet. Applications appear here as they arrive.
-    </p>
+  <pdz-card padding="none">
+    <header class="applicants__head">
+      <h2 class="applicants__title">
+        Needs a Decision
+        <span class="applicants__count">{{ pending().length }}</span>
+      </h2>
+      @if (pending().length > 1) {
+        <label pdz-check class="applicants__all">
+          <input
+            pdz-checkbox
+            type="checkbox"
+            [checked]="allSelected(pending())"
+            (change)="toggleAll(pending())"
+          />
+          <span>Select All</span>
+        </label>
+      }
+    </header>
+
+    @for (entry of pending(); track entry.applicationId) {
+      <pdz-signup-row
+        [entry]="entry"
+        [selected]="isSelected(entry.applicationId)"
+      >
+        <label
+          pdz-check
+          pdz-signup-row-select
+          [attr.aria-label]="'Select ' + entry.coach"
+        >
+          <input
+            pdz-checkbox
+            type="checkbox"
+            [checked]="isSelected(entry.applicationId)"
+            (change)="toggle(entry.applicationId)"
+          />
+        </label>
+        <div pdz-signup-row-actions class="applicants__actions">
+          <ng-container
+            [ngTemplateOutlet]="seatButtons"
+            [ngTemplateOutletContext]="{ $implicit: entry, bulk: false }"
+          />
+          <button
+            pdz-button
+            size="sm"
+            variant="outlined"
+            color="neutral"
+            (click)="decide(entry, 'waitlisted')"
+          >
+            Waitlist
+          </button>
+          <pdz-menu [attr.aria-label]="entry.coach + ' actions'">
+            <button
+              pdz-button
+              variant="ghost"
+              color="neutral"
+              size="sm"
+              iconOnly
+              pdz-menu-trigger
+              [attr.aria-label]="entry.coach + ' actions'"
+            >
+              <pdz-icon name="more_vert" [size]="18" aria-hidden="true" />
+            </button>
+            <button
+              pdz-menu-item
+              type="button"
+              icon="block"
+              tone="danger"
+              (click)="decide(entry, 'denied')"
+            >
+              Deny
+            </button>
+          </pdz-menu>
+        </div>
+      </pdz-signup-row>
+    } @empty {
+      <pdz-empty-state
+        class="applicants__empty"
+        size="sm"
+        icon="task_alt"
+        message="Nobody is waiting on a decision."
+      />
+    }
+  </pdz-card>
+
+  @if (waitlist().length) {
+    <pdz-card padding="none">
+      <header class="applicants__head">
+        <h2 class="applicants__title">
+          Waitlist
+          <span class="applicants__count">{{ waitlist().length }}</span>
+        </h2>
+        @if (waitlist().length > 1) {
+          <label pdz-check class="applicants__all">
+            <input
+              pdz-checkbox
+              type="checkbox"
+              [checked]="allSelected(waitlist())"
+              (change)="toggleAll(waitlist())"
+            />
+            <span>Select All</span>
+          </label>
+        }
+        <p class="applicants__hint">Replacement coaches come from here.</p>
+      </header>
+
+      @for (entry of waitlist(); track entry.applicationId) {
+        <pdz-signup-row
+          [entry]="entry"
+          [selected]="isSelected(entry.applicationId)"
+        >
+          <label
+            pdz-check
+            pdz-signup-row-select
+            [attr.aria-label]="'Select ' + entry.coach"
+          >
+            <input
+              pdz-checkbox
+              type="checkbox"
+              [checked]="isSelected(entry.applicationId)"
+              (change)="toggle(entry.applicationId)"
+            />
+          </label>
+          <div pdz-signup-row-actions class="applicants__actions">
+            <ng-container
+              [ngTemplateOutlet]="seatButtons"
+              [ngTemplateOutletContext]="{ $implicit: entry, bulk: false }"
+            />
+            <pdz-menu [attr.aria-label]="entry.coach + ' actions'">
+              <button
+                pdz-button
+                variant="ghost"
+                color="neutral"
+                size="sm"
+                iconOnly
+                pdz-menu-trigger
+                [attr.aria-label]="entry.coach + ' actions'"
+              >
+                <pdz-icon name="more_vert" [size]="18" aria-hidden="true" />
+              </button>
+              <button
+                pdz-menu-item
+                type="button"
+                icon="undo"
+                (click)="decide(entry, 'pending')"
+              >
+                Move to Needs a Decision
+              </button>
+              <button
+                pdz-menu-item
+                type="button"
+                icon="block"
+                tone="danger"
+                (click)="decide(entry, 'denied')"
+              >
+                Deny
+              </button>
+            </pdz-menu>
+          </div>
+        </pdz-signup-row>
+      }
+    </pdz-card>
   }
 
-  @for (group of groups(); track group.id) {
-    @if (group.entries.length) {
-      <section class="apps__group">
-        <header class="apps__group-head">
-          <h3 class="apps__group-title">
-            {{ group.label }}
-            <span class="apps__group-count">{{ group.entries.length }}</span>
-          </h3>
-          <p class="apps__group-hint">{{ group.hint }}</p>
-          @if (group.selectable) {
-            <label pdz-check class="apps__group-all">
-              <input
-                pdz-checkbox
-                type="checkbox"
-                [checked]="allSelected(group.entries)"
-                (change)="toggleAll(group.entries)"
-              />
-              <span>Select all</span>
-            </label>
-          }
-        </header>
-
-        <ul class="apps__list">
-          @for (entry of group.entries; track entry.applicationId) {
-            <li
-              class="app"
-              [class.app--selected]="isSelected(entry.applicationId)"
-            >
-              <div class="app__row">
-                @if (group.selectable) {
-                  <label
-                    pdz-check
-                    [attr.aria-label]="'Select ' + entry.coach"
-                  >
-                    <input
-                      pdz-checkbox
-                      type="checkbox"
-                      [checked]="isSelected(entry.applicationId)"
-                      (change)="toggle(entry.applicationId)"
-                    />
-                  </label>
-                }
-
-                <div class="app__who">
-                  <span class="app__line">
-                    @if (entry.profileId; as profileId) {
-                      <a
-                        class="app__name app__name--link"
-                        [routerLink]="profileLink(profileId)"
-                        >{{ entry.coach }}</a
-                      >
-                    } @else {
-                      <span class="app__name">{{ entry.coach }}</span>
-                    }
-                  </span>
-                  <span class="app__meta">
-                    {{ entry.showdownName }} · {{ entry.timezone }}
-                  </span>
-                  <span class="app__want">
-                    @if (entry.departed) {
-                      Left
-                      @if (teamLink(entry); as link) {
-                        <a [routerLink]="link">{{ entry.teamName }}</a>
-                      } @else {
-                        {{ entry.teamName }}
-                      }
-                    } @else if (teamLink(entry); as link) {
-                      <a [routerLink]="link">{{ entry.teamName }}</a>
-                    } @else if (entry.intent === 'sub') {
-                      Offering to sub
-                    } @else {
-                      Wants “{{ entry.teamName }}”
-                    }
-                  </span>
-                </div>
-
-                <div class="app__controls">
-                  @if (entry.departed) {
-                    <pdz-badge tone="neutral" variant="soft">Replaced</pdz-badge>
-                  } @else if (entry.teamId) {
-                    <pdz-select
-                      [attr.aria-label]="entry.coach + ' status'"
-                      [ngModel]="entry.status"
-                      (ngModelChange)="setStatus(entry.applicationId, $event)"
-                      [ngModelOptions]="{ standalone: true }"
-                    >
-                      @for (status of teamStatuses; track status) {
-                        <pdz-option
-                          [value]="status"
-                          [label]="statusLabels[status]"
-                        />
-                      }
-                    </pdz-select>
-                  } @else {
-                    <pdz-select
-                      [attr.aria-label]="entry.coach + ' decision'"
-                      [ngModel]="choiceKey(entry)"
-                      (ngModelChange)="setChoice(entry.applicationId, $event)"
-                      [ngModelOptions]="{ standalone: true }"
-                    >
-                      @for (choice of choices(); track choice.key) {
-                        <pdz-option
-                          [value]="choice.key"
-                          [label]="choice.label"
-                          [disabled]="choice.disabled"
-                        />
-                      }
-                    </pdz-select>
-                  }
-
-                  @if (entry.id) {
-                    <pdz-menu [attr.aria-label]="entry.coach + ' actions'">
-                      <button
-                        pdz-button
-                        type="button"
-                        variant="ghost"
-                        color="neutral"
-                        size="sm"
-                        iconOnly
-                        pdz-menu-trigger
-                        [disabled]="busyId() === entry.applicationId"
-                        [attr.aria-label]="entry.coach + ' actions'"
-                      >
-                        <pdz-icon
-                          name="more_vert"
-                          [size]="18"
-                          aria-hidden="true"
-                        />
-                      </button>
-
-                      <button
-                        pdz-menu-item
-                        type="button"
-                        icon="badge"
-                        (click)="editCoach(entry)"
-                      >
-                        Edit Coach Info
-                      </button>
-                      @if (entry.teamId && !entry.departed) {
-                        <button
-                          pdz-menu-item
-                          type="button"
-                          icon="swap_horiz"
-                          (click)="replaceCoach(entry)"
-                        >
-                          Replace Coach
-                        </button>
-                      }
-                      @if (!entry.departed) {
-                        <button
-                          pdz-menu-item
-                          type="button"
-                          icon="delete"
-                          (click)="remove(entry)"
-                        >
-                          Remove Participant
-                        </button>
-                      }
-                    </pdz-menu>
-                  }
-                </div>
-              </div>
-
-              @for (issue of readiness(entry); track issue) {
-                <p class="app__issue">
-                  <pdz-icon name="warning" [size]="14" aria-hidden="true" />
-                  {{ issue }}
-                </p>
+  @if (out().length) {
+    <pdz-disclosure tone="panel" heading="Not Participating">
+      <span pdz-disclosure-trailing class="applicants__count">
+        {{ out().length }}
+      </span>
+      <div class="applicants__out">
+        @for (entry of out(); track entry.applicationId) {
+          <pdz-signup-row [entry]="entry">
+            <div pdz-signup-row-actions class="applicants__actions">
+              @if (entry.departed) {
+                <span class="applicants__state">Replaced</span>
+              } @else if (entry.status === "dropped") {
+                <span class="applicants__state">Dropped</span>
+                <button
+                  pdz-button
+                  size="sm"
+                  variant="outlined"
+                  color="neutral"
+                  (click)="restore(entry)"
+                >
+                  Restore
+                </button>
+              } @else {
+                <span class="applicants__state">Denied</span>
+                <button
+                  pdz-button
+                  size="sm"
+                  variant="outlined"
+                  color="neutral"
+                  (click)="decide(entry, 'pending')"
+                >
+                  Reopen
+                </button>
               }
-
-              <pdz-disclosure heading="Application" tone="plain">
-                <dl class="app__details">
-                  <div>
-                    <dt>Discord</dt>
-                    <dd>
-                      {{ entry.discordName }}
-                      @if (entry.inDiscordServer) {
-                        <span class="app__flag">in server</span>
-                      }
-                      @if (entry.hasDiscordRole) {
-                        <span class="app__flag">has role</span>
-                      }
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Applied</dt>
-                    <dd>{{ entry.signedUpAt.replace("T", " ") }}</dd>
-                  </div>
-                  @for (answer of entry.answers; track answer.questionId) {
-                    <div class="app__details-wide">
-                      <dt>{{ answer.label }}</dt>
-                      <dd>{{ answerText(answer) }}</dd>
-                    </div>
-                  }
-                  @if (!entry.answers.length) {
-                    <div class="app__details-wide">
-                      <dt>Answers</dt>
-                      <dd class="app__muted">
-                        This application predates the tournament's questions.
-                      </dd>
-                    </div>
-                  }
-                </dl>
-              </pdz-disclosure>
-            </li>
-          }
-        </ul>
-      </section>
-    }
+              @if (entry.id && !entry.departed) {
+                <pdz-menu [attr.aria-label]="entry.coach + ' actions'">
+                  <button
+                    pdz-button
+                    variant="ghost"
+                    color="neutral"
+                    size="sm"
+                    iconOnly
+                    pdz-menu-trigger
+                    [disabled]="actions.busyId() === entry.applicationId"
+                    [attr.aria-label]="entry.coach + ' actions'"
+                  >
+                    <pdz-icon name="more_vert" [size]="18" aria-hidden="true" />
+                  </button>
+                  <button
+                    pdz-menu-item
+                    type="button"
+                    icon="badge"
+                    (click)="actions.editCoach(entry)"
+                  >
+                    Edit Coach Info
+                  </button>
+                  <button
+                    pdz-menu-item
+                    type="button"
+                    icon="delete"
+                    tone="danger"
+                    (click)="actions.remove(entry)"
+                  >
+                    Remove Participant
+                  </button>
+                </pdz-menu>
+              }
+            </div>
+          </pdz-signup-row>
+        }
+      </div>
+    </pdz-disclosure>
   }
 </div>

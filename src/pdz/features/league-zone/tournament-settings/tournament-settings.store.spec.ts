@@ -424,7 +424,14 @@ describe('TournamentSettingsStore sign-up decisions', () => {
               of({
                 signups: [
                   applicant('app-pending', 'pending'),
-                  applicant('app-sub', 'approved'),
+                  applicant('app-sub', 'waitlisted'),
+                  {
+                    ...applicant('app-team', 'approved'),
+                    id: 'coach-1',
+                    teamId: 'team-1',
+                    teamSlug: 'vipers',
+                    poolSlug: 'pool-a',
+                  },
                 ],
                 pools: [{ poolSlug: 'pool-a', name: 'Pool A' }],
               }),
@@ -442,7 +449,7 @@ describe('TournamentSettingsStore sign-up decisions', () => {
     store.load();
   });
 
-  it('reads an approved applicant without a team as a sub, with nothing to save', () => {
+  it('starts with nothing to save', () => {
     expect(store.applicantsDirtyCount()).toBe(0);
   });
 
@@ -453,23 +460,21 @@ describe('TournamentSettingsStore sign-up decisions', () => {
 
     expect(decideApplication).toHaveBeenCalledWith('app-pending', {
       status: 'approved',
-      seat: 'team',
       poolSlug: 'pool-a',
     });
   });
 
-  it('adds an applicant as a sub', async () => {
-    store.setSignUpChoice('app-pending', 'sub');
+  it('waitlists an applicant', async () => {
+    store.setSignUpChoice('app-pending', 'waitlisted');
 
     await firstValueFrom(store.saveApplicants());
 
     expect(decideApplication).toHaveBeenCalledWith('app-pending', {
-      status: 'approved',
-      seat: 'sub',
+      status: 'waitlisted',
     });
   });
 
-  it('moves a sub onto a roster in a pool', async () => {
+  it('moves a waitlisted applicant onto a roster in a pool', async () => {
     store.setSignUpChoice('app-sub', 'team:pool-a');
 
     expect(store.applicantsDirtyCount()).toBe(1);
@@ -477,14 +482,13 @@ describe('TournamentSettingsStore sign-up decisions', () => {
 
     expect(decideApplication).toHaveBeenCalledWith('app-sub', {
       status: 'approved',
-      seat: 'team',
       poolSlug: 'pool-a',
     });
   });
 
   it('keeps unsaved settings when applicant decisions are saved', async () => {
     store.write('name', 'Renamed');
-    store.setSignUpChoice('app-pending', 'sub');
+    store.setSignUpChoice('app-pending', 'waitlisted');
 
     await firstValueFrom(store.saveApplicants());
 
@@ -493,8 +497,35 @@ describe('TournamentSettingsStore sign-up decisions', () => {
     expect(store.applicantsDirtyCount()).toBe(0);
   });
 
+  it('marks a staged decision while the saved status stays put', () => {
+    store.setSignUpChoice('app-pending', 'team:pool-a');
+
+    expect(store.stagedSignUpIds().has('app-pending')).toBe(true);
+    expect(store.savedSignUpsById().get('app-pending')?.status).toBe('pending');
+  });
+
+  it('puts a dropped team back in its pool on undo', () => {
+    store.setSignUpStatus('app-team', 'dropped');
+    expect(store.pools()[0].teams).toEqual([]);
+
+    store.undoSignUp('app-team');
+
+    expect(store.pools()[0].teams).toEqual(['coach-1']);
+    expect(store.applicantsDirtyCount()).toBe(0);
+    expect(store.settingsDirtyCount()).toBe(0);
+  });
+
+  it('puts dropped teams back in their pools when decisions are discarded', () => {
+    store.setSignUpStatus('app-team', 'dropped');
+
+    store.revertApplicants();
+
+    expect(store.pools()[0].teams).toEqual(['coach-1']);
+    expect(store.settingsDirtyCount()).toBe(0);
+  });
+
   it('forgets a choice that is changed back', () => {
-    store.setSignUpChoice('app-pending', 'sub');
+    store.setSignUpChoice('app-pending', 'waitlisted');
     store.setSignUpChoice('app-pending', 'pending');
 
     expect(store.applicantsDirtyCount()).toBe(0);

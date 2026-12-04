@@ -1,0 +1,111 @@
+<div class="signup-row__main">
+  <ng-content select="[pdz-signup-row-select]" />
+
+  <pdz-team
+    class="signup-row__team"
+    size="row"
+    [name]="name()"
+    [logo]="entry().logo"
+    [link]="teamLink()"
+  >
+    <span pdz-team-meta class="signup-row__meta">
+      @if (entry().profileId; as id) {
+        <a class="signup-row__coach" [routerLink]="profileLink(id)">{{
+          entry().coach
+        }}</a>
+      } @else {
+        <span class="signup-row__coach">{{ entry().coach }}</span>
+      }
+      @if (entry().showdownName) {
+        <span class="signup-row__dot" aria-hidden="true">·</span>
+        <span>{{ entry().showdownName }}</span>
+      }
+      @if (entry().timezone) {
+        <span class="signup-row__dot" aria-hidden="true">·</span>
+        <span>{{ entry().timezone }}</span>
+      }
+      @if (entry().intent === "sub" && !entry().teamId) {
+        <span class="signup-row__dot" aria-hidden="true">·</span>
+        <span>Wants to sub</span>
+      }
+    </span>
+    @if (discordIssue(); as issue) {
+      <span
+        pdz-team-meta
+        class="signup-row__issue"
+        [class.signup-row__issue--warn]="issue.warn"
+      >
+        <pdz-icon [name]="issue.icon" [size]="14" aria-hidden="true" />
+        {{ issue.text }}
+      </span>
+    }
+  </pdz-team>
+
+  <div class="signup-row__actions">
+    @if (staged()) {
+      <pdz-chip tone="primary" size="xs">Unsaved</pdz-chip>
+      <button
+        pdz-button
+        variant="ghost"
+        color="neutral"
+        size="sm"
+        icon="undo"
+        (click)="undo()"
+      >
+        Undo
+      </button>
+    }
+    <ng-content select="[pdz-signup-row-actions]" />
+    <button
+      pdz-button
+      variant="ghost"
+      color="neutral"
+      size="sm"
+      iconOnly
+      [icon]="open() ? 'expand_less' : 'expand_more'"
+      [attr.aria-expanded]="open()"
+      [attr.aria-label]="
+        (open() ? 'Hide' : 'Show') + ' ' + entry().coach + '’s application'
+      "
+      (click)="toggle()"
+    ></button>
+  </div>
+</div>
+
+@if (open()) {
+  <dl class="signup-row__details">
+    <div>
+      <dt>Discord</dt>
+      <dd>
+        @if (entry().discordName) {
+          {{ entry().discordName }}
+        } @else {
+          <span class="signup-row__muted">None given</span>
+        }
+        @if (discordChecked() && entry().discordConnected) {
+          <span class="signup-row__muted">
+            · {{ entry().inDiscordServer ? "In the server" : "Not in the server" }}
+          </span>
+        }
+      </dd>
+    </div>
+    <div>
+      <dt>Applied</dt>
+      <dd>{{ applied() || "—" }}</dd>
+    </div>
+    @for (answer of entry().answers; track answer.questionId) {
+      <div class="signup-row__wide">
+        <dt>{{ answer.label }}</dt>
+        <dd>{{ answerText(answer) }}</dd>
+      </div>
+    }
+    @if (!entry().answers.length) {
+      <div class="signup-row__wide">
+        <dt>Answers</dt>
+        <dd class="signup-row__muted">
+          This application predates the tournament's questions.
+        </dd>
+      </div>
+    }
+  </dl>
+}

@@ -1,4 +1,4 @@
-<pdz-page type="detail">
+<pdz-page type="dashboard">
   @if (store.loading()) {
     <pdz-skeleton-layout layout="list" />
   } @else if (store.loadError(); as message) {
@@ -13,13 +13,17 @@
   } @else {
     <div class="signups">
       <pdz-page-header title="Sign-Ups">
-        <span pdz-page-header-detail class="signups__detail">
-          <span>{{ status() }}</span>
-          @for (count of counts(); track count.label) {
-            <span class="signups__sep" aria-hidden="true">·</span>
-            <span>{{ count.value }} {{ count.label }}</span>
-          }
-        </span>
+        <span pdz-page-header-detail>{{ status() }}</span>
+        @if (counts().length) {
+          <span pdz-page-header-meta class="signups__counts">
+            @for (count of counts(); track count; let first = $first) {
+              @if (!first) {
+                <span class="signups__sep" aria-hidden="true">·</span>
+              }
+              <span>{{ count }}</span>
+            }
+          </span>
+        }
         <div pdz-page-header-actions>
           <button
             pdz-button
@@ -46,15 +50,16 @@
       </pdz-page-header>
 
       @if (store.signUps().length) {
-        <pdz-card padding="lg">
-          <pdz-applicants-panel />
-        </pdz-card>
+        <div class="signups__board">
+          <pdz-applicants-panel class="signups__applicants" />
+          <pdz-pool-rosters class="signups__pools" />
+        </div>
       } @else if (store.saved().signUpAccess === "closed") {
         <pdz-empty-state
           bordered
           kind="waiting"
           heading="Sign-ups are closed"
-          message="No one can apply yet. Open sign-ups from the overview when the tier list and pools are ready."
+          message="Open them from the overview once the tier list and pools are ready."
         >
           <a pdz-empty-state-actions pdz-button routerLink="..">
             Go to Overview
@@ -65,7 +70,7 @@
           bordered
           kind="waiting"
           heading="No applications yet"
-          message="Coaches who apply show up here for you to place in a pool, add as a sub, or turn down."
+          message="Coaches who apply show up here for you to accept."
         />
       }
 

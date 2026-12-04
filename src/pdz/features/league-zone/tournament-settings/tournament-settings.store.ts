@@ -564,6 +564,15 @@ export class TournamentSettingsStore {
     () => this.changedStatuses().length,
   );
 
+  readonly savedSignUpsById = computed(
+    () =>
+      new Map(this.savedSignUps().map((entry) => [entry.applicationId, entry])),
+  );
+
+  readonly stagedSignUpIds = computed(
+    () => new Set(this.changedStatuses().map((entry) => entry.applicationId)),
+  );
+
   private readonly unlockedSections = signal<ReadonlySet<SettingsSectionId>>(
     new Set(),
   );
@@ -719,7 +728,42 @@ export class TournamentSettingsStore {
   }
 
   revertApplicants(): void {
+    for (const entry of this.changedStatuses()) {
+      if (entry.id) this.restorePool(entry.id);
+    }
     this.draftSignUps.set(clone(this.savedSignUps()));
+  }
+
+  undoSignUp(applicationId: string): void {
+    const saved = this.savedSignUpsById().get(applicationId);
+    if (!saved) return;
+    if (saved.id) this.restorePool(saved.id);
+    this.draftSignUps.update((entries) =>
+      entries.map((entry) =>
+        entry.applicationId === applicationId ? clone(saved) : entry,
+      ),
+    );
+  }
+
+  private restorePool(coachId: string): void {
+    const saved = new Map(
+      this.savedPools().map((pool) => [pool.id, pool.teams]),
+    );
+    this.draftPools.update((pools) =>
+      pools.map((pool) => {
+        const index = (saved.get(pool.id) ?? []).indexOf(coachId);
+        const has = pool.teams.includes(coachId);
+        if (index < 0) {
+          return has
+            ? { ...pool, teams: pool.teams.filter((id) => id !== coachId) }
+            : pool;
+        }
+        if (has) return pool;
+        const teams = [...pool.teams];
+        teams.splice(Math.min(index, teams.length), 0, coachId);
+        return { ...pool, teams };
+      }),
+    );
   }
 
   setCompleted(completed: boolean): Observable<unknown> {
@@ -971,7 +1015,6 @@ export class TournamentSettingsStore {
   private statusDecisions(): {
     applicationId: string;
     status: SignUpStatus;
-    seat?: 'team' | 'sub';
     poolSlug?: string;
   }[] {
     return this.changedStatuses()
@@ -979,10 +1022,7 @@ export class TournamentSettingsStore {
       .map((entry) => ({
         applicationId: entry.applicationId,
         status: entry.status,
-        ...(entry.seat ? { seat: entry.seat.kind } : {}),
-        ...(entry.seat?.kind === 'team' && entry.seat.pool
-          ? { poolSlug: entry.seat.pool }
-          : {}),
+        ...(entry.seat?.pool ? { poolSlug: entry.seat.pool } : {}),
       }));
   }
 
@@ -1384,6 +1424,7 @@ function buildRoster(
     timezone: entry.timezone,
     experience: entry.experience,
     signedUpAt: toLocalInput(entry.signedUpAt),
+    discordConnected: entry.discordConnected ?? Boolean(entry.discordName),
     inDiscordServer: entry.inDiscordServer ?? false,
     hasDiscordRole: entry.hasDiscordRole ?? false,
   }));

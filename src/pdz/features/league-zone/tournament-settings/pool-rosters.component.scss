@@ -1,0 +1,47 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.rosters {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+}
+
+.rosters__head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: pdz.space(2xs) pdz.space(sm);
+  padding: pdz.layout(card-pad);
+  padding-bottom: pdz.space(sm);
+  border-bottom: 1px solid pdz.color(border-subtle);
+}
+
+.rosters__title {
+  display: flex;
+  align-items: baseline;
+  gap: pdz.space(xs);
+  margin: 0;
+  color: pdz.color(on-surface);
+  @include pdz.text(card-title);
+}
+
+.rosters__count {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+  @include pdz.numeric;
+}
+
+.rosters__hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}
+
+.rosters__empty {
+  padding: pdz.layout(card-pad);
+}

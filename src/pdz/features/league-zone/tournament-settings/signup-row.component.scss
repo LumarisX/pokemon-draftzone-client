@@ -1,0 +1,99 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  padding: pdz.space(sm) pdz.layout(card-pad);
+  @include pdz.row-divider;
+}
+
+:host(.signup-row--selected) {
+  background: pdz.color(state-selected);
+}
+
+.signup-row__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(xs) pdz.space(sm);
+}
+
+.signup-row__team {
+  flex: 1 1 14rem;
+}
+
+.signup-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 pdz.space(2xs);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}
+
+.signup-row__coach {
+  color: pdz.color(on-surface-variant);
+}
+
+a.signup-row__coach {
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.signup-row__issue {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(2xs);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}
+
+.signup-row__issue--warn {
+  color: pdz.color(warning);
+}
+
+.signup-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: pdz.space(xs);
+  margin-left: auto;
+}
+
+.signup-row__details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: pdz.space(sm);
+  margin: 0;
+  padding: pdz.space(sm);
+  background: pdz.color(state-hover);
+  border-radius: pdz.shape(corner-sm);
+
+  dt {
+    color: pdz.color(on-surface-muted);
+    @include pdz.text(label);
+  }
+
+  dd {
+    margin: 0;
+    color: pdz.color(on-surface);
+    @include pdz.text(body-sm);
+  }
+}
+
+.signup-row__wide {
+  grid-column: 1 / -1;
+}
+
+.signup-row__muted {
+  color: pdz.color(on-surface-muted);
+}

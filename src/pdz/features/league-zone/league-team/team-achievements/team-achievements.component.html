@@ -3,18 +3,21 @@
     <div class="achievements__heading">
       <div class="achievements__head">
         <h2 class="achievements__title" id="team-achievements">Achievements</h2>
-        <a class="achievements__link" [routerLink]="hallOfFameLink()" fragment="achievements">
+        <a
+          class="achievements__link"
+          [routerLink]="hallOfFameLink()"
+          fragment="achievements"
+        >
           Hall of Fame
         </a>
       </div>
       @if (data(); as data) {
         <div class="achievements__summary">
           <span>
-            {{ earnedCount() }} of {{ total() }} earned{{ data.final ? " this season" : "" }}
+            {{ earnedCount() }} of {{ total() }} earned{{
+              data.final ? " this season" : ""
+            }}
           </span>
-          @if (!data.final) {
-            <span>Added to coach profiles once the tournament is completed.</span>
-          }
         </div>
       }
     </div>

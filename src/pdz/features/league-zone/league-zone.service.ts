@@ -476,7 +476,6 @@ export class LeagueZoneService {
     decision: {
       status: League.SignUpStatus;
       teamName?: string;
-      seat?: 'team' | 'sub';
       poolSlug?: string;
     },
   ): Observable<unknown> {

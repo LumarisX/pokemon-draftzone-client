@@ -11,12 +11,32 @@
   padding-bottom: pdz.space(lg);
 }
 
-.signups__detail {
+.signups__counts {
   display: inline-flex;
   flex-wrap: wrap;
   gap: pdz.space(xs);
+  color: pdz.color(on-surface-variant);
+  @include pdz.text(meta);
+  @include pdz.numeric;
 }
 
 .signups__sep {
   color: pdz.color(on-surface-muted);
+}
+
+.signups__board {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: pdz.layout(section-gap);
+}
+
+.signups__applicants {
+  flex: 3 1 32rem;
+  min-width: 0;
+}
+
+.signups__pools {
+  flex: 2 1 22rem;
+  min-width: 0;
 }

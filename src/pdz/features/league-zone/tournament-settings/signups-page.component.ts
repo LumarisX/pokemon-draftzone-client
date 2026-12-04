@@ -11,7 +11,6 @@ import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { finalize } from 'rxjs';
 import { GuardsUnsavedChanges } from '@pdz/core/guards/unsaved-changes/unsaved-changes.guard';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
@@ -20,6 +19,8 @@ import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { formatMilestoneTime } from '../tournament-milestones';
 import { ApplicantsPanelComponent } from './applicants-panel.component';
 import { SaveBarComponent } from '@pdz/shared/feedback/save-bar/save-bar.component';
+import { PoolRostersComponent } from './pool-rosters.component';
+import { SignUpActionsService } from './signup-actions.service';
 import { TournamentSettingsStore } from './tournament-settings.store';
 
 @Component({
@@ -29,13 +30,14 @@ import { TournamentSettingsStore } from './tournament-settings.store';
     RouterLink,
     ApplicantsPanelComponent,
     ButtonComponent,
-    CardComponent,
     EmptyStateComponent,
     PageComponent,
     PageHeaderComponent,
+    PoolRostersComponent,
     SaveBarComponent,
     SkeletonLayoutComponent,
   ],
+  providers: [SignUpActionsService],
   templateUrl: './signups-page.component.html',
   styleUrl: './signups-page.component.scss',
 })
@@ -57,13 +59,23 @@ export class SignupsPageComponent implements GuardsUnsavedChanges {
   });
 
   protected readonly counts = computed(() => {
-    const counts = this.store.statusCounts();
+    const entries = this.store.signUps();
+    const waiting = entries.filter(
+      (entry) => !entry.teamId && entry.status === 'pending',
+    ).length;
+    const accepted = entries.filter(
+      (entry) => entry.status === 'approved' && !entry.departed,
+    ).length;
+    const waitlisted = entries.filter(
+      (entry) => !entry.teamId && entry.status === 'waitlisted',
+    ).length;
+    const saved = this.store.saved();
+    const cap = saved.maxTeamsEnabled ? ` of ${saved.maxTeams}` : '';
     return [
-      { label: 'pending', value: counts.pending },
-      { label: 'approved', value: counts.approved },
-      { label: 'waitlisted', value: counts.waitlisted },
-      { label: 'denied', value: counts.denied },
-    ].filter((entry) => entry.value > 0);
+      waiting ? `${waiting} waiting` : '',
+      accepted || cap ? `${accepted}${cap} accepted` : '',
+      waitlisted ? `${waitlisted} waitlisted` : '',
+    ].filter(Boolean);
   });
 
   protected async refresh(): Promise<void> {
