@@ -165,15 +165,6 @@ export class TournamentSettingsStore {
   private readonly discordLinkValue = signal<DiscordLink | null>(null);
   readonly discordLink = this.discordLinkValue.asReadonly();
 
-  refreshDiscordLink(): Observable<DiscordLink | null> {
-    return this.manage.getTournamentSettings().pipe(
-      map((settings) => {
-        this.applyDiscordSettings(settings.discordSettings);
-        return this.discordLinkValue();
-      }),
-    );
-  }
-
   unlinkDiscord(): Observable<unknown> {
     return this.manage
       .unlinkDiscord()

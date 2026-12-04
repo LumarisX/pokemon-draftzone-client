@@ -18,12 +18,6 @@ export type DiscordSettingsResponse = {
   signUpChannelId?: string;
 };
 
-export type DiscordLinkCode = {
-  code: string;
-  expiresAt: string;
-  command: string;
-};
-
 export type DraftSettingsPayload = {
   name?: string;
   channelId?: string | null;
@@ -216,9 +210,9 @@ export class LeagueManageService {
     );
   }
 
-  createDiscordLinkCode(): Observable<DiscordLinkCode> {
-    return this.apiService.post<DiscordLinkCode>(
-      `${this.discordPath()}/link-code`,
+  startDiscordServerLink(): Observable<{ url: string }> {
+    return this.apiService.post<{ url: string }>(
+      `${this.discordPath()}/server-link`,
       {},
     );
   }

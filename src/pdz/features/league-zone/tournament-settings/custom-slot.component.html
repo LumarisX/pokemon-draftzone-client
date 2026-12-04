@@ -135,64 +135,47 @@
         </div>
         @if (!link.verified) {
           <p class="slot-discord__note">
-            Relink with a code to confirm you manage this server.
+            Link it again to confirm you manage this server.
           </p>
         }
       } @else {
         <p class="slot-discord__note">
-          Add the DraftZone bot to your server, then link it here.
+          Adds the DraftZone bot to a server you manage.
         </p>
       }
 
-      @if (linkCode(); as code) {
-        <label pdz-field label="Run this in your Discord server">
-          <input
-            pdz-input
-            type="text"
-            readonly
-            [ngModel]="code.command"
-            [ngModelOptions]="{ standalone: true }"
-          />
-        </label>
-        <p class="slot-discord__note">
-          Needs Manage Server. Works once, until
-          {{ code.expiresAt | date: 'shortTime' }}.
-        </p>
-        <div class="slot-discord__actions">
-          <button pdz-button type="button" size="sm" variant="outlined" (click)="copyLinkCommand(code.command)">
-            Copy Command
-          </button>
-          <button pdz-button type="button" size="sm" [disabled]="linkBusy()" (click)="checkLink()">
-            Check Link
-          </button>
-        </div>
-      } @else {
-        <div class="slot-discord__actions">
+      <div class="slot-discord__actions">
+        <button
+          pdz-button
+          type="button"
+          size="sm"
+          [variant]="discordLink()?.verified ? 'outlined' : 'filled'"
+          [loading]="linkBusy()"
+          [disabled]="disabled() || linkBusy()"
+          (click)="linkServer()"
+        >
+          @if (!discordLink()) {
+            Link a Discord Server
+          } @else if (discordLink()?.verified) {
+            Link a Different Server
+          } @else {
+            Link Again
+          }
+        </button>
+        @if (discordLink()) {
           <button
             pdz-button
             type="button"
             size="sm"
-            [variant]="discordLink() ? 'outlined' : 'filled'"
+            variant="outlined"
+            color="danger"
             [disabled]="disabled() || linkBusy()"
-            (click)="createLinkCode()"
+            (click)="unlinkDiscord()"
           >
-            {{ discordLink() ? 'Link a Different Server' : 'Link a Discord Server' }}
+            Unlink
           </button>
-          @if (discordLink()) {
-            <button
-              pdz-button
-              type="button"
-              size="sm"
-              variant="outlined"
-              color="danger"
-              [disabled]="disabled() || linkBusy()"
-              (click)="unlinkDiscord()"
-            >
-              Unlink
-            </button>
-          }
-        </div>
-      }
+        }
+      </div>
     </div>
   }
 

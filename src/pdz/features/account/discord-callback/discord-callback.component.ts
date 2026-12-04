@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink, UrlTree } from '@angular/router';
 import { SETTINGS_PATH } from '@pdz/core/route-paths';
 import { toApiError } from '@pdz/core/services/api-error';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
@@ -31,6 +31,7 @@ import {
   AccountSummary,
   MergeKeep,
   MergeOffer,
+  PendingServerLink,
 } from '../discord-connection.service';
 
 interface Failure {
@@ -57,6 +58,24 @@ const FALLBACK: Failure = {
   kind: 'error',
   heading: "Couldn't Connect Discord",
   message: 'Something went wrong connecting Discord. Try again from Settings.',
+};
+
+const SERVER_LINK_FAILURES: Record<string, Failure> = {
+  [DISCORD_ERROR.stateInvalid]: {
+    kind: 'error',
+    heading: 'That Approval Expired',
+    message: 'That Discord approval expired. Link the server again from Settings.',
+  },
+  [DISCORD_ERROR.exchangeFailed]: {
+    kind: 'error',
+    heading: "Discord Didn't Confirm",
+    message: "Discord didn't confirm the server. Link it again from Settings.",
+  },
+  [DISCORD_ERROR.notConfigured]: {
+    kind: 'error',
+    heading: 'Discord Is Not Available',
+    message: "Linking Discord isn't set up on DraftZone yet.",
+  },
 };
 
 function holderOf(value: unknown): DiscordHolder {
@@ -139,6 +158,8 @@ export class DiscordCallbackComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly settingsLink = ['/', SETTINGS_PATH];
+  protected readonly title = signal('Connect Discord');
+  protected readonly backLink = signal<string[] | UrlTree>(this.settingsLink);
   protected readonly failure = signal<Failure | null>(null);
   protected readonly offer = signal<MergeOffer | null>(null);
   protected readonly keep = signal<MergeKeep>('current');
@@ -167,6 +188,12 @@ export class DiscordCallbackComponent implements OnInit {
     const code = params.get('code');
     const state = params.get('state');
 
+    const serverLink = this.discord.takeServerLink(state);
+    if (serverLink) {
+      this.finishServerLink(serverLink, code, error);
+      return;
+    }
+
     if (error === 'access_denied') {
       void this.router.navigate(this.settingsLink, { replaceUrl: true });
       return;
@@ -193,6 +220,43 @@ export class DiscordCallbackComponent implements OnInit {
           }
           this.failure.set(
             this.describe(apiError?.code, apiError?.details?.['heldBy']),
+          );
+        },
+      });
+  }
+
+  private finishServerLink(
+    pending: PendingServerLink,
+    code: string | null,
+    error: string | null,
+  ): void {
+    this.title.set('Link Discord Server');
+    this.backLink.set(this.router.parseUrl(pending.returnTo));
+
+    if (error === 'access_denied') {
+      void this.router.navigateByUrl(pending.returnTo, { replaceUrl: true });
+      return;
+    }
+    if (error || !code) {
+      this.failure.set(SERVER_LINK_FAILURES[DISCORD_ERROR.stateInvalid]);
+      return;
+    }
+
+    this.discord
+      .completeServerLink(code, pending.state)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () =>
+          void this.router.navigateByUrl(pending.returnTo, { replaceUrl: true }),
+        error: (err) => {
+          const apiError = toApiError(err);
+          const known = apiError?.code && SERVER_LINK_FAILURES[apiError.code];
+          this.failure.set(
+            known || {
+              kind: apiError?.status === 403 ? 'no-access' : 'error',
+              heading: "Couldn't Link the Server",
+              message: apiErrorMessage(err, 'Could not link the Discord server.'),
+            },
           );
         },
       });

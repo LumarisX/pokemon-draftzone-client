@@ -1,5 +1,5 @@
 <pdz-page type="form">
-  <pdz-page-header title="Connect Discord" compact />
+  <pdz-page-header [title]="title()" compact />
   @if (failure(); as problem) {
     <pdz-empty-state
       bordered
@@ -12,7 +12,7 @@
         pdz-button
         color="neutral"
         variant="outlined"
-        [routerLink]="settingsLink"
+        [routerLink]="backLink()"
       >
         Back to Settings
       </a>

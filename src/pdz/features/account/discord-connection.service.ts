@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '@pdz/core/services/api.service';
 import { Me, RoleService } from '@pdz/core/services/role.service';
+import { safeStorage } from '@pdz/core/utils/storage';
 import { Observable, tap } from 'rxjs';
 
 export const DISCORD_ERROR = {
@@ -47,6 +48,18 @@ export interface DiscordCallbackResult {
   returnTo: string;
 }
 
+export interface PendingServerLink {
+  state: string;
+  returnTo: string;
+}
+
+export interface LinkedServer {
+  guildId: string;
+  guildName: string;
+}
+
+const SERVER_LINK_KEY = 'pdz-discord-server-link';
+
 @Injectable({ providedIn: 'root' })
 export class DiscordConnectionService {
   private readonly api = inject(ApiService);
@@ -72,6 +85,33 @@ export class DiscordConnectionService {
     return this.api
       .delete<Me>('users/discord')
       .pipe(tap((me) => this.roleService.setMe(me)));
+  }
+
+  goToServerLink(url: string, returnTo: string): void {
+    const state = new URL(url).searchParams.get('state');
+    if (state) {
+      safeStorage.setJson(SERVER_LINK_KEY, { state, returnTo });
+    }
+    this.go(url);
+  }
+
+  takeServerLink(state: string | null): PendingServerLink | null {
+    const pending = safeStorage.getJson<PendingServerLink>(SERVER_LINK_KEY);
+    if (!state || pending?.state !== state) return null;
+    safeStorage.remove(SERVER_LINK_KEY);
+    const returnTo = pending.returnTo;
+    const safe =
+      typeof returnTo === 'string' &&
+      returnTo.startsWith('/') &&
+      !returnTo.startsWith('//');
+    return { state, returnTo: safe ? returnTo : '/' };
+  }
+
+  completeServerLink(code: string, state: string): Observable<LinkedServer> {
+    return this.api.post<LinkedServer>('discord/server-link/callback', {
+      code,
+      state,
+    });
   }
 
   go(url: string): void {

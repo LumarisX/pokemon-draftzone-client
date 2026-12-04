@@ -27,6 +27,8 @@ describe('DiscordCallbackComponent', () => {
   let merge: jest.Mock;
   let begin: jest.Mock;
   let go: jest.Mock;
+  let takeServerLink: jest.Mock;
+  let completeServerLink: jest.Mock;
   let confirm: jest.Mock;
   let setMe: jest.Mock;
   let navigateByUrl: jest.SpyInstance;
@@ -38,7 +40,14 @@ describe('DiscordCallbackComponent', () => {
         provideRouter([]),
         {
           provide: DiscordConnectionService,
-          useValue: { complete, merge, begin, go },
+          useValue: {
+            complete,
+            merge,
+            begin,
+            go,
+            takeServerLink,
+            completeServerLink,
+          },
         },
         { provide: DialogService, useValue: { confirm } },
         { provide: RoleService, useValue: { setMe } },
@@ -64,6 +73,10 @@ describe('DiscordCallbackComponent', () => {
     merge = jest.fn(() => of({ me }));
     begin = jest.fn(() => of({ url: 'https://discord.test/authorize' }));
     go = jest.fn();
+    takeServerLink = jest.fn(() => null);
+    completeServerLink = jest.fn(() =>
+      of({ guildId: '111111111111111111', guildName: 'Kanto League' }),
+    );
     confirm = jest.fn(() => Promise.resolve(true));
     setMe = jest.fn();
   });
@@ -309,6 +322,50 @@ describe('DiscordCallbackComponent', () => {
         'Back to Settings',
       );
       expect(setMe).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('server link', () => {
+    const SETTINGS = '/leagues/kanto/tournaments/spring/manage/settings#notifications';
+
+    beforeEach(() => {
+      takeServerLink.mockImplementation((state: string | null) =>
+        state === 'srv' ? { state: 'srv', returnTo: SETTINGS } : null,
+      );
+    });
+
+    it('links the server and returns to the tournament settings', () => {
+      render({ code: 'abc', state: 'srv', guild_id: '111111111111111111' });
+      expect(completeServerLink).toHaveBeenCalledWith('abc', 'srv');
+      expect(complete).not.toHaveBeenCalled();
+      expect(navigateByUrl).toHaveBeenCalledWith(SETTINGS, { replaceUrl: true });
+    });
+
+    it('returns to the tournament settings when cancelled', () => {
+      render({ error: 'access_denied', state: 'srv' });
+      expect(completeServerLink).not.toHaveBeenCalled();
+      expect(navigateByUrl).toHaveBeenCalledWith(SETTINGS, { replaceUrl: true });
+    });
+
+    it('explains a failure and leads back to the tournament settings', () => {
+      completeServerLink.mockReturnValue(
+        throwError(() => failure(DISCORD_ERROR.exchangeFailed, 502)),
+      );
+      const fixture = render({ code: 'abc', state: 'srv' });
+      const header = fixture.nativeElement.querySelector('pdz-page-header');
+      expect(header.textContent).toContain('Link Discord Server');
+      const state = fixture.nativeElement.querySelector('pdz-empty-state');
+      expect(state.textContent).toContain("didn't confirm the server");
+      expect(state.querySelector('a').getAttribute('href')).toBe(SETTINGS);
+    });
+
+    it('shows a lost organizer role as no access', () => {
+      completeServerLink.mockReturnValue(
+        throwError(() => failure('AUTH-003', 403)),
+      );
+      const fixture = render({ code: 'abc', state: 'srv' });
+      const state = fixture.nativeElement.querySelector('pdz-empty-state');
+      expect(state.textContent).toContain("Couldn't Link the Server");
     });
   });
 });

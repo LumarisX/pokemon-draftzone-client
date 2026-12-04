@@ -74,37 +74,14 @@ describe('TournamentSettingsStore Discord link', () => {
     });
   });
 
-  it('marks a server entered before linking existed as unverified', async () => {
+  it('marks a server entered before linking existed as unverified', () => {
     manage.getTournamentSettings.mockReturnValue(
       of(settingsWith({ guildId: LINKED.guildId })),
     );
 
-    await firstValueFrom(store.refreshDiscordLink());
+    store.load();
 
     expect(store.discordLink()?.verified).toBe(false);
-  });
-
-  it('keeps unsaved role edits when the same server is still linked', async () => {
-    store.write('discordCoachRoleId', '444444444444444444');
-
-    await firstValueFrom(store.refreshDiscordLink());
-
-    expect(store.read<string>('discordCoachRoleId')).toBe('444444444444444444');
-  });
-
-  it('clears the role and channel when a different server gets linked, without leaving them dirty', async () => {
-    store.write('discordCoachRoleId', '444444444444444444');
-    manage.getTournamentSettings.mockReturnValue(
-      of(settingsWith({ guildId: '555555555555555555', guildName: 'Johto' })),
-    );
-
-    await firstValueFrom(store.refreshDiscordLink());
-
-    expect(store.read<string>('discordGuildId')).toBe('555555555555555555');
-    expect(store.read<string>('discordCoachRoleId')).toBe('');
-    expect(store.read<string>('discordSignUpChannelId')).toBe('');
-    expect(store.dirtyKeys()).not.toContain('discordCoachRoleId');
-    expect(store.dirtyKeys()).not.toContain('discordGuildId');
   });
 
   it('forgets the server, role and channel on unlink', async () => {

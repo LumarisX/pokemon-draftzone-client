@@ -30,12 +30,10 @@ import {
 } from './settings-schema';
 import { TournamentSettingsStore } from './tournament-settings.store';
 import { LeagueZoneService } from '../league-zone.service';
-import {
-  DiscordLinkCode,
-  LeagueManageService,
-} from '../league-manage/league-manage.service';
+import { LeagueManageService } from '../league-manage/league-manage.service';
 import { BadgeComponent } from '@pdz/shared/data/badge/badge.component';
-import { DatePipe } from '@angular/common';
+import { Router } from '@angular/router';
+import { DiscordConnectionService } from '@pdz/features/account/discord-connection.service';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { TierListPanelComponent } from './tier-list-panel.component';
@@ -46,7 +44,6 @@ import { TierListPanelComponent } from './tier-list-panel.component';
   imports: [
     FormsModule,
     BadgeComponent,
-    DatePipe,
     ButtonComponent,
     CheckComponent,
     ChoiceDirective,
@@ -82,52 +79,34 @@ export class CustomSlotComponent {
   );
 
   private readonly manage = inject(LeagueManageService);
+  private readonly discord = inject(DiscordConnectionService);
+  private readonly router = inject(Router);
   protected readonly discordLink = this.store.discordLink;
-  protected readonly linkCode = signal<DiscordLinkCode | null>(null);
   protected readonly linkBusy = signal(false);
 
-  protected createLinkCode(): void {
-    this.linkBusy.set(true);
-    this.manage.createDiscordLinkCode().subscribe({
-      next: (code) => {
-        this.linkCode.set(code);
-        this.linkBusy.set(false);
-      },
-      error: (err) => {
-        this.toast.error(apiErrorMessage(err, 'Could not create a link code.'));
-        this.linkBusy.set(false);
-      },
-    });
-  }
-
-  protected async copyLinkCommand(command: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(command);
-      this.toast.success('Command copied.');
-    } catch {
-      this.toast.error('Could not copy the command.');
+  protected async linkServer(): Promise<void> {
+    if (this.store.settingsDirtyCount()) {
+      const leave = await this.dialogs.confirm('Leave without saving?', {
+        message: 'Your changes to these settings will be lost.',
+        confirmLabel: 'Discard Changes',
+        confirmColor: 'danger',
+      });
+      if (!leave) return;
+      this.store.revertSettings();
     }
-  }
 
-  protected checkLink(): void {
-    const before = this.discordLink();
+    const here = this.router.parseUrl(this.router.url);
+    here.fragment = 'notifications';
+    const returnTo = this.router.serializeUrl(here);
+
     this.linkBusy.set(true);
-    this.store.refreshDiscordLink().subscribe({
-      next: (link) => {
-        this.linkBusy.set(false);
-        const changed =
-          !!link && (link.guildId !== before?.guildId || !before?.verified);
-        if (changed) {
-          this.linkCode.set(null);
-        } else {
-          this.toast.info(
-            'Not linked yet. Run the command in your Discord server first.',
-          );
-        }
-      },
+    this.manage.startDiscordServerLink().subscribe({
+      next: ({ url }) => this.discord.goToServerLink(url, returnTo),
       error: (err) => {
         this.linkBusy.set(false);
-        this.toast.error(apiErrorMessage(err, 'Could not check the link.'));
+        this.toast.error(
+          apiErrorMessage(err, 'Could not start linking a Discord server.'),
+        );
       },
     });
   }
@@ -143,10 +122,7 @@ export class CustomSlotComponent {
 
     this.linkBusy.set(true);
     this.store.unlinkDiscord().subscribe({
-      next: () => {
-        this.linkBusy.set(false);
-        this.linkCode.set(null);
-      },
+      next: () => this.linkBusy.set(false),
       error: (err) => {
         this.linkBusy.set(false);
         this.toast.error(apiErrorMessage(err, 'Could not unlink the server.'));

@@ -2,7 +2,7 @@ import { LegalDocument } from './legal-document';
 
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Privacy Policy',
-  updated: 'November 20, 2026',
+  updated: 'December 4, 2026',
   intro:
     'Pokémon DraftZone ("DraftZone", "we") is a fan-made site for running and tracking Pokémon draft leagues. This policy explains what we collect, why, who can see it, and how to delete it.',
   sections: [
@@ -24,7 +24,11 @@ export const PRIVACY_POLICY: LegalDocument = {
         },
         {
           kind: 'p',
-          text: 'A connected Discord account. If you connect Discord, or sign in with it, we keep your Discord user ID and username. We ask Discord for nothing else: not your email, your servers or your messages.',
+          text: 'A connected Discord account. If you connect Discord, or sign in with it, we keep your Discord user ID and username. We ask Discord for nothing else: not your email, your list of servers or your messages.',
+        },
+        {
+          kind: 'p',
+          text: 'Linked Discord servers. When an organizer links a league\'s Discord server, we store the server\'s ID and name and the Discord ID of the person who linked it. In a linked server, our bot checks whether coaches have joined and hold the coach role, gives that role, and posts in the channels the organizer chooses. It does not read messages or track activity in the server.',
         },
         {
           kind: 'p',
