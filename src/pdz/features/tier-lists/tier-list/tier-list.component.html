@@ -362,29 +362,30 @@
                     [state]="spriteState(pokemon)"
                     [takenLogo]="takenLogo(pokemon)"
                     [takenBy]="draftPick(pokemon)?.teamName ?? ''"
-                  />
-                  <span class="pokemon-entry__side">
-                    @if (pokemon.addons?.length) {
-                      <span class="pokemon-entry__tera">
-                        <span>{{ pokemon.addons![0].cost }}</span>
-                        <pdz-icon name="tera" [height]="16"></pdz-icon>
-                      </span>
-                    }
-                    @if (pokemon.banned || pokemon.notes) {
-                      <pdz-icon
-                        class="pokemon-entry__ban-icon"
-                        size="xs"
-                        [pdzTooltip]="makeWarningString(pokemon)"
-                        name="warning"
-                      ></pdz-icon>
-                    }
+                  >
+                    <span pdz-pokemon-top class="pokemon-entry__flags">
+                      @if (pokemon.addons?.length) {
+                        <span class="pokemon-entry__tera">
+                          <span>{{ pokemon.addons![0].cost }}</span>
+                          <pdz-icon name="tera" [height]="12"></pdz-icon>
+                        </span>
+                      }
+                      @if (pokemon.banned || pokemon.notes) {
+                        <pdz-icon
+                          class="pokemon-entry__ban-icon"
+                          [size]="12"
+                          [pdzTooltip]="makeWarningString(pokemon)"
+                          name="warning"
+                        ></pdz-icon>
+                      }
+                    </span>
                     @if (sortedStatOf(pokemon); as stat) {
-                      <span class="pokemon-entry__stat">
+                      <span pdz-pokemon-end class="pokemon-entry__stat">
                         <span class="pokemon-entry__stat-label">{{ stat.label }}</span>
                         {{ stat.value }}
                       </span>
                     }
-                  </span>
+                  </pdz-pokemon>
                 </button>
               }
             }

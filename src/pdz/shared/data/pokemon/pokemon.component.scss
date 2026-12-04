@@ -56,9 +56,28 @@
 .pdz-pokemon__text {
   display: flex;
   flex-direction: column;
+  flex-grow: 1;
   gap: pdz.space(3xs);
   min-width: 0;
   max-width: 100%;
+
+  :host([data-size="card"]) & {
+    flex-grow: 0;
+  }
+}
+
+.pdz-pokemon__end {
+  display: inline-flex;
+  margin-inline-start: auto;
+
+  &:empty {
+    display: none;
+  }
+
+  :host([data-align="end"]) & {
+    margin-inline-start: 0;
+    margin-inline-end: auto;
+  }
 }
 
 .pdz-pokemon__title {

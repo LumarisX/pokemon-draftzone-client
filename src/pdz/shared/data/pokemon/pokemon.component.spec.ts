@@ -68,7 +68,9 @@ describe('PokemonComponent', () => {
     host.tier.set('OU');
     host.cost.set(18);
     fixture.detectChanges();
-    const parts = Array.from(detail()!.children).map((part) => part.textContent?.trim());
+    const parts = Array.from(detail()!.children)
+      .filter((part) => !part.classList.contains('pdz-pokemon__end'))
+      .map((part) => part.textContent?.trim());
     expect(parts).toEqual(['OU', '18 pts']);
   });
 

@@ -94,15 +94,13 @@ a.header-lineage:focus-visible {
 
 
 .tier {
-  flex: 1 0 14rem;
+  flex: 1 0 15rem;
 
   &--expanded {
     flex-basis: 100%;
   }
 
   &--banned {
-    border-color: pdz.color(danger);
-
     .tier__header {
       background-color: pdz.color(danger-container);
       color: pdz.color(on-danger-container);
@@ -129,7 +127,7 @@ a.header-lineage:focus-visible {
 
   &__pokemon-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr));
     align-content: start;
 
     &--compact {
@@ -174,7 +172,7 @@ a.header-lineage:focus-visible {
   width: 100%;
   align-items: center;
   gap: pdz.space(xs);
-  padding: pdz.space(xs);
+  padding: pdz.space(xs) pdz.space(sm);
   background-color: transparent;
   border: none;
   border-radius: pdz.shape(corner-sm);
@@ -195,27 +193,28 @@ a.header-lineage:focus-visible {
 
   &__pokemon {
     flex: 1;
+    min-width: 0;
   }
 
-  &__side {
+  &__flags {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    align-self: stretch;
-    gap: pdz.space(2xs);
-    flex-shrink: 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: pdz.space(xs);
+    height: pdz.space(md);
   }
 
   &__stat {
-    margin-top: auto;
     @include pdz.text(meta);
     @include pdz.numeric;
+    line-height: pdz.leading(none);
     color: pdz.color(on-surface-muted);
     white-space: nowrap;
   }
 
   &__stat-label {
     @include pdz.text(label-caps);
+    line-height: pdz.leading(none);
   }
 
   &__tera {
@@ -223,6 +222,7 @@ a.header-lineage:focus-visible {
     align-items: center;
     gap: pdz.space(2xs);
     @include text(label);
+    line-height: pdz.leading(none);
     color: pdz.color(on-surface-muted);
   }
 

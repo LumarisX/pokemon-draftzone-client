@@ -105,6 +105,12 @@
       color: pdz.color(on-danger-container);
       border-bottom: 1px solid pdz.color(danger);
     }
+
+    &--null {
+      background-color: pdz.color(warning-container);
+      color: pdz.color(on-warning-container);
+      border-bottom: 1px solid pdz.color(warning);
+    }
   }
 
   &__actions {
@@ -164,8 +170,6 @@
   }
 
   &--null {
-    border: 1px dashed pdz.color(border-control);
-
     .tier__pokemon-list {
       min-height: 0;
 
@@ -176,8 +180,6 @@
   }
 
   &--banned {
-    border: 1px solid pdz.color(danger);
-
     .tier__pokemon-list {
       min-height: 0;
 

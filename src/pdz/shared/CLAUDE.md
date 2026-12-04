@@ -60,7 +60,8 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   `[pdz-matchup-actions]`. A pending `selectable` side emits `(sideSelect)`.
 - **`pdz-pokemon`** `[pokemon] size="inline|row|card|hero" [tier] [cost] [types] align`:
   captain marks from `pokemon.capt`; `[pdz-pokemon-badge]` beside the name,
-  `[pdz-pokemon-meta]` under it; `state`/`takenLogo`/`takenBy` pass to the sprite.
+  `[pdz-pokemon-meta]` under it, `[pdz-pokemon-top]` above it, `[pdz-pokemon-end]` at the far end of the detail line
+  (shown only when there is a detail line); `state`/`takenLogo`/`takenBy` pass to the sprite.
   Sprite-only strips and grids stay `pdz-sprite`.
 - **`pdz-result-box`** `size="sm|md|lg"`: `[result]` for an outcome (green won, red lost,
   gray drew); `side="team1|team2"` for a score. A team page match row shows its outcome as a

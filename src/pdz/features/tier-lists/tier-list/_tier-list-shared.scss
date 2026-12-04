@@ -127,11 +127,12 @@
 
     &__pokemon-list {
       flex: 1;
-      padding: pdz.space(xs);
+      padding: pdz.space(xs) 0;
       display: flex;
       flex-direction: column;
       gap: pdz.space(xs);
       overflow-y: auto;
+      scrollbar-gutter: stable both-edges;
       scrollbar-width: thin;
       scrollbar-color: var(--pdz-scrollbar-thumb-idle) transparent;
     }

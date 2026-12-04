@@ -48,6 +48,7 @@ const SPRITE_SIZES: Record<PokemonSize, SpriteSize> = {
       [tooltipPosition]="null"
     />
     <span class="pdz-pokemon__text">
+      <ng-content select="[pdz-pokemon-top]" />
       <span
         class="pdz-pokemon__title"
         [attr.role]="headingLevel() ? 'heading' : null"
@@ -86,6 +87,9 @@ const SPRITE_SIZES: Record<PokemonSize, SpriteSize> = {
               }
             </span>
           }
+          <span class="pdz-pokemon__end">
+            <ng-content select="[pdz-pokemon-end]" />
+          </span>
         </span>
       }
       <ng-content select="[pdz-pokemon-meta]" />
