@@ -1054,6 +1054,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
           this.logNote.set('');
           this.unlocked.set(false);
           if (meta) this.meta.set({ ...meta, version: response.version });
+          if (response.merged) this.loadTierList();
           const orphaned = response.orphanedRequirements?.reduce(
             (sum, entry) => sum + entry.requirements,
             0,
@@ -1064,15 +1065,21 @@ export class TierListFormComponent implements OnInit, OnDestroy {
               message: `${orphaned} tier requirement${orphaned === 1 ? '' : 's'} pointed at a tier you deleted. Review them in the tournament's settings.`,
               tone: 'warning',
             });
+          else if (response.merged)
+            this.toasts.success("Saved. Another editor's changes were merged in.");
           else this.toasts.success(response.summary ? `Saved: ${response.summary}` : 'Saved.');
         },
         error: (err) => {
           this.isLoading.set(false);
-          if (toApiError(err)?.code === 'LR-TIER-005') {
-            this.handleStale();
+          const apiError = toApiError(err);
+          if (apiError?.code === 'LR-TIER-005') {
+            const conflicts = apiError.details?.['conflicts'];
+            this.handleStale(
+              Array.isArray(conflicts) ? conflicts.map(String) : [],
+            );
             return;
           }
-          if (toApiError(err)?.code === TIER_LIST_LOCKED_CODE && meta)
+          if (apiError?.code === TIER_LIST_LOCKED_CODE && meta)
             this.meta.set({ ...meta, locked: true });
           this.toasts.error(
             apiErrorMessage(err, 'Could not save the tier list.'),
@@ -1081,10 +1088,12 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       });
   }
 
-  private async handleStale(): Promise<void> {
+  private async handleStale(conflicts: string[]): Promise<void> {
+    const clash = conflicts.length
+      ? `You both changed ${conflicts.join(', ')}.`
+      : 'They saved after you opened it.';
     const reload = await this.dialogs.confirm('Someone else saved this list', {
-      message:
-        'They saved after you opened it. Reload to see their version, or keep editing and copy your changes over by hand. Your unsaved changes are lost if you reload.',
+      message: `${clash} Reload to see their version, or keep editing and copy your changes over by hand. Your unsaved changes are lost if you reload.`,
       confirmLabel: 'Reload',
       cancelLabel: 'Keep Editing',
       confirmColor: 'danger',

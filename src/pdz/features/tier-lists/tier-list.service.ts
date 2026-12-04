@@ -135,6 +135,7 @@ export type SaveResult = {
   message: string;
   version: number;
   summary?: string;
+  merged?: boolean;
   orphanedRequirements?: { tournament: string; requirements: number }[];
 };
 
