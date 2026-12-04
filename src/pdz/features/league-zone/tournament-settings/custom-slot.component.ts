@@ -37,6 +37,7 @@ import { DiscordConnectionService } from '@pdz/features/account/discord-connecti
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { TierListPanelComponent } from './tier-list-panel.component';
+import { DiscordTargetSelectComponent } from './discord-target-select.component';
 
 @Component({
   selector: 'pdz-custom-slot',
@@ -47,6 +48,7 @@ import { TierListPanelComponent } from './tier-list-panel.component';
     ButtonComponent,
     CheckComponent,
     ChoiceDirective,
+    DiscordTargetSelectComponent,
     FieldComponent,
     IconComponent,
     SelectComponent,
@@ -77,6 +79,35 @@ export class CustomSlotComponent {
   protected readonly signUpChannelId = computed(() =>
     this.store.read<string>('discordSignUpChannelId'),
   );
+
+  protected readonly signUpChannelUnsaved = computed(
+    () => this.store.saved().discordSignUpChannelId !== this.signUpChannelId(),
+  );
+
+  protected readonly coachRoleId = computed(() =>
+    this.store.read<string>('discordCoachRoleId'),
+  );
+
+  protected readonly autoGrantCoachRole = computed(() =>
+    this.store.read<boolean>('discordAutoGrantCoachRole'),
+  );
+
+  protected readonly testingSignUps = signal(false);
+
+  protected sendSignUpTestMessage(): void {
+    this.testingSignUps.set(true);
+    this.manage.sendSignUpTestMessage().subscribe({
+      next: ({ delivered }) => {
+        this.testingSignUps.set(false);
+        if (delivered) this.toast.success('Test message sent to the sign-up channel.');
+        else this.toast.error('The bot could not post in that channel.');
+      },
+      error: (err) => {
+        this.testingSignUps.set(false);
+        this.toast.error(apiErrorMessage(err, 'Could not send a test message.'));
+      },
+    });
+  }
 
   private readonly manage = inject(LeagueManageService);
   private readonly discord = inject(DiscordConnectionService);

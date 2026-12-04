@@ -16,6 +16,13 @@ const LINKED: DiscordSettingsResponse = {
   signUpChannelId: '333333333333333333',
 };
 
+const TARGETS = {
+  channels: [
+    { id: '333333333333333333', name: 'sign-ups', category: 'League', canPost: true },
+  ],
+  roles: [{ id: '222222222222222222', name: 'Coach', blocked: null }],
+};
+
 function settingsWith(discordSettings?: DiscordSettingsResponse) {
   return {
     name: 'Spring Cup',
@@ -33,6 +40,7 @@ describe('TournamentSettingsStore Discord link', () => {
   let manage: {
     getTournamentSettings: jest.Mock;
     unlinkDiscord: jest.Mock;
+    getDiscordTargets: jest.Mock;
     getSchedule: jest.Mock;
     getTrades: jest.Mock;
   };
@@ -41,6 +49,7 @@ describe('TournamentSettingsStore Discord link', () => {
     manage = {
       getTournamentSettings: jest.fn(() => of(settingsWith(LINKED))),
       unlinkDiscord: jest.fn(() => of({ message: 'Discord server unlinked.' })),
+      getDiscordTargets: jest.fn(() => of(TARGETS)),
       getSchedule: jest.fn(() => throwError(() => new Error('none'))),
       getTrades: jest.fn(() => throwError(() => new Error('none'))),
     };
@@ -90,6 +99,43 @@ describe('TournamentSettingsStore Discord link', () => {
     expect(store.discordLink()).toBeNull();
     expect(store.read<string>('discordGuildId')).toBe('');
     expect(store.read<string>('discordCoachRoleId')).toBe('');
+  });
+
+  it('loads the server channels and roles once, however many fields ask', () => {
+    store.ensureDiscordTargets();
+    store.ensureDiscordTargets();
+
+    expect(manage.getDiscordTargets).toHaveBeenCalledTimes(1);
+    expect(store.discordTargets()).toEqual({ status: 'ready', ...TARGETS });
+  });
+
+  it('keeps the failure so the fields can offer Try Again', () => {
+    manage.getDiscordTargets.mockReturnValueOnce(
+      throwError(() => new Error('down')),
+    );
+
+    store.ensureDiscordTargets();
+    expect(store.discordTargets().status).toBe('error');
+
+    store.loadDiscordTargets();
+    expect(store.discordTargets().status).toBe('ready');
+  });
+
+  it('drops the loaded channels and roles on unlink', async () => {
+    store.ensureDiscordTargets();
+
+    await firstValueFrom(store.unlinkDiscord());
+
+    expect(store.discordTargets().status).toBe('idle');
+  });
+
+  it('asks Discord for nothing when no server is linked', () => {
+    manage.getTournamentSettings.mockReturnValue(of(settingsWith()));
+    store.load();
+
+    store.ensureDiscordTargets();
+
+    expect(manage.getDiscordTargets).not.toHaveBeenCalled();
   });
 });
 

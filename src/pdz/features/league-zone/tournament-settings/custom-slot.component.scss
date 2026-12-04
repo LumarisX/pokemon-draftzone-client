@@ -35,17 +35,6 @@
   gap: pdz.space(md);
 }
 
-.slot-channel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: pdz.space(sm);
-}
-
-.slot-channel__field {
-  flex: 1 1 16rem;
-}
-
 .slot-empty {
   @include pdz.text(body-sm);
   margin: 0;

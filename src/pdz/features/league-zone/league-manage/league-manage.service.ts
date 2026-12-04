@@ -18,6 +18,24 @@ export type DiscordSettingsResponse = {
   signUpChannelId?: string;
 };
 
+export type DiscordChannelOption = {
+  id: string;
+  name: string;
+  category: string | null;
+  canPost: boolean;
+};
+
+export type DiscordRoleOption = {
+  id: string;
+  name: string;
+  blocked: 'position' | 'permissions' | null;
+};
+
+export type DiscordTargets = {
+  channels: DiscordChannelOption[];
+  roles: DiscordRoleOption[];
+};
+
 export type DraftSettingsPayload = {
   name?: string;
   channelId?: string | null;
@@ -213,6 +231,17 @@ export class LeagueManageService {
   startDiscordServerLink(): Observable<{ url: string }> {
     return this.apiService.post<{ url: string }>(
       `${this.discordPath()}/server-link`,
+      {},
+    );
+  }
+
+  getDiscordTargets(): Observable<DiscordTargets> {
+    return this.apiService.get<DiscordTargets>(`${this.discordPath()}/targets`);
+  }
+
+  sendSignUpTestMessage(): Observable<{ delivered: boolean }> {
+    return this.apiService.post<{ delivered: boolean }>(
+      `${this.discordPath()}/test-message`,
       {},
     );
   }

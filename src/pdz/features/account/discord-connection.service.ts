@@ -12,7 +12,6 @@ export const DISCORD_ERROR = {
   signInCannotDisconnect: 'USR-025',
   required: 'USR-026',
   mergeOfferInvalid: 'USR-028',
-  mergeUnavailable: 'USR-029',
   mergeBlocked: 'USR-030',
 } as const;
 

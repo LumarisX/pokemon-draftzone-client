@@ -310,10 +310,8 @@ describe('DiscordCallbackComponent', () => {
       expect(text(fixture)).not.toContain('Merge Accounts');
     });
 
-    it('shows an error state when merging is unavailable', async () => {
-      merge.mockReturnValue(
-        throwError(() => failure(DISCORD_ERROR.mergeUnavailable, 503)),
-      );
+    it('shows an error state when merging fails unexpectedly', async () => {
+      merge.mockReturnValue(throwError(() => failure('USR-999', 500)));
       const fixture = renderOffer();
       await clickMerge(fixture);
       const state = fixture.nativeElement.querySelector('pdz-empty-state');

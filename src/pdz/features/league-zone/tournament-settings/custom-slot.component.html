@@ -180,17 +180,50 @@
   }
 
   @case ('discord-channels') {
-    <label pdz-field label="Sign-Up Channel ID">
-      <input
-        pdz-input
-        type="text"
-        placeholder="1234567890"
-        [disabled]="disabled()"
-        [ngModel]="signUpChannelId()"
-        (ngModelChange)="setSignUpChannel($event)"
-        [ngModelOptions]="{ standalone: true }"
-      />
-    </label>
+    <pdz-discord-target-select
+      kind="channel"
+      label="Sign-Up Channel"
+      [value]="signUpChannelId()"
+      [disabled]="disabled()"
+      [hint]="signUpChannelUnsaved() && signUpChannelId() ? 'Save before sending a test.' : undefined"
+      (valueChange)="setSignUpChannel($event)"
+    >
+      <button
+        pdz-button
+        type="button"
+        variant="outlined"
+        color="neutral"
+        [loading]="testingSignUps()"
+        [disabled]="disabled() || !signUpChannelId() || signUpChannelUnsaved()"
+        (click)="sendSignUpTestMessage()"
+      >
+        Send Test Message
+      </button>
+    </pdz-discord-target-select>
+  }
+
+  @case ('discord-role') {
+    <pdz-discord-target-select
+      kind="role"
+      label="Coach Role"
+      [value]="coachRoleId()"
+      [disabled]="disabled()"
+      (valueChange)="store.write('discordCoachRoleId', $event)"
+    >
+      @if (coachRoleId()) {
+        <label pdz-check>
+          <input
+            pdz-checkbox
+            type="checkbox"
+            [disabled]="disabled()"
+            [ngModel]="autoGrantCoachRole()"
+            (ngModelChange)="store.write('discordAutoGrantCoachRole', $event)"
+            [ngModelOptions]="{ standalone: true }"
+          />
+          <span>Grant on approval</span>
+        </label>
+      }
+    </pdz-discord-target-select>
   }
 
   @case ('signup-questions') {
@@ -349,27 +382,17 @@
     @if (store.pools().length) {
       <div class="slot-channels">
         @for (pool of store.pools(); track pool.id) {
-          <div class="slot-channel">
-            <label
-              pdz-field
-              class="slot-channel__field"
-              [label]="multiPool() ? pool.name + ' Channel ID' : 'Channel ID'"
-              [hint]="channelUnsaved(pool.id) && pool.channelId ? 'Save before sending a test.' : undefined"
-            >
-              <input
-                pdz-input
-                type="text"
-                placeholder="e.g. 123456789012345678"
-                [disabled]="disabled()"
-                [ngModel]="pool.channelId"
-                (ngModelChange)="store.write('channelId', $event, pool.id)"
-                [ngModelOptions]="{ standalone: true }"
-              />
-            </label>
+          <pdz-discord-target-select
+            kind="channel"
+            [label]="multiPool() ? pool.name + ' Channel' : 'Channel'"
+            [value]="pool.channelId"
+            [disabled]="disabled()"
+            [hint]="channelUnsaved(pool.id) && pool.channelId ? 'Save before sending a test.' : undefined"
+            (valueChange)="store.write('channelId', $event, pool.id)"
+          >
             <button
               pdz-button
               type="button"
-              size="sm"
               variant="outlined"
               color="neutral"
               [loading]="testingPool() === pool.id"
@@ -378,7 +401,7 @@
             >
               Send Test Message
             </button>
-          </div>
+          </pdz-discord-target-select>
         }
       </div>
     } @else {

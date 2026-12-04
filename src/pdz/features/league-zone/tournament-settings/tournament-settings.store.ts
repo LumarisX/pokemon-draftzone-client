@@ -14,6 +14,7 @@ import { LeagueTier, TierListMeta } from '@pdz/features/tier-lists/tier-list.mod
 import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
 import {
   DiscordSettingsResponse,
+  DiscordTargets,
   LeagueManageService,
 } from '../league-manage/league-manage.service';
 import { LeagueZoneService } from '../league-zone.service';
@@ -165,6 +166,29 @@ export class TournamentSettingsStore {
   private readonly discordLinkValue = signal<DiscordLink | null>(null);
   readonly discordLink = this.discordLinkValue.asReadonly();
 
+  private readonly discordTargetsValue = signal<DiscordTargetsState>({
+    status: 'idle',
+  });
+  readonly discordTargets = this.discordTargetsValue.asReadonly();
+
+  ensureDiscordTargets(): void {
+    if (this.discordTargetsValue().status === 'idle') this.loadDiscordTargets();
+  }
+
+  loadDiscordTargets(): void {
+    if (!this.savedValue().discordGuildId) return;
+    this.discordTargetsValue.set({ status: 'loading' });
+    this.manage.getDiscordTargets().subscribe({
+      next: (targets) =>
+        this.discordTargetsValue.set({ status: 'ready', ...targets }),
+      error: (err) =>
+        this.discordTargetsValue.set({
+          status: 'error',
+          message: apiErrorMessage(err, 'Could not load your Discord server.'),
+        }),
+    });
+  }
+
   unlinkDiscord(): Observable<unknown> {
     return this.manage
       .unlinkDiscord()
@@ -177,6 +201,7 @@ export class TournamentSettingsStore {
     const guildId = discord?.guildId ?? '';
     if (guildId === this.savedValue().discordGuildId) return;
 
+    this.discordTargetsValue.set({ status: 'idle' });
     const patch = {
       discordGuildId: guildId,
       discordCoachRoleId: discord?.coachRoleId ?? '',
@@ -439,6 +464,8 @@ export class TournamentSettingsStore {
 
     this.signUpTokenValue.set(settings.signUpToken ?? null);
     this.discordLinkValue.set(discordLinkFrom(settings.discordSettings));
+    if (value.discordGuildId !== this.savedValue().discordGuildId)
+      this.discordTargetsValue.set({ status: 'idle' });
 
     const { signUps, pools } = buildRoster(coaches, details);
 
@@ -1571,6 +1598,11 @@ function summariseSchedule(
 function optional<T>(source: Observable<T>): Observable<T | null> {
   return source.pipe(catchError(() => of(null)));
 }
+
+export type DiscordTargetsState =
+  | { status: 'idle' | 'loading' }
+  | ({ status: 'ready' } & DiscordTargets)
+  | { status: 'error'; message: string };
 
 export type DiscordLink = {
   guildId: string;

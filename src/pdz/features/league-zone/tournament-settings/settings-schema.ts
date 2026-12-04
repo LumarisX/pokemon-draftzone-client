@@ -349,6 +349,7 @@ export type CustomSlot =
   | 'tiebreakers'
   | 'discord-link'
   | 'discord-channels'
+  | 'discord-role'
   | 'invite-link'
   | 'signup-questions'
   | 'pool-window'
@@ -908,16 +909,9 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     showWhen: (v) => !!v.discordGuildId,
     controls: [
       {
-        kind: 'text',
-        key: 'discordCoachRoleId',
-        label: 'Coach Role ID',
-        hint: 'With Developer Mode on, right-click the role and copy its ID.',
-      },
-      {
-        kind: 'toggle',
-        key: 'discordAutoGrantCoachRole',
-        label: 'Grant the coach role on approval',
-        showWhen: (v) => !!v.discordCoachRoleId,
+        kind: 'custom',
+        slot: 'discord-role',
+        keys: ['discordCoachRoleId', 'discordAutoGrantCoachRole'],
       },
     ],
   },

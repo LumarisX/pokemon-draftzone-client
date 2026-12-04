@@ -1,0 +1,24 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: pdz.space(sm);
+
+  > [pdz-field] {
+    align-self: stretch;
+  }
+}
+
+.discord-target__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(sm);
+}
+
+.discord-target__select {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
