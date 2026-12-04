@@ -7,6 +7,7 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { HelpComponent } from '@pdz/shared/help/help.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { TeamLogoComponent } from '@pdz/shared/images/team-logo/team-logo.component';
@@ -15,7 +16,7 @@ export type PageHeaderTone = 'panel' | 'plain';
 
 @Component({
   selector: 'pdz-page-header',
-  imports: [RouterLink, IconComponent, TeamLogoComponent],
+  imports: [RouterLink, HelpComponent, IconComponent, TeamLogoComponent],
   template: `
     <div class="pdz-page-header__backdrop" aria-hidden="true">
       <ng-content select="[pdz-page-header-backdrop]" />
@@ -44,7 +45,12 @@ export type PageHeaderTone = 'panel' | 'plain';
         } @else if (eyebrow(); as eyebrow) {
           <span class="pdz-page-header__eyebrow">{{ eyebrow }}</span>
         }
-        <h1 class="pdz-page-header__title">{{ title() }}</h1>
+        <div class="pdz-page-header__heading">
+          <h1 class="pdz-page-header__title">{{ title() }}</h1>
+          @if (help(); as help) {
+            <pdz-help [label]="title()" [text]="help" />
+          }
+        </div>
         <div class="pdz-page-header__detail">
           <ng-content select="[pdz-page-header-detail]" />
         </div>
@@ -84,6 +90,7 @@ export class PageHeaderComponent {
   readonly title = input.required<string>();
   readonly eyebrow = input<string>();
   readonly subtitle = input<string>();
+  readonly help = input<string | readonly string[]>();
 
   readonly backLink = input<string | unknown[]>();
   readonly backLabel = input('Back');

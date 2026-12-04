@@ -82,7 +82,6 @@ export const EMPTY_SETTINGS: SettingsValue = {
   forfeitPokemonDiff: 0,
   matchupChat: true,
   coachReporting: true,
-  logVisibility: 'participants',
   discordGuildId: '',
   discordCoachRoleId: '',
   discordAutoGrantCoachRole: true,
@@ -429,7 +428,6 @@ export class TournamentSettingsStore {
       forfeitPokemonDiff: settings.forfeit?.pokemonDiff ?? 0,
       matchupChat: settings.matchSettings?.chat !== false,
       coachReporting: settings.matchSettings?.coachReporting !== false,
-      logVisibility: settings.logVisibility ?? 'participants',
       discordGuildId: settings.discordSettings?.guildId ?? '',
       discordCoachRoleId: settings.discordSettings?.coachRoleId ?? '',
       discordAutoGrantCoachRole:
@@ -931,7 +929,6 @@ export class TournamentSettingsStore {
             },
           }
         : {}),
-      ...(touched('logVisibility') ? { logVisibility: v.logVisibility } : {}),
       ...(touched('discord') ? { discord: v.discord || undefined } : {}),
       ...(touched(
         'discordCoachRoleId',

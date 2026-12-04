@@ -10,7 +10,6 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TIER_LIST_PATH } from '@pdz/core/route-paths';
-import { toApiError } from '@pdz/core/services/api-error';
 import { TierListChangesComponent } from '@pdz/features/tier-lists/tier-list-changes/tier-list-changes.component';
 import { TierListChange } from '@pdz/features/tier-lists/tier-list.model';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
@@ -104,6 +103,9 @@ export class TournamentLogComponent {
   private readonly reload$ = new Subject<void>();
 
   protected readonly describe = describe;
+  protected readonly help = [
+    'Every change organizers make to this tournament lands here, with who made it and when, so everyone can see how the rules got to where they are.',
+  ];
 
   protected readonly selectedTags = signal<string[]>([]);
   protected readonly query = signal('');
@@ -121,8 +123,7 @@ export class TournamentLogComponent {
   );
   protected readonly entries = signal<TournamentLogEntry[] | null>(null);
   protected readonly next = signal<number | null>(null);
-  private readonly visibility = signal<TournamentLogPage['visibility']>('participants');
-  protected readonly state = signal<'ok' | 'hidden' | 'error'>('ok');
+  protected readonly state = signal<'ok' | 'error'>('ok');
   protected readonly loadingMore = signal(false);
   protected readonly expanded = signal<number | null>(null);
 
@@ -139,12 +140,8 @@ export class TournamentLogComponent {
           this.state.set('ok');
           this.entries.set(null);
           return this.logService.list(this.request(criteria)).pipe(
-            map((page): TournamentLogPage | 'hidden' | 'error' => page),
-            catchError((err) =>
-              of<'hidden' | 'error'>(
-                toApiError(err)?.status === 403 ? 'hidden' : 'error',
-              ),
-            ),
+            map((page): TournamentLogPage | 'error' => page),
+            catchError(() => of<'error'>('error')),
           );
         }),
         takeUntilDestroyed(),
@@ -157,7 +154,6 @@ export class TournamentLogComponent {
         this.entries.set(result.entries);
         this.next.set(result.next);
         this.tags.set(result.tags);
-        this.visibility.set(result.visibility);
       });
   }
 
@@ -184,17 +180,22 @@ export class TournamentLogComponent {
     const before = this.next();
     if (before === null) return;
     this.loadingMore.set(true);
-    this.logService.list({ ...this.request(this.criteria()), before }).subscribe({
-      next: (page) => {
-        this.loadingMore.set(false);
-        this.entries.update((entries) => [...(entries ?? []), ...page.entries]);
-        this.next.set(page.next);
-      },
-      error: () => {
-        this.loadingMore.set(false);
-        this.toasts.error('Older entries did not load.');
-      },
-    });
+    this.logService
+      .list({ ...this.request(this.criteria()), before })
+      .subscribe({
+        next: (page) => {
+          this.loadingMore.set(false);
+          this.entries.update((entries) => [
+            ...(entries ?? []),
+            ...page.entries,
+          ]);
+          this.next.set(page.next);
+        },
+        error: () => {
+          this.loadingMore.set(false);
+          this.toasts.error('Older entries did not load.');
+        },
+      });
   }
 
   protected toggle(entry: TournamentLogEntry): void {
@@ -211,8 +212,7 @@ export class TournamentLogComponent {
 
   protected audienceLabel(entry: TournamentLogEntry): string | null {
     if (entry.audience === 'organizer') return 'Organizers Only';
-    if (entry.audience === 'coach' && this.visibility() === 'public')
-      return 'Coaches Only';
+    if (entry.audience === 'coach') return 'Coaches Only';
     return null;
   }
 

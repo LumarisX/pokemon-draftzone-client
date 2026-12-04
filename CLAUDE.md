@@ -46,8 +46,10 @@ owner call). The page component's `:host` is just `display: block` (plus `height
 a workspace), with no max-width, padding or gap. `flush` is only for a workspace that owns
 its edges. Exceptions with their own layout: `homepage`, `not-found`, `external-link`.
 
-Every routed page opens with `<pdz-page-header>` (`title`, `eyebrow`, `subtitle`, `logo`,
-`backLink`, `backLabel`, `compact`, plus projection slots), never a hand-rolled title bar.
+Every routed page opens with `<pdz-page-header>` (`title`, `eyebrow`, `subtitle`, `help`,
+`logo`, `backLink`, `backLabel`, `compact`, plus projection slots), never a hand-rolled title
+bar. `help` is a `pdz-help` beside the title saying what the page is for (a string or
+paragraphs).
 A page with no data shows `<pdz-empty-state>`, never a bare sentence or endless spinner;
 every `md`/`lg` one takes a `kind` (`empty` | `waiting` | `error` | `no-access`). An
 `error` state says what did not come back and offers Try Again (`retry="event"` +

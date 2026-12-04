@@ -130,7 +130,15 @@
   }
 }
 
+.pdz-page-header__heading {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  min-width: 0;
+}
+
 .pdz-page-header__title {
+  min-width: 0;
   @include pdz.text(title, $family: false);
   font-family: pdz.font(display);
   margin: 0;

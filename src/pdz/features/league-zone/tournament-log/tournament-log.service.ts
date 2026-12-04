@@ -71,7 +71,6 @@ export type TournamentLogPage = {
   entries: TournamentLogEntry[];
   next: number | null;
   tags: TournamentLogTag[];
-  visibility: 'participants' | 'public';
   reader: LogAudience;
 };
 
@@ -96,7 +95,7 @@ export class TournamentLogService {
     if (options.before !== undefined) params['before'] = options.before;
     return this.api.get<TournamentLogPage>(
       `leagues/${this.league.leagueSlug()}/tournaments/${this.league.tournamentSlug()}/log`,
-      { params, errorHandlingOptions: { suppressStatuses: [403] } },
+      { params },
     );
   }
 }

@@ -1741,9 +1741,15 @@
     and the actions when the header itself is at least 56rem wide, and drops
     to its own row otherwise, so a narrow column never squeezes the title.
     Default content lands below the bar for tab navs and switchers.
+    <code>help</code> puts a one-line <code>pdz-help</code> beside the title.
   </p>
   <div class="stack">
     <pdz-page-header title="Standings" />
+
+    <pdz-page-header
+      title="Log"
+      help="Every organizer change to this tournament, with who made it."
+    />
 
     <pdz-page-header title="Lumaris vs MetalGearZubat" eyebrow="SPDL" compact>
       <div pdz-page-header-center class="versus-demo" aria-hidden="true">

@@ -1,14 +1,8 @@
 <pdz-page type="index">
-  <pdz-page-header title="Log"> </pdz-page-header>
+  <pdz-page-header title="Log" [help]="help" />
+
 
   @switch (state()) {
-    @case ("hidden") {
-      <pdz-empty-state
-        kind="no-access"
-        heading="This log is for the tournament's players"
-        message="Sign in with a coach and organizer account to view."
-      />
-    }
     @case ("error") {
       <pdz-empty-state
         kind="error"

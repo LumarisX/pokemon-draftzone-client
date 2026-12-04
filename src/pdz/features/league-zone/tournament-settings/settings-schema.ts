@@ -207,7 +207,6 @@ export interface SettingsValue {
   forfeitPokemonDiff: number;
   matchupChat: boolean;
   coachReporting: boolean;
-  logVisibility: 'participants' | 'public';
 
   discordGuildId: string;
   discordCoachRoleId: string;
@@ -602,24 +601,6 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         key: 'discord',
         label: 'Invite Link',
         placeholder: 'https://discord.gg/…',
-      },
-    ],
-  },
-  {
-    id: 'general.log',
-    section: 'general',
-    title: 'Tournament Log',
-    help: 'Records every organizer change; sign-up and team entries stay private.',
-    controls: [
-      {
-        kind: 'choice',
-        key: 'logVisibility',
-        label: 'Who Can Read the Log',
-        as: 'radio',
-        options: [
-          { value: 'participants', label: 'Coaches and organizers' },
-          { value: 'public', label: 'Anyone' },
-        ],
       },
     ],
   },
