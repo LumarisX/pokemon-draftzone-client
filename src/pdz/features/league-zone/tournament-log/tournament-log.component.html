@@ -20,16 +20,37 @@
     }
     @default {
       <div class="log">
-        <pdz-segmented
-          size="sm"
-          aria-label="Which changes to show"
-          [ngModel]="filter()"
-          (ngModelChange)="setFilter($event)"
-        >
-          <pdz-segmented-option value="all" label="Everything" />
-          <pdz-segmented-option value="tier-list" label="Tier List" />
-          <pdz-segmented-option value="settings" label="Settings" />
-        </pdz-segmented>
+        @if (entries() !== null || filtering()) {
+          <div class="log__controls">
+            <label pdz-field class="log__search" label="Search">
+              <input
+                pdz-input
+                size="sm"
+                type="search"
+                maxlength="100"
+                placeholder="Summary, organizer, Pokémon or note"
+                [ngModel]="query()"
+                (ngModelChange)="query.set($event)"
+              />
+            </label>
+            @if (tags().length > 1) {
+              <div class="log__tags" role="group" aria-label="Filter by tag">
+                @for (tag of tags(); track tag.id) {
+                  <pdz-chip
+                    variant="outline"
+                    tone="primary"
+                    clickable
+                    [selected]="isSelected(tag.id)"
+                    [actionLabel]="'Show ' + tag.label"
+                    (activated)="toggleTag(tag.id)"
+                  >
+                    {{ tag.label }}
+                  </pdz-chip>
+                }
+              </div>
+            }
+          </div>
+        }
 
         @if (entries(); as list) {
           @if (list.length) {
@@ -48,9 +69,19 @@
                     <div class="log__body">
                       <p class="log__summary">{{ entry.summary }}</p>
                       <p class="log__meta">
-                        <pdz-chip size="xs" [tone]="typeTone[entry.type]">
-                          {{ typeLabel[entry.type] }}
-                        </pdz-chip>
+                        @for (tag of entryTags(entry); track tag.id) {
+                          <pdz-chip
+                            size="xs"
+                            [tone]="tag.attention ? 'warning' : 'neutral'"
+                          >
+                            {{ tag.label }}
+                          </pdz-chip>
+                        }
+                        @if (audienceLabel(entry); as audience) {
+                          <pdz-chip size="xs" variant="outline" icon="lock">
+                            {{ audience }}
+                          </pdz-chip>
+                        }
                         by {{ entry.actorName ?? "an organizer" }}
                         @if (tierListLink(entry); as link) {
                           ·
@@ -124,7 +155,7 @@
                           <table class="pdz-table" data-surface="clear">
                             <thead>
                               <tr>
-                                <th scope="col">Setting</th>
+                                <th scope="col">{{ changeSubject(entry) }}</th>
                                 <th scope="col">Before</th>
                                 <th scope="col">After</th>
                               </tr>
@@ -136,8 +167,12 @@
                               ) {
                                 <tr>
                                   <th scope="row">{{ change.label }}</th>
-                                  <td>{{ describe(change.before) }}</td>
-                                  <td>{{ describe(change.after) }}</td>
+                                  @if (valueShown(change)) {
+                                    <td>{{ describe(change.before) }}</td>
+                                    <td>{{ describe(change.after) }}</td>
+                                  } @else {
+                                    <td class="log__edited" colspan="2">Edited</td>
+                                  }
                                 </tr>
                               }
                             </tbody>
@@ -162,12 +197,35 @@
                 </button>
               </div>
             }
+          } @else if (filtering()) {
+            <div class="log__list log__list--empty">
+              <pdz-empty-state
+                size="sm"
+                kind="empty"
+                heading="No entries match"
+                message="Try another search or tag."
+              >
+                <button
+                  pdz-button
+                  pdz-empty-state-actions
+                  size="sm"
+                  variant="outlined"
+                  color="neutral"
+                  (click)="clearFilters()"
+                >
+                  Clear Filters
+                </button>
+              </pdz-empty-state>
+            </div>
           } @else {
-            <pdz-empty-state
-              kind="empty"
-              heading="Nothing logged yet"
-              message="Tier list swaps, edits once sign-ups open, and changes to draft and standings rules show up here."
-            />
+            <div class="log__list log__list--empty">
+              <pdz-empty-state
+                size="sm"
+                kind="empty"
+                heading="Nothing logged yet"
+                message="Every organizer change shows up here."
+              />
+            </div>
           }
         } @else {
           <pdz-skeleton-layout layout="list" [count]="6" />

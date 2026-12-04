@@ -2,12 +2,11 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
+  computed,
   inject,
-  OnInit,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TIER_LIST_PATH } from '@pdz/core/route-paths';
@@ -15,54 +14,38 @@ import { toApiError } from '@pdz/core/services/api-error';
 import { TierListChangesComponent } from '@pdz/features/tier-lists/tier-list-changes/tier-list-changes.component';
 import { TierListChange } from '@pdz/features/tier-lists/tier-list.model';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { ChipComponent, ChipTone } from '@pdz/shared/data/chip/chip.component';
+import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
-import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
-import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
+import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
+import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  merge,
+  of,
+  Subject,
+  switchMap,
+} from 'rxjs';
+import {
   SettingChange,
   TournamentLogEntry,
+  TournamentLogPage,
+  TournamentLogQuery,
   TournamentLogService,
-  TournamentLogType,
+  TournamentLogTag,
 } from './tournament-log.service';
 
-type Filter = 'all' | 'tier-list' | 'settings';
+type Criteria = { tags: string[]; q: string };
 
-const FILTER_TYPES: Record<Filter, TournamentLogType[]> = {
-  all: [],
-  'tier-list': [
-    'tier-list.attached',
-    'tier-list.swapped',
-    'tier-list.edited',
-    'tier-list.pulled',
-    'tier-list.reverted',
-  ],
-  settings: ['settings.unlocked', 'settings.changed'],
-};
-
-const TYPE_LABEL: Record<TournamentLogType, string> = {
-  'tier-list.attached': 'Tier List Attached',
-  'tier-list.swapped': 'Tier List Replaced',
-  'tier-list.edited': 'Tier List Edited',
-  'tier-list.pulled': 'Tier List Updated',
-  'tier-list.reverted': 'Tier List Restored',
-  'settings.unlocked': 'Unlocked',
-  'settings.changed': 'Settings Changed',
-};
-
-const TYPE_TONE: Record<TournamentLogType, ChipTone> = {
-  'tier-list.attached': 'neutral',
-  'tier-list.swapped': 'warning',
-  'tier-list.edited': 'info',
-  'tier-list.pulled': 'info',
-  'tier-list.reverted': 'info',
-  'settings.unlocked': 'warning',
-  'settings.changed': 'neutral',
-};
+function sameCriteria(a: Criteria, b: Criteria): boolean {
+  return a.q === b.q && a.tags.join(',') === b.tags.join(',');
+}
 
 function describe(value: unknown): string {
   if (value === null || value === undefined || value === '') return 'None';
@@ -105,64 +88,103 @@ function describe(value: unknown): string {
     ButtonComponent,
     ChipComponent,
     EmptyStateComponent,
+    FieldComponent,
+    InputDirective,
     PageComponent,
     PageHeaderComponent,
-    SegmentedComponent,
-    SegmentedOptionComponent,
     SkeletonLayoutComponent,
     TierListChangesComponent,
   ],
   templateUrl: './tournament-log.component.html',
   styleUrl: './tournament-log.component.scss',
 })
-export class TournamentLogComponent implements OnInit {
+export class TournamentLogComponent {
   private readonly logService = inject(TournamentLogService);
   private readonly toasts = inject(ToastService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly reload$ = new Subject<void>();
 
-  protected readonly typeLabel = TYPE_LABEL;
-  protected readonly typeTone = TYPE_TONE;
   protected readonly describe = describe;
 
-  protected readonly filter = signal<Filter>('all');
+  protected readonly selectedTags = signal<string[]>([]);
+  protected readonly query = signal('');
+  private readonly criteria = computed<Criteria>(() => ({
+    tags: this.selectedTags(),
+    q: this.query().trim(),
+  }));
+  protected readonly filtering = computed(
+    () => this.criteria().tags.length > 0 || this.criteria().q !== '',
+  );
+
+  protected readonly tags = signal<TournamentLogTag[]>([]);
+  protected readonly tagById = computed(
+    () => new Map(this.tags().map((tag) => [tag.id, tag])),
+  );
   protected readonly entries = signal<TournamentLogEntry[] | null>(null);
   protected readonly next = signal<number | null>(null);
+  private readonly visibility = signal<TournamentLogPage['visibility']>('participants');
   protected readonly state = signal<'ok' | 'hidden' | 'error'>('ok');
   protected readonly loadingMore = signal(false);
   protected readonly expanded = signal<number | null>(null);
-  protected readonly visibility = signal<'participants' | 'public'>('participants');
 
-  ngOnInit(): void {
-    this.load();
-  }
-
-  protected setFilter(filter: Filter): void {
-    this.filter.set(filter);
-    this.load();
+  constructor() {
+    merge(
+      toObservable(this.criteria).pipe(
+        debounceTime(200),
+        distinctUntilChanged(sameCriteria),
+      ),
+      this.reload$.pipe(map(() => this.criteria())),
+    )
+      .pipe(
+        switchMap((criteria) => {
+          this.state.set('ok');
+          this.entries.set(null);
+          return this.logService.list(this.request(criteria)).pipe(
+            map((page): TournamentLogPage | 'hidden' | 'error' => page),
+            catchError((err) =>
+              of<'hidden' | 'error'>(
+                toApiError(err)?.status === 403 ? 'hidden' : 'error',
+              ),
+            ),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        if (typeof result === 'string') {
+          this.state.set(result);
+          return;
+        }
+        this.entries.set(result.entries);
+        this.next.set(result.next);
+        this.tags.set(result.tags);
+        this.visibility.set(result.visibility);
+      });
   }
 
   protected load(): void {
-    this.state.set('ok');
-    this.entries.set(null);
-    this.logService
-      .list({ types: FILTER_TYPES[this.filter()] })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (page) => {
-          this.entries.set(page.entries);
-          this.next.set(page.next);
-          this.visibility.set(page.visibility);
-        },
-        error: (err) =>
-          this.state.set(toApiError(err)?.status === 403 ? 'hidden' : 'error'),
-      });
+    this.reload$.next();
+  }
+
+  protected isSelected(tag: string): boolean {
+    return this.selectedTags().includes(tag);
+  }
+
+  protected toggleTag(tag: string): void {
+    this.selectedTags.update((tags) =>
+      tags.includes(tag) ? tags.filter((id) => id !== tag) : [...tags, tag],
+    );
+  }
+
+  protected clearFilters(): void {
+    this.selectedTags.set([]);
+    this.query.set('');
   }
 
   protected loadMore(): void {
     const before = this.next();
     if (before === null) return;
     this.loadingMore.set(true);
-    this.logService.list({ types: FILTER_TYPES[this.filter()], before }).subscribe({
+    this.logService.list({ ...this.request(this.criteria()), before }).subscribe({
       next: (page) => {
         this.loadingMore.set(false);
         this.entries.update((entries) => [...(entries ?? []), ...page.entries]);
@@ -179,10 +201,28 @@ export class TournamentLogComponent implements OnInit {
     this.expanded.set(this.expanded() === entry.seq ? null : entry.seq);
   }
 
+  protected entryTags(entry: TournamentLogEntry): TournamentLogTag[] {
+    const byId = this.tagById();
+    return (entry.tags ?? []).flatMap((id) => {
+      const tag = byId.get(id);
+      return tag ? [tag] : [];
+    });
+  }
+
+  protected audienceLabel(entry: TournamentLogEntry): string | null {
+    if (entry.audience === 'organizer') return 'Organizers Only';
+    if (entry.audience === 'coach' && this.visibility() === 'public')
+      return 'Coaches Only';
+    return null;
+  }
+
   protected hasDetails(entry: TournamentLogEntry): boolean {
     const details = entry.details;
+    const settings = this.settingChanges(entry);
     return !!(
-      details?.changes?.length ||
+      this.tierChanges(entry).length ||
+      settings.length > 3 ||
+      settings.some((change) => this.valueShown(change)) ||
       details?.affectedPicks?.length ||
       details?.requirementsCleared?.length
     );
@@ -195,13 +235,25 @@ export class TournamentLogComponent implements OnInit {
   }
 
   protected settingChanges(entry: TournamentLogEntry): SettingChange[] {
-    return entry.type === 'settings.changed'
-      ? ((entry.details?.changes ?? []) as SettingChange[])
-      : [];
+    return entry.type.startsWith('tier-list')
+      ? []
+      : ((entry.details?.changes ?? []) as SettingChange[]);
+  }
+
+  protected changeSubject(entry: TournamentLogEntry): string {
+    return entry.type === 'teams.assigned' ? 'Team' : 'Setting';
+  }
+
+  protected valueShown(change: SettingChange): boolean {
+    return 'before' in change || 'after' in change;
   }
 
   protected tierListLink(entry: TournamentLogEntry): string[] | null {
     if (!entry.target?.id || entry.target.kind !== 'tier-list') return null;
     return ['/', TIER_LIST_PATH, entry.target.id];
+  }
+
+  private request(criteria: Criteria): TournamentLogQuery {
+    return { tags: criteria.tags, q: criteria.q || undefined };
   }
 }

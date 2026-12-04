@@ -12,13 +12,23 @@ export type TournamentLogType =
   | 'tier-list.pulled'
   | 'tier-list.reverted'
   | 'settings.unlocked'
-  | 'settings.changed';
+  | 'settings.changed'
+  | 'signup.approved'
+  | 'signup.waitlisted'
+  | 'signup.denied'
+  | 'signup.reopened'
+  | 'team.coach-replaced'
+  | 'team.removed'
+  | 'teams.assigned'
+  | 'pool.created'
+  | 'pool.deleted'
+  | 'pool.changed';
 
 export type SettingChange = {
   field: string;
   label: string;
-  before: unknown;
-  after: unknown;
+  before?: unknown;
+  after?: unknown;
 };
 
 export type AffectedPick = {
@@ -34,6 +44,8 @@ export type TournamentLogEntry = {
   at: string;
   actorName: string | null;
   type: TournamentLogType;
+  tags: string[];
+  audience: LogAudience;
   summary: string;
   target?: { kind: string; id?: string; name?: string };
   before?: unknown;
@@ -49,10 +61,26 @@ export type TournamentLogEntry = {
   reason?: string;
 };
 
+export type TournamentLogTag = {
+  id: string;
+  label: string;
+  attention?: boolean;
+};
+
 export type TournamentLogPage = {
   entries: TournamentLogEntry[];
   next: number | null;
+  tags: TournamentLogTag[];
   visibility: 'participants' | 'public';
+  reader: LogAudience;
+};
+
+export type LogAudience = 'public' | 'coach' | 'organizer';
+
+export type TournamentLogQuery = {
+  tags?: string[];
+  q?: string;
+  before?: number;
 };
 
 @Injectable({ providedIn: 'root' })
@@ -60,9 +88,11 @@ export class TournamentLogService {
   private readonly api = inject(ApiService);
   private readonly league = inject(LeagueZoneService);
 
-  list(options: { types?: TournamentLogType[]; before?: number } = {}) {
+  list(options: TournamentLogQuery = {}) {
     const params: Record<string, string | number> = {};
-    if (options.types?.length) params['types'] = options.types.join(',');
+    if (options.tags?.length) params['tags'] = options.tags.join(',');
+    const q = options.q?.trim();
+    if (q) params['q'] = q;
     if (options.before !== undefined) params['before'] = options.before;
     return this.api.get<TournamentLogPage>(
       `leagues/${this.league.leagueSlug()}/tournaments/${this.league.tournamentSlug()}/log`,

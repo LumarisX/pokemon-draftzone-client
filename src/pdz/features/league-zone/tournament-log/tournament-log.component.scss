@@ -10,10 +10,22 @@
   gap: pdz.layout(stack);
 }
 
-.log__visibility {
-  @include pdz.text(meta);
-  margin: 0;
-  color: pdz.color(on-surface-muted);
+.log__controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: pdz.space(md);
+}
+
+.log__search {
+  flex: 1 1 14rem;
+  max-width: 22rem;
+}
+
+.log__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(xs);
 }
 
 .log__list {
@@ -23,6 +35,14 @@
   border: 1px solid pdz.color(border-subtle);
   border-radius: pdz.shape(corner-lg);
   background: pdz.color(raised);
+}
+
+.log__list--empty {
+  padding: pdz.layout(card-pad);
+}
+
+.log__edited {
+  color: pdz.color(on-surface-muted);
 }
 
 .log__entry {

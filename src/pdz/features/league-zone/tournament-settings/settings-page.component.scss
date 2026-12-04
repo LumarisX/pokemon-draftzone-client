@@ -32,6 +32,21 @@
   @include pdz.text(section-title);
 }
 
+.settings__note {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.settings__group {
+  margin: 0 0 pdz.space(md);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label-caps);
+
+  &:not(:first-child) {
+    margin-top: pdz.space(lg);
+  }
+}
+
 .settings__advanced {
   display: block;
   margin-top: pdz.space(lg);

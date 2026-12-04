@@ -44,7 +44,7 @@ const ALLOWED_LOGO_TYPES = [
         <div class="logo__actions">
           <label pdz-button color="neutral" [class.logo__busy]="uploading()">
             <pdz-icon name="upload" [size]="18" aria-hidden="true" />
-            {{ uploading() ? progress() + "%" : "Upload logo" }}
+            {{ uploading() ? progress() + "%" : "Upload Logo" }}
             <input
               class="logo__input"
               type="file"

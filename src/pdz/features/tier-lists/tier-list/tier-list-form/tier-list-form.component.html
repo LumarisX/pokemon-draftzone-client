@@ -46,7 +46,11 @@
   </pdz-page-header>
 
   @if (showLock()) {
-    <pdz-settings-lock [spec]="draftLock" [locked]="locked()" (unlock)="unlock()" />
+    <pdz-settings-lock
+      [text]="locked() ? draftLock.reason : draftLock.unlockedNote"
+      [locked]="locked()"
+      (unlock)="unlock()"
+    />
   }
 
   <div class="toolbar">

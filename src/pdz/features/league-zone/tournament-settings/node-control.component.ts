@@ -33,7 +33,12 @@ import { TournamentSettingsStore } from './tournament-settings.store';
     @let control = spec();
     @switch (control.kind) {
       @case ('text') {
-        <label pdz-field [label]="control.label" [required]="!!control.required">
+        <label
+          pdz-field
+          [label]="control.label"
+          [hint]="control.hint"
+          [required]="!!control.required"
+        >
           <input
             pdz-input
             type="text"

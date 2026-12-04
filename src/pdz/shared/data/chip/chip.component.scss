@@ -122,6 +122,10 @@ $sizes: (
   box-shadow: inset 0 0 0 1px var(--pdz-chip-line);
 }
 
+:host(.pdz-chip--selected[data-variant="outline"]) {
+  background-color: var(--pdz-chip-soft);
+}
+
 :host(.pdz-chip--disabled) {
   opacity: 0.6;
 }

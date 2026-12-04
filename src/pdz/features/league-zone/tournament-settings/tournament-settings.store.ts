@@ -36,7 +36,9 @@ import {
   draftNotStarted,
   nextSteps,
   poolErrors,
+  LockFacts,
   sectionById,
+  sectionKeys,
   sectionLock,
   settingsErrors,
   withEveryTiebreaker,
@@ -530,6 +532,10 @@ export class TournamentSettingsStore {
     return (this.draftValue() as unknown as Record<string, T>)[key];
   }
 
+  savedPoolChannel(poolId: string): string {
+    return this.savedPools().find((pool) => pool.id === poolId)?.channelId ?? '';
+  }
+
   write(key: string, value: unknown, poolId?: string | null): void {
     if (poolId) {
       this.patchPool(poolId, { [key]: value } as Partial<DraftPoolValue>);
@@ -564,10 +570,36 @@ export class TournamentSettingsStore {
     new Set(),
   );
 
+  readonly readOnly = computed(() => this.savedValue().completed);
+
+  readonly lockFacts = computed<LockFacts>(() => ({
+    draftStarted: this.savedPools().some(
+      (pool) => !draftNotStarted(pool.status),
+    ),
+    resultsIn: this.artifacts().schedule.playedCount > 0,
+  }));
+
+  readonly logNote = signal('');
+
+  sectionLockFor(section: SettingsSectionId) {
+    if (this.readOnly()) return null;
+    return sectionLock(sectionById(section), this.lockFacts());
+  }
+
   isLocked(section: SettingsSectionId): boolean {
+    if (this.readOnly()) return true;
     return (
-      sectionLock(sectionById(section), this.phase()) !== null &&
+      this.sectionLockFor(section) !== null &&
       !this.unlockedSections().has(section)
+    );
+  }
+
+  private unlockedWithChanges(): ('draft' | 'standings')[] {
+    const dirty = new Set<string>(this.dirtyKeys());
+    return [...this.unlockedSections()].filter(
+      (section): section is 'draft' | 'standings' =>
+        (section === 'draft' || section === 'standings') &&
+        sectionKeys(section).some((key) => dirty.has(key)),
     );
   }
 
@@ -605,14 +637,13 @@ export class TournamentSettingsStore {
       ...this.derivedWindowPatch(),
     };
     if (Object.keys(settings).length) {
-      const unlocked = [...this.unlockedSections()].filter(
-        (section): section is 'draft' | 'standings' =>
-          section === 'draft' || section === 'standings',
-      );
+      const unlocked = this.unlockedWithChanges();
+      const reason = this.logNote().trim();
       requests.push(
         this.manage.updateTournamentSettings({
           ...settings,
           ...(unlocked.length && { unlocked }),
+          ...(reason && { reason }),
         }),
       );
     }
@@ -630,6 +661,7 @@ export class TournamentSettingsStore {
             this.tiebreakersCustomizedValue.set(true);
           this.savedValue.set(clone(this.draftValue()));
           this.savedPools.set(clone(this.draftPools()));
+          this.logNote.set('');
           this.relock();
           this.saving.set(false);
         },
@@ -646,6 +678,7 @@ export class TournamentSettingsStore {
   revertSettings(): void {
     this.draftValue.set(clone(this.savedValue()));
     this.draftPools.set(clone(this.savedPools()));
+    this.logNote.set('');
     this.relock();
   }
 
@@ -1133,18 +1166,6 @@ export class TournamentSettingsStore {
         },
       }),
     );
-  }
-
-  applyPatch(patch: {
-    settings?: Partial<SettingsValue>;
-    pools?: Partial<DraftPoolValue>;
-  }): void {
-    if (patch.settings)
-      this.draftValue.update((current) => ({ ...current, ...patch.settings }));
-    if (patch.pools)
-      this.draftPools.update((pools) =>
-        pools.map((pool) => ({ ...pool, ...patch.pools })),
-      );
   }
 
   private patchPool(poolId: string, patch: Partial<DraftPoolValue>): void {

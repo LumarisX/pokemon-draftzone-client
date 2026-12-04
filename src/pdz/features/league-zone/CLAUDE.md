@@ -11,8 +11,13 @@ pages off the rail: Edit Rules (back to Rules) and Final Results (back to Overvi
 A `waiting` empty state on a tournament page uses `waitingMessage()` from
 `@pdz/features/league-zone/tournament-milestones` to append the next milestone.
 
-Changes that affect how a tournament is played land in its **Log** (`/log`, rail Reference
-group); give organizers a note field on those actions, not a separate dialog.
+Every organizer change (settings, rules, tier list, pools, sign-up approvals, team moves)
+lands in its **Log** (`/log`, rail Reference group) from creation on, with no "once live"
+gate; give organizers a note field on those actions, not a separate dialog. Each entry type
+has a server-set minimum reader (public, coach, organizer); the page marks entries above
+public with a lock chip and needs no change for a new type. The Log page
+filters by search plus tag chips, and tags come from the server (`TYPE_TAGS`), so a new log
+type needs no client change unless its details want a custom view.
 
 ## Organizers belong to the league (2026-11-29)
 
@@ -39,12 +44,16 @@ Results, Trades, Reports, Settings.
   only when it blocks the next phase, never for a setting with a default.
 - Applicant decisions save separately (`saveApplicants`) and refresh the roster without
   touching unsaved settings.
-- Settings that would rewrite what already happened lock by phase (`lock` on a section in
-  `SETTINGS_SECTIONS`: Draft Rules once a draft starts, Standings once the season starts):
-  visible but disabled under a lock bar; Unlock opens a confirm that says what changes; the
-  section relocks on save, revert or leaving the page. Pool turn order, duplicates and
-  timer length are `fixed` once that pool starts (the server refuses them), so they lock
-  with no Unlock. No warning banners on the page.
+- Settings that would rewrite what already happened lock on facts, never dates (`lock.when`
+  on a section in `SETTINGS_SECTIONS`: Draft Rules, trade limit included, once any pool
+  starts drafting; Standings once a result is recorded). Dates are editable, so a lock
+  keyed to one could be lifted by moving it. Locked sections stay visible but disabled
+  under a lock bar; Unlock opens a confirm that says what changes; the section relocks on
+  save, revert or leaving the page. A save sends `unlocked` only for sections it changed,
+  and the save bar's log note goes out as `reason`. Pool turn order, duplicates and timer
+  length are `fixed` once that pool starts (the server refuses them), so they lock with no
+  Unlock. A completed tournament is read-only, with one bar pointing to Final Results. No
+  warning banners on the page.
 - Completing a tournament goes only through the Final Results review page
   (`manage/final-results`, `store.setCompleted`), never a settings toggle; the server
   snapshots each team's placement, record and MVP, and the league's Hall of Fame

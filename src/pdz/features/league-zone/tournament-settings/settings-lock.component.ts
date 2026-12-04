@@ -6,7 +6,6 @@ import {
 } from '@angular/core';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
-import { SectionLock } from './settings-schema';
 
 @Component({
   selector: 'pdz-settings-lock',
@@ -20,10 +19,9 @@ import { SectionLock } from './settings-schema';
         [size]="20"
         aria-hidden="true"
       />
-      <p class="lock__text">
-        {{ locked() ? spec().reason : spec().unlockedNote }}
-      </p>
-      @if (locked()) {
+      <p class="lock__text">{{ text() }}</p>
+      <ng-content />
+      @if (locked() && unlockable()) {
         <button
           pdz-button
           type="button"
@@ -41,7 +39,8 @@ import { SectionLock } from './settings-schema';
   styleUrl: './settings-lock.component.scss',
 })
 export class SettingsLockComponent {
-  readonly spec = input.required<SectionLock>();
+  readonly text = input.required<string>();
   readonly locked = input.required<boolean>();
+  readonly unlockable = input(true);
   readonly unlock = output<void>();
 }

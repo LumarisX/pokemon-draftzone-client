@@ -24,7 +24,7 @@ export const TIEBREAKER_OPTIONS: readonly {
   {
     value: 'pokemonDiff',
     label: 'Pokémon Differential',
-    help: "Each game's winner's remaining Pokémon, plus for the winner and minus for the loser.",
+    help: 'Pokémon left at the end of each game, plus or minus.',
   },
   {
     value: 'strengthOfSchedule',
@@ -71,14 +71,16 @@ export type SettingsSectionId =
   | 'signup'
   | 'listing'
   | 'draft'
-  | 'trades'
   | 'season'
   | 'standings'
-  | 'prizes'
-  | 'discord';
+  | 'notifications';
+
+export type LockTrigger = 'draftStarted' | 'resultsIn';
+
+export type LockFacts = Record<LockTrigger, boolean>;
 
 export interface SectionLock {
-  from: Lifecycle;
+  when: LockTrigger;
   reason: string;
   unlockTitle: string;
   unlockMessage: string;
@@ -94,12 +96,12 @@ export interface SettingsSection {
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { id: 'general', label: 'General' },
   { id: 'signup', label: 'Sign-Ups' },
-  { id: 'listing', label: 'Listing' },
+  { id: 'listing', label: 'Listing & Prizes' },
   {
     id: 'draft',
     label: 'Draft Rules',
     lock: {
-      from: 'draft',
+      when: 'draftStarted',
       reason:
         'Locked because the draft has started. Coaches drafted under these rules.',
       unlockTitle: 'Unlock Draft Rules?',
@@ -109,15 +111,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
         'Unlocked. Changes apply to every team when you save, and the section locks again after.',
     },
   },
-  { id: 'trades', label: 'Trades' },
   { id: 'season', label: 'Season' },
   {
     id: 'standings',
     label: 'Standings',
     lock: {
-      from: 'season',
+      when: 'resultsIn',
       reason:
-        'Locked because the season has started. Coaches can already see the standings.',
+        'Locked because results are in. Coaches already see these standings.',
       unlockTitle: 'Unlock Standings?',
       unlockMessage:
         'Changing points, tiebreakers or forfeit scores re-ranks every team from the results already recorded. Coaches see the new order as soon as you save.',
@@ -125,8 +126,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
         'Unlocked. The standings are re-ranked when you save, and the section locks again after.',
     },
   },
-  { id: 'prizes', label: 'Prizes' },
-  { id: 'discord', label: 'Discord' },
+  { id: 'notifications', label: 'Notifications' },
 ];
 
 export function sectionById(id: SettingsSectionId): SettingsSection {
@@ -151,7 +151,7 @@ export const SIGNUP_QUESTION_TYPE_OPTIONS: readonly ChoiceOption[] = [
   { value: 'long', label: 'Long Text' },
   { value: 'choice', label: 'Pick One' },
   { value: 'multi', label: 'Pick Many' },
-  { value: 'boolean', label: 'Yes / no' },
+  { value: 'boolean', label: 'Yes / No' },
 ];
 
 export interface SignUpQuestionValue {
@@ -369,9 +369,9 @@ export type CustomSlot =
   | 'discord-channels'
   | 'invite-link'
   | 'signup-questions'
-  | 'pool-channel'
   | 'pool-window'
-  | 'pool-order';
+  | 'pool-order'
+  | 'pool-channels';
 
 export type ControlSpecFor<V> = {
   showWhen?: (value: V) => boolean;
@@ -382,6 +382,7 @@ export type ControlSpecFor<V> = {
       key: KeysOfType<V, string>;
       label: string;
       placeholder?: string;
+      hint?: string;
       maxLength?: number;
       required?: boolean;
     }
@@ -456,11 +457,11 @@ export interface NodeFor<V> {
 
 export interface SettingsNode extends NodeFor<SettingsValue> {
   section: SettingsSectionId;
+  group?: string;
   requiresTierList?: boolean;
 }
 
-export const TIER_LIST_GATE_REASON =
-  'Attach a tier list first — it sets the format, the ruleset and the tiers.';
+export const TIER_LIST_GATE_REASON = 'Attach a tier list under Draft Rules first.';
 
 export interface PoolNode extends NodeFor<DraftPoolValue> {
   span?: 'full';
@@ -569,7 +570,7 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     id: 'general.name',
     section: 'general',
     title: 'Name & Description',
-    help: "The name appears on the tournament page, in your league, on every coach's My Leagues and in Discord posts. The description sits under it on the tournament page, and on Find a League if you list the tournament there.",
+    help: 'Shown on the tournament page, My Leagues and Discord posts.',
     controls: [
       {
         kind: 'text',
@@ -585,22 +586,40 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     id: 'general.logo',
     section: 'general',
     title: 'Logo',
-    help: 'Shown beside the tournament name across the site. Square images look best. Without one, the DraftZone logo stands in.',
+    help: 'Square images work best. Without one, the DraftZone logo shows.',
     controls: [
       { kind: 'custom', slot: 'logo', label: 'Tournament Logo', keys: ['logo'] },
     ],
   },
   {
-    id: 'signup.deadline',
-    section: 'signup',
-    title: 'Sign-Up Deadline',
-    help: 'The sign-up form closes on its own at this time, even if access below is still open. You can keep reviewing anyone who applied before then.',
+    id: 'general.discord',
+    section: 'general',
+    title: 'Discord Invite',
+    help: 'Adds a Join Discord button to the tournament page.',
     controls: [
       {
-        kind: 'datetime',
-        key: 'signUpDeadline',
-        label: 'Closes At',
-        required: true,
+        kind: 'text',
+        key: 'discord',
+        label: 'Invite Link',
+        placeholder: 'https://discord.gg/…',
+      },
+    ],
+  },
+  {
+    id: 'general.log',
+    section: 'general',
+    title: 'Tournament Log',
+    help: 'Records every organizer change; sign-up and team entries stay private.',
+    controls: [
+      {
+        kind: 'choice',
+        key: 'logVisibility',
+        label: 'Who Can Read the Log',
+        as: 'radio',
+        options: [
+          { value: 'participants', label: 'Coaches and organizers' },
+          { value: 'public', label: 'Anyone' },
+        ],
       },
     ],
   },
@@ -608,7 +627,7 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     id: 'signup.access',
     section: 'signup',
     title: 'Who Can Sign Up',
-    help: 'Anyone can apply puts a Sign Up button on the tournament page. Invite link only hides that button, so people need the link you share to apply; the tournament itself stays visible. Closed stops new applications. Every applicant still waits for you to approve them on Sign-Ups.',
+    help: 'Every applicant still waits for your approval on Sign-Ups.',
     controls: [
       {
         kind: 'choice',
@@ -629,29 +648,24 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     ],
   },
   {
-    id: 'signup.discord',
+    id: 'signup.deadline',
     section: 'signup',
-    title: 'Discord',
-    help: 'When this is on, coaches must connect their Discord account to sign up instead of typing a name. It lets the bot ping them and give them the coach role reliably, even if they rename their account.',
+    title: 'Sign-Up Deadline',
+    help: 'The form closes at this time, even while access is open.',
     controls: [
-      { kind: 'toggle', key: 'requireDiscord', label: 'Require Discord' },
+      {
+        kind: 'datetime',
+        key: 'signUpDeadline',
+        label: 'Closes At',
+        required: true,
+      },
     ],
-  },
-  {
-    id: 'signup.questions',
-    section: 'signup',
-    title: 'Questions',
-    advanced: true,
-    hint: 'Extra questions on the sign-up form.',
-    help: 'Every form already asks for a name, Showdown name, Discord, timezone and team name. Add your own here, such as experience or availability. The answers show on each applicant in Sign-Ups.',
-    controls: [{ kind: 'custom', slot: 'signup-questions', keys: ['signUpQuestions'] }],
   },
   {
     id: 'signup.capacity',
     section: 'signup',
     title: 'Team Limit',
-    advanced: true,
-    help: 'The most teams the tournament takes. Sign-ups stay open past the limit, so extra applicants form a waitlist you can pull from if a coach drops.',
+    help: 'Applicants past the limit can wait on a waitlist.',
     controls: [
       { kind: 'toggle', key: 'maxTeamsEnabled', label: 'Limit the roster' },
       {
@@ -664,16 +678,36 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     ],
   },
   {
+    id: 'signup.discord',
+    section: 'signup',
+    title: 'Discord Account',
+    help: 'Lets the bot ping coaches and grant roles even after renames.',
+    controls: [
+      {
+        kind: 'toggle',
+        key: 'requireDiscord',
+        label: 'Coaches must connect Discord to sign up',
+      },
+    ],
+  },
+  {
+    id: 'signup.questions',
+    section: 'signup',
+    title: 'Extra Questions',
+    advanced: true,
+    help: 'Name, Showdown, Discord, timezone and team name are always asked.',
+    controls: [{ kind: 'custom', slot: 'signup-questions', keys: ['signUpQuestions'] }],
+  },
+  {
     id: 'listing.ad',
     section: 'listing',
-    title: 'Find a League Listing',
-    hint: 'Shown on Find a League until sign-ups close.',
-    help: 'Find a League is the public list of tournaments looking for coaches. List yours to appear there until sign-ups close. Skill level, prize value and platforms help coaches find a tournament that suits them.',
+    title: 'Find a League',
+    help: 'Listed tournaments show on Find a League until sign-ups close.',
     controls: [
       {
         kind: 'toggle',
         key: 'adAdvertise',
-        label: 'List this tournament publicly',
+        label: 'List this tournament on Find a League',
       },
       {
         kind: 'choice',
@@ -708,12 +742,33 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
       },
     ],
   },
+  {
+    id: 'listing.prizes',
+    section: 'listing',
+    title: 'Prize Split',
+    help: "Each place's share of the prize pool. Leave empty for none.",
+    controls: [{ kind: 'custom', slot: 'prize-split', keys: ['prizeSplit'] }],
+    validate: (v) => {
+      if (!v.prizeSplit.length) return null;
+      const total = v.prizeSplit.reduce((sum, share) => sum + share.percent, 0);
+      return total === 100 ? null : `Prize shares total ${total}%, not 100%.`;
+    },
+  },
 
+  {
+    id: 'draft.tiers',
+    section: 'draft',
+    title: 'Tier List',
+    help: 'Sets the format, legal Pokémon and costs. Required and Limit cap picks per tier.',
+    controls: [
+      { kind: 'custom', slot: 'tier-requirements', keys: ['tierRequirements'] },
+    ],
+  },
   {
     id: 'draft.roster',
     section: 'draft',
     title: 'Roster Size & Budget',
-    help: "Every coach must draft at least the minimum number of Pokémon and can't go past the maximum. With a point budget, each Pokémon costs the points its tier is worth on the tier list, and a team can't spend more than its budget.",
+    help: "With a budget, each Pokémon costs its tier's points.",
     controls: [
       { kind: 'number', key: 'draftCountMin', label: 'Minimum Roster', min: 1 },
       { kind: 'number', key: 'draftCountMax', label: 'Maximum Roster', min: 1 },
@@ -736,22 +791,41 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         ? 'Minimum roster size cannot exceed the maximum.'
         : null,
   },
+
   {
-    id: 'draft.tiers',
-    section: 'draft',
-    title: 'Tier List',
-    hint: 'Sets the format, the costs and which Pokémon are legal.',
-    help: 'The tier list decides the format, which Pokémon can be drafted and what each one costs. Attaching one copies it into this tournament, so later edits by its author never reprice your draft. Required and Limit set how many picks each team must, or may, take from a tier.',
+    id: 'season.window',
+    section: 'season',
+    title: 'Season Window',
+    help: 'The standings go live when the season starts.',
     controls: [
-      { kind: 'custom', slot: 'tier-requirements', keys: ['tierRequirements'] },
+      { kind: 'datetime', key: 'seasonStart', label: 'Season Starts' },
+      { kind: 'datetime', key: 'seasonEnd', label: 'Season Ends' },
+    ],
+    validate: (v) =>
+      v.seasonStart && v.seasonEnd && v.seasonEnd < v.seasonStart
+        ? 'The season ends before it starts.'
+        : null,
+  },
+  {
+    id: 'season.reporting',
+    section: 'season',
+    title: 'Match Pages',
+    help: 'Coach-submitted results count once an organizer approves them.',
+    controls: [
+      {
+        kind: 'toggle',
+        key: 'coachReporting',
+        label: 'Coaches submit their own results',
+      },
+      { kind: 'toggle', key: 'matchupChat', label: 'Enable matchup chat' },
     ],
   },
   {
-    id: 'trades.points',
-    section: 'trades',
-    title: 'Trade Points',
+    id: 'draft.trades',
+    section: 'draft',
+    title: 'Trades',
     requiresTierList: true,
-    help: "Every trade spends trade points for the teams in it. With a limit, a team can't spend more than this across the whole season, so nobody rebuilds their roster through trades.",
+    help: 'Caps the trade points each team can spend all season.',
     controls: [
       {
         kind: 'toggle',
@@ -770,29 +844,26 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
   },
 
   {
-    id: 'season.window',
-    section: 'season',
-    title: 'Season Window',
-    help: 'On the start date the tournament moves from its draft into its season, and the standings go live. After the end date it counts as finished, ready for you to review the final results.',
-    controls: [
-      { kind: 'datetime', key: 'seasonStart', label: 'Season Starts' },
-      { kind: 'datetime', key: 'seasonEnd', label: 'Season Ends' },
-    ],
-    validate: (v) =>
-      v.seasonStart && v.seasonEnd && v.seasonEnd < v.seasonStart
-        ? 'The season ends before it starts.'
-        : null,
-  },
-  {
-    id: 'standings.scoring',
+    id: 'standings.points',
     section: 'standings',
-    title: 'Scoring',
-    hint: 'Ranked by points, then each tiebreaker in order.',
-    help: 'Teams are ranked by points: what a win, draw or loss is worth. Teams on the same points are split by the tiebreakers, top to bottom. The differential is the number shown beside each team every round: Pokémon differential counts the Pokémon a winner had left, game differential counts games won minus games lost.',
+    title: 'Points',
+    help: 'Teams are ranked by points first.',
     controls: [
       { kind: 'number', key: 'pointsWin', label: 'Points for a Win', min: 0, max: 10 },
       { kind: 'number', key: 'pointsDraw', label: 'Points for a Draw', min: 0, max: 10 },
       { kind: 'number', key: 'pointsLoss', label: 'Points for a Loss', min: 0, max: 10 },
+    ],
+    validate: (v) =>
+      v.pointsLoss <= v.pointsDraw && v.pointsDraw <= v.pointsWin
+        ? null
+        : 'A loss cannot be worth more than a draw, or a draw more than a win.',
+  },
+  {
+    id: 'standings.tiebreakers',
+    section: 'standings',
+    title: 'Differential & Tiebreakers',
+    help: 'Teams level on points are split top to bottom.',
+    controls: [
       {
         kind: 'choice',
         key: 'diffMode',
@@ -807,18 +878,13 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         keys: ['tiebreakers'],
       },
     ],
-    validate: (v) =>
-      v.pointsLoss <= v.pointsDraw && v.pointsDraw <= v.pointsWin
-        ? null
-        : 'A loss cannot be worth more than a draw, or a draw more than a win.',
   },
   {
     id: 'standings.forfeits',
     section: 'standings',
     title: 'Forfeits',
     advanced: true,
-    hint: "The score recorded when a match isn't played.",
-    help: 'When a match is forfeited, the team that showed up is credited with a win by this margin: this many games for game differential, and this many Pokémon left for Pokémon differential.',
+    help: 'A forfeit counts as a win by this margin.',
     controls: [
       {
         kind: 'number',
@@ -834,91 +900,60 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
       },
     ],
   },
-  {
-    id: 'season.reporting',
-    section: 'season',
-    title: 'Match Pages',
-    help: "With coach reporting on, coaches enter their own match results, and each report waits for an organizer to approve it before it counts. Matchup chat gives the two coaches in a match a place on its page to talk and set a time.",
-    controls: [
-      {
-        kind: 'toggle',
-        key: 'coachReporting',
-        label: 'Coaches submit their own results',
-      },
-      { kind: 'toggle', key: 'matchupChat', label: 'Enable matchup chat' },
-    ],
-  },
-  {
-    id: 'season.log',
-    section: 'season',
-    title: 'Tournament Log',
-    help: "The log records every tier list swap and edit once sign-ups open, every unlock of a locked section, and every change to draft and standings rules, with who made it and any note they left. Coaches and organizers can always read it; make it public to let anyone check the tournament was run fairly. Entries can't be edited or deleted.",
-    controls: [
-      {
-        kind: 'choice',
-        key: 'logVisibility',
-        label: 'Who Can Read the Log',
-        as: 'radio',
-        options: [
-          { value: 'participants', label: 'Coaches and organizers' },
-          { value: 'public', label: 'Anyone' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'prizes.split',
-    section: 'prizes',
-    title: 'Prize Split',
-    help: 'How the prize pool is shared between the top finishers, as a percentage for each place. The shares must add up to 100%. Leave it empty if there are no prizes.',
-    controls: [{ kind: 'custom', slot: 'prize-split', keys: ['prizeSplit'] }],
-    validate: (v) => {
-      if (!v.prizeSplit.length) return null;
-      const total = v.prizeSplit.reduce((sum, share) => sum + share.percent, 0);
-      return total === 100 ? null : `Prize shares total ${total}%, not 100%.`;
-    },
-  },
 
   {
-    id: 'discord.invite',
-    section: 'discord',
-    title: 'Discord Server',
-    hint: 'A join link on the tournament page.',
-    help: 'Puts a Join Discord button on the tournament page so coaches can find your server. It works whether or not the bot is connected.',
+    id: 'notify.discord.server',
+    section: 'notifications',
+    group: 'Discord',
+    title: 'Server',
+    help: 'The DraftZone bot posts and pings in the server you link.',
+    controls: [
+      { kind: 'custom', slot: 'discord-link', keys: ['discordGuildId'] },
+    ],
+  },
+  {
+    id: 'notify.discord.signups',
+    section: 'notifications',
+    group: 'Discord',
+    title: 'Sign-Up Posts',
+    help: 'Each new application posts to this channel.',
+    showWhen: (v) => !!v.discordGuildId,
     controls: [
       {
-        kind: 'text',
-        key: 'discord',
-        label: 'Invite Link',
-        placeholder: 'https://discord.gg/…',
+        kind: 'custom',
+        slot: 'discord-channels',
+        keys: ['discordSignUpChannelId'],
       },
     ],
   },
   {
-    id: 'discord.bot',
-    section: 'discord',
-    title: 'Discord Bot',
-    hint: 'Posts picks, assigns the coach role and mirrors sign-ups.',
-    help: 'Add the DraftZone bot to your server and it posts each pick, pings the coach whose turn it is, can give approved coaches a role, and posts new sign-ups to a channel you choose. The role ID comes from Discord: right-click the role with Developer Mode on and copy its ID.',
+    id: 'notify.discord.draft',
+    section: 'notifications',
+    group: 'Discord',
+    title: 'Draft Posts',
+    help: 'Picks post here, and the coach on the clock is pinged.',
+    showWhen: (v) => !!v.discordGuildId,
+    controls: [{ kind: 'custom', slot: 'pool-channels', keys: [] }],
+  },
+  {
+    id: 'notify.discord.role',
+    section: 'notifications',
+    group: 'Discord',
+    title: 'Coach Role',
+    help: 'Gives approved coaches a role in your server.',
+    showWhen: (v) => !!v.discordGuildId,
     controls: [
-      { kind: 'custom', slot: 'discord-link', keys: ['discordGuildId'] },
       {
         kind: 'text',
         key: 'discordCoachRoleId',
         label: 'Coach Role ID',
-        showWhen: (v) => !!v.discordGuildId,
+        hint: 'With Developer Mode on, right-click the role and copy its ID.',
       },
       {
         kind: 'toggle',
         key: 'discordAutoGrantCoachRole',
         label: 'Grant the coach role on approval',
-        showWhen: (v) => !!v.discordGuildId && !!v.discordCoachRoleId,
-      },
-      {
-        kind: 'custom',
-        slot: 'discord-channels',
-        keys: ['discordSignUpChannelId'],
-        showWhen: (v) => !!v.discordGuildId,
+        showWhen: (v) => !!v.discordCoachRoleId,
       },
     ],
   },
@@ -928,21 +963,13 @@ export const POOL_NODES: readonly PoolNode[] = [
   {
     id: 'pool.name',
     title: 'Pool Name',
-    help: "Shown on this pool's draft board and in the tournament nav. Coaches only see it when the tournament has more than one pool.",
+    help: 'Coaches see it only when there is more than one pool.',
     controls: [{ kind: 'text', key: 'name', label: 'Name', maxLength: 60 }],
-  },
-  {
-    id: 'pool.channel',
-    title: 'Discord Channel',
-    advanced: true,
-    hint: 'Where picks and turn alerts post.',
-    help: "The Discord channel where this pool's picks post and the coach on the clock is pinged. The bot has to be connected under Discord first.",
-    controls: [{ kind: 'custom', slot: 'pool-channel', keys: ['channelId'] }],
   },
   {
     id: 'pool.window',
     title: 'Draft Window',
-    help: "When this pool's draft opens and when it should be finished. Coaches see the opening time on the tournament page. The tournament's draft window runs from the earliest pool opening to the latest close.",
+    help: 'Coaches see the opening time on the tournament page.',
     controls: [
       {
         kind: 'custom',
@@ -958,9 +985,7 @@ export const POOL_NODES: readonly PoolNode[] = [
   {
     id: 'pool.order',
     title: 'How Teams Pick',
-    advanced: true,
-    hint: 'Locks once the draft starts.',
-    help: 'With turns, coaches pick one at a time. Snake order reverses every round (1 to 10, then 10 to 1), so the team picking last in one round picks first in the next; linear runs 1 to 10 every round. Without turns, every coach picks whenever they like until their roster is full. Letting more than one team draft the same Pokémon suits large or casual events.',
+    help: 'Snake reverses the order each round; linear repeats it.',
     controls: [
       {
         kind: 'toggle',
@@ -983,13 +1008,18 @@ export const POOL_NODES: readonly PoolNode[] = [
         label: 'Let more than one team draft the same Pokémon',
         fixed: true,
       },
+      {
+        kind: 'toggle',
+        key: 'allowRemovals',
+        label: 'Coaches can take back a pick on their turn',
+        showWhen: (pool) => pool.sequentialTurns,
+      },
     ],
   },
   {
     id: 'pool.timer',
     title: 'Pick Timer',
-    advanced: true,
-    help: 'Each coach gets this long to make a pick. A missed pick moves to the end of the round instead of holding everyone up. You can switch the timer off and on during the draft, but its length is set before the draft starts.',
+    help: 'A missed pick moves to the end of the round.',
     showWhen: (pool) => pool.sequentialTurns,
     controls: [
       { kind: 'toggle', key: 'pickTimerEnabled', label: 'Time each pick' },
@@ -1005,36 +1035,30 @@ export const POOL_NODES: readonly PoolNode[] = [
     ],
   },
   {
-    id: 'pool.access',
-    title: 'Coach Access',
-    advanced: true,
-    help: 'With own team only, coaches see just their own picks until the draft ends; organizers always see every pick, and switching to everyone reveals them early. Pick removals let a coach take back a pick during a turn-based draft.',
-    controls: [
-      {
-        kind: 'choice',
-        key: 'picksVisibleTo',
-        label: 'Who sees picks',
-        options: PICK_VISIBILITIES,
-        as: 'radio',
-      },
-      {
-        kind: 'toggle',
-        key: 'allowRemovals',
-        label: 'Allow pick removals',
-        showWhen: (pool) => pool.sequentialTurns,
-      },
-    ],
-  },
-  {
     id: 'pool.teams',
-    title: 'Teams',
+    title: 'Teams & Pick Order',
     span: 'full',
-    help: "The teams drafting in this pool, in the order they pick. Drag to reorder, or randomize the order so it's shuffled when the draft opens. The order can't change once the draft has started.",
+    help: 'Drag to set the order, or shuffle it when the draft opens.',
     controls: [
       {
         kind: 'custom',
         slot: 'pool-order',
         keys: ['teams', 'useRandomSeeding'],
+      },
+    ],
+  },
+  {
+    id: 'pool.access',
+    title: 'Hidden Picks',
+    advanced: true,
+    help: 'Organizers always see every pick.',
+    controls: [
+      {
+        kind: 'choice',
+        key: 'picksVisibleTo',
+        label: 'Who Sees Picks',
+        options: PICK_VISIBILITIES,
+        as: 'radio',
       },
     ],
   },
@@ -1044,19 +1068,17 @@ export function nodesForSection(section: SettingsSectionId): SettingsNode[] {
   return SETTINGS_NODES.filter((node) => node.section === section);
 }
 
-export function lifecycleReached(current: Lifecycle, from: Lifecycle): boolean {
-  return LIFECYCLE_ORDER.indexOf(current) >= LIFECYCLE_ORDER.indexOf(from);
-}
-
 export function sectionLock(
   section: SettingsSection,
-  phase: Lifecycle,
+  facts: LockFacts,
 ): SectionLock | null {
   if (!section.lock) return null;
-  return lifecycleReached(phase, section.lock.from) ? section.lock : null;
+  return facts[section.lock.when] ? section.lock : null;
 }
-export type SettingsAnchor =
-  | 'setup'
+
+export function sectionKeys(section: SettingsSectionId): string[] {
+  return nodesForSection(section).flatMap((node) => nodeKeys(node as AnyNode));
+}export type SettingsAnchor =
   | SettingsSectionId
   | 'pools'
   | 'organizers'

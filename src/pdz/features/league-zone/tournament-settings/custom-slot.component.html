@@ -110,11 +110,11 @@
           variant="outlined"
           color="neutral"
           size="sm"
+          icon="add"
           [disabled]="disabled()"
           (click)="addShare()"
         >
-          <pdz-icon name="add" [size]="16" aria-hidden="true" />
-          Add place
+          Add Place
         </button>
         <span class="slot-prizes__total">{{ prizeTotal() }}% allocated</span>
       </div>
@@ -135,14 +135,12 @@
         </div>
         @if (!link.verified) {
           <p class="slot-discord__note">
-            This server was entered by ID before server linking existed. Link it
-            with a code to confirm you manage it.
+            Relink with a code to confirm you manage this server.
           </p>
         }
       } @else {
         <p class="slot-discord__note">
-          Link the Discord server DraftZone should post to and assign roles in.
-          The DraftZone bot has to be in that server.
+          Add the DraftZone bot to your server, then link it here.
         </p>
       }
 
@@ -157,15 +155,15 @@
           />
         </label>
         <p class="slot-discord__note">
-          Someone with the Manage Server permission has to run it. The code
-          works once and expires at {{ code.expiresAt | date: 'shortTime' }}.
+          Needs Manage Server. Works once, until
+          {{ code.expiresAt | date: 'shortTime' }}.
         </p>
         <div class="slot-discord__actions">
           <button pdz-button type="button" size="sm" variant="outlined" (click)="copyLinkCommand(code.command)">
             Copy Command
           </button>
           <button pdz-button type="button" size="sm" [disabled]="linkBusy()" (click)="checkLink()">
-            I've run it
+            Check Link
           </button>
         </div>
       } @else {
@@ -178,7 +176,7 @@
             [disabled]="disabled() || linkBusy()"
             (click)="createLinkCode()"
           >
-            {{ discordLink() ? 'Link a different server' : 'Link a Discord server' }}
+            {{ discordLink() ? 'Link a Different Server' : 'Link a Discord Server' }}
           </button>
           @if (discordLink()) {
             <button
@@ -316,8 +314,7 @@
 
           @if (question.archived) {
             <p class="slot-questions__note">
-              Retired. It is no longer asked, and answers already given still
-              show on the applicant.
+              Retired. No longer asked; past answers still show.
             </p>
           }
         </div>
@@ -329,11 +326,11 @@
         variant="outlined"
         color="neutral"
         size="sm"
+        icon="add"
         [disabled]="disabled()"
         (click)="addQuestion()"
       >
-        <pdz-icon name="add" [size]="16" aria-hidden="true" />
-        Add question
+        Add Question
       </button>
     </div>
   }
@@ -349,7 +346,7 @@
             <button pdz-button type="button" size="sm" variant="outlined" (click)="copyInvite(url)">
               Copy Link
             </button>
-            <button pdz-button type="button" size="sm" variant="outlined" color="danger" (click)="rotateInvite()">
+            <button pdz-button type="button" size="sm" variant="outlined" color="danger" [disabled]="disabled()" (click)="rotateInvite()">
               Rotate
             </button>
           </div>
@@ -365,30 +362,45 @@
     }
   }
 
-  @case ('pool-channel') {
-    <div class="slot-channel">
-      <label pdz-field label="Channel ID" class="slot-channel__field">
-        <input
-          pdz-input
-          type="text"
-          placeholder="e.g. 123456789012345678"
-          [disabled]="disabled()"
-          [ngModel]="poolChannelId()"
-          (ngModelChange)="setPoolValue('channelId', $event)"
-          [ngModelOptions]="{ standalone: true }"
-        />
-      </label>
-      <button
-        pdz-button
-        type="button"
-        size="sm"
-        variant="outlined"
-        color="neutral"
-        [disabled]="disabled() || !poolChannelId()"
-      >
-        Send Test Message
-      </button>
-    </div>
+  @case ('pool-channels') {
+    @if (store.pools().length) {
+      <div class="slot-channels">
+        @for (pool of store.pools(); track pool.id) {
+          <div class="slot-channel">
+            <label
+              pdz-field
+              class="slot-channel__field"
+              [label]="multiPool() ? pool.name + ' Channel ID' : 'Channel ID'"
+              [hint]="channelUnsaved(pool.id) && pool.channelId ? 'Save before sending a test.' : undefined"
+            >
+              <input
+                pdz-input
+                type="text"
+                placeholder="e.g. 123456789012345678"
+                [disabled]="disabled()"
+                [ngModel]="pool.channelId"
+                (ngModelChange)="store.write('channelId', $event, pool.id)"
+                [ngModelOptions]="{ standalone: true }"
+              />
+            </label>
+            <button
+              pdz-button
+              type="button"
+              size="sm"
+              variant="outlined"
+              color="neutral"
+              [loading]="testingPool() === pool.id"
+              [disabled]="disabled() || !pool.channelId || channelUnsaved(pool.id)"
+              (click)="sendTestMessage(pool.id)"
+            >
+              Send Test Message
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="slot-empty">Create a draft pool to choose its channel.</p>
+    }
   }
 
   @case ('pool-window') {
@@ -421,11 +433,11 @@
           variant="ghost"
           color="neutral"
           class="slot-window__apply"
+          icon="content_copy"
           [disabled]="disabled()"
           (click)="applyWindowToAll()"
         >
-          <pdz-icon name="content_copy" [size]="16" aria-hidden="true" />
-          Apply to all pools
+          Apply to All Pools
         </button>
       }
     </div>

@@ -19,6 +19,9 @@ import { IconComponent } from '@pdz/shared/images/icon/icon.component';
             {{ message }}
           </span>
         }
+        <div class="bar__extra">
+          <ng-content />
+        </div>
         <div class="bar__actions">
           <button
             pdz-button

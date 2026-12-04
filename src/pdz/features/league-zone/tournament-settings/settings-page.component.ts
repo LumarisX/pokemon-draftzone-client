@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GuardsUnsavedChanges } from '@pdz/core/guards/unsaved-changes/unsaved-changes.guard';
 import {
@@ -30,7 +32,6 @@ import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { TabNavLinkComponent } from '@pdz/shared/layout/tab-nav/tab-nav-link.component';
 import { TabNavComponent } from '@pdz/shared/layout/tab-nav/tab-nav.component';
 import { DisclosureComponent } from '@pdz/shared/layout/disclosure/disclosure.component';
-import { QuickSetupComponent } from './quick-setup.component';
 import { SaveBarComponent } from '@pdz/shared/feedback/save-bar/save-bar.component';
 import { SettingsLockComponent } from './settings-lock.component';
 import { SettingsNodeComponent } from './settings-node.component';
@@ -50,7 +51,6 @@ import {
   nodeVisible,
   nodesForSection,
   sectionById,
-  sectionLock,
 } from './settings-schema';
 import {
   EMPTY_SETTINGS,
@@ -58,39 +58,32 @@ import {
 } from './tournament-settings.store';
 
 const HIDDEN_WHEN_COLLAPSED = new Set(['pool.name']);
-const QUICK_SETUP_SETTINGS = new Set(['diffMode', 'tiebreakers']);
-const QUICK_SETUP_POOL = new Set([
-  'sequentialTurns',
-  'allowDuplicates',
-  'pickTimerEnabled',
-  'pickTimerMinutes',
-]);
 
 type Block =
-  | { kind: 'quick' }
   | { kind: 'nodes'; section: SettingsSectionId }
   | { kind: 'pools' }
   | { kind: 'organizers' }
   | { kind: 'completion' };
 
-type NodeEntry = { node: SettingsNode; gated: boolean };
+type NodeEntry = {
+  node: SettingsNode;
+  gated: boolean;
+  heading: string | null;
+};
 
 function differs(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) !== JSON.stringify(b);
 }
 
 const BLOCKS: readonly Block[] = [
-  { kind: 'quick' },
   { kind: 'nodes', section: 'general' },
   { kind: 'nodes', section: 'signup' },
   { kind: 'nodes', section: 'listing' },
   { kind: 'nodes', section: 'draft' },
   { kind: 'pools' },
-  { kind: 'nodes', section: 'trades' },
   { kind: 'nodes', section: 'season' },
   { kind: 'nodes', section: 'standings' },
-  { kind: 'nodes', section: 'prizes' },
-  { kind: 'nodes', section: 'discord' },
+  { kind: 'nodes', section: 'notifications' },
   { kind: 'organizers' },
   { kind: 'completion' },
 ];
@@ -99,8 +92,10 @@ const BLOCKS: readonly Block[] = [
   selector: 'pdz-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    FormsModule,
     RouterLink,
     ButtonComponent,
+    InputDirective,
     CardComponent,
     DisclosureComponent,
     EmptyStateComponent,
@@ -108,7 +103,6 @@ const BLOCKS: readonly Block[] = [
     PageComponent,
     PageHeaderComponent,
     PageSectionsComponent,
-    QuickSetupComponent,
     SaveBarComponent,
     SettingsLockComponent,
     SettingsNodeComponent,
@@ -155,9 +149,13 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
         section.id,
         nodesForSection(section.id)
           .filter((node) => nodeVisible(node as AnyNode, value))
-          .map((node) => ({
+          .map((node, index, list) => ({
             node,
             gated: node.requiresTierList === true && !attached,
+            heading:
+              node.group && node.group !== list[index - 1]?.group
+                ? node.group
+                : null,
           })),
       );
     }
@@ -198,8 +196,7 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
           nodeKeys(node as AnyNode).some((key) =>
             key === 'tiebreakers'
               ? this.store.tiebreakersCustomized()
-              : !QUICK_SETUP_SETTINGS.has(key) &&
-                differs(value[key], defaults[key]),
+              : differs(value[key], defaults[key]),
           ),
       );
       if (changed) anchors.add(section.id);
@@ -217,9 +214,7 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
           issues.has(node.id) ||
           nodeKeys(node as AnyNode).some(
             (key) =>
-              !QUICK_SETUP_POOL.has(key) &&
-              key in poolDefaults &&
-              differs(pool[key], poolDefaults[key]),
+              key in poolDefaults && differs(pool[key], poolDefaults[key]),
           ),
       )
     )
@@ -239,15 +234,6 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
     this.advancedChoice.update((choice) => ({ ...choice, [anchor]: open }));
   }
 
-  protected adjust(anchor: string): void {
-    this.setAdvanced(anchor as SettingsAnchor, true);
-    setTimeout(() =>
-      document
-        .getElementById(anchor)
-        ?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
-    );
-  }
-
   constructor() {
     inject(DestroyRef).onDestroy(() => this.store.relock());
     effect(() => {
@@ -262,12 +248,10 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
   }
 
   protected anchor(block: Block): SettingsAnchor {
-    if (block.kind === 'quick') return 'setup';
     return block.kind === 'nodes' ? block.section : block.kind;
   }
 
   protected label(block: Block): string {
-    if (block.kind === 'quick') return 'Quick Setup';
     if (block.kind === 'pools')
       return this.store.collapsed() ? 'Draft Pool' : 'Draft Pools';
     if (block.kind === 'organizers') return 'Organizers';
@@ -288,7 +272,7 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
   }
 
   protected lock(section: SettingsSectionId): SectionLock | null {
-    return sectionLock(sectionById(section), this.store.phase());
+    return this.store.sectionLockFor(section);
   }
 
   protected async unlock(section: SettingsSectionId): Promise<void> {

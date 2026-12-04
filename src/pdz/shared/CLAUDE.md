@@ -81,7 +81,7 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   sticky strip when narrower; fewer than two sections drops the nav. `pdz-page` widens by
   the nav on both sides so the content stays centered.
 - **`pdz-choice-cards`** + `pdz-choice-card [label] [description] [icon] [note]`: `note`
-  marks a suggestion. Quick Setup uses it.
+  marks a suggestion.
 - **`pdz-help`** `[label] [text]`: `text` takes a string, paragraphs or projected content.
   Every settings node carries one (`help` is required on `NodeFor`).
 - **`pdz-select`**: `searchable` adds a filter box; `showGroupInTrigger` (default true);

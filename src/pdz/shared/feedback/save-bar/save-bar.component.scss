@@ -28,6 +28,16 @@
   @include pdz.text(body-sm);
 }
 
+.bar__extra {
+  display: flex;
+  flex: 1 1 12rem;
+  justify-content: flex-end;
+
+  &:empty {
+    display: none;
+  }
+}
+
 .bar__actions {
   display: flex;
   gap: pdz.space(xs);

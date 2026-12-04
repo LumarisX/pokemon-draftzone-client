@@ -29,6 +29,12 @@
   flex: 0 0 auto;
 }
 
+.slot-channels {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(md);
+}
+
 .slot-channel {
   display: flex;
   flex-wrap: wrap;

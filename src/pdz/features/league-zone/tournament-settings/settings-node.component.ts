@@ -53,7 +53,7 @@ export class SettingsNodeComponent {
 
   protected readonly fixedNote = computed(() =>
     this.poolStarted() && this.controls().some((control) => control.fixed)
-      ? "Locked because this pool's draft has started. It can't change mid-draft."
+      ? "The grayed-out options locked when this pool's draft started."
       : null,
   );
 

@@ -284,7 +284,6 @@ export class CustomSlotComponent {
     this.league.rotateSignUpToken().subscribe({
       next: ({ signUpToken }) => {
         this.store.setSignUpToken(signUpToken);
-        this.toast.success('Invite link rotated.');
       },
       error: (err) => {
         this.toast.error(apiErrorMessage(err, 'Could not rotate the link.'));
@@ -292,9 +291,29 @@ export class CustomSlotComponent {
     });
   }
 
-  protected readonly poolChannelId = computed(() =>
-    this.store.read<string>('channelId', this.poolId()),
-  );
+  protected channelUnsaved(poolId: string): boolean {
+    const pool = this.store.pools().find((entry) => entry.id === poolId);
+    return this.store.savedPoolChannel(poolId) !== (pool?.channelId ?? '');
+  }
+
+  protected readonly testingPool = signal<string | null>(null);
+
+  protected sendTestMessage(poolId: string): void {
+    const pool = this.store.pools().find((entry) => entry.id === poolId);
+    if (!pool) return;
+    this.testingPool.set(poolId);
+    this.manage.sendTestMessage(pool.slug).subscribe({
+      next: ({ delivered }) => {
+        this.testingPool.set(null);
+        if (delivered) this.toast.success(`Test message sent to ${pool.name}'s channel.`);
+        else this.toast.error('The bot could not post in that channel.');
+      },
+      error: (err) => {
+        this.testingPool.set(null);
+        this.toast.error(apiErrorMessage(err, 'Could not send a test message.'));
+      },
+    });
+  }
 
   protected readonly draftStart = computed(() =>
     this.store.read<string>('draftStart', this.poolId()),

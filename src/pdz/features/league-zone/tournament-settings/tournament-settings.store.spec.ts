@@ -117,10 +117,26 @@ describe('TournamentSettingsStore Discord link', () => {
 });
 
 describe('TournamentSettingsStore standings rules', () => {
-  function setup(settings: Record<string, unknown>) {
+  function setup(
+    settings: Record<string, unknown>,
+    facts: { played?: boolean; poolStatus?: string } = {},
+  ) {
+    const schedule = facts.played
+      ? {
+          rounds: [
+            {
+              stages: [
+                { slug: 'regular', matchups: [{ winner: 'a' }, { winner: null }] },
+              ],
+            },
+          ],
+        }
+      : null;
     const manage = {
       getTournamentSettings: jest.fn(() => of({ ...settingsWith(), ...settings })),
-      getSchedule: jest.fn(() => throwError(() => new Error('none'))),
+      getSchedule: jest.fn(() =>
+        schedule ? of(schedule) : throwError(() => new Error('none')),
+      ),
       getTrades: jest.fn(() => throwError(() => new Error('none'))),
       updateTournamentSettings: jest.fn(() => of({ message: 'Settings saved.' })),
     };
@@ -131,7 +147,11 @@ describe('TournamentSettingsStore standings rules', () => {
         {
           provide: LeagueZoneService,
           useValue: {
-            getSignUps: () => throwError(() => new Error('none')),
+            getSignUps: () =>
+              facts.poolStatus
+                ? of({ signups: [], pools: [{ poolSlug: 'pool-a', name: 'Pool A' }] })
+                : throwError(() => new Error('none')),
+            getPoolDetails: () => of({ status: facts.poolStatus }),
             getRules: () => throwError(() => new Error('none')),
           },
         },
@@ -207,24 +227,45 @@ describe('TournamentSettingsStore standings rules', () => {
   });
 
   describe('locks', () => {
-    const started = { seasonStart: '2020-01-01T00:00:00.000Z' };
+    const seasonDatePassed = { seasonStart: '2020-01-01T00:00:00.000Z' };
+    const inPlay = { played: true, poolStatus: 'IN_PROGRESS' };
 
-    it('leaves standings open before the season starts', () => {
-      const { store } = setup({});
+    it('ignores dates: a passed season start with no results locks nothing', () => {
+      const { store } = setup(seasonDatePassed);
 
+      expect(store.isLocked('standings')).toBe(false);
+      expect(store.isLocked('draft')).toBe(false);
+    });
+
+    it('locks draft rules once a pool starts drafting', () => {
+      const { store } = setup({}, { poolStatus: 'IN_PROGRESS' });
+
+      expect(store.isLocked('draft')).toBe(true);
       expect(store.isLocked('standings')).toBe(false);
     });
 
-    it('locks standings and draft rules once the season starts', () => {
-      const { store } = setup(started);
+    it('locks standings once a result is recorded, whatever the dates say', () => {
+      const { store } = setup(
+        { seasonStart: '2099-01-01T00:00:00.000Z' },
+        { played: true },
+      );
 
       expect(store.isLocked('standings')).toBe(true);
-      expect(store.isLocked('draft')).toBe(true);
       expect(store.isLocked('general')).toBe(false);
     });
 
+    it('makes every section read-only once completed, with no unlock', () => {
+      const { store } = setup({ completed: true });
+
+      expect(store.readOnly()).toBe(true);
+      expect(store.isLocked('general')).toBe(true);
+      expect(store.sectionLockFor('standings')).toBeNull();
+      store.unlock('standings');
+      expect(store.isLocked('standings')).toBe(true);
+    });
+
     it('relocks an unlocked section after a save', async () => {
-      const { store } = setup(started);
+      const { store } = setup({}, inPlay);
 
       store.unlock('standings');
       expect(store.isLocked('standings')).toBe(false);
@@ -236,12 +277,30 @@ describe('TournamentSettingsStore standings rules', () => {
     });
 
     it('relocks when changes are reverted', () => {
-      const { store } = setup(started);
+      const { store } = setup({}, inPlay);
 
       store.unlock('draft');
       store.revertSettings();
 
       expect(store.isLocked('draft')).toBe(true);
+    });
+
+    it('reports only unlocked sections that actually changed, with the note', async () => {
+      const { store, manage } = setup({}, inPlay);
+
+      store.unlock('draft');
+      store.unlock('standings');
+      store.write('pointsWin', 2);
+      store.logNote.set('  Fixing a typo in the points  ');
+      await firstValueFrom(store.saveSettings());
+
+      expect(manage.updateTournamentSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          unlocked: ['standings'],
+          reason: 'Fixing a typo in the points',
+        }),
+      );
+      expect(store.logNote()).toBe('');
     });
   });
 });

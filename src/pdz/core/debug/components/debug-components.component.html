@@ -440,6 +440,15 @@
     <pdz-save-bar [count]="2" [blocked]="true" />
     <h3 class="section__sub">Pending</h3>
     <pdz-save-bar [count]="2" [pending]="true" />
+    <h3 class="section__sub">With Projected Content</h3>
+    <pdz-save-bar [count]="2" label="Save Settings">
+      <input
+        pdz-input
+        size="sm"
+        aria-label="Note for the tournament log"
+        placeholder="Note for the log (optional)"
+      />
+    </pdz-save-bar>
     <h3 class="section__sub">Error</h3>
     <pdz-save-bar [count]="2" error="Could not save your settings." />
   </div>
@@ -912,6 +921,25 @@
       <button pdz-button size="sm" variant="outlined" (click)="resetChips()">
         Reset
       </button>
+    }
+  </div>
+
+  <h3 class="section__sub">
+    Filter chips — <code>variant="outline" tone="primary"</code>; selected fills
+    with the soft tone
+  </h3>
+  <div class="row" role="group" aria-label="Demo filters">
+    @for (chip of demoChips(); track chip) {
+      <pdz-chip
+        variant="outline"
+        tone="primary"
+        clickable
+        [selected]="activeChip() === chip"
+        [actionLabel]="'Show ' + chip"
+        (activated)="activeChip.set(chip)"
+      >
+        {{ chip }}
+      </pdz-chip>
     }
   </div>
 </section>

@@ -15,6 +15,23 @@
       <pdz-page-header title="Settings" />
 
       <div class="settings">
+        @if (store.readOnly()) {
+          <pdz-settings-lock
+            text="Completed. Reopen it from Final Results to change settings."
+            [locked]="true"
+            [unlockable]="false"
+          >
+            <a
+              pdz-button
+              size="sm"
+              variant="outlined"
+              color="neutral"
+              routerLink="../final-results"
+            >
+              View Final Results
+            </a>
+          </pdz-settings-lock>
+        }
         @for (block of blocks; track anchor(block)) {
           <section
             class="settings__section"
@@ -56,7 +73,7 @@
                   variant="outlined"
                   color="neutral"
                   icon="call_split"
-                  [disabled]="store.saving()"
+                  [disabled]="store.saving() || store.readOnly()"
                   (click)="addPool()"
                 >
                   Split Into Pools
@@ -65,25 +82,26 @@
             </div>
 
             @switch (block.kind) {
-              @case ("quick") {
-                <pdz-quick-setup (adjust)="adjust($event)" />
-              }
-
               @case ("nodes") {
                 <pdz-card padding="lg">
                   @if (lock(block.section); as spec) {
                     <pdz-settings-lock
-                      [spec]="spec"
+                      [text]="store.isLocked(block.section) ? spec.reason : spec.unlockedNote"
                       [locked]="store.isLocked(block.section)"
                       (unlock)="unlock(block.section)"
                     />
                   }
                   @for (entry of nodes(block.section); track entry.node.id) {
-                    <pdz-settings-node
-                      [node]="entry.node"
-                      [disabled]="entry.gated || store.isLocked(block.section)"
-                      [gateReason]="entry.gated ? gateReason : null"
-                    />
+                    <ng-container>
+                      @if (entry.heading; as heading) {
+                        <h3 class="settings__group">{{ heading }}</h3>
+                      }
+                      <pdz-settings-node
+                        [node]="entry.node"
+                        [disabled]="entry.gated || store.isLocked(block.section)"
+                        [gateReason]="entry.gated ? gateReason : null"
+                      />
+                    </ng-container>
                   }
                   @if (advancedNodes(block.section); as advanced) {
                     @if (advanced.length) {
@@ -150,7 +168,7 @@
                     <button
                       pdz-tab-link
                       type="button"
-                      [disabled]="store.saving()"
+                      [disabled]="store.saving() || store.readOnly()"
                       (click)="addPool()"
                     >
                       <pdz-icon name="add" [size]="16" aria-hidden="true" />
@@ -183,7 +201,7 @@
                               size="sm"
                               variant="ghost"
                               color="danger"
-                              [disabled]="store.saving()"
+                              [disabled]="store.saving() || store.readOnly()"
                               (click)="removePool(pool.id)"
                             >
                               Delete Pool
@@ -198,7 +216,11 @@
                             class="pool__node"
                             [class.pool__node--full]="node.span === 'full'"
                           >
-                            <pdz-settings-node [node]="node" [poolId]="pool.id" />
+                            <pdz-settings-node
+                              [node]="node"
+                              [poolId]="pool.id"
+                              [disabled]="store.readOnly()"
+                            />
                           </div>
                         }
                       </div>
@@ -212,7 +234,8 @@
                           <span pdz-disclosure-heading class="settings__advanced-heading">
                             Advanced
                             <span class="settings__advanced-meta">
-                              {{ poolAdvancedNodes().length }} settings
+                              {{ poolAdvancedNodes().length }}
+                              {{ poolAdvancedNodes().length === 1 ? "setting" : "settings" }}
                               @if (advancedChanged("pools")) {
                                 · Customized
                               }
@@ -224,7 +247,11 @@
                                 class="pool__node"
                                 [class.pool__node--full]="node.span === 'full'"
                               >
-                                <pdz-settings-node [node]="node" [poolId]="pool.id" />
+                                <pdz-settings-node
+                                  [node]="node"
+                                  [poolId]="pool.id"
+                                  [disabled]="store.readOnly()"
+                                />
                               </div>
                             }
                           </div>
@@ -237,7 +264,7 @@
                     bordered
                     kind="empty"
                     heading="No draft pool yet"
-                    message="Turn order, the pick timer, who sees picks and the draft window are set on a pool. Create one to set them."
+                    message="A pool holds the turn order, pick timer and draft window."
                   >
                     <button
                       pdz-empty-state-actions
@@ -245,6 +272,7 @@
                       type="button"
                       icon="add"
                       [loading]="store.saving()"
+                      [disabled]="store.readOnly()"
                       (click)="addPool()"
                     >
                       Create Draft Pool
@@ -257,8 +285,7 @@
                 <pdz-card padding="lg">
                   <div class="settings__row">
                     <p class="settings__row-text">
-                      Organizers are set for the whole league and run every
-                      tournament in it.
+                      Organizers run every tournament in the league.
                     </p>
                     <a
                       pdz-button
@@ -278,13 +305,11 @@
                   <div class="settings__row">
                     <p class="settings__row-text">
                       @if (store.saved().completed) {
-                        This tournament is completed. Its placements are in the
-                        league's Hall of Fame, and results and settings are
-                        locked until you reopen it.
+                        Completed. Results and settings are locked until you
+                        reopen it.
                       } @else {
-                        Review the final placements before you lock them in.
-                        Completing the tournament adds its top three to the
-                        league's Hall of Fame and locks results and settings.
+                        Completing locks results and adds the top three to the
+                        Hall of Fame.
                       }
                     </p>
                     <a
@@ -315,7 +340,18 @@
           label="Save Settings"
           (save)="save()"
           (revert)="revert()"
-        />
+        >
+          <input
+            pdz-input
+            size="sm"
+            class="settings__note"
+            maxlength="300"
+            aria-label="Note for the tournament log"
+            placeholder="Note for the log (optional)"
+            [ngModel]="store.logNote()"
+            (ngModelChange)="store.logNote.set($event)"
+          />
+        </pdz-save-bar>
       </div>
     </pdz-page-sections>
   }

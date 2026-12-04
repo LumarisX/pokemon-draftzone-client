@@ -158,9 +158,9 @@ export class LeagueManageService {
     });
   }
 
-  sendTestMessage() {
+  sendTestMessage(poolSlug?: string) {
     return this.apiService.post<{ delivered: boolean }>(
-      `${this.poolPath()}/settings/test-message`,
+      `${this.poolPath(poolSlug)}/settings/test-message`,
       '',
     );
   }
