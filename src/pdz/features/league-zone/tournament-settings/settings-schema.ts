@@ -241,14 +241,6 @@ export type SignUpStatus =
   | 'denied'
   | 'dropped';
 
-export const SIGNUP_STATUSES: readonly SignUpStatus[] = [
-  'pending',
-  'waitlisted',
-  'approved',
-  'denied',
-  'dropped',
-];
-
 export const SIGNUP_STATUS_LABELS: Record<SignUpStatus, string> = {
   pending: 'Pending',
   waitlisted: 'Waitlisted',
@@ -435,8 +427,6 @@ export type ControlSpecFor<V> = {
     }
 );
 
-export type ControlSpec = ControlSpecFor<SettingsValue>;
-export type PoolControlSpec = ControlSpecFor<DraftPoolValue>;
 export type AnyControlSpec = ControlSpecFor<SettingsValue & DraftPoolValue>;
 
 export function controlVisible(
@@ -1052,10 +1042,6 @@ export const POOL_NODES: readonly PoolNode[] = [
 
 export function nodesForSection(section: SettingsSectionId): SettingsNode[] {
   return SETTINGS_NODES.filter((node) => node.section === section);
-}
-
-export function sectionKeys(section: SettingsSectionId): string[] {
-  return nodesForSection(section).flatMap((node) => nodeKeys(node as AnyNode));
 }
 
 export function lifecycleReached(current: Lifecycle, from: Lifecycle): boolean {

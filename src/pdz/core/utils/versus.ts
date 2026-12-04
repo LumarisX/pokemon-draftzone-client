@@ -36,7 +36,3 @@ export function orderForViewer<T>(
   };
   return { team1: first, team2: second, swapped, participating };
 }
-
-export function storedKey(side: StoredSide): TeamSlot {
-  return side === 'side1' ? 'team1' : 'team2';
-}

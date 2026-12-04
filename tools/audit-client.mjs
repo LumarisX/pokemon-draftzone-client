@@ -40,7 +40,6 @@ const CODES = [
 
 const PAGE_HEADER_EXEMPT = new Set([
   "features/pages/homepage/homepage.component",
-  "features/pages/landing/landing.component",
   "features/pages/not-found/not-found.component",
   "features/pages/external-link/external-link.component",
   "features/planner/planner.component",
@@ -50,7 +49,6 @@ const PAGE_HEADER_EXEMPT = new Set([
 
 const PAGE_TYPE_EXEMPT = new Set([
   "features/pages/homepage/homepage.component",
-  "features/pages/landing/landing.component",
   "features/pages/not-found/not-found.component",
   "features/pages/external-link/external-link.component",
   "features/drafts/legacy/draft-list/legacy-draft-list.component",
@@ -64,7 +62,6 @@ const ALLOW = {
     "shared/dropdowns/pokemon-search/",
     "shared/data/chip/",
     "shared/data/sort/",
-    "shared/layout/tabs/",
     "shared/layout/disclosure/",
   ],
   img: ["shared/images/", "shared/dropdowns/select/"],

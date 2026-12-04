@@ -447,13 +447,6 @@ export const MOVE_FIELD_DEFINITIONS = [
 
 export type MoveField = (typeof MOVE_FIELD_DEFINITIONS)[number]['key'];
 
-export type MoveFieldDefinition = {
-  key: MoveField;
-  label: string;
-  type: SearchFieldType;
-  operators: readonly SearchOperator[];
-};
-
 export type MoveFilter = {
   field: MoveField;
   operator: SearchOperator;
@@ -512,5 +505,3 @@ export type LegacySearchPokemonRequest = SearchPokemonRequest & {
   limit?: number;
   offset?: number;
 };
-
-export const DEFAULT_PAGE_SIZE = 50;

@@ -9,7 +9,7 @@ team-roster, skeleton, sort, stat-table, stat-strip, pokemon-type, pokemon, team
 dialogs, dropdowns (select, pokemon-search, format, ruleset), feedback (empty-state,
 save-bar, toast), images (icon, sprite, team-logo, roster-sprites, roster-pattern, loading),
 inputs (field, choice, choice-cards, segmented, slide-toggle, slider), layout (page,
-page-header, page-sections, tabs, tab-nav, widget, disclosure, masonry), help, menu, pipes,
+page-header, page-sections, tab-nav, widget, disclosure, masonry), help, menu, pipes,
 time, tooltip, widgets.
 
 ## Page header slots

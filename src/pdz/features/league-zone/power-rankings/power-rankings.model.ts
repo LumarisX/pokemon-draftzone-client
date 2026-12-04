@@ -26,7 +26,6 @@ export type RankingFactor = (typeof RANKING_FACTORS)[number]['key'];
 export type FactorScores = Partial<Record<RankingFactor, number>>;
 
 export const NOTE_MAX_LENGTH = 500;
-export const MIN_BALLOTS = 5;
 
 export type RankingPool = {
   id: string;

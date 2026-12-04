@@ -210,10 +210,6 @@ export function stageHasResults(draft: ScheduleDraft, stageKey: string): boolean
   );
 }
 
-export function startOf(draft: ScheduleDraft, stage: ScheduleStage): number {
-  return stageSpan(draft, stage).first;
-}
-
 export function slotValue(slot: BracketSlotFlex): string {
   switch (slot.type) {
     case 'seed':

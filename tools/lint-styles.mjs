@@ -40,8 +40,6 @@ const LOUD_MOMENTS = {
     "exception: the tournament name heads its rail as the area's title",
   "src/pdz/shared/data/season-mvp/season-mvp.component.scss":
     "exception: a team's standout Pokémon carries a hero KO count (P6)",
-  "src/pdz/features/pages/landing/landing.component.scss":
-    "exception: the landing hero, a marketing page like the homepage",
   "src/pdz/features/tools/wheel/wheel.component.scss":
     "exception: the wheel's pick is the tool's whole payoff",
   "src/pdz/core/debug/components/debug-components.component.scss":
