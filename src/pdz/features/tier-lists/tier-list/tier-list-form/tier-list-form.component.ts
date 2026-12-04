@@ -735,7 +735,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
           },
           setAbilities: (p, allowed) => this.setAllowedAbilities(p, allowed),
           setFormes: (p, formes) => {
-            p.formes = formes.length ? formes : undefined;
+            p.formes = formes;
             this.hasUnsavedChanges.set(true);
           },
           setNotes: (p, notes) => {
