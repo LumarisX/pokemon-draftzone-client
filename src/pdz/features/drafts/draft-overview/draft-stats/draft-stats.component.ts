@@ -18,6 +18,7 @@ import { Sort, SortDirective } from '@pdz/shared/data/sort/sort.directive';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
+import { ResultBoxComponent } from '@pdz/shared/data/result-box/result-box.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { catchError, map, of } from 'rxjs';
@@ -46,6 +47,7 @@ const SORT_VALUES: Record<SortKey, (stat: PokemonStat) => number | string> = {
     PageHeaderComponent,
     SortDirective,
     PokemonComponent,
+    ResultBoxComponent,
     SortHeaderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

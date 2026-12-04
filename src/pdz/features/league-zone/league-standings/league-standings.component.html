@@ -48,7 +48,11 @@
             <div class="standings__section">
               <pdz-pokemon-standings
                 [standingData]="pokemonStandings()"
+                [teamTable]="allTeams()"
+                [rounds]="rounds()"
+                [latestRound]="latestRound()"
                 [ownTeamId]="ownTeamId()"
+                [tournamentBase]="tournamentBase()"
               />
             </div>
           } @else {

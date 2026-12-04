@@ -1,159 +1,147 @@
-<div class="pdz-table-wrapper">
-  <table class="pdz-table" data-sticky>
-    <caption class="standings__hidden">{{ label() }}</caption>
-    <thead>
-      <tr>
-        <th class="pdz-table__num pdz-table__center" scope="col">#</th>
-        <th scope="col">Team</th>
-        <th class="pdz-table__center" scope="col">
-          {{ showDraws() ? "W-D-L" : "W-L" }}
-        </th>
-        @if (showPoints()) {
-          <th class="pdz-table__num" scope="col">Pts</th>
-        }
-        <th class="pdz-table__num standings__extra" scope="col">
+<div
+  class="standings"
+  role="table"
+  [attr.aria-label]="label()"
+  [style.--tail]="tail()"
+  [style.--tail-narrow]="narrowTail()"
+>
+  <div class="standings__head" role="row">
+    <span class="cell--rank" role="columnheader">#</span>
+    <span class="cell--team" role="columnheader">Team</span>
+    <span class="cell--trail" role="columnheader">
+      <span class="standings__hidden">Results by round</span>
+      <span class="trail" aria-hidden="true">
+        @for (head of roundHeads(); track head.number) {
           <span
-            tabindex="0"
-            aria-label="Game differential"
-            pdzTooltip="Game differential"
-            >GD</span
+            class="trail__head"
+            [class.trail__slot--early]="!head.narrow"
+            [class.trail__head--latest]="head.latest"
+            [pdzTooltip]="head.name"
+            >{{ head.number }}</span
           >
-        </th>
-        <th class="pdz-table__num standings__extra" scope="col">
-          <span
-            tabindex="0"
-            aria-label="Pokémon differential"
-            pdzTooltip="Pokémon differential"
-            >PD</span
-          >
-        </th>
-        <th scope="col">
-          <span class="standings__hidden">Results by round</span>
-          <span class="trail" aria-hidden="true">
-            @for (head of roundHeads(); track head.number) {
-              <span
-                class="trail__slot trail__head"
-                [class.trail__slot--early]="!head.narrow"
-                [class.trail__head--latest]="head.latest"
-                [pdzTooltip]="head.name"
-                >{{ head.number }}</span
-              >
-            }
-          </span>
-        </th>
-        @if (showCrowd()) {
-          <th class="pdz-table__center standings__extra" scope="col">
-            <span class="crowd-head">
-              Rank
-              <pdz-help label="Rank" [text]="crowdHelp()" />
-            </span>
-          </th>
         }
-      </tr>
-    </thead>
-    <tbody>
-      @for (row of rows(); track row.team.id) {
-        <tr
-          [class.pdz-table__row--you]="row.you"
-          [class.standings__row--cut]="!!row.cut"
-        >
-          <td class="pdz-table__num pdz-table__center cell--rank">
-            <span class="rank">
-              <span class="rank__number">{{ row.rank }}</span>
-              @if (row.move) {
-                <span
-                  class="rank__move"
-                  [class.rank__move--up]="row.move > 0"
-                  [pdzTooltip]="moveLabel(row.move)"
-                  [attr.aria-label]="moveLabel(row.move)"
-                >
-                  <pdz-icon
-                    [name]="row.move > 0 ? 'arrow_drop_up' : 'arrow_drop_down'"
-                    [size]="18"
-                    aria-hidden="true"
-                  />{{ row.move > 0 ? row.move : -row.move }}
-                </span>
-              }
+      </span>
+    </span>
+    <span class="cell--record" role="columnheader">
+      {{ showDraws() ? "W-D-L" : "W-L" }}
+    </span>
+    @if (showPoints()) {
+      <span class="cell--points" role="columnheader">Pts</span>
+    }
+    <span class="cell--center standings__extra" role="columnheader">
+      <span tabindex="0" aria-label="Game differential" pdzTooltip="Game differential"
+        >GD</span
+      >
+    </span>
+    <span class="cell--center standings__extra" role="columnheader">
+      <span
+        tabindex="0"
+        aria-label="Pokémon differential"
+        pdzTooltip="Pokémon differential"
+        >PD</span
+      >
+    </span>
+    @if (showCrowd()) {
+      <span class="cell--center standings__extra crowd-head" role="columnheader">
+        Rank
+        <pdz-help label="Rank" [text]="crowdHelp()" />
+      </span>
+    }
+  </div>
+
+  @for (row of rows(); track row.team.id) {
+    <div class="standings__row" role="row" [class.standings__row--you]="row.you">
+      <span class="cell--rank" role="cell">
+        <span class="rank">
+          <span class="rank__number">{{ row.rank }}</span>
+          @if (row.move) {
+            <span
+              class="rank__move"
+              role="img"
+              tabindex="0"
+              [class.rank__move--down]="row.move < 0"
+              [pdzTooltip]="moveLabel(row.move)"
+              [attr.aria-label]="moveLabel(row.move)"
+            >
+              <pdz-icon
+                size="sm"
+                aria-hidden="true"
+                [name]="row.move > 0 ? 'arrow_drop_up' : 'arrow_drop_down'"
+              />
+              <span aria-hidden="true">{{ moveSize(row.move) }}</span>
             </span>
-          </td>
-          <td class="cell--team">
-            <pdz-team
-              class="team"
-              [name]="row.team.name"
-              [logo]="row.logo"
-              [coach]="row.team.coach"
-              [link]="row.link"
-            />
-          </td>
-          <td class="pdz-table__center cell--record">
-            <pdz-record
-              [wins]="row.team.wins"
-              [draws]="row.team.draws"
-              [losses]="row.team.losses"
-              [alwaysShowDraws]="showDraws()"
-            />
-          </td>
-          @if (showPoints()) {
-            <td class="pdz-table__num points cell--points">{{ row.team.points ?? 0 }}</td>
           }
-          <td class="pdz-table__num standings__extra">
-            <pdz-diff [value]="row.team.gameDiff" />
-          </td>
-          <td class="pdz-table__num standings__extra">
-            <pdz-diff [value]="row.team.pokemonDiff" />
-          </td>
-          <td class="cell--trail">
-            <span class="trail">
-              @for (slot of row.slots; track slot.round) {
-                <a
-                  class="trail__slot"
-                  [class.trail__slot--early]="!slot.narrow"
-                  [class.trail__slot--upcoming]="slot.kind === 'upcoming'"
-                  [class.trail__slot--open]="slot.kind === 'open'"
-                  [routerLink]="matchupLink(slot.matchupSlug)"
-                  [pdzTooltip]="slot.label"
-                  [attr.aria-label]="slot.label"
-                >
-                  @switch (slot.kind) {
-                    @case ("played") {
-                      <pdz-result-box [result]="slot.result">{{
-                        slot.letter
-                      }}</pdz-result-box>
-                    }
-                    @case ("upcoming") {
-                      <pdz-team-logo
-                        size="xs"
-                        decorative
-                        [src]="slot.logo"
-                      />
-                    }
-                  }
-                </a>
+        </span>
+      </span>
+      <span class="cell--team" role="cell">
+        <pdz-team
+          class="team"
+          [name]="row.team.name"
+          [logo]="row.logo"
+          [coach]="row.team.coach"
+          [link]="row.link"
+        />
+      </span>
+      <span class="cell--trail" role="cell">
+        <span class="trail">
+          @for (slot of row.slots; track slot.round) {
+            <a
+              class="trail__slot"
+              [class.trail__slot--early]="!slot.narrow"
+              [attr.data-kind]="slot.kind"
+              [attr.data-result]="slot.result"
+              [attr.data-run]="slot.run"
+              [attr.data-narrow-run]="slot.narrowRun"
+              [routerLink]="matchupLink(slot.matchupSlug)"
+              [pdzTooltip]="slot.label"
+              [attr.aria-label]="slot.label"
+            >
+              @if (slot.kind === "upcoming") {
+                <pdz-team-logo size="xs" decorative [src]="slot.logo" />
+              } @else if (slot.kind === "played") {
+                <span class="trail__label" aria-hidden="true">{{
+                  slot.runLabel
+                }}</span>
+                <span class="trail__label trail__label--narrow" aria-hidden="true">{{
+                  slot.narrowLabel
+                }}</span>
               }
-            </span>
-          </td>
-          @if (showCrowd()) {
-            <td class="pdz-table__center standings__extra">
-              @if (row.crowd; as mark) {
-                <pdz-grade
-                  [value]="mark.grade"
-                  [pdzTooltip]="crowdLabel(mark)"
-                />
-              }
-            </td>
+            </a>
           }
-        </tr>
-        @if (row.cut) {
-          <tr class="cut" aria-hidden="true">
-            <td [attr.colspan]="columnCount()">
-              <span class="cut__label">
-                <pdz-icon name="arrow_upward" [size]="14" />
-                {{ row.cut }}
-              </span>
-            </td>
-          </tr>
-        }
+        </span>
+      </span>
+      <span class="cell--record" role="cell">
+        <pdz-record
+          [wins]="row.team.wins"
+          [draws]="row.team.draws"
+          [losses]="row.team.losses"
+          [alwaysShowDraws]="showDraws()"
+        />
+      </span>
+      @if (showPoints()) {
+        <span class="cell--points points" role="cell">{{
+          row.team.points ?? 0
+        }}</span>
       }
-    </tbody>
-  </table>
+      <span class="cell--center standings__extra" role="cell">
+        <pdz-diff [value]="row.team.gameDiff" />
+      </span>
+      <span class="cell--center standings__extra" role="cell">
+        <pdz-diff [value]="row.team.pokemonDiff" />
+      </span>
+      @if (showCrowd()) {
+        <span class="cell--center standings__extra" role="cell">
+          @if (row.crowd; as mark) {
+            <pdz-grade [value]="mark.grade" [pdzTooltip]="crowdLabel(mark)" />
+          }
+        </span>
+      }
+    </div>
+    @if (row.cut) {
+      <div class="cut" aria-hidden="true">
+        <pdz-icon name="arrow_upward" [size]="14" />
+        {{ row.cut }}
+      </div>
+    }
+  }
 </div>

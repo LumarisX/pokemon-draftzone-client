@@ -1,0 +1,55 @@
+@for (board of boards(); track board.id) {
+  <pdz-card class="board" padding="sm">
+    <section class="board__body" [attr.aria-label]="board.title">
+      <header class="board__head">
+        <pdz-icon size="sm" aria-hidden="true" [name]="board.icon" />
+        <h3 class="board__title">{{ board.title }}</h3>
+        @if (board.note) {
+          <span class="board__note">{{ board.note }}</span>
+        }
+      </header>
+      <ol class="board__list">
+        @for (entry of board.entries; track $index; let first = $first) {
+          @if (first) {
+            <li class="board__leader">
+              <pdz-pokemon size="row" [pokemon]="entry.row">
+                <span
+                  pdz-pokemon-meta
+                  class="board__team"
+                  [pdzTooltip]="
+                    entry.row.teams.length > 1 ? teamNames(entry.row) : null
+                  "
+                >
+                  @for (team of entry.row.teams; track $index) {
+                    <pdz-team-logo size="xs" decorative [src]="team.logo" />
+                  }
+                  @if (entry.row.teams.length === 1) {
+                    <span class="board__team-name">{{
+                      entry.row.teams[0].name
+                    }}</span>
+                  } @else {
+                    <span class="board__hidden">{{ teamNames(entry.row) }}</span>
+                  }
+                </span>
+              </pdz-pokemon>
+              <span class="board__value">{{ entry.display }}</span>
+            </li>
+          } @else {
+            <li class="board__row">
+              <span class="board__rank">{{ $index + 1 }}</span>
+              <pdz-pokemon size="inline" [pokemon]="entry.row" />
+              <pdz-team-logo
+                size="xs"
+                tabindex="0"
+                [src]="entry.row.teams[0].logo"
+                [pdzTooltip]="teamNames(entry.row)"
+                [attr.aria-label]="teamNames(entry.row)"
+              />
+              <span class="board__row-value">{{ entry.display }}</span>
+            </li>
+          }
+        }
+      </ol>
+    </section>
+  </pdz-card>
+}

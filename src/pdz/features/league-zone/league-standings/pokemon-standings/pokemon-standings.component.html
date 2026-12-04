@@ -9,113 +9,147 @@
   <pdz-segmented-option value="combined" label="Combined" />
 </pdz-segmented>
 
-<div class="frame">
-  <div class="pdz-table-wrapper">
-    <table
-      class="pdz-table"
-      data-sticky
-      pdzSort
-      pdzSortActive="kills"
-      pdzSortDirection="desc"
-      pdzSortDisableClear
-      (pdzSortChange)="onSort($event)"
+<pdz-pokemon-leaders [rows]="grouped()" />
+
+<div
+  class="mons"
+  role="table"
+  aria-label="Pokémon standings"
+  [class.mons--trail]="roundCount() > 0"
+  pdzSort
+  pdzSortActive="kills"
+  pdzSortDirection="desc"
+  pdzSortDisableClear
+  (pdzSortChange)="onSort($event)"
+>
+  <div class="mons__head" role="row">
+    <span class="cell--rank" role="columnheader">#</span>
+    <span class="cell--mon" role="columnheader">Pokémon</span>
+    <span
+      class="pdz-table__center extra"
+      role="columnheader"
+      pdzSortHeader="tier"
+      start="asc"
+      >Tier</span
     >
-      <caption class="hidden">Pokémon standings</caption>
-      <thead>
-        <tr>
-          <th class="pdz-table__num pdz-table__center" scope="col">#</th>
-          <th scope="col">Pokémon</th>
-          <th
-            class="pdz-table__num extra"
-            scope="col"
-            pdzSortHeader="brought"
-            start="desc"
-          >
-            Games
-          </th>
-          <th
-            class="pdz-table__num"
-            scope="col"
-            pdzSortHeader="kills"
-            start="desc"
-          >
-            KOs
-          </th>
-          <th
-            class="pdz-table__num extra"
-            scope="col"
-            pdzSortHeader="deaths"
-            start="desc"
-          >
-            Faints
-          </th>
-          <th
-            class="pdz-table__num"
-            scope="col"
-            pdzSortHeader="diff"
-            start="desc"
-          >
-            +/−
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of rows(); track trackRow(row)) {
-          <tr [class.pdz-table__row--you]="row.you">
-            <td class="pdz-table__num pdz-table__center rank">
-              {{ $index + 1 }}
-            </td>
-            <td>
-              <pdz-pokemon class="mon" [pokemon]="row">
-                <span
-                  pdz-pokemon-meta
-                  class="mon__teams"
-                  [pdzTooltip]="row.teams.length > 1 ? teamNames(row) : null"
-                >
-                  @for (team of row.teams; track $index) {
-                    <pdz-team-logo
-                      size="xs"
-                      decorative
-                      [src]="team.logo"
-                    />
-                  }
-                  @if (row.teams.length === 1) {
-                    <span class="mon__team">{{ row.teams[0].name }}</span>
-                  } @else {
-                    <span class="hidden">{{ teamNames(row) }}</span>
-                  }
-                </span>
-              </pdz-pokemon>
-            </td>
-            <td class="pdz-table__num extra">{{ row.record.brought }}</td>
-            <td class="pdz-table__num">
-              <pdz-result-box result="win">{{ row.record.kills }}</pdz-result-box>
-            </td>
-            <td class="pdz-table__num extra">
-              <pdz-result-box result="loss">{{
-                row.record.deaths
-              }}</pdz-result-box>
-            </td>
-            <td class="pdz-table__num">
-              <pdz-diff [value]="row.record.diff" />
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
+    @if (roundCount()) {
+      <span class="cell--trail" role="columnheader">
+        <span class="hidden">Results by round</span>
+        <span class="trail" aria-hidden="true">
+          @for (head of roundHeads(); track head.number) {
+            <span
+              class="trail__head"
+              [class.trail__slot--early]="!head.narrow"
+              [class.trail__head--latest]="head.latest"
+              [pdzTooltip]="head.name"
+              >{{ head.number }}</span
+            >
+          }
+        </span>
+      </span>
+    }
+    <span
+      class="pdz-table__center extra"
+      role="columnheader"
+      pdzSortHeader="brought"
+      start="desc"
+      >Games</span
+    >
+    <span
+      class="pdz-table__center cell--kos"
+      role="columnheader"
+      pdzSortHeader="kills"
+      start="desc"
+      >KOs</span
+    >
+    <span
+      class="pdz-table__center extra"
+      role="columnheader"
+      pdzSortHeader="deaths"
+      start="desc"
+      >Faints</span
+    >
+    <span
+      class="pdz-table__center cell--diff"
+      role="columnheader"
+      pdzSortHeader="diff"
+      start="desc"
+      >+/−</span
+    >
   </div>
-  @if (total() > pageSize()) {
-    <div class="more">
-      <button
-        pdz-button
-        variant="ghost"
-        color="neutral"
-        size="sm"
-        [icon]="expanded() ? 'expand_less' : 'expand_more'"
-        (click)="expanded.set(!expanded())"
-      >
-        {{ expanded() ? "Show Fewer" : "Show All " + total() }}
-      </button>
+
+  @for (row of rows(); track trackRow(row)) {
+    <div class="mons__row" role="row" [class.mons__row--you]="row.you">
+      <span class="cell--rank rank" role="cell">{{ $index + 1 }}</span>
+      <span class="cell--mon" role="cell">
+        <pdz-pokemon class="mon" [pokemon]="row">
+          <span
+            pdz-pokemon-meta
+            class="mon__teams"
+            [pdzTooltip]="row.teams.length > 1 ? teamNames(row) : null"
+          >
+            @for (team of row.teams; track $index) {
+              <pdz-team-logo size="xs" decorative [src]="team.logo" />
+            }
+            @if (row.teams.length === 1) {
+              <span class="mon__team">{{ row.teams[0].name }}</span>
+            } @else {
+              <span class="hidden">{{ teamNames(row) }}</span>
+            }
+          </span>
+        </pdz-pokemon>
+      </span>
+      <span class="pdz-table__center extra tier" role="cell">{{ row.tier ?? "—" }}</span>
+      @if (roundCount()) {
+        <span class="cell--trail" role="cell">
+          <span class="trail">
+            @for (slot of row.slots; track slot.round) {
+              <a
+                class="trail__slot"
+                [class.trail__slot--early]="!slot.narrow"
+                [attr.data-kind]="slot.kind"
+                [attr.data-result]="slot.result"
+                [routerLink]="matchupLink(slot.matchupSlug)"
+                [pdzTooltip]="slot.label"
+                [attr.aria-label]="slot.label"
+              >
+                @if (slot.kind === "upcoming") {
+                  <pdz-team-logo size="xs" decorative [src]="slot.logo" />
+                } @else if (slot.kind === "played") {
+                  <span aria-hidden="true">{{ slot.kills }}</span>
+                }
+              </a>
+            }
+          </span>
+        </span>
+      }
+      <span class="pdz-table__center extra numeric" role="cell">{{
+        row.record.brought
+      }}</span>
+      <span class="pdz-table__center cell--kos" role="cell">
+        <pdz-result-box result="win">{{ row.record.kills }}</pdz-result-box>
+      </span>
+      <span class="pdz-table__center extra" role="cell">
+        <pdz-result-box result="loss">{{ row.record.deaths }}</pdz-result-box>
+      </span>
+      <span class="pdz-table__center cell--diff" role="cell">
+        <pdz-diff [value]="row.record.diff" />
+      </span>
     </div>
   }
 </div>
+
+@if (total() > pageSize()) {
+  <div class="more">
+    <button
+      pdz-button
+      variant="ghost"
+      color="neutral"
+      size="sm"
+      [icon]="expanded() ? 'expand_less' : 'expand_more'"
+      (click)="expanded.set(!expanded())"
+    >
+      {{ expanded() ? "Show Fewer" : "Show All " + total() }}
+    </button>
+  </div>
+}

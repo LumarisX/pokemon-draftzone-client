@@ -46,9 +46,19 @@
                     <pdz-pokemon [pokemon]="stat.pokemon" />
                   </td>
                   <td class="pdz-table__num">{{ stat.brought }}</td>
-                  <td class="pdz-table__num">{{ stat.kills }}</td>
-                  <td class="pdz-table__num">{{ stat.indirect }}</td>
-                  <td class="pdz-table__num">{{ stat.deaths }}</td>
+                  <td class="pdz-table__num">
+                    <pdz-result-box result="win">{{ stat.kills }}</pdz-result-box>
+                  </td>
+                  <td class="pdz-table__num">
+                    <pdz-result-box result="win">{{
+                      stat.indirect
+                    }}</pdz-result-box>
+                  </td>
+                  <td class="pdz-table__num">
+                    <pdz-result-box result="loss">{{
+                      stat.deaths
+                    }}</pdz-result-box>
+                  </td>
                   <td class="pdz-table__num">{{ stat.kdr | number: "1.0-2" }}</td>
                   <td class="pdz-table__num">{{ stat.kpg | number: "1.0-2" }}</td>
                 </tr>

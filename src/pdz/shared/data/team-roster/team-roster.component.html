@@ -50,11 +50,21 @@
                     </pdz-pokemon>
                   </td>
                   <td class="pdz-table__num">{{ line.brought }}</td>
-                  <td class="pdz-table__num">{{ line.kills }}</td>
+                  <td class="pdz-table__num">
+                    <pdz-result-box result="win">{{ line.kills }}</pdz-result-box>
+                  </td>
                   @if (showIndirect()) {
-                    <td class="pdz-table__num">{{ line.indirect ?? 0 }}</td>
+                    <td class="pdz-table__num">
+                      <pdz-result-box result="win">{{
+                        line.indirect ?? 0
+                      }}</pdz-result-box>
+                    </td>
                   }
-                  <td class="pdz-table__num">{{ line.deaths }}</td>
+                  <td class="pdz-table__num">
+                    <pdz-result-box result="loss">{{
+                      line.deaths
+                    }}</pdz-result-box>
+                  </td>
                   <td class="pdz-table__num">{{ ratio(line) }}</td>
                 </tr>
               }
@@ -69,11 +79,19 @@
                   }
                 </th>
                 <td class="pdz-table__num"></td>
-                <td class="pdz-table__num">{{ sum.kills }}</td>
+                <td class="pdz-table__num">
+                  <pdz-result-box result="win">{{ sum.kills }}</pdz-result-box>
+                </td>
                 @if (showIndirect()) {
-                  <td class="pdz-table__num">{{ sum.indirect }}</td>
+                  <td class="pdz-table__num">
+                    <pdz-result-box result="win">{{
+                      sum.indirect
+                    }}</pdz-result-box>
+                  </td>
                 }
-                <td class="pdz-table__num">{{ sum.deaths }}</td>
+                <td class="pdz-table__num">
+                  <pdz-result-box result="loss">{{ sum.deaths }}</pdz-result-box>
+                </td>
                 <td class="pdz-table__num"></td>
               </tr>
             </tfoot>

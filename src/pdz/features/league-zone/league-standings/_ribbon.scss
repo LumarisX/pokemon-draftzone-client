@@ -1,0 +1,97 @@
+@use "pdz-theming" as pdz;
+
+@mixin grid-rows($head, $row) {
+  #{$head},
+  #{$row} {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    padding-inline: pdz.space(sm);
+  }
+
+  #{$head} {
+    @include pdz.text(meta);
+    color: pdz.color(on-surface-muted);
+  }
+
+  #{$row} {
+    padding-block: pdz.space(xs);
+    border: 1px solid pdz.color(border-subtle);
+    border-radius: pdz.shape(corner-md);
+    background-color: pdz.color(raised);
+
+    &--you {
+      background-image: linear-gradient(
+        pdz.color(state-selected),
+        pdz.color(state-selected)
+      );
+    }
+  }
+}
+
+@mixin trail {
+  .trail {
+    display: flex;
+    gap: pdz.space(2xs);
+  }
+
+  .trail__head {
+    flex: none;
+    width: pdz.control-height(sm);
+    text-align: center;
+    @include pdz.text(label-strong);
+    @include pdz.numeric;
+
+    &--latest {
+      color: pdz.color(on-surface);
+    }
+  }
+
+  .trail__slot {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: pdz.control-height(sm);
+    height: pdz.control-height(sm);
+    border-radius: pdz.shape(corner-xs);
+    background-color: pdz.color(inset);
+    color: pdz.color(on-surface-variant);
+    @include pdz.text(label-strong);
+    @include pdz.numeric;
+    white-space: nowrap;
+    text-decoration: none;
+
+    &[data-result="win"] {
+      background-color: pdz.color(success-container);
+      color: pdz.color(on-success-container);
+    }
+
+    &[data-result="loss"] {
+      background-color: pdz.color(danger-container);
+      color: pdz.color(on-danger-container);
+    }
+
+    &[data-result="draw"] {
+      background-color: pdz.color(state-pressed);
+    }
+
+    &[href]:hover {
+      background-image: linear-gradient(
+        pdz.color(state-hover),
+        pdz.color(state-hover)
+      );
+    }
+
+    &:focus-visible {
+      @include pdz.focus-ring;
+    }
+  }
+}
+
+@mixin place {
+  @include pdz.text(title);
+  @include pdz.numeric;
+  font-weight: pdz.font-weight(semibold);
+}

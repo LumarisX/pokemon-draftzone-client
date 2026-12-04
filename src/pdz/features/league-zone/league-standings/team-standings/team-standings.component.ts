@@ -10,7 +10,6 @@ import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
 import { DiffComponent } from '@pdz/shared/data/diff/diff.component';
 import { GradeComponent } from '@pdz/shared/data/grade/grade.component';
 import { RecordComponent } from '@pdz/shared/data/record/record.component';
-import { ResultBoxComponent } from '@pdz/shared/data/result-box/result-box.component';
 import { TeamComponent } from '@pdz/shared/data/team/team.component';
 import { HelpComponent } from '@pdz/shared/help/help.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
@@ -19,6 +18,7 @@ import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import {
   CrowdMark,
   narrowWindow,
+  ribbonSlots,
   roundName,
   stageRoundCount,
   trailSlots,
@@ -32,7 +32,6 @@ import {
     HelpComponent,
     IconComponent,
     RecordComponent,
-    ResultBoxComponent,
     RouterLink,
     TeamComponent,
     TeamLogoComponent,
@@ -90,9 +89,10 @@ export class TeamStandingsComponent {
       : 'Grade from Power Rankings so far.';
   });
 
-  protected readonly columnCount = computed(
-    () =>
-      6 + (this.showPoints() ? 1 : 0) + (this.showCrowd() ? 1 : 0),
+  protected readonly narrowTail = computed(() => 1 + (this.showPoints() ? 1 : 0));
+
+  protected readonly tail = computed(
+    () => this.narrowTail() + 2 + (this.showCrowd() ? 1 : 0),
   );
 
   protected readonly rows = computed(() => {
@@ -109,10 +109,12 @@ export class TeamStandingsComponent {
         logo: getTeamLogoSrc(team.logo),
         link: base && team.teamSlug ? [...base, 'teams', team.teamSlug] : null,
         move: team.direction ?? 0,
-        slots: trailSlots(
-          team.results.slice(0, this.roundCount()),
-          this.rounds().slice(0, this.roundCount()),
-          this.latestRound(),
+        slots: ribbonSlots(
+          trailSlots(
+            team.results.slice(0, this.roundCount()),
+            this.rounds().slice(0, this.roundCount()),
+            this.latestRound(),
+          ),
         ),
         crowd: crowd?.get(team.id) ?? null,
         cut: index < teams.length - 1 ? (cuts.get(index + 1) ?? null) : null,
@@ -123,6 +125,10 @@ export class TeamStandingsComponent {
   protected matchupLink(slug: string | null): string[] | null {
     const base = this.tournamentBase();
     return base && slug ? [...base, 'matchups', slug] : null;
+  }
+
+  protected moveSize(move: number): number {
+    return Math.abs(move);
   }
 
   protected moveLabel(move: number): string {

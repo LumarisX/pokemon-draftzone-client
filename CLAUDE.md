@@ -98,6 +98,7 @@ when.
 | a team or league logo | `<pdz-team-logo>`: fallback is the DraftZone logo, never initials |
 | W-L or W-D-L | `<pdz-record>` (`size="lg"` in a page header) |
 | a result, score or form letter | `<pdz-result-box>`; no trophies, W/L chips or hand-colored numbers |
+| a Pokémon's KOs / faints in a table | `<pdz-result-box result="win">` / `result="loss"`; games and brought stay plain |
 | a signed margin (GD, PD, +/−) | `<pdz-diff [value]>`, never a hand-built `+` or tinted chip |
 | any other number | plain tabular text with a muted unit; a filled box only for the rows above, never a pill |
 | a progress or share bar | `<pdz-meter>` |

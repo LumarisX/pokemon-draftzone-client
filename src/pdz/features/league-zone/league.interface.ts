@@ -300,7 +300,18 @@ export namespace League {
       deaths: number;
       diff: number;
     };
+    rounds?: (PokemonRoundStat | null)[];
+    tier?: string;
+    tierRank?: number;
   }>;
+
+  export type PokemonRoundStat = {
+    games: number;
+    kills: number;
+    deaths: number;
+    matchupSlug?: string;
+    opponent?: string;
+  };
 
   export type StandingsCut = { after: number; label: string };
 

@@ -8,6 +8,7 @@ import { DraftOptions, Pokemon } from '@pdz/core/utils/pokemon';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
+import { ResultBoxComponent } from '@pdz/shared/data/result-box/result-box.component';
 import {
   SeasonMvpComponent,
   SeasonMvpStat,
@@ -75,6 +76,7 @@ let nextRosterId = 0;
     CardComponent,
     ChipComponent,
     PokemonComponent,
+    ResultBoxComponent,
     SeasonMvpComponent,
     TooltipDirective,
   ],

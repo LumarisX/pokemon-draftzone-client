@@ -1,5 +1,6 @@
 import { League } from '@pdz/features/league-zone/league.interface';
 import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
+import { signedNumber } from '@pdz/shared/data/diff/diff.component';
 import { ResultBoxResult } from '@pdz/shared/data/result-box/result-box.component';
 
 export const TRAIL_NARROW_COUNT = 5;
@@ -29,6 +30,14 @@ export type TrailSlot = {
   narrow: boolean;
 };
 
+export type RunPart = 'solo' | 'start' | 'mid' | 'end';
+
+export type RibbonSlot = TrailSlot & {
+  run: RunPart;
+  runLabel: string;
+  narrowRun: RunPart;
+  narrowLabel: string;
+};
 
 export type CrowdMark = {
   grade: number;
@@ -173,6 +182,53 @@ export function trailSlots(
   });
 }
 
+function joins(a: TrailSlot | undefined, b: TrailSlot | undefined): boolean {
+  return (
+    !!a && !!b && a.kind === 'played' && b.kind === 'played' && a.letter === b.letter
+  );
+}
+
+function runParts(
+  slots: readonly TrailSlot[],
+): { part: RunPart; label: string }[] {
+  const parts = slots.map((slot, index) => {
+    const before = joins(slots[index - 1], slot);
+    const after = joins(slot, slots[index + 1]);
+    const part: RunPart = before
+      ? after
+        ? 'mid'
+        : 'end'
+      : after
+        ? 'start'
+        : 'solo';
+    return { part, label: '' };
+  });
+  let start = 0;
+  while (start < slots.length) {
+    let end = start;
+    while (joins(slots[end], slots[end + 1])) end++;
+    const length = end - start + 1;
+    parts[start].label =
+      length > 1 ? `${slots[start].letter}${length}` : slots[start].letter;
+    start = end + 1;
+  }
+  return parts;
+}
+
+export function ribbonSlots(slots: readonly TrailSlot[]): RibbonSlot[] {
+  const full = runParts(slots);
+  const shown = slots.flatMap((slot, index) => (slot.narrow ? [index] : []));
+  const narrow = runParts(shown.map((index) => slots[index]));
+  const narrowAt = new Map(shown.map((index, at) => [index, narrow[at]]));
+  return slots.map((slot, index) => ({
+    ...slot,
+    run: full[index].part,
+    runLabel: full[index].label,
+    narrowRun: narrowAt.get(index)?.part ?? 'solo',
+    narrowLabel: narrowAt.get(index)?.label ?? '',
+  }));
+}
+
 export function crowdMarks(rankings: {
   crowd: {
     team: string;
@@ -236,6 +292,193 @@ export function pokemonRows(
       direction: undefined,
       teams: [...teams.values()],
       record: { brought, kills, deaths, diff: kills - deaths },
+      rounds: mergeRounds(group),
     };
   });
+}
+
+function mergeRounds(
+  group: readonly League.PokemonStanding[],
+): (League.PokemonRoundStat | null)[] | undefined {
+  if (!group.some((pokemon) => pokemon.rounds)) return undefined;
+  const length = Math.max(...group.map((pokemon) => pokemon.rounds?.length ?? 0));
+  return Array.from({ length }, (_, index) => {
+    const stats = group
+      .map((pokemon) => pokemon.rounds?.[index])
+      .filter((stat): stat is League.PokemonRoundStat => !!stat);
+    if (!stats.length) return null;
+    if (stats.length === 1) return stats[0];
+    return {
+      games: stats.reduce((sum, stat) => sum + stat.games, 0),
+      kills: stats.reduce((sum, stat) => sum + stat.kills, 0),
+      deaths: stats.reduce((sum, stat) => sum + stat.deaths, 0),
+    };
+  });
+}
+
+export type PokemonSlot = {
+  round: number;
+  kind: 'played' | 'benched' | 'upcoming' | 'open';
+  result: ResultBoxResult | null;
+  kills: number;
+  logo: string | null;
+  label: string;
+  matchupSlug: string | null;
+  narrow: boolean;
+};
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+export function pokemonSlots(
+  row: League.PokemonStanding,
+  teamResults: readonly League.StandingResult[] | null,
+  rounds: readonly { name: string }[],
+  count: number,
+  latest: number,
+): PokemonSlot[] {
+  const named = Array.from({ length: count }, (_, index) => ({
+    name: roundName(rounds, index),
+  }));
+  const team = teamResults
+    ? trailSlots(teamResults.slice(0, count), named, latest)
+    : null;
+  const { start, end } = narrowWindow(count, latest);
+  return named.map(({ name }, index): PokemonSlot => {
+    const stat = row.rounds?.[index] ?? null;
+    const match = team?.[index] ?? null;
+    const base = {
+      round: index,
+      narrow: index >= start && index <= end,
+      kills: 0,
+      result: null,
+      logo: null,
+      matchupSlug: match?.matchupSlug ?? null,
+    };
+    if (stat) {
+      const net = stat.kills - stat.deaths;
+      const faints = stat.deaths ? `, ${plural(stat.deaths, 'faint')}` : '';
+      const games = stat.games > 1 ? ` in ${plural(stat.games, 'game')}` : '';
+      const versus = stat.opponent ? ` vs ${stat.opponent}` : '';
+      return {
+        ...base,
+        kind: 'played',
+        result: net > 0 ? 'win' : net < 0 ? 'loss' : 'draw',
+        kills: stat.kills,
+        label: `${name}: ${plural(stat.kills, 'KO')}${faints}${games}${versus}`,
+        matchupSlug: stat.matchupSlug ?? base.matchupSlug,
+      };
+    }
+    if (match?.kind === 'upcoming')
+      return { ...base, kind: 'upcoming', logo: match.logo, label: match.label };
+    if (match?.kind === 'open' || (!team && index > latest))
+      return {
+        ...base,
+        kind: 'open',
+        label: match ? match.label : `${name}: not played yet`,
+      };
+    return {
+      ...base,
+      kind: 'benched',
+      label: `${name}: not brought${match?.opponent ? ` vs ${match.opponent}` : ''}`,
+    };
+  });
+}
+
+export type LeaderEntry = { row: PokemonRow; display: string };
+
+export type LeaderBoard = {
+  id: string;
+  title: string;
+  icon: string;
+  note: string;
+  entries: LeaderEntry[];
+};
+
+const LEADER_COUNT = 5;
+
+function top(
+  rows: readonly PokemonRow[],
+  compare: (a: PokemonRow, b: PokemonRow) => number,
+  display: (row: PokemonRow) => string,
+): LeaderEntry[] {
+  return [...rows]
+    .sort(compare)
+    .slice(0, LEADER_COUNT)
+    .map((row) => ({ row, display: display(row) }));
+}
+
+export function leaderBoards(rows: readonly PokemonRow[]): LeaderBoard[] {
+  const played = rows.filter((row) => row.record.brought > 0);
+  const mostGames = Math.max(0, ...played.map((row) => row.record.brought));
+  const minGames = Math.max(2, Math.ceil(mostGames / 2));
+  const regulars = played.filter((row) => row.record.brought >= minGames);
+  const rate = (row: PokemonRow) => row.record.kills / row.record.brought;
+  const survival = (row: PokemonRow) =>
+    1 - row.record.deaths / row.record.brought;
+  const note = `${minGames}+ games`;
+  const boards: LeaderBoard[] = [
+    {
+      id: 'kos',
+      title: 'Most KOs',
+      icon: 'swords',
+      note: '',
+      entries: top(
+        played,
+        (a, b) =>
+          b.record.kills - a.record.kills || a.record.brought - b.record.brought,
+        (row) => `${row.record.kills}`,
+      ),
+    },
+    {
+      id: 'diff',
+      title: 'Best +/−',
+      icon: 'trending_up',
+      note: '',
+      entries: top(
+        played,
+        (a, b) => b.record.diff - a.record.diff || b.record.kills - a.record.kills,
+        (row) => signedNumber(row.record.diff),
+      ),
+    },
+    {
+      id: 'rate',
+      title: 'KOs per Game',
+      icon: 'bolt',
+      note,
+      entries: top(
+        regulars,
+        (a, b) => rate(b) - rate(a) || b.record.brought - a.record.brought,
+        (row) => rate(row).toFixed(2),
+      ),
+    },
+    {
+      id: 'survival',
+      title: 'Survival Rate',
+      icon: 'shield',
+      note,
+      entries: top(
+        regulars,
+        (a, b) =>
+          survival(b) - survival(a) ||
+          b.record.brought - a.record.brought ||
+          b.record.kills - a.record.kills,
+        (row) => `${Math.round(survival(row) * 100)}%`,
+      ),
+    },
+    {
+      id: 'games',
+      title: 'Most Games',
+      icon: 'event_repeat',
+      note: '',
+      entries: top(
+        played,
+        (a, b) =>
+          b.record.brought - a.record.brought || b.record.kills - a.record.kills,
+        (row) => `${row.record.brought}`,
+      ),
+    },
+  ];
+  return boards.filter((board) => board.entries.length);
 }

@@ -2,10 +2,127 @@ import { League } from '@pdz/features/league-zone/league.interface';
 import {
   crowdMarks,
   latestPlayedRound,
+  leaderBoards,
   narrowWindow,
+  pokemonSlots,
+  pokemonRows,
   standingsStages,
   trailSlots,
 } from './standings.model';
+
+function mon(
+  id: string,
+  brought: number,
+  kills: number,
+  deaths: number,
+  rounds?: League.PokemonStanding['rounds'],
+): League.PokemonStanding {
+  return {
+    id,
+    name: id,
+    coach: '',
+    teamName: `Team ${id}`,
+    teamId: id,
+    record: { brought, kills, deaths, diff: kills - deaths },
+    rounds,
+  };
+}
+
+describe('leaderBoards', () => {
+  const rows = pokemonRows(
+    [
+      mon('bench', 0, 0, 0),
+      mon('once', 1, 0, 0),
+      mon('iron', 6, 4, 1),
+      mon('glass', 8, 9, 6),
+      mon('steady', 8, 5, 2),
+    ],
+    false,
+  );
+  const board = (id: string) =>
+    leaderBoards(rows).find((candidate) => candidate.id === id)!;
+
+  it('ranks survival only among Pokémon with enough games', () => {
+    expect(board('survival').note).toBe('4+ games');
+    expect(board('survival').entries.map((entry) => entry.row.id)).toEqual([
+      'iron',
+      'steady',
+      'glass',
+    ]);
+    expect(board('survival').entries[0].display).toBe('83%');
+  });
+
+  it('never lists a Pokémon that was not brought', () => {
+    for (const leaders of leaderBoards(rows))
+      expect(leaders.entries.map((entry) => entry.row.id)).not.toContain(
+        'bench',
+      );
+  });
+});
+
+describe('pokemonSlots', () => {
+  const rounds = ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5'].map(
+    (name) => ({ name }),
+  );
+  const row = mon('a', 3, 3, 2, [
+    null,
+    { games: 2, kills: 1, deaths: 1, opponent: 'Team b', matchupSlug: 'm2' },
+    { games: 1, kills: 2, deaths: 1 },
+  ]);
+
+  it('colors a played round by its KOs against faints and names the opponent', () => {
+    const slots = pokemonSlots(row, null, rounds, 3, 2);
+    expect(slots.map((slot) => slot.result)).toEqual([null, 'draw', 'win']);
+    expect(slots.map((slot) => slot.label)).toEqual([
+      'Week 1: not brought',
+      'Week 2: 1 KO, 1 faint in 2 games vs Team b',
+      'Week 3: 2 KOs, 1 faint',
+    ]);
+  });
+
+  it("shows the team's unplayed rounds like the team ribbon", () => {
+    const slots = pokemonSlots(
+      row,
+      [
+        { outcome: 'w', score: 1, opponent: { name: 'Team c', teamSlug: 'c' } },
+        { outcome: 'l', score: -1 },
+        { outcome: 'w', score: 1 },
+        {
+          outcome: 't',
+          score: 0,
+          opponent: { name: 'Team d', teamSlug: 'd' },
+          matchupSlug: 'm4',
+        },
+        null,
+      ],
+      rounds,
+      5,
+      2,
+    );
+    expect(slots.map((slot) => slot.kind)).toEqual([
+      'benched',
+      'played',
+      'played',
+      'upcoming',
+      'open',
+    ]);
+    expect(slots[0].label).toBe('Week 1: not brought vs Team c');
+    expect(slots[3].label).toBe('Week 4: vs Team d');
+    expect(slots[3].matchupSlug).toBe('m4');
+    expect(slots[4].label).toBe('Week 5: no match');
+  });
+
+  it('adds up rounds when a Pokémon is combined across teams', () => {
+    const [row] = pokemonRows(
+      [
+        mon('a', 1, 1, 0, [{ games: 1, kills: 1, deaths: 0 }]),
+        { ...mon('a', 1, 0, 1, [{ games: 1, kills: 0, deaths: 1 }]), teamId: 'b' },
+      ],
+      true,
+    );
+    expect(row.rounds).toEqual([{ games: 2, kills: 1, deaths: 1 }]);
+  });
+});
 
 function table(teams: number): League.TeamStandingsTable {
   return {

@@ -5,18 +5,13 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { SortDirection, SortDirective } from './sort.directive';
 
 @Component({
-  selector: 'th[pdzSortHeader]',
-  imports: [IconComponent],
+  selector: 'th[pdzSortHeader], [role="columnheader"][pdzSortHeader]',
   template: `
     <button type="button" class="pdz-sort-header__button" (click)="toggle()">
-      <span class="pdz-sort-header__label"><ng-content /></span>
-      <span class="pdz-sort-header__arrow" aria-hidden="true">
-        <pdz-icon [name]="arrow()" [size]="16" />
-      </span>
+      <ng-content />
     </button>
   `,
   styleUrl: './sort-header.component.scss',
@@ -35,10 +30,6 @@ export class SortHeaderComponent {
 
   protected readonly direction = computed(() => this.sort.directionFor(this.id()));
   protected readonly sorted = computed(() => this.direction() !== '');
-
-  protected readonly arrow = computed(() =>
-    this.direction() === 'desc' ? 'arrow_downward' : 'arrow_upward',
-  );
 
   protected readonly ariaSort = computed(() => {
     switch (this.direction()) {

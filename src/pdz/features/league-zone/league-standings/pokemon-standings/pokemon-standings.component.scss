@@ -1,24 +1,17 @@
 @use "pdz-theming" as pdz;
+@use "../ribbon";
 
 :host {
   display: flex;
   flex-direction: column;
   gap: pdz.layout(stack);
-  width: fit-content;
   min-width: 0;
   max-width: 100%;
+  overflow-x: auto;
 }
 
 .grouping {
   align-self: flex-start;
-}
-
-.frame {
-  min-width: 0;
-  border: 1px solid pdz.color(border-subtle);
-  border-radius: pdz.shape(corner-lg);
-  background: pdz.color(raised);
-  overflow: hidden;
 }
 
 .hidden {
@@ -30,12 +23,37 @@
   white-space: nowrap;
 }
 
+.mons {
+  display: grid;
+  grid-template-columns: auto minmax(0, 16rem) repeat(5, auto);
+  justify-content: start;
+  column-gap: pdz.space(md);
+  row-gap: pdz.space(2xs);
+
+  &--trail {
+    grid-template-columns: auto minmax(0, 16rem) auto auto repeat(4, auto);
+  }
+}
+
+@include ribbon.grid-rows(".mons__head", ".mons__row");
+@include ribbon.trail;
+
+.pdz-table__center {
+  justify-self: center;
+}
+
 .rank {
-  font-weight: pdz.font-weight(semibold);
+  min-width: pdz.space(2xl);
+  text-align: center;
+  @include ribbon.place;
+}
+
+.numeric {
+  @include pdz.numeric;
 }
 
 .mon {
-  min-width: 11rem;
+  min-width: 0;
 }
 
 .mon__teams {
@@ -45,6 +63,12 @@
   gap: pdz.space(xs);
 }
 
+.tier {
+  @include pdz.text(body-sm);
+  color: pdz.color(on-surface-variant);
+  white-space: nowrap;
+}
+
 .mon__team {
   flex: 1 1 0;
   min-width: 0;
@@ -52,23 +76,71 @@
   color: pdz.color(on-surface-muted);
 }
 
-@container standings (max-width: 34rem) {
-  :host {
-    width: 100%;
-  }
-
-  .extra {
-    display: none;
-  }
-
-  .mon {
-    min-width: 0;
-  }
-}
-
 .more {
   display: flex;
   justify-content: center;
-  padding: pdz.space(xs);
-  border-top: 1px solid pdz.color(border-subtle);
+}
+
+@container standings (max-width: 48rem) {
+  .mons {
+    grid-template-columns: auto minmax(0, 12rem) repeat(2, auto);
+
+    &--trail {
+      grid-template-columns: auto minmax(0, 12rem) auto repeat(2, auto);
+    }
+  }
+
+  .extra,
+  .trail__slot--early {
+    display: none;
+  }
+}
+
+@container standings (max-width: 34rem) {
+  .mons {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mons__head {
+    display: none;
+  }
+
+  .mons__row {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "rank mon kos diff"
+      ". trail trail trail";
+    column-gap: pdz.space(sm);
+    row-gap: pdz.space(xs);
+  }
+
+  .mons__row > .cell--rank {
+    grid-area: rank;
+    min-width: pdz.space(xl);
+  }
+
+  .mons__row > .cell--mon {
+    grid-area: mon;
+  }
+
+  .mons__row > .cell--kos {
+    grid-area: kos;
+  }
+
+  .mons__row > .cell--diff {
+    grid-area: diff;
+  }
+
+  .mons__row > .cell--trail {
+    grid-area: trail;
+  }
+
+  .trail {
+    flex-wrap: wrap;
+  }
+
+  .trail__slot--early {
+    display: inline-grid;
+  }
 }

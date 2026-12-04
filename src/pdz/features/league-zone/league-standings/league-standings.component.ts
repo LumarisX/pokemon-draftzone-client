@@ -204,6 +204,10 @@ export class LeagueStandingsComponent {
     () => this.data()?.views['all']?.pokemonStandings ?? [],
   );
 
+  readonly allTeams = computed(
+    () => this.data()?.views['all']?.teamStandings ?? null,
+  );
+
   readonly headerDetail = computed(() => {
     const completedAt = this.info()?.completedAt;
     return completedAt
