@@ -57,6 +57,7 @@ export namespace League {
     addons?: string[];
     picker?: string;
     timestamp?: Date;
+    snipes?: number;
     record?: {
       deaths: number;
       kills: number;

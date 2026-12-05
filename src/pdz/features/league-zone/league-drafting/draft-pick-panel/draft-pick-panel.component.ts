@@ -45,6 +45,7 @@ export class DraftPickPanelComponent {
 
   readonly mode = this.picker.pickMode;
   readonly isSubmitting = this.picker.isSubmitting;
+  readonly hasPoints = computed(() => this.picker.pointsLeft() !== null);
 
   readonly asCaptain = linkedSignal({
     source: () => this.candidate().id,
@@ -67,6 +68,7 @@ export class DraftPickPanelComponent {
       name: candidate.name,
       tier: candidate.tier,
       cost,
+      types: candidate.types,
       addons: captain ? ['Tera Captain'] : undefined,
     };
   });
@@ -76,6 +78,8 @@ export class DraftPickPanelComponent {
     const cost = this.choice()?.cost;
     return left === null || cost == null ? null : left - cost;
   });
+
+  readonly overBudget = computed(() => (this.pointsAfter() ?? 0) < 0);
 
   readonly rows = computed(() => {
     const id = this.candidate().id;
@@ -87,14 +91,14 @@ export class DraftPickPanelComponent {
 
   draft(): void {
     const choice = this.choice();
-    if (!choice) return;
+    if (!choice || this.overBudget()) return;
     this.picker.draft(choice);
     this.ref.close();
   }
 
   queue(slot: number): void {
     const choice = this.choice();
-    if (!choice) return;
+    if (!choice || this.overBudget()) return;
     this.picker.queue(choice, slot);
     this.ref.close();
   }

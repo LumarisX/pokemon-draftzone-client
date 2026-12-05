@@ -1,411 +1,530 @@
 <pdz-page type="workspace">
-@if (loadFailed()) {
-  <pdz-empty-state
-    kind="error"
-    heading="Couldn't load this draft"
-    message="The pool's draft board did not come back from the server."
-    retry="event"
-    (retried)="loadDraftDetails()"
-  />
-} @else if (isLoading()) {
-  <pdz-skeleton-layout layout="board" count="6" />
-} @else {
-  @let board = settings();
-  @let team = selectedTeam();
-  <pdz-page-header
-    compact
-    [title]="board.poolName"
-    [eyebrow]="board.leagueName"
-    [backLink]="poolsLink()"
-    backLabel="Draft Pools"
-    [help]="draftHelp()"
-  >
-    <pdz-chip pdz-page-header-meta size="sm" [tone]="statusTone()">{{
-      statusLabel()
-    }}</pdz-chip>
-    @if (myStuckReason(); as reason) {
-      <span pdz-page-header-detail>{{ reason }}. An organizer will sort it out.</span>
-    }
-    @if (myStuckReason()) {
-      <pdz-chip pdz-page-header-meta size="sm" tone="warning" icon="block"
-        >Can't Finish Roster</pdz-chip
-      >
-    } @else if (onTheClock()) {
-      <pdz-chip
-        pdz-page-header-meta
-        size="sm"
-        tone="primary"
-        variant="solid"
-        icon="timer"
-        >You're on the Clock{{
-          skipTimeDisplay() ? " · " + skipTimeDisplay() : ""
-        }}</pdz-chip
-      >
-    } @else if (clockIsStuck()) {
-      <pdz-chip pdz-page-header-meta size="sm" icon="hourglass_top"
-        >Waiting on an Organizer</pdz-chip
-      >
-    } @else if (waitingOnOwedPicks()) {
-      @if (myOwedPicks()) {
+  @if (loadFailed()) {
+    <pdz-empty-state
+      kind="error"
+      heading="Couldn't load this draft"
+      message="The pool's draft board did not come back from the server."
+      retry="event"
+      (retried)="loadDraftDetails()"
+    />
+  } @else if (isLoading()) {
+    <pdz-skeleton-layout layout="board" count="6" />
+  } @else {
+    @let board = settings();
+    @let team = selectedTeam();
+    <pdz-page-header
+      compact
+      [title]="board.poolName"
+      [eyebrow]="board.leagueName"
+      [backLink]="poolsLink()"
+      backLabel="Draft Pools"
+      [help]="draftHelp()"
+    >
+      <pdz-chip pdz-page-header-meta size="sm" [tone]="statusTone()">{{
+        statusLabel()
+      }}</pdz-chip>
+      @if (myStuckReason(); as reason) {
+        <span pdz-page-header-detail
+          >{{ reason }}. An organizer will sort it out.</span
+        >
+      }
+      @if (myStuckReason()) {
+        <pdz-chip pdz-page-header-meta size="sm" tone="warning" icon="block"
+          >Can't Finish Roster</pdz-chip
+        >
+      } @else if (onTheClock()) {
         <pdz-chip
           pdz-page-header-meta
           size="sm"
           tone="primary"
           variant="solid"
-          icon="hourglass_top"
-          >Waiting on You · {{ myOwedPicks() }}
-          {{ myOwedPicks() === 1 ? "Pick" : "Picks" }} Owed</pdz-chip
+          icon="timer"
+          >You're on the Clock{{
+            skipTimeDisplay() ? " · " + skipTimeDisplay() : ""
+          }}</pdz-chip
         >
-      } @else {
+      } @else if (clockIsStuck()) {
         <pdz-chip pdz-page-header-meta size="sm" icon="hourglass_top"
-          >Waiting on Owed Picks</pdz-chip
+          >Waiting on an Organizer</pdz-chip
         >
+      } @else if (waitingOnOwedPicks()) {
+        @if (myOwedPicks()) {
+          <pdz-chip
+            pdz-page-header-meta
+            size="sm"
+            tone="primary"
+            variant="solid"
+            icon="hourglass_top"
+            >Waiting on You · {{ myOwedPicks() }}
+            {{ myOwedPicks() === 1 ? "Pick" : "Picks" }} Owed</pdz-chip
+          >
+        } @else {
+          <pdz-chip pdz-page-header-meta size="sm" icon="hourglass_top"
+            >Waiting on Owed Picks</pdz-chip
+          >
+        }
       }
-    }
-    <a
-      pdz-page-header-actions
-      pdz-button
-      size="sm"
-      variant="outlined"
-      color="neutral"
-      icon="open_in_new"
-      target="_blank"
-      [routerLink]="plannerLink"
-    >
-      Planner
-    </a>
-  </pdz-page-header>
+      <a
+        pdz-page-header-actions
+        pdz-button
+        size="sm"
+        variant="outlined"
+        color="neutral"
+        icon="open_in_new"
+        target="_blank"
+        [routerLink]="plannerLink"
+      >
+        Planner
+      </a>
+    </pdz-page-header>
 
-  <div class="board">
-    @if (team) {
-      <pdz-card class="roster" padding="none" role="region" aria-label="Roster">
-        <div pdz-card-header class="roster__head">
-          <pdz-menu class="roster__menu" align="start" aria-label="Select team">
-            <button
-              pdz-button
-              pdz-menu-trigger
-              block
-              color="neutral"
-              variant="ghost"
-              class="roster__team"
-              [disabled]="teamSwitchLocked()"
+    <div class="board">
+      @if (team) {
+        @let view = roster();
+        @let editable = queueEditable();
+        <pdz-card
+          class="roster"
+          padding="none"
+          role="region"
+          aria-label="Roster"
+        >
+          <div pdz-card-header class="roster__head">
+            <pdz-menu
+              class="roster__menu"
+              align="start"
+              aria-label="Select team"
             >
-              <span class="roster__team-name">{{ team.name }}</span>
-              @if (!teamSwitchLocked()) {
-                <pdz-icon name="arrow_drop_down" />
-              }
-            </button>
-            @for (option of teams(); track option.id) {
-              <button pdz-menu-item (click)="viewTeam(option)">
-                {{ option.name }}
+              <button
+                pdz-button
+                pdz-menu-trigger
+                block
+                color="neutral"
+                variant="ghost"
+                class="roster__team"
+                [disabled]="teamSwitchLocked()"
+              >
+                <span class="roster__team-name">{{ team.name }}</span>
+                @if (!teamSwitchLocked()) {
+                  <pdz-icon name="arrow_drop_down" />
+                }
               </button>
-            }
-          </pdz-menu>
-        </div>
-
-        <ol class="roster__list" cdkDropListGroup>
-          @if (team.picksHidden) {
-            <li class="roster__hidden">
-              <pdz-icon name="lock" size="sm" />
-              {{ team.pickCount ?? 0 }}
-              {{ team.pickCount === 1 ? "pick" : "picks" }} hidden until
-              the draft ends
-            </li>
-          }
-          @for (pokemon of team.draft; track pokemon.id) {
-            <li class="slot">
-              <span class="slot__index">{{ $index + 1 }}</span>
-              <pdz-pokemon
-                class="slot__pokemon"
-                [pokemon]="pokemon"
-                [types]="pokemon.types ?? []"
-              />
-              <span class="slot__cost">{{ pokemon.cost || pokemon.tier }}</span>
-              @if (isInProgress() && team.isCoach && !board.sequentialTurns) {
-                <button
-                  pdz-button
-                  iconOnly
-                  icon="close"
-                  size="xs"
-                  variant="ghost"
-                  color="danger"
-                  [disabled]="isSubmitting()"
-                  [attr.aria-label]="'Remove ' + pokemon.name + ' from the draft'"
-                  (click)="removeDraftedPokemon(pokemon)"
-                ></button>
+              @for (option of teams(); track option.id) {
+                <button pdz-menu-item (click)="viewTeam(option)">
+                  {{ option.name }}
+                </button>
               }
-            </li>
-          }
-          @if (isInProgress() && board.sequentialTurns && team.isCoach) {
-            @for (choices of team.picks; track $index; let slot = $index) {
-              @let changed = changedSlots().has(slot);
-              @let pickNumber = slot + team.draft.length + 1;
-              <li class="queue" [class.queue--changed]="changed">
-                <div class="queue__head">
-                  <span class="slot__index">{{ pickNumber }}</span>
-                  <span class="queue__status">
-                    @if (changed) {
-                      Not locked in
-                    } @else if (choices.length) {
-                      <pdz-icon name="lock" [size]="14" aria-hidden="true" />
-                      Locked in
-                    } @else {
-                      Nothing queued
-                    }
-                  </span>
-                </div>
-                <ol
-                  class="choices"
-                  cdkDropList
-                  cdkDropListLockAxis="y"
-                  [class.choices--empty]="!choices.length"
-                  [cdkDropListData]="slot"
-                  [attr.aria-label]="'Choices for pick ' + pickNumber"
-                  (cdkDropListDropped)="dropChoice($event)"
+            </pdz-menu>
+          </div>
+
+          <div class="roster__body" cdkDropListGroup>
+            <ol class="lines" aria-label="Picks">
+              @for (row of view.done; track row.round) {
+                <li
+                  class="line line--done"
+                  [class.line--quiet]="row.kind === 'hidden'"
                 >
-                  @for (choice of choices; track choice.id) {
-                    <li class="choice" cdkDrag>
-                      <span class="choice__handle" cdkDragHandle>
-                        <pdz-icon
-                          name="drag_indicator"
-                          [size]="18"
-                          aria-hidden="true"
-                        />
-                      </span>
-                      <span class="choice__sprite">
-                        <pdz-sprite [pokemon]="choice" flipped size="md" />
-                      </span>
-                      <span class="choice__text">
-                        <span class="choice__rank"
-                          >{{ $index + 1 | numbersuffix }} choice</span
-                        >
-                        <span class="choice__name">{{ choice.name }}</span>
-                      </span>
-                      @if (choice.addons?.includes("Tera Captain")) {
-                        <pdz-icon
-                          class="slot__capt"
-                          name="tera"
-                          ariaLabel="Tera captain"
-                        />
-                      }
-                      <span class="slot__cost">{{ choice.cost }}</span>
+                  <span class="line__number line__number--done">{{
+                    row.round + 1
+                  }}</span>
+                  @if (row.kind === "drafted") {
+                    <pdz-pokemon
+                      class="line__main"
+                      [pokemon]="row.pokemon"
+                      [tier]="board.points ? null : row.pokemon.tier"
+                      [cost]="board.points ? row.pokemon.cost : null"
+                      [types]="row.pokemon.types ?? []"
+                    />
+                    @if (
+                      isInProgress() && team.isCoach && !board.sequentialTurns
+                    ) {
                       <button
                         pdz-button
                         iconOnly
                         icon="close"
                         size="xs"
                         variant="ghost"
-                        color="danger"
-                        [attr.aria-label]="'Remove ' + choice.name"
-                        (click)="deleteChoice(slot, $index)"
+                        color="neutral"
+                        [disabled]="isSubmitting()"
+                        [attr.aria-label]="
+                          'Remove ' + row.pokemon.name + ' from the draft'
+                        "
+                        (click)="removeDraftedPokemon(row.pokemon)"
                       ></button>
-                    </li>
-                  }
-                </ol>
-              </li>
-            }
-          } @else if (isInProgress()) {
-            @for (
-              slot of team.picks;
-              track $index;
-              let roundIndex = $index
-            ) {
-              <li class="slot slot--queue">
-                <span class="slot__index">{{
-                  roundIndex + team.draft.length + 1
-                }}</span>
-                <span class="slot__empty">Add Pokémon</span>
-              </li>
-            }
-          }
-        </ol>
-
-        @if (
-          board.points || unmetTierRequirements().length || hasPendingChanges()
-        ) {
-          <div pdz-card-footer class="roster__footer">
-            @if (board.points) {
-              <div class="budget" [class.budget--over]="!isRosterValid()">
-                <div class="summary">
-                  <span class="summary__label">Points</span>
-                  <span class="budget__value"
-                    >{{ team.pointTotal
-                    }}<span class="budget__max"> / {{ board.points }}</span></span
-                  >
-                </div>
-                <pdz-meter
-                  size="sm"
-                  label="Points used"
-                  [value]="team.pointTotal"
-                  [max]="board.points"
-                  [tone]="
-                    !isRosterValid()
-                      ? 'danger'
-                      : team.isCoach
-                        ? 'primary'
-                        : 'neutral'
-                  "
-                />
-              </div>
-            }
-            @if (unmetTierRequirements().length) {
-              <div class="summary">
-                <span class="summary__label">Still Needed</span>
-                <ul class="needs">
-                  @for (req of unmetTierRequirements(); track req.tierName) {
-                    <li class="needs__item">
-                      <span class="needs__tier">{{ req.tierName }}</span>
-                      {{ req.have }}/{{ req.required }}
-                    </li>
-                  }
-                </ul>
-              </div>
-            }
-            @if (hasPendingChanges()) {
-              @let count = changedSlots().size;
-              <div class="lock" [class.lock--urgent]="turnIsClose()" role="status">
-                <span class="lock__message">
-                  @if (onTheClock()) {
-                    You're on the clock. Lock in or discard.
-                  } @else if (turnIsClose()) {
-                    You're up in {{ picksUntilMine() }}. Lock in or discard.
-                  } @else {
-                    {{ count }} {{ count === 1 ? "pick" : "picks" }} not locked in
-                  }
-                </span>
-                <div class="lock__actions">
-                  <button
-                    pdz-button
-                    size="sm"
-                    variant="outlined"
-                    color="neutral"
-                    [disabled]="isSubmitting()"
-                    (click)="discardChanges()"
-                  >
-                    Discard
-                  </button>
-                  <button
-                    pdz-button
-                    size="sm"
-                    [loading]="isSubmitting()"
-                    (click)="lockIn()"
-                  >
-                    Lock In
-                  </button>
-                </div>
-              </div>
-            }
-          </div>
-        }
-      </pdz-card>
-    }
-
-    <div class="board__main">
-      @if (board.sequentialTurns) {
-        <section class="order" aria-labelledby="draft-order-title">
-          <div class="order__head">
-            <h2 class="order__title" id="draft-order-title">Draft Order</h2>
-            @if (picksUntilMine(); as count) {
-              <span class="order__until">{{
-                count === 1 ? "You're up next" : "Your pick in " + count
-              }}</span>
-            }
-            @if (!nowInView()) {
-              <button
-                pdz-button
-                class="order__jump"
-                size="xs"
-                variant="ghost"
-                color="neutral"
-                icon="my_location"
-                (click)="jumpToNow()"
-              >
-                Jump to Now
-              </button>
-            }
-          </div>
-          <pdz-card padding="none">
-            <ol class="ticker" #ticker>
-              @for (round of pickRounds(); track $index; let roundIndex = $index) {
-                <li class="round">
-                  <span class="round__label" aria-hidden="true">
-                    <span class="round__text">Round {{ roundIndex + 1 }}</span>
-                  </span>
-                  <ol
-                    class="round__picks"
-                    [attr.aria-label]="'Round ' + (roundIndex + 1)"
-                  >
-                    @for (slot of round; track slot.number) {
-                      @let now = slot.state === "picking";
-                      @let yours = now && slot.team.isCoach && isInProgress();
-                      <li
-                        class="pick"
-                        [attr.data-state]="slot.state"
-                        [attr.data-now]="now ? '' : null"
-                        [class.pick--mine]="slot.team.isCoach"
-                        [class.pick--yours]="yours"
-                        [class.pick--viewed]="slot.team.id === team?.id"
-                      >
-                        <button
-                          type="button"
-                          class="pick__button"
-                          [disabled]="teamSwitchLocked()"
-                          [attr.aria-label]="pickLabel(slot)"
-                          (click)="viewTeam(slot.team)"
-                        >
-                          <span class="pick__team">{{ slot.team.name }}</span>
-                          <span class="pick__body">
-                            @switch (slot.state) {
-                              @case ("drafted") {
-                                @if (slot.pokemon; as pokemon) {
-                                  <pdz-sprite size="md" [pokemon]="pokemon" />
-                                  <span class="pick__name">{{ pokemon.name }}</span>
-                                }
-                              }
-                              @case ("hidden") {
-                                <pdz-icon name="lock" [size]="24" />
-                                <span class="pick__name">Hidden</span>
-                              }
-                              @case ("picking") {
-                                @if (status() === "PAUSED") {
-                                  <pdz-icon name="pause" [size]="32" />
-                                } @else if (noTimer()) {
-                                  <pdz-icon name="timer_off" [size]="32" />
-                                } @else {
-                                  <span class="pick__clock">{{
-                                    skipTimeDisplay()
-                                  }}</span>
-                                }
-                                <span class="pick__name">{{
-                                  yours ? "Your Pick" : "Picking"
-                                }}</span>
-                              }
-                              @case ("skipped") {
-                                <span class="pick__name">Skipped</span>
-                              }
-                              @default {
-                                <span class="pick__number">{{ slot.number }}</span>
-                              }
-                            }
-                          </span>
-                        </button>
-                      </li>
                     }
-                  </ol>
+                  } @else {
+                    <span class="line__main line__text">
+                      <pdz-icon name="lock" [size]="16" aria-hidden="true" />
+                      Hidden until the draft ends
+                    </span>
+                  }
+                </li>
+              }
+
+              @if (editable && view.upcoming.length) {
+                <li class="cut cut--labeled">
+                  <span class="cut__label">Auto-Picks</span>
+                  <pdz-help
+                    label="Auto-Picks"
+                    text="On your turn the first available queued pick is drafted."
+                  />
+                </li>
+              } @else if (view.done.length && view.upcoming.length) {
+                <li class="cut" aria-hidden="true"></li>
+              }
+
+              @for (row of view.upcoming; track row.round) {
+                @let yours = row.now && team.isCoach && isInProgress();
+                <li class="line" [class.line--quiet]="!row.choices.length">
+                  <span
+                    class="line__number"
+                    [class.line__number--optional]="row.optional"
+                    [pdzTooltip]="row.optional ? 'Optional round' : 'Required round'"
+                    [class.line__number--now]="row.now"
+                    [class.line__number--yours]="yours"
+                    >{{ row.round + 1 }}</span
+                  >
+                  <div class="line__main line__stack">
+                    <span class="line__when">
+                      @if (yours) {
+                        <span class="line__now">On the clock</span>
+                      } @else if (row.now) {
+                        <span>Picking now</span>
+                      } @else if (row.picksAway === 1) {
+                        <span>Next</span>
+                      } @else if (row.picksAway) {
+                        <span>In {{ row.picksAway }} picks</span>
+                      }
+                      @if (row.changed) {
+                        <button
+                          pdz-button
+                          class="line__lock"
+                          iconOnly
+                          icon="lock_open"
+                          size="xs"
+                          color="primary"
+                          [variant]="turnIsClose() ? 'filled' : 'tonal'"
+                          [disabled]="isSubmitting()"
+                          [pdzTooltip]="'Lock in round ' + (row.round + 1)"
+                          [attr.aria-label]="'Lock in round ' + (row.round + 1)"
+                          (click)="lockIn(row.slot ?? undefined)"
+                        ></button>
+                      } @else if (row.slot !== null && row.choices.length) {
+                        <button
+                          pdz-button
+                          class="line__lock"
+                          iconOnly
+                          icon="lock"
+                          size="xs"
+                          color="neutral"
+                          variant="ghost"
+                          [disabled]="isSubmitting()"
+                          [pdzTooltip]="'Unlock round ' + (row.round + 1)"
+                          [attr.aria-label]="'Unlock round ' + (row.round + 1)"
+                          (click)="unlock(row.slot)"
+                        ></button>
+                      }
+                    </span>
+                    @if (row.slot !== null) {
+                      <div
+                        class="plan"
+                        role="list"
+                        cdkDropList
+                        cdkDropListLockAxis="y"
+                        [cdkDropListData]="row.slot"
+                        [attr.aria-label]="
+                          'Choices for round ' + (row.round + 1)
+                        "
+                        (cdkDropListDropped)="dropChoice($event)"
+                      >
+                        @let lead = leadChoice(row.choices);
+                        @for (choice of row.choices; track choice.id) {
+                          @let captain =
+                            choice.addons?.includes("Tera Captain");
+                          @let block = choiceBlock(choice);
+                          @let blockLabel =
+                            block === "taken"
+                              ? "Drafted by another team"
+                              : "Not enough points left";
+                          <div
+                            class="choice"
+                            [class.choice--backup]="$index !== lead"
+                            [class.choice--taken]="block === 'taken'"
+                            [class.choice--points]="block === 'points'"
+                            role="listitem"
+                            cdkDrag
+                            [cdkDragStartDelay]="{ touch: 250, mouse: 0 }"
+                          >
+                            @if ($index === lead) {
+                              <pdz-pokemon
+                                class="choice__pokemon"
+                                [pokemon]="choice"
+                                [tier]="board.points ? null : choice.tier"
+                                [cost]="board.points ? choice.cost : null"
+                                [types]="choice.types ?? []"
+                              >
+                                @if (captain) {
+                                  <pdz-icon
+                                    pdz-pokemon-badge
+                                    class="choice__capt"
+                                    name="tera"
+                                    [size]="14"
+                                    ariaLabel="Tera captain"
+                                  />
+                                }
+                              </pdz-pokemon>
+                            } @else {
+                              @if (block) {
+                                <pdz-icon
+                                  class="choice__or"
+                                  [name]="
+                                    block === 'taken'
+                                      ? 'my_location'
+                                      : 'pdollar'
+                                  "
+                                  [size]="14"
+                                  [ariaLabel]="blockLabel"
+                                  [pdzTooltip]="blockLabel"
+                                />
+                              } @else {
+                                <span class="choice__or">or</span>
+                              }
+                              <pdz-sprite
+                                size="xs"
+                                flipped
+                                [pokemon]="choice"
+                                [tooltipPosition]="null"
+                              />
+                              <span class="choice__name">{{
+                                choice.name
+                              }}</span>
+                              @if (captain) {
+                                <pdz-icon
+                                  class="choice__capt"
+                                  name="tera"
+                                  [size]="14"
+                                  ariaLabel="Tera captain"
+                                />
+                              }
+                              <span class="choice__cost">
+                                @if (block === "taken") {
+                                  Taken
+                                } @else if (board.points) {
+                                  {{ choice.cost
+                                  }}<span class="choice__unit"> pts</span>
+                                } @else {
+                                  {{ choice.tier }}
+                                }
+                              </span>
+                            }
+                            <button
+                              pdz-button
+                              class="choice__remove"
+                              iconOnly
+                              icon="close"
+                              size="xs"
+                              variant="ghost"
+                              color="neutral"
+                              [attr.aria-label]="'Remove ' + choice.name"
+                              (click)="deleteChoice(row.slot, $index)"
+                            ></button>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
                 </li>
               }
             </ol>
-          </pdz-card>
-        </section>
+          </div>
+
+          @if (board.points || unmetTierRequirements().length) {
+            <div pdz-card-footer class="roster__footer">
+              @if (board.points) {
+                @let planned = plannedPoints();
+                <div class="budget" [class.budget--over]="!isRosterValid()">
+                  <div class="summary">
+                    <span class="summary__label">Points</span>
+                    <span class="budget__value"
+                      >{{ team.pointTotal
+                      }}<span class="budget__max">
+                        / {{ board.points }} pts</span
+                      ></span
+                    >
+                  </div>
+                  <pdz-meter
+                    size="sm"
+                    label="Points used"
+                    [value]="team.pointTotal"
+                    [max]="board.points"
+                    [tone]="
+                      !isRosterValid()
+                        ? 'danger'
+                        : team.isCoach
+                          ? 'primary'
+                          : 'neutral'
+                    "
+                  />
+                  @if (planned !== null) {
+                    <div
+                      class="summary summary--planned"
+                      [class.summary--over]="planned > board.points"
+                    >
+                      <span class="summary__label">With 1st Choices</span>
+                      <span class="budget__planned"
+                        >{{ planned
+                        }}<span class="budget__max"> pts</span></span
+                      >
+                    </div>
+                  }
+                </div>
+              }
+              @if (unmetTierRequirements().length) {
+                <div class="summary">
+                  <span class="summary__label">Still Needed</span>
+                  <ul class="needs">
+                    @for (req of unmetTierRequirements(); track req.tierName) {
+                      <li class="needs__item">
+                        <span class="needs__tier">{{ req.tierName }}</span>
+                        {{ req.have }}/{{ req.required }}
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          }
+        </pdz-card>
       }
-      <div class="board__tiers">
-        <pdz-tier-list
-          [pickPanel]="pickPanel()"
-          [localDrafted]="drafted()"
-          [showHeader]="false"
-        ></pdz-tier-list>
+
+      <div class="board__main">
+        @if (board.sequentialTurns) {
+          <section class="order" aria-labelledby="draft-order-title">
+            <div class="order__head">
+              <h2 class="order__title" id="draft-order-title">Draft Order</h2>
+              @if (!nowInView()) {
+                <button
+                  pdz-button
+                  class="order__jump"
+                  size="xs"
+                  variant="ghost"
+                  color="neutral"
+                  icon="my_location"
+                  (click)="jumpToNow()"
+                >
+                  Jump to Now
+                </button>
+              }
+            </div>
+            <pdz-card padding="none">
+              <ol class="ticker" #ticker>
+                @for (
+                  round of pickRounds();
+                  track $index;
+                  let roundIndex = $index
+                ) {
+                  <li class="round">
+                    <span class="round__label" aria-hidden="true">
+                      <span class="round__text"
+                        >Round {{ roundIndex + 1 }}</span
+                      >
+                    </span>
+                    <ol
+                      class="round__picks"
+                      [attr.aria-label]="'Round ' + (roundIndex + 1)"
+                    >
+                      @for (slot of round; track slot.number) {
+                        @let now = slot.state === "picking";
+                        @let yours = now && slot.team.isCoach && isInProgress();
+                        <li
+                          class="pick"
+                          [attr.data-state]="slot.state"
+                          [attr.data-now]="now ? '' : null"
+                          [class.pick--mine]="slot.team.isCoach"
+                          [class.pick--yours]="yours"
+                          [class.pick--viewed]="slot.team.id === team?.id"
+                        >
+                          <button
+                            type="button"
+                            class="pick__button"
+                            [disabled]="teamSwitchLocked()"
+                            [attr.aria-label]="pickLabel(slot)"
+                            (click)="viewTeam(slot.team)"
+                          >
+                            <span class="pick__team">{{ slot.team.name }}</span>
+                            <span class="pick__body">
+                              @switch (slot.state) {
+                                @case ("drafted") {
+                                  @if (slot.pokemon; as pokemon) {
+                                    @if (pokemon.snipes) {
+                                      <span
+                                        class="pick__snipes"
+                                        aria-hidden="true"
+                                        [pdzTooltip]="
+                                          'Sniped ' +
+                                          pokemon.snipes +
+                                          (pokemon.snipes === 1
+                                            ? ' team'
+                                            : ' teams')
+                                        "
+                                      >
+                                        <pdz-icon
+                                          name="my_location"
+                                          [size]="14"
+                                        />{{ pokemon.snipes }}
+                                      </span>
+                                    }
+                                    <pdz-sprite size="md" [pokemon]="pokemon" />
+                                    <span class="pick__name">{{
+                                      pokemon.name
+                                    }}</span>
+                                  }
+                                }
+                                @case ("hidden") {
+                                  <pdz-icon name="lock" [size]="24" />
+                                  <span class="pick__name">Hidden</span>
+                                }
+                                @case ("picking") {
+                                  @if (status() === "PAUSED") {
+                                    <pdz-icon name="pause" [size]="32" />
+                                  } @else if (noTimer()) {
+                                    <pdz-icon name="timer_off" [size]="32" />
+                                  } @else {
+                                    <span class="pick__clock">{{
+                                      skipTimeDisplay()
+                                    }}</span>
+                                  }
+                                  <span class="pick__name">{{
+                                    yours ? "Your Pick" : "Picking"
+                                  }}</span>
+                                }
+                                @case ("skipped") {
+                                  <span class="pick__name">Skipped</span>
+                                }
+                                @default {
+                                  <span class="pick__number">{{
+                                    slot.number
+                                  }}</span>
+                                }
+                              }
+                            </span>
+                          </button>
+                        </li>
+                      }
+                    </ol>
+                  </li>
+                }
+              </ol>
+            </pdz-card>
+          </section>
+        }
+        <div class="board__tiers">
+          <pdz-tier-list
+            [pickPanel]="pickPanel()"
+            [localDrafted]="drafted()"
+            [showHeader]="false"
+          ></pdz-tier-list>
+        </div>
       </div>
     </div>
-  </div>
-}
+  }
 </pdz-page>

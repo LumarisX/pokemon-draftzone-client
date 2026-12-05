@@ -7,13 +7,14 @@ export type DraftChoice = {
   addons?: string[];
   tier: string;
   cost?: number;
+  types?: League.LeaguePokemon['types'];
 };
 
 export type QueueOption = {
   slot: number;
   round: number;
-  pickNumber: number;
   picksAway: number | null;
+  optional: boolean;
   choices: League.LeaguePokemon[];
 };
 

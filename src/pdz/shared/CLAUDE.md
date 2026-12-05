@@ -96,5 +96,9 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   Pokémon is the point (the draft board's Draft tab); stats and moves stay a tab away. The
   panel gets the dialog's `DialogRef`; pass the opener's `injector` so it reaches page state.
   `pdz-tier-list [pickPanel]` builds it.
+- **`DialogService.choose(heading, { message, choices })`**: more than two ways out
+  (Lock In / Discard / Keep Editing); each choice has `value`, `label`, `color`, `variant`
+  (neutral outlined by default). Resolves the value, or null when dismissed. Two ways out
+  stay `confirm`.
 - **`pdz-empty-state`** `kind="empty|waiting|error|no-access"` stands Ditto, Slowpoke,
   Psyduck or Snorlax above the message (`md`/`lg`); `sm` keeps an inline icon.

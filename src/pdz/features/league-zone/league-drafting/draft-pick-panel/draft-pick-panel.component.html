@@ -5,8 +5,8 @@
   size="row"
   [pokemon]="mon"
   [types]="mon.types"
-  [tier]="mon.tier"
-  [cost]="pick?.cost"
+  [tier]="hasPoints() ? null : mon.tier"
+  [cost]="hasPoints() ? pick?.cost : null"
   [state]="taken() ? 'taken' : null"
 />
 
@@ -48,6 +48,7 @@
       pdz-button
       size="lg"
       block
+      [disabled]="overBudget()"
       [loading]="isSubmitting()"
       (click)="draft()"
     >
@@ -55,7 +56,7 @@
     </button>
   } @else {
     <section class="queue" aria-labelledby="queue-for-title">
-      <h3 class="queue__title" id="queue-for-title">Queue For</h3>
+      <h3 class="queue__title" id="queue-for-title">Auto-Pick For</h3>
       <ul class="queue__list">
         @for (row of rows(); track row.slot) {
           @let queued = row.queuedAt >= 0;
@@ -64,24 +65,24 @@
               type="button"
               class="queue__row"
               [class.queue__row--queued]="queued"
+              [disabled]="!queued && overBudget()"
               [attr.aria-label]="
-                (queued ? 'Remove from round ' : 'Queue for round ') +
+                (queued ? 'Remove from auto-pick for round ' : 'Auto-pick for round ') +
                 (row.round + 1)
               "
               (click)="queued ? unqueue(row.slot) : queue(row.slot)"
             >
+              <span
+                class="queue__number"
+                [class.queue__number--optional]="row.optional"
+                >{{ row.round + 1 }}</span
+              >
               <span class="queue__when">
-                <span class="queue__round">Round {{ row.round + 1 }}</span>
-                <span class="queue__meta"
-                  >Pick {{ row.pickNumber
-                  }}{{
-                    row.picksAway === 1
-                      ? " · next"
-                      : row.picksAway
-                        ? " · in " + row.picksAway + " picks"
-                        : ""
-                  }}</span
-                >
+                @if (row.picksAway === 1) {
+                  Next
+                } @else if (row.picksAway) {
+                  In {{ row.picksAway }} picks
+                }
               </span>
               <span class="queue__choices">
                 @for (existing of row.choices; track existing.id) {
@@ -96,7 +97,7 @@
                 @if (queued) {
                   <pdz-icon name="close" [size]="16" aria-hidden="true" />
                   Remove {{ row.queuedAt + 1 | numbersuffix }}
-                } @else {
+                } @else if (!overBudget()) {
                   {{ row.choices.length + 1 | numbersuffix }} Choice
                 }
               </span>

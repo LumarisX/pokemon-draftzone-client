@@ -41,12 +41,12 @@ describe('DraftPickPanelComponent', () => {
     picker = {
       pickMode: signal<DraftPickMode>('queue'),
       queueOptions: signal<QueueOption[]>([
-        { slot: 0, round: 4, pickNumber: 9, picksAway: 3, choices: [] },
+        { slot: 0, round: 4, picksAway: 3, optional: false, choices: [] },
         {
           slot: 1,
           round: 5,
-          pickNumber: 12,
           picksAway: 6,
+          optional: true,
           choices: [{ id: 'garchomp', name: 'Garchomp', tier: '1', cost: 15 }],
         },
       ]),
@@ -83,6 +83,7 @@ describe('DraftPickPanelComponent', () => {
       name: 'Garchomp',
       tier: '1',
       cost: 15,
+      types: ['Dragon', 'Ground'],
       addons: undefined,
     });
     expect(close).toHaveBeenCalled();
@@ -110,6 +111,15 @@ describe('DraftPickPanelComponent', () => {
     expect(component.pointsAfter()).toBe(5);
     component.asCaptain.set(true);
     expect(component.pointsAfter()).toBe(2);
+  });
+
+  it('refuses a pick that is already over budget', () => {
+    setup(candidate({ cost: 25 }));
+    expect(component.overBudget()).toBe(true);
+    component.queue(0);
+    component.draft();
+    expect(picker.queue).not.toHaveBeenCalled();
+    expect(picker.draft).not.toHaveBeenCalled();
   });
 
   it('treats a Pokémon drafted while open as taken', () => {

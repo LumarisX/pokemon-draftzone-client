@@ -2293,6 +2293,25 @@
 </section>
 
 <section class="section">
+  <h2 class="section__title">Confirm and Choice Dialogs</h2>
+  <p class="section__hint">
+    <code>DialogService.confirm(heading, data)</code> resolves true or false.
+    <code>choose(heading, {{ "{" }} message, choices {{ "}" }})</code> resolves the
+    picked <code>value</code>, or null when dismissed.
+  </p>
+  <div class="row">
+    <button pdz-button (click)="openConfirm()">Confirm</button>
+    <button pdz-button color="danger" (click)="openDestructive()">
+      Destructive Confirm
+    </button>
+    <button pdz-button variant="outlined" color="neutral" (click)="openChoice()">
+      Choice
+    </button>
+    <span>Result: {{ dialogResult() }}</span>
+  </div>
+</section>
+
+<section class="section">
   <h2 class="section__title">Sprite</h2>
   <p class="section__hint">
     Resolves a Pokémon id against the selected sprite set, then walks a fallback

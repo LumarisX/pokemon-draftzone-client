@@ -19,6 +19,10 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from '../confirm-dialog/confirm-dialog.component';
+import {
+  ChoiceDialogComponent,
+  ChoiceDialogData,
+} from '../confirm-dialog/choice-dialog.component';
 
 export const DIALOG_DATA = new InjectionToken<unknown>('DIALOG_DATA');
 
@@ -116,6 +120,21 @@ export class DialogService {
       ConfirmDialogComponent,
       { size: 'sm', ...config, heading, data },
     ).closed.then((result) => result === true);
+  }
+
+  choose<T extends string>(
+    heading: string,
+    data: ChoiceDialogData<T>,
+    config: Omit<DialogConfig, 'data'> = {},
+  ): Promise<T | null> {
+    return this.open<ChoiceDialogComponent, string, ChoiceDialogData<T>>(
+      ChoiceDialogComponent,
+      { size: 'sm', ...config, heading, data },
+    ).closed.then((result) =>
+      data.choices.some((choice) => choice.value === result)
+        ? (result as T)
+        : null,
+    );
   }
 }
 

@@ -1020,6 +1020,18 @@ export class DebugComponentsComponent {
     if (ok) this.toast.success('Tournament deleted.');
   }
 
+  async openChoice() {
+    const choice = await this.dialogs.choose('Lock in your auto-picks?', {
+      message: "Auto-pick only uses picks you've locked in.",
+      choices: [
+        { value: 'stay', label: 'Keep Editing' },
+        { value: 'discard', label: 'Discard', color: 'danger' },
+        { value: 'lock', label: 'Lock In', color: 'primary', variant: 'filled' },
+      ],
+    });
+    this.dialogResult.set(choice ?? 'dismissed');
+  }
+
   async openToastFromDialog() {
     const ok = await this.dialogs.confirm('Save these settings?', {
       message:

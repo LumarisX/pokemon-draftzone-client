@@ -15,7 +15,6 @@ import {
 import {
   CdkDrag,
   CdkDragDrop,
-  CdkDragHandle,
   CdkDropList,
   CdkDropListGroup,
 } from '@angular/cdk/drag-drop';
@@ -36,9 +35,11 @@ import { League } from '@pdz/features/league-zone/league.interface';
 import { formatCountdown } from '@pdz/features/league-zone/league.util';
 import {
   CATCH_UP_FAILED_TOAST,
+  CLEAR_ROUND_FAILED_TOAST,
   DRAFT_FAILED_TOAST,
   LOCK_IN_FAILED_TOAST,
   REMOVE_FAILED_TOAST,
+  UNLOCK_FAILED_TOAST,
   halfwayToast,
   organizerChangeToast,
 } from '@pdz/features/league-zone/league-drafting/draft-toasts';
@@ -64,13 +65,14 @@ import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
+import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
+import { HelpComponent } from '@pdz/shared/help/help.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
 import { MenuComponent } from '@pdz/shared/menu/menu.component';
-import { NumberSuffixPipe } from '@pdz/shared/pipes/number-suffix.pipe';
 import { EMPTY, Observable, Subject } from 'rxjs';
 import {
   catchError,
@@ -147,6 +149,24 @@ type PickSlot = {
   pokemon?: League.LeaguePokemon;
 };
 
+type DoneRow =
+  | { kind: 'drafted'; round: number; pokemon: League.LeaguePokemon }
+  | { kind: 'hidden'; round: number };
+
+type UpcomingRow = {
+  round: number;
+  slot: number | null;
+  picksAway: number | null;
+  now: boolean;
+  optional: boolean;
+  choices: League.LeaguePokemon[];
+  changed: boolean;
+};
+
+type RosterView = { done: DoneRow[]; upcoming: UpcomingRow[] };
+
+type ChoiceBlock = 'taken' | 'points';
+
 type BoardSettings = {
   leagueName: string;
   poolName: string;
@@ -158,6 +178,7 @@ type BoardSettings = {
   canSeeAllPicks: boolean;
   allowDuplicates: boolean;
   roundCount: number;
+  minPicks: number;
   teamOrder: string[];
 };
 
@@ -194,6 +215,7 @@ const EMPTY_SETTINGS: BoardSettings = {
   canSeeAllPicks: false,
   allowDuplicates: false,
   roundCount: 0,
+  minPicks: 0,
   teamOrder: [],
 };
 
@@ -235,6 +257,20 @@ function costOf(pokemon: League.LeaguePokemon[]): number {
   return pokemon.reduce((points, entry) => points + (entry.cost ?? 0), 0);
 }
 
+function snipeLabel(pokemon: League.LeaguePokemon | undefined): string | null {
+  const count = pokemon?.snipes ?? 0;
+  if (!count) return null;
+  return `sniped ${count} ${count === 1 ? 'team' : 'teams'}`;
+}
+
+function withoutPokemon(
+  picks: League.LeaguePokemon[][],
+  id: string | undefined,
+): League.LeaguePokemon[][] {
+  if (!id) return picks;
+  return picks.map((round) => round.filter((pick) => pick.id !== id));
+}
+
 function shiftQueue(
   picks: League.LeaguePokemon[][],
   by: number,
@@ -249,6 +285,7 @@ function toChoice(pokemon: DraftChoice, cost: number): League.LeaguePokemon {
     name: pokemon.name,
     tier: pokemon.tier,
     cost,
+    types: pokemon.types,
     addons: pokemon.addons,
   };
 }
@@ -259,7 +296,6 @@ function toChoice(pokemon: DraftChoice, cost: number): League.LeaguePokemon {
     TierListComponent,
     SpriteComponent,
     IconComponent,
-    NumberSuffixPipe,
     SkeletonLayoutComponent,
     RouterLink,
     PokemonComponent,
@@ -276,7 +312,8 @@ function toChoice(pokemon: DraftChoice, cost: number): League.LeaguePokemon {
     CdkDropList,
     CdkDropListGroup,
     CdkDrag,
-    CdkDragHandle,
+    TooltipDirective,
+    HelpComponent,
   ],
   providers: [
     {
@@ -572,25 +609,97 @@ export class LeagueDraftComponent
 
   readonly pickPanel = computed(() => (this.pickMode() ? DRAFT_PANEL : null));
 
-  readonly queueOptions = computed<QueueOption[]>(() => {
+  readonly queueEditable = computed(() => {
     const team = this.selectedTeam();
-    if (!team) return [];
+    return (
+      this.isInProgress() && this.settings().sequentialTurns && !!team?.isCoach
+    );
+  });
+
+  readonly roster = computed<RosterView>(() => {
+    const team = this.selectedTeam();
+    if (!team) return { done: [], upcoming: [] };
+    const { roundCount, minPicks, sequentialTurns } = this.settings();
+    const editable = this.queueEditable();
+    const changed = this.changedSlots();
     const rounds = this.pickRounds();
     const now = this.pickSlots().find((slot) => slot.state === 'picking');
-    return team.picks.map((choices, slot) => {
-      const round = team.draft.length + slot;
-      const pickNumber =
-        rounds[round]?.find((pick) => pick.team.id === team.id)?.number ?? 0;
+    const doneCount = team.picksHidden
+      ? Math.max(team.pickCount ?? 0, team.draft.length)
+      : team.draft.length;
+    const upcomingCount = Math.max(
+      roundCount - doneCount,
+      editable ? team.picks.length : 0,
+      0,
+    );
+    const done = Array.from({ length: doneCount }, (_, round) => {
+      const pokemon = team.draft[round];
+      return pokemon
+        ? { kind: 'drafted' as const, round, pokemon }
+        : { kind: 'hidden' as const, round };
+    });
+    const upcoming = Array.from({ length: upcomingCount }, (_, index) => {
+      const round = doneCount + index;
+      const pick = rounds[round]?.find((entry) => entry.team.id === team.id);
+      const slot = editable && index < team.picks.length ? index : null;
+      const pickNumber = sequentialTurns ? (pick?.number ?? null) : null;
       return {
-        slot,
         round,
-        pickNumber,
+        slot,
         picksAway:
-          now && pickNumber > now.number ? pickNumber - now.number : null,
-        choices,
+          now && pickNumber && pickNumber > now.number
+            ? pickNumber - now.number
+            : null,
+        now: pick?.state === 'picking',
+        optional: round >= minPicks,
+        choices: slot === null ? [] : team.picks[slot],
+        changed: slot !== null && changed.has(slot),
       };
     });
+    return { done, upcoming };
   });
+
+  readonly queueOptions = computed<QueueOption[]>(() =>
+    this.roster().upcoming.flatMap((row) =>
+      row.slot === null
+        ? []
+        : [
+            {
+              slot: row.slot,
+              round: row.round,
+              picksAway: row.picksAway,
+              optional: row.optional,
+              choices: row.choices,
+            },
+          ],
+    ),
+  );
+
+  readonly plannedPoints = computed(() => {
+    const team = this.selectedTeam();
+    if (!team || !this.settings().points || !this.queueEditable()) return null;
+    const firsts = team.picks.map(
+      (choices) =>
+        choices.find((choice) => !this.choiceBlock(choice))?.cost ?? 0,
+    );
+    if (!firsts.some((cost) => cost > 0)) return null;
+    return firsts.reduce((sum, cost) => sum + cost, team.pointTotal);
+  });
+
+  private readonly takenByOthers = computed(() => {
+    const team = this.selectedTeam();
+    return team ? this.takenElsewhere(team.id) : new Set<string>();
+  });
+
+  leadChoice(choices: League.LeaguePokemon[]): number {
+    return choices.findIndex((choice) => !this.choiceBlock(choice));
+  }
+
+  choiceBlock(choice: League.LeaguePokemon): ChoiceBlock | null {
+    if (this.takenByOthers().has(choice.id)) return 'taken';
+    const left = this.pointsLeft();
+    return left !== null && (choice.cost ?? 0) > left ? 'points' : null;
+  }
 
   readonly pointsLeft = computed(() => {
     const points = this.settings().points;
@@ -774,24 +883,11 @@ export class LeagueDraftComponent
 
   async viewTeam(team: League.LeagueTeam): Promise<void> {
     if (this.teamSwitchLocked() || team.id === this.savedTeam()?.id) return;
-    if (this.hasPendingChanges()) {
-      const discard = await this.dialog.confirm('Discard queue changes?', {
-        message: `Viewing ${team.name} drops the queue changes you haven't locked in.`,
-        confirmLabel: 'Discard Changes',
-        confirmColor: 'danger',
-      });
-      if (!discard) return;
-    }
-    this.selectTeam(team);
+    if (await this.settlePending()) this.selectTeam(team);
   }
 
   canDeactivate(): boolean | Promise<boolean> {
-    if (!this.hasPendingChanges()) return true;
-    return this.dialog.confirm('Leave without locking in?', {
-      message: 'Auto-pick keeps using your last locked-in queue.',
-      confirmLabel: 'Discard Changes',
-      confirmColor: 'danger',
-    });
+    return this.hasPendingChanges() ? this.settlePending() : true;
   }
 
   pickLabel(slot: PickSlot): string {
@@ -802,7 +898,9 @@ export class LeagueDraftComponent
       skipped: 'skipped',
       upcoming: 'upcoming',
     }[slot.state];
-    return `Round ${slot.round + 1}, pick ${slot.number}: ${slot.team.name}, ${detail}`;
+    const label = `Round ${slot.round + 1}, pick ${slot.number}: ${slot.team.name}, ${detail}`;
+    const snipes = slot.state === 'drafted' ? snipeLabel(slot.pokemon) : null;
+    return snipes ? `${label}, ${snipes}` : label;
   }
 
   jumpToNow(): void {
@@ -854,6 +952,7 @@ export class LeagueDraftComponent
       canSeeAllPicks: data.canSeeAllPicks,
       allowDuplicates: data.allowDuplicates,
       roundCount: data.rounds,
+      minPicks: data.minDraftCount ?? data.rounds,
       teamOrder: data.teamOrder,
     });
     this.teams.set(data.teams);
@@ -941,14 +1040,11 @@ export class LeagueDraftComponent
       this.working.set(null);
       return;
     }
-    const taken = this.takenElsewhere(team.id);
     const owned = new Set(idsOf(team.draft));
     const picks = shiftQueue(
       working.picks,
       team.draft.length - working.drafted,
-    ).map((slot) =>
-      slot.filter((pokemon) => !taken.has(pokemon.id) && !owned.has(pokemon.id)),
-    );
+    ).map((slot) => slot.filter((pokemon) => !owned.has(pokemon.id)));
     if (sameQueue(picks, team.picks)) {
       this.working.set(null);
       return;
@@ -968,6 +1064,22 @@ export class LeagueDraftComponent
       sameQueue(picks, team.picks)
         ? null
         : { teamId: team.id, drafted: team.draft.length, picks },
+    );
+    this.saveEmptiedRounds();
+  }
+
+  private saveEmptiedRounds(): void {
+    const saved = this.savedTeam();
+    const team = this.selectedTeam();
+    if (!saved || !team || this.isSubmitting()) return;
+    const emptied = saved.picks.map(
+      (choices, slot) => choices.length > 0 && !team.picks[slot]?.length,
+    );
+    if (!emptied.includes(true)) return;
+    void this.saveQueue(
+      team.id,
+      saved.picks.map((choices, slot) => (emptied[slot] ? [] : choices)),
+      CLEAR_ROUND_FAILED_TOAST,
     );
   }
 
@@ -989,27 +1101,18 @@ export class LeagueDraftComponent
   private watchDraftEvents(): void {
     this.forThisPool<DraftAddedEvent>('league.draft.added', (data) => {
       const pokemon = data.pick.pokemon;
-      const allowDuplicates = this.settings().allowDuplicates;
       this.teams.update((teams) =>
-        teams.map((team) => {
-          let next = team;
-          if (team.id === data.team.id)
-            next = {
-              ...team,
-              draft: pokemon ? data.team.draft : team.draft,
-              pointTotal: pokemon ? costOf(data.team.draft) : team.pointTotal,
-              pickCount: (team.pickCount ?? team.draft.length) + 1,
-              picks: team.picks.slice(1),
-            };
-          if (pokemon && !allowDuplicates)
-            next = {
-              ...next,
-              picks: next.picks.map((round) =>
-                round.filter((pick) => pick.id !== pokemon.id),
-              ),
-            };
-          return next;
-        }),
+        teams.map((team) =>
+          team.id === data.team.id
+            ? {
+                ...team,
+                draft: pokemon ? data.team.draft : team.draft,
+                pointTotal: pokemon ? costOf(data.team.draft) : team.pointTotal,
+                pickCount: (team.pickCount ?? team.draft.length) + 1,
+                picks: withoutPokemon(team.picks.slice(1), pokemon?.id),
+              }
+            : team,
+        ),
       );
       this.canDraftCounts.set(data.canDraftCounts ?? {});
       this.stuckTeams.set(data.stuckTeams ?? []);
@@ -1018,7 +1121,6 @@ export class LeagueDraftComponent
 
     this.forThisPool<DraftPickUpdatedEvent>('league.draft.updated', (data) => {
       const pokemon = data.pokemon;
-      const allowDuplicates = this.settings().allowDuplicates;
       const message = organizerChangeToast({
         teamName: data.team.name,
         round: data.round,
@@ -1027,23 +1129,16 @@ export class LeagueDraftComponent
         picksHidden: this.teamsById().get(data.team.id)?.picksHidden,
       });
       this.teams.update((teams) =>
-        teams.map((team) => {
-          let next = team;
-          if (team.id === data.team.id)
-            next = {
-              ...team,
-              draft: data.team.draft,
-              pointTotal: costOf(data.team.draft),
-            };
-          if (pokemon && !allowDuplicates)
-            next = {
-              ...next,
-              picks: next.picks.map((round) =>
-                round.filter((pick) => pick.id !== pokemon.id),
-              ),
-            };
-          return next;
-        }),
+        teams.map((team) =>
+          team.id === data.team.id
+            ? {
+                ...team,
+                draft: data.team.draft,
+                pointTotal: costOf(data.team.draft),
+                picks: withoutPokemon(team.picks, pokemon?.id),
+              }
+            : team,
+        ),
       );
       this.canDraftCounts.set(data.canDraftCounts ?? {});
       this.stuckTeams.set(data.stuckTeams ?? []);
@@ -1154,17 +1249,72 @@ export class LeagueDraftComponent
       this.submit(team.id, { remove: [pokemon.id] }, REMOVE_FAILED_TOAST);
   }
 
-  lockIn(): void {
+  lockIn(slot?: number): Promise<boolean> {
+    const saved = this.savedTeam();
     const team = this.selectedTeam();
-    if (!team || !this.hasPendingChanges() || this.isSubmitting()) return;
-    const picks = team.picks.map((choices) =>
+    if (!saved || !team || !this.hasPendingChanges() || this.isSubmitting())
+      return Promise.resolve(false);
+    if (slot === undefined)
+      return this.saveQueue(team.id, team.picks, LOCK_IN_FAILED_TOAST, true);
+    return this.saveQueue(
+      team.id,
+      saved.picks.map((choices, index) =>
+        index === slot ? (team.picks[index] ?? []) : choices,
+      ),
+      LOCK_IN_FAILED_TOAST,
+    );
+  }
+
+  unlock(slot: number): Promise<boolean> {
+    const saved = this.savedTeam();
+    const team = this.selectedTeam();
+    if (!saved?.picks[slot]?.length || !team || this.isSubmitting())
+      return Promise.resolve(false);
+    if (this.working()?.teamId !== team.id)
+      this.working.set({
+        teamId: team.id,
+        drafted: team.draft.length,
+        picks: team.picks,
+      });
+    return this.saveQueue(
+      team.id,
+      saved.picks.map((choices, index) => (index === slot ? [] : choices)),
+      UNLOCK_FAILED_TOAST,
+    );
+  }
+
+  private saveQueue(
+    teamId: string,
+    queue: League.LeaguePokemon[][],
+    failure: string,
+    replacesQueue = false,
+  ): Promise<boolean> {
+    const picks = queue.map((choices) =>
       choices.map((pick) => ({ pokemonId: pick.id, addons: pick.addons })),
     );
-    this.submit(team.id, { picks }, LOCK_IN_FAILED_TOAST, true);
+    return this.submit(teamId, { picks }, failure, replacesQueue);
   }
 
   discardChanges(): void {
     this.working.set(null);
+  }
+
+  private async settlePending(): Promise<boolean> {
+    if (!this.hasPendingChanges()) return true;
+    const choice = await this.dialog.choose('Lock in your auto-picks?', {
+      message: "Auto-pick only uses picks you've locked in.",
+      choices: [
+        { value: 'stay', label: 'Keep Editing' },
+        { value: 'discard', label: 'Discard', color: 'danger' },
+        { value: 'lock', label: 'Lock In', color: 'primary', variant: 'filled' },
+      ],
+    });
+    if (choice === 'lock') return this.lockIn();
+    if (choice === 'discard') {
+      this.discardChanges();
+      return true;
+    }
+    return false;
   }
 
   private submit(
@@ -1172,24 +1322,29 @@ export class LeagueDraftComponent
     payload: DraftPayload,
     failure: string,
     replacesQueue = false,
-  ): void {
+  ): Promise<boolean> {
     this.isSubmitting.set(true);
-    this.leagueService
-      .draftPokemon(teamId, payload)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => {
-          this.isSubmitting.set(false);
-          this.rebaseWorking();
-        }),
-      )
-      .subscribe({
-        next: (data) => {
-          if (replacesQueue) this.working.set(null);
-          this.applyDraftDetails(data);
-        },
-        error: (err) =>
-          this.notificationService.show(apiErrorMessage(err, failure), 'error'),
-      });
+    return new Promise((resolve) => {
+      this.leagueService
+        .draftPokemon(teamId, payload)
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          finalize(() => {
+            this.isSubmitting.set(false);
+            this.rebaseWorking();
+          }),
+        )
+        .subscribe({
+          next: (data) => {
+            if (replacesQueue) this.working.set(null);
+            this.applyDraftDetails(data);
+            resolve(true);
+          },
+          error: (err) => {
+            this.notificationService.show(apiErrorMessage(err, failure), 'error');
+            resolve(false);
+          },
+        });
+    });
   }
 }

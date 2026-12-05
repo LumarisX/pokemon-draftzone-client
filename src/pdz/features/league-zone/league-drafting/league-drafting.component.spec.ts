@@ -91,7 +91,7 @@ describe('LeagueDraftComponent', () => {
   let component: LeagueDraftComponent;
   let streams: Map<string, Subject<unknown>>;
   let show: jest.Mock;
-  let confirm: jest.Mock;
+  let choose: jest.Mock;
   let draftPokemon: jest.Mock;
 
   function emit(event: string, data: object): void {
@@ -102,7 +102,7 @@ describe('LeagueDraftComponent', () => {
     TestBed.resetTestingModule();
     streams = new Map();
     show = jest.fn();
-    confirm = jest.fn().mockResolvedValue(false);
+    choose = jest.fn().mockResolvedValue(null);
     draftPokemon = jest.fn().mockReturnValue(of(pool));
     TestBed.configureTestingModule({
       imports: [LeagueDraftComponent],
@@ -130,7 +130,7 @@ describe('LeagueDraftComponent', () => {
           },
         },
         { provide: LeagueNotificationService, useValue: { show } },
-        { provide: DialogService, useValue: { confirm } },
+        { provide: DialogService, useValue: { choose } },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -183,12 +183,71 @@ describe('LeagueDraftComponent', () => {
     expect(
       component
         .queueOptions()
-        .map(({ round, pickNumber, picksAway }) => [round, pickNumber, picksAway]),
+        .map(({ round, picksAway }) => [round, picksAway]),
     ).toEqual([
-      [0, 1, null],
-      [1, 4, 2],
-      [2, 5, 3],
+      [0, null],
+      [1, 2],
+      [2, 3],
     ]);
+  });
+
+  it('splits the roster into drafted rounds and the rounds still to come', () => {
+    setup(
+      details({
+        teams: [
+          team('them'),
+          team('me', {
+            isCoach: true,
+            draft: [mon('squirtle')],
+            picks: [[], []],
+          }),
+        ],
+        currentPick: { round: 1, position: 0 },
+        canDraft: [],
+        canDraftCounts: {},
+      }),
+    );
+    const { done, upcoming } = component.roster();
+    expect(done).toEqual([
+      { kind: 'drafted', round: 0, pokemon: expect.objectContaining({ id: 'squirtle' }) },
+    ]);
+    expect(upcoming.map(({ round, slot }) => [round, slot])).toEqual([
+      [1, 0],
+      [2, 1],
+    ]);
+  });
+
+  it('marks the rounds past the minimum roster as optional', () => {
+    setup({ ...offTheClock(), minDraftCount: 2 });
+    expect(component.roster().upcoming.map((row) => row.optional)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it('shows hidden picks as hidden rounds with no queue', () => {
+    setup(
+      details({
+        teams: [
+          team('them', { picksHidden: true, pickCount: 2 }),
+          team('me', { isCoach: true, picks: [[], [], []] }),
+        ],
+      }),
+    );
+    component.selectTeam(component.teams()[0]);
+    const { done, upcoming } = component.roster();
+    expect(done.map((row) => row.kind)).toEqual(['hidden', 'hidden']);
+    expect(upcoming.map((row) => row.slot)).toEqual([null]);
+  });
+
+  it('totals the points with every first choice', () => {
+    setup({ ...offTheClock(), points: 50 });
+    expect(component.plannedPoints()).toBeNull();
+    component.queue(mon('pikachu', 10), 0);
+    component.queue(mon('eevee', 7), 0);
+    component.queue(mon('mew', 20), 2);
+    expect(component.plannedPoints()).toBe(30);
   });
 
   it('queues into the chosen pick, after any choices already there', () => {
@@ -261,12 +320,55 @@ describe('LeagueDraftComponent', () => {
     expect(component.hasPendingChanges()).toBe(false);
   });
 
+  it('locks in one pick and keeps the other edits', () => {
+    setup(offTheClock());
+    component.queue(mon('pikachu'), 1);
+    component.queue(mon('eevee'), 2);
+    component.lockIn(1);
+    expect(draftPokemon).toHaveBeenCalledWith('me', {
+      picks: [[], [{ pokemonId: 'pikachu', addons: undefined }], []],
+    });
+    expect(component.changedSlots().has(2)).toBe(true);
+  });
+
+  function lockedQueue(picks: League.LeaguePokemon[][]): PoolDetails {
+    const pool = offTheClock();
+    return {
+      ...pool,
+      teams: [team('them'), team('me', { isCoach: true, picks })],
+    };
+  }
+
+  it('unlocks a round and keeps its choices to lock in again', () => {
+    setup(lockedQueue([[mon('pikachu')], [mon('eevee')], []]));
+    draftPokemon.mockReturnValue(of(lockedQueue([[], [mon('eevee')], []])));
+    component.unlock(0);
+    expect(draftPokemon).toHaveBeenCalledWith('me', {
+      picks: [[], [{ pokemonId: 'eevee', addons: undefined }], []],
+    });
+    expect(idsIn(component.selectedTeam()!.picks[0])).toEqual(['pikachu']);
+    expect([...component.changedSlots()]).toEqual([0]);
+  });
+
+  it('clears a locked round at once when its last choice is removed', () => {
+    setup(lockedQueue([[mon('pikachu')], [mon('eevee')], []]));
+    draftPokemon.mockReturnValue(of(lockedQueue([[], [mon('eevee')], []])));
+    component.deleteChoice(0, 0);
+    expect(draftPokemon).toHaveBeenCalledWith('me', {
+      picks: [[], [{ pokemonId: 'eevee', addons: undefined }], []],
+    });
+    expect(component.hasPendingChanges()).toBe(false);
+  });
+
   it('keeps the queue changes when locking in fails', () => {
     setup(offTheClock());
     draftPokemon.mockReturnValue(throwError(() => new Error('nope')));
     component.queue(mon('pikachu'), 0);
     component.lockIn();
-    expect(show).toHaveBeenCalledWith('Could not lock in your queue.', 'error');
+    expect(show).toHaveBeenCalledWith(
+      'Could not lock in your auto-picks.',
+      'error',
+    );
     expect(component.hasPendingChanges()).toBe(true);
   });
 
@@ -294,15 +396,27 @@ describe('LeagueDraftComponent', () => {
     expect(idsIn(component.selectedTeam()!.picks[1])).toEqual(['eevee']);
   });
 
-  it('drops a queued choice another team takes first', () => {
+  it('keeps a sniped choice in the queue and marks it taken', () => {
     setup(offTheClock());
     component.queue(mon('charmander'), 0);
     emit('league.draft.added', {
       pick: { pokemon: mon('charmander') },
       team: { id: 'them', name: 'them', draft: [mon('charmander')] },
     });
-    expect(component.selectedTeam()!.picks[0]).toEqual([]);
-    expect(component.hasPendingChanges()).toBe(false);
+    const [choice] = component.selectedTeam()!.picks[0];
+    expect(choice.id).toBe('charmander');
+    expect(component.choiceBlock(choice)).toBe('taken');
+  });
+
+  it('marks a choice the team can no longer afford', () => {
+    setup({ ...offTheClock(), points: 20 });
+    component.queue(mon('mew', 25), 0);
+    component.queue(mon('eevee', 7), 0);
+    const [mew, eevee] = component.selectedTeam()!.picks[0];
+    expect(component.choiceBlock(mew)).toBe('points');
+    expect(component.choiceBlock(eevee)).toBeNull();
+    expect(component.leadChoice([mew, eevee])).toBe(1);
+    expect(component.plannedPoints()).toBe(7);
   });
 
   it('shifts an edited queue when the server picks for the team', () => {
@@ -341,14 +455,42 @@ describe('LeagueDraftComponent', () => {
   it('leaves freely with nothing unsaved', () => {
     setup();
     expect(component.canDeactivate()).toBe(true);
-    expect(confirm).not.toHaveBeenCalled();
+    expect(choose).not.toHaveBeenCalled();
   });
 
-  it('asks before leaving with queue changes', async () => {
+  it('stays when leaving is dismissed', async () => {
     setup(offTheClock());
     component.queue(mon('charmander'), 0);
     await expect(component.canDeactivate()).resolves.toBe(false);
-    expect(confirm).toHaveBeenCalled();
+    expect(choose).toHaveBeenCalled();
+    expect(component.hasPendingChanges()).toBe(true);
+  });
+
+  it('locks everything in when leaving', async () => {
+    setup(offTheClock());
+    choose.mockResolvedValue('lock');
+    component.queue(mon('charmander'), 0);
+    await expect(component.canDeactivate()).resolves.toBe(true);
+    expect(draftPokemon).toHaveBeenCalledWith('me', {
+      picks: [[{ pokemonId: 'charmander', addons: undefined }], [], []],
+    });
+  });
+
+  it('stays when locking in on the way out fails', async () => {
+    setup(offTheClock());
+    choose.mockResolvedValue('lock');
+    draftPokemon.mockReturnValue(throwError(() => new Error('nope')));
+    component.queue(mon('charmander'), 0);
+    await expect(component.canDeactivate()).resolves.toBe(false);
+  });
+
+  it('discards everything when leaving', async () => {
+    setup(offTheClock());
+    choose.mockResolvedValue('discard');
+    component.queue(mon('charmander'), 0);
+    await expect(component.canDeactivate()).resolves.toBe(true);
+    expect(component.hasPendingChanges()).toBe(false);
+    expect(draftPokemon).not.toHaveBeenCalled();
   });
 
   it('keeps queue changes when switching teams is declined', async () => {
