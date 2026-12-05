@@ -22,6 +22,7 @@ const INLINE_EDITORS = [
 const POINTER_ENHANCEMENTS = [
   "src/pdz/features/drafts/draft-overview/draft-form/components/team-editor/team-editor.component.html",
   "src/pdz/features/tier-lists/tier-list/tier-list-form/tier-list-form.component.html",
+  "src/pdz/features/league-zone/league-teams/teams-table/teams-table.component.html",
 ];
 
 const IMAGE_EDITORS = [

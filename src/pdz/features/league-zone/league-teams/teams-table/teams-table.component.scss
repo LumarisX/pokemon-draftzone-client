@@ -1,0 +1,98 @@
+@use "pdz-theming" as pdz;
+@use "../../ribbon";
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(var(--tail), auto);
+  column-gap: pdz.space(md);
+  row-gap: pdz.space(2xs);
+
+  @include pdz.respond-above(medium) {
+    grid-template-columns: minmax(0, 16rem) auto repeat(var(--tail), auto);
+  }
+}
+
+@include ribbon.grid-rows(".teams__head", ".teams__row");
+
+.teams__row {
+  cursor: pointer;
+  transition: background-color pdz.duration(base) pdz.easing(standard);
+
+  &:hover {
+    background-image: linear-gradient(
+      pdz.color(state-hover),
+      pdz.color(state-hover)
+    );
+  }
+
+  &--you:hover {
+    background-image:
+      linear-gradient(pdz.color(state-hover), pdz.color(state-hover)),
+      linear-gradient(pdz.color(state-selected), pdz.color(state-selected));
+  }
+}
+
+.teams__team {
+  min-width: 0;
+
+  pdz-team {
+    min-width: 0;
+  }
+}
+
+.teams__roster-head {
+  display: none;
+
+  @include pdz.respond-above(medium) {
+    display: block;
+  }
+}
+
+.teams__roster-cell {
+  grid-column: 1 / -1;
+  grid-row: 2;
+
+  @include pdz.respond-above(medium) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+.teams__roster {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.cell--center {
+  justify-self: center;
+}
+
+.teams__note {
+  @include pdz.text(body-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: pdz.space(2xs);
+  color: pdz.color(on-surface-muted);
+}
+
+.teams__points {
+  @include pdz.text(body-sm-strong);
+  @include pdz.numeric;
+  white-space: nowrap;
+}
+
+.teams__unit {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teams__row {
+    transition: none;
+  }
+}

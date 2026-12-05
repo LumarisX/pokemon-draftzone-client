@@ -2,34 +2,38 @@
 @let only = onlyPool();
 
 <pdz-page type="index">
-  <pdz-page-sections heading="Pools" [sections]="sections()">
-    <pdz-page-header title="Teams">
-      @if (only) {
-        <span pdz-page-header-detail>{{ only.name }}</span>
-      }
-    </pdz-page-header>
+  <pdz-page-header title="Teams">
+    @if (only) {
+      <span pdz-page-header-detail>{{ only.name }}</span>
+    }
+  </pdz-page-header>
 
-    @if (groups === undefined) {
-      <pdz-skeleton-layout layout="cards" />
-    } @else if (groups === null) {
-      <pdz-empty-state
-        bordered
-        kind="error"
-        heading="Couldn't load the teams"
-        message="The tournament's teams didn't come back from the server."
-        retry="event"
-        (retried)="load()"
-      />
-    } @else if (groups.length > 1) {
-      @for (group of groups; track groupKey(group)) {
-        <pdz-section [id]="sectionId(group)">
-          <span pdz-section-title class="pool__title">
+  @if (groups === undefined) {
+    <pdz-skeleton-layout layout="table" />
+  } @else if (groups === null) {
+    <pdz-empty-state
+      bordered
+      kind="error"
+      heading="Couldn't load the teams"
+      message="The tournament's teams didn't come back from the server."
+      retry="event"
+      (retried)="load()"
+    />
+  } @else if (groups.length > 1) {
+    <div class="pools fit">
+      @for (group of groups; track poolKey(group)) {
+        <pdz-disclosure
+          [id]="poolKey(group)"
+          [open]="!collapsed().has(poolKey(group))"
+          (openChange)="setOpen(group, $event)"
+        >
+          <span pdz-disclosure-heading class="pool__title">
             {{ group.name }}
             <span class="pool__count">{{ group.teams.length }}</span>
           </span>
           @if (group.poolSlug) {
             <a
-              pdz-section-trailing
+              pdz-disclosure-trailing
               pdz-button
               variant="ghost"
               color="neutral"
@@ -40,11 +44,10 @@
             >
           }
           @if (group.teams.length) {
-            <div class="teams__grid">
-              @for (team of group.teams; track team.id) {
-                <pdz-league-team-card [teamDetails]="team" [headingLevel]="3" />
-              }
-            </div>
+            <pdz-league-teams-table
+              [teams]="group.teams"
+              [label]="group.name + ' teams'"
+            />
           } @else {
             <pdz-empty-state
               size="sm"
@@ -53,30 +56,30 @@
               [message]="emptyPoolMessage()"
             />
           }
-        </pdz-section>
+        </pdz-disclosure>
       }
-    } @else if (only) {
-      @if (only.teams.length) {
-        <div class="teams__grid">
-          @for (team of only.teams; track team.id) {
-            <pdz-league-team-card [teamDetails]="team" />
-          }
-        </div>
-      } @else {
-        <pdz-empty-state
-          bordered
-          kind="waiting"
-          heading="No teams in this pool yet"
-          [message]="emptyPoolMessage()"
-        />
-      }
+    </div>
+  } @else if (only) {
+    @if (only.teams.length) {
+      <pdz-league-teams-table
+        class="fit"
+        [teams]="only.teams"
+        label="Teams"
+      />
     } @else {
       <pdz-empty-state
         bordered
         kind="waiting"
-        heading="No teams yet"
-        [message]="noTeamsMessage()"
+        heading="No teams in this pool yet"
+        [message]="emptyPoolMessage()"
       />
     }
-  </pdz-page-sections>
+  } @else {
+    <pdz-empty-state
+      bordered
+      kind="waiting"
+      heading="No teams yet"
+      [message]="noTeamsMessage()"
+    />
+  }
 </pdz-page>

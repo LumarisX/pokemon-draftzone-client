@@ -89,6 +89,9 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   wraps the whole page body, `pdz-page-header` included. Sticky left column at 768px+,
   sticky strip when narrower; fewer than two sections drops the nav. `pdz-page` widens by
   the nav on both sides so the content stays centered.
+- **`pdz-disclosure`** `heading tone="plain|panel" [(open)] chevronPosition icon`, slots
+  `[pdz-disclosure-heading]` and `[pdz-disclosure-trailing]`; `--pdz-disclosure-gap`
+  (default `md`) sets the open gap, tightened to `2xs` where a table sits under the heading.
 - **`pdz-choice-cards`** + `pdz-choice-card [label] [description] [icon] [note]`: `note`
   marks a suggestion.
 - **`pdz-help`** `[label] [text]`: `text` takes a string, paragraphs or projected content.

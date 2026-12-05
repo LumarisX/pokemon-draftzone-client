@@ -1,0 +1,73 @@
+<div
+  class="teams"
+  role="table"
+  [attr.aria-label]="label()"
+  [style.--tail]="hasRecords() ? 2 : 1"
+>
+  <div class="teams__head" role="row">
+    <span role="columnheader">Team</span>
+    <span class="teams__roster-head" role="columnheader">Roster</span>
+    @if (hasRecords()) {
+      <span class="cell--center" role="columnheader">
+        {{ showDraws() ? "W-D-L" : "W-L" }}
+      </span>
+    }
+    <span class="cell--center" role="columnheader">Points</span>
+  </div>
+
+  @for (row of rows(); track row.team.id) {
+    <div
+      class="teams__row"
+      role="row"
+      [class.teams__row--you]="row.team.isCoach"
+      (click)="open(row, $event)"
+    >
+      <span class="teams__team" role="cell">
+        <pdz-team
+          [name]="row.team.name"
+          [logo]="row.logo"
+          [coach]="row.team.coach"
+          [link]="row.link"
+        />
+      </span>
+      <span class="teams__roster-cell" role="cell">
+        @if (row.hidden; as hidden) {
+          <span class="teams__note">
+            <pdz-icon name="lock" [size]="14" aria-hidden="true" />
+            {{ hidden }}
+          </span>
+        } @else if (row.team.draft.length) {
+          <span class="teams__roster">
+            @for (pokemon of row.team.draft; track $index) {
+              <pdz-sprite [pokemon]="pokemon" />
+            }
+          </span>
+        } @else {
+          <span class="teams__note">No picks yet</span>
+        }
+      </span>
+      @if (hasRecords()) {
+        <span class="cell--center" role="cell">
+          @if (row.team.record; as record) {
+            <pdz-record
+              [wins]="record.wins"
+              [draws]="record.draws"
+              [losses]="record.losses"
+              [alwaysShowDraws]="showDraws()"
+            />
+          }
+        </span>
+      }
+      <span class="cell--center" role="cell">
+        @if (!row.hidden) {
+          <span class="teams__points"
+            >{{ row.cost }}
+            @if (row.team.pointTotal) {
+              <span class="teams__unit">of {{ row.team.pointTotal }}</span>
+            }
+          </span>
+        }
+      </span>
+    </div>
+  }
+</div>

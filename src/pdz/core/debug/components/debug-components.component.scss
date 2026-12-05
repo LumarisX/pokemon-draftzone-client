@@ -4,6 +4,10 @@
   display: block;
 }
 
+.tight-disclosure {
+  --pdz-disclosure-gap: #{pdz.space(2xs)};
+}
+
 .gallery__title {
   @include pdz.text(headline);
 }

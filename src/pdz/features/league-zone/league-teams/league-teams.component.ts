@@ -13,16 +13,12 @@ import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service
 import { League } from '@pdz/features/league-zone/league.interface';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
+import { DisclosureComponent } from '@pdz/shared/layout/disclosure/disclosure.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
-import {
-  PageSection,
-  PageSectionsComponent,
-} from '@pdz/shared/layout/page-sections/page-sections.component';
-import { SectionComponent } from '@pdz/shared/layout/section/section.component';
 import { catchError, of } from 'rxjs';
 import { waitingMessage } from '../tournament-milestones';
-import { LeagueTeamCardComponent } from './league-team-card/league-team-card.component';
+import { LeagueTeamsTableComponent } from './teams-table/teams-table.component';
 
 type PoolGroup = {
   poolSlug: string | null;
@@ -34,14 +30,13 @@ type PoolGroup = {
   selector: 'pdz-league-teams',
   imports: [
     ButtonComponent,
+    DisclosureComponent,
     EmptyStateComponent,
     RouterLink,
-    LeagueTeamCardComponent,
+    LeagueTeamsTableComponent,
     SkeletonLayoutComponent,
     PageComponent,
     PageHeaderComponent,
-    PageSectionsComponent,
-    SectionComponent,
   ],
   templateUrl: './league-teams.component.html',
   styleUrl: './league-teams.component.scss',
@@ -49,10 +44,10 @@ type PoolGroup = {
 })
 export class LeagueTeamsComponent {
   private readonly leagueService = inject(LeagueZoneService);
-
   private readonly destroyRef = inject(DestroyRef);
 
   readonly pools = signal<PoolGroup[] | null | undefined>(undefined);
+  readonly collapsed = signal<ReadonlySet<string>>(new Set());
 
   private readonly info = toSignal(
     this.leagueService.getLeagueInfo().pipe(catchError(() => of(null))),
@@ -74,14 +69,6 @@ export class LeagueTeamsComponent {
     return groups?.length === 1 ? groups[0] : null;
   });
 
-  readonly sections = computed<PageSection[]>(() =>
-    (this.pools() ?? []).map((group) => ({
-      id: this.sectionId(group),
-      label: group.name,
-      count: group.teams.length,
-    })),
-  );
-
   constructor() {
     this.load();
   }
@@ -97,11 +84,17 @@ export class LeagueTeamsComponent {
       });
   }
 
-  groupKey(group: PoolGroup): string {
-    return group.poolSlug ?? '';
+  setOpen(group: PoolGroup, open: boolean): void {
+    const key = this.poolKey(group);
+    this.collapsed.update((current) => {
+      const next = new Set(current);
+      if (open) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   }
 
-  sectionId(group: PoolGroup): string {
+  poolKey(group: PoolGroup): string {
     return `pool-${group.poolSlug ?? 'unassigned'}`;
   }
 }

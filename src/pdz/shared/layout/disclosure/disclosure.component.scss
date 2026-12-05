@@ -9,7 +9,7 @@
 }
 
 :host(.pdz-disclosure--open) {
-  gap: pdz.space(md);
+  gap: var(--pdz-disclosure-gap, #{pdz.space(md)});
 }
 
 :host([data-tone="panel"]) {

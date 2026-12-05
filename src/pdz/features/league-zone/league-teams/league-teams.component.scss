@@ -4,6 +4,21 @@
   display: block;
 }
 
+.pools {
+  --pdz-disclosure-gap: #{pdz.space(2xs)};
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(section-gap);
+}
+
+.fit {
+  @include pdz.respond-above(medium) {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin-inline: auto;
+  }
+}
+
 .pool__title {
   display: flex;
   align-items: baseline;
@@ -14,10 +29,4 @@
   @include pdz.text(meta);
   @include pdz.numeric;
   color: pdz.color(on-surface-muted);
-}
-
-.teams__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
-  gap: pdz.layout(stack);
 }
