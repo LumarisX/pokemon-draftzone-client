@@ -388,7 +388,6 @@ export type LeaderEntry = { row: PokemonRow; display: string };
 export type LeaderBoard = {
   id: string;
   title: string;
-  icon: string;
   note: string;
   entries: LeaderEntry[];
 };
@@ -419,7 +418,6 @@ export function leaderBoards(rows: readonly PokemonRow[]): LeaderBoard[] {
     {
       id: 'kos',
       title: 'Most KOs',
-      icon: 'swords',
       note: '',
       entries: top(
         played,
@@ -431,7 +429,6 @@ export function leaderBoards(rows: readonly PokemonRow[]): LeaderBoard[] {
     {
       id: 'diff',
       title: 'Best +/−',
-      icon: 'trending_up',
       note: '',
       entries: top(
         played,
@@ -442,7 +439,6 @@ export function leaderBoards(rows: readonly PokemonRow[]): LeaderBoard[] {
     {
       id: 'rate',
       title: 'KOs per Game',
-      icon: 'bolt',
       note,
       entries: top(
         regulars,
@@ -453,7 +449,6 @@ export function leaderBoards(rows: readonly PokemonRow[]): LeaderBoard[] {
     {
       id: 'survival',
       title: 'Survival Rate',
-      icon: 'shield',
       note,
       entries: top(
         regulars,
@@ -467,7 +462,6 @@ export function leaderBoards(rows: readonly PokemonRow[]): LeaderBoard[] {
     {
       id: 'games',
       title: 'Most Games',
-      icon: 'event_repeat',
       note: '',
       entries: top(
         played,

@@ -1,13 +1,9 @@
 @for (board of boards(); track board.id) {
-  <pdz-card class="board" padding="sm">
-    <section class="board__body" [attr.aria-label]="board.title">
-      <header class="board__head">
-        <pdz-icon size="sm" aria-hidden="true" [name]="board.icon" />
-        <h3 class="board__title">{{ board.title }}</h3>
-        @if (board.note) {
-          <span class="board__note">{{ board.note }}</span>
-        }
-      </header>
+  <pdz-section [heading]="board.title">
+    @if (board.note) {
+      <span pdz-section-trailing>{{ board.note }}</span>
+    }
+    <pdz-card padding="sm">
       <ol class="board__list">
         @for (entry of board.entries; track $index; let first = $first) {
           @if (first) {
@@ -28,7 +24,9 @@
                       entry.row.teams[0].name
                     }}</span>
                   } @else {
-                    <span class="board__hidden">{{ teamNames(entry.row) }}</span>
+                    <span class="board__hidden">{{
+                      teamNames(entry.row)
+                    }}</span>
                   }
                 </span>
               </pdz-pokemon>
@@ -50,6 +48,6 @@
           }
         }
       </ol>
-    </section>
-  </pdz-card>
+    </pdz-card>
+  </pdz-section>
 }

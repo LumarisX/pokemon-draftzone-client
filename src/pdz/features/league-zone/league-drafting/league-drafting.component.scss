@@ -46,31 +46,38 @@
 }
 
 .roster {
+  display: flex;
+  flex-direction: column;
   min-width: 20rem;
+  min-height: 0;
 
   @include pdz.respond-below(large) {
     min-width: 0;
   }
 }
 
-.roster > .roster__head {
-  padding: pdz.space(xs);
+.roster__card {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .roster__menu {
-  flex: 1 1 auto;
+  display: block;
   min-width: 0;
 }
 
-.roster__team {
-  @include pdz.text(card-title);
+.roster__menu .roster__team {
+  @include pdz.text(section-title);
+  width: calc(100% + #{pdz.space(xs)} * 2);
+  margin-inline: calc(-1 * #{pdz.space(xs)});
+  padding-inline: pdz.space(xs);
 }
 
 .roster__team-name {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
   text-align: start;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -220,7 +227,7 @@
   box-shadow: inset 0 0 0 1px pdz.color(border-control);
 }
 
-.roster > .roster__footer {
+.roster__card > .roster__footer {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -384,27 +391,7 @@
 }
 
 .order {
-  display: flex;
   flex: 0 0 auto;
-  flex-direction: column;
-  gap: pdz.space(xs);
-}
-
-.order__title {
-  @include pdz.text(card-title);
-  margin: 0;
-  color: pdz.color(on-surface);
-}
-
-.order__head {
-  display: flex;
-  align-items: center;
-  gap: pdz.space(sm);
-  min-height: pdz.control-height(xs);
-}
-
-.order__jump {
-  margin-left: auto;
 }
 
 .ticker {

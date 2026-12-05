@@ -97,6 +97,7 @@ import {
   PageSectionsComponent,
 } from '@pdz/shared/layout/page-sections/page-sections.component';
 import { WidgetComponent } from '@pdz/shared/layout/widget/widget.component';
+import { SectionComponent } from '@pdz/shared/layout/section/section.component';
 import { SlideToggleComponent } from '@pdz/shared/inputs/slide-toggle/slide-toggle.component';
 import {
   SliderComponent,
@@ -247,6 +248,7 @@ const MODE_ATTR = 'pdz-theme-mode';
     TooltipDirective,
     DialogComponent,
     WidgetComponent,
+    SectionComponent,
     PageComponent,
     PageHeaderComponent,
     PageSectionsComponent,

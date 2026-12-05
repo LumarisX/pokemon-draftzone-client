@@ -4,26 +4,10 @@
   display: block;
 }
 
-.pool {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.layout(stack);
-}
-
-.pool__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: pdz.space(sm);
-}
-
 .pool__title {
-  @include pdz.text(section-title);
   display: flex;
   align-items: baseline;
   gap: pdz.space(xs);
-  margin: 0;
-  color: pdz.color(on-surface);
 }
 
 .pool__count {

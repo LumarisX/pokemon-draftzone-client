@@ -8,97 +8,134 @@
       [stats]="mvp.stats"
     />
   }
-  <pdz-card class="pdz-team-roster__card" padding="none">
-    <section class="pdz-team-roster" [attr.aria-labelledby]="headingId">
-      <div class="pdz-team-roster__header">
-        <h2 class="pdz-team-roster__title" [id]="headingId">
-          {{ heading() }}
-        </h2>
-        <ng-content select="[pdz-team-roster-actions]" />
-      </div>
-      @if (lines().length) {
-        @let sum = totals();
-        <div class="pdz-table-wrapper" data-surface="clear">
-          <table class="pdz-table" data-density="compact" data-surface="clear">
-            <thead>
-              <tr>
-                <th scope="col">Pokémon</th>
-                <th class="pdz-table__num" scope="col">Brought</th>
-                <th class="pdz-table__num" scope="col">Kills</th>
-                @if (showIndirect()) {
-                  <th class="pdz-table__num" scope="col">Indirect</th>
-                }
-                <th class="pdz-table__num" scope="col">Deaths</th>
-                <th class="pdz-table__num" scope="col">K/D</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (line of lines(); track line.pokemon.id) {
+  <pdz-section [heading]="heading()">
+    <span pdz-section-trailing class="pdz-team-roster__actions">
+      <ng-content select="[pdz-team-roster-actions]" />
+    </span>
+    <pdz-card padding="none">
+      <div class="pdz-team-roster">
+        @if (lines().length) {
+          @let sum = totals();
+          <div class="pdz-table-wrapper" data-surface="clear">
+            <table class="pdz-table" data-density="compact" data-surface="clear">
+              <thead>
                 <tr>
-                  <td>
-                    <pdz-pokemon [pokemon]="line.pokemon" [cost]="line.cost">
-                      @if (line.offList) {
-                        <pdz-chip
-                          pdz-pokemon-badge
-                          size="xs"
-                          tone="danger"
-                          icon="warning"
-                          pdzTooltip="Drafted, but no longer on the tier list. It is not priced, so this roster may be illegal."
-                          >Off list</pdz-chip
-                        >
-                      }
-                    </pdz-pokemon>
-                  </td>
-                  <td class="pdz-table__num">{{ line.brought }}</td>
+                  <th scope="col">Pokémon</th>
+                  <th class="pdz-table__num" scope="col">Brought</th>
+                  <th class="pdz-table__num" scope="col">Kills</th>
+                  @if (showIndirect()) {
+                    <th class="pdz-table__num" scope="col">Indirect</th>
+                  }
+                  <th class="pdz-table__num" scope="col">Deaths</th>
+                  <th class="pdz-table__num" scope="col">K/D</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of lines(); track line.pokemon.id) {
+                  <tr>
+                    <td>
+                      <pdz-pokemon [pokemon]="line.pokemon" [cost]="line.cost">
+                        @if (line.offList) {
+                          <pdz-chip
+                            pdz-pokemon-badge
+                            size="xs"
+                            tone="danger"
+                            icon="warning"
+                            pdzTooltip="Drafted, but no longer on the tier list. It is not priced, so this roster may be illegal."
+                            >Off list</pdz-chip
+                          >
+                        }
+                      </pdz-pokemon>
+                    </td>
+                    <td class="pdz-table__num">{{ line.brought }}</td>
+                    <td class="pdz-table__num">
+                      <ng-container
+                        [ngTemplateOutlet]="tally"
+                        [ngTemplateOutletContext]="{
+                          count: line.kills,
+                          result: 'win',
+                        }"
+                      />
+                    </td>
+                    @if (showIndirect()) {
+                      <td class="pdz-table__num">
+                        <ng-container
+                          [ngTemplateOutlet]="tally"
+                          [ngTemplateOutletContext]="{
+                            count: line.indirect ?? 0,
+                            result: 'win',
+                          }"
+                        />
+                      </td>
+                    }
+                    <td class="pdz-table__num">
+                      <ng-container
+                        [ngTemplateOutlet]="tally"
+                        [ngTemplateOutletContext]="{
+                          count: line.deaths,
+                          result: 'loss',
+                        }"
+                      />
+                    </td>
+                    <td class="pdz-table__num">{{ ratio(line) }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">
+                    @if (sum.cost !== null) {
+                      {{ sum.cost }} pts total
+                    } @else {
+                      {{ lines().length }} Pokémon
+                    }
+                  </th>
+                  <td class="pdz-table__num"></td>
                   <td class="pdz-table__num">
-                    <pdz-result-box result="win">{{ line.kills }}</pdz-result-box>
+                    <ng-container
+                      [ngTemplateOutlet]="tally"
+                      [ngTemplateOutletContext]="{
+                        count: sum.kills,
+                        result: 'win',
+                      }"
+                    />
                   </td>
                   @if (showIndirect()) {
                     <td class="pdz-table__num">
-                      <pdz-result-box result="win">{{
-                        line.indirect ?? 0
-                      }}</pdz-result-box>
+                      <ng-container
+                        [ngTemplateOutlet]="tally"
+                        [ngTemplateOutletContext]="{
+                          count: sum.indirect,
+                          result: 'win',
+                        }"
+                      />
                     </td>
                   }
                   <td class="pdz-table__num">
-                    <pdz-result-box result="loss">{{
-                      line.deaths
-                    }}</pdz-result-box>
+                    <ng-container
+                      [ngTemplateOutlet]="tally"
+                      [ngTemplateOutletContext]="{
+                        count: sum.deaths,
+                        result: 'loss',
+                      }"
+                    />
                   </td>
-                  <td class="pdz-table__num">{{ ratio(line) }}</td>
+                  <td class="pdz-table__num"></td>
                 </tr>
-              }
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">
-                  @if (sum.cost !== null) {
-                    {{ sum.cost }} pts total
-                  } @else {
-                    {{ lines().length }} Pokémon
-                  }
-                </th>
-                <td class="pdz-table__num"></td>
-                <td class="pdz-table__num">
-                  <pdz-result-box result="win">{{ sum.kills }}</pdz-result-box>
-                </td>
-                @if (showIndirect()) {
-                  <td class="pdz-table__num">
-                    <pdz-result-box result="win">{{
-                      sum.indirect
-                    }}</pdz-result-box>
-                  </td>
-                }
-                <td class="pdz-table__num">
-                  <pdz-result-box result="loss">{{ sum.deaths }}</pdz-result-box>
-                </td>
-                <td class="pdz-table__num"></td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      }
-      <ng-content />
-    </section>
-  </pdz-card>
+              </tfoot>
+            </table>
+          </div>
+        }
+        <ng-content />
+      </div>
+    </pdz-card>
+  </pdz-section>
 </div>
+
+<ng-template #tally let-count="count" let-result="result">
+  @if (count) {
+    <pdz-result-box [result]="result">{{ count }}</pdz-result-box>
+  } @else {
+    <span class="pdz-team-roster__zero">0</span>
+  }
+</ng-template>

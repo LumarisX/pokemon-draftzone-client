@@ -20,6 +20,7 @@ import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { MeterComponent } from '@pdz/shared/data/meter/meter.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
+import { SectionComponent } from '@pdz/shared/layout/section/section.component';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
@@ -47,6 +48,7 @@ function share(entry: League.AchievementProgress): number {
     CardComponent,
     EmptyStateComponent,
     MeterComponent,
+    SectionComponent,
     SkeletonLayoutComponent,
     TooltipDirective,
   ],
@@ -85,7 +87,7 @@ export class TeamAchievementsComponent {
     const data = this.data();
     if (!data) return [];
     return [...this.shown()]
-      .filter((entry) => !data.final || entry.rarity)
+      .filter((entry) => entry.rarity || (!data.final && entry.count > 0))
       .sort(
         (a, b) =>
           rank(b) - rank(a) ||

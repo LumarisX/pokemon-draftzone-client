@@ -8,7 +8,7 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: pdz.space(xs);
+  gap: pdz.space(2xs) pdz.space(md);
   min-width: 0;
 }
 
@@ -29,21 +29,13 @@
   }
 }
 
-.team-header__discord,
-.team-header__time {
+.team-header__extra {
   @include pdz.text(meta);
   @include pdz.numeric;
   display: inline-flex;
   align-items: center;
   gap: pdz.space(3xs);
-  color: pdz.color(on-surface-variant);
-}
-
-.team-header__meta,
-.team-header__actions {
-  display: inline-flex;
-  align-items: center;
-  gap: pdz.space(xs);
+  color: pdz.color(on-surface-muted);
 }
 
 .team-error {
@@ -53,64 +45,68 @@
 }
 
 .team-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    "schedule"
-    "roster"
-    "achievements"
-    "trades";
+  display: flex;
+  flex-direction: column;
   gap: pdz.layout(section-gap);
-  align-items: start;
 
   @include pdz.respond-above(large) {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    grid-template-rows: auto 1fr auto;
-    grid-template-areas:
-      "schedule roster"
-      "schedule achievements"
-      "trades trades";
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
   }
 }
 
-.team-body__achievements {
-  grid-area: achievements;
+.team-body__column {
+  display: contents;
+
+  @include pdz.respond-above(large) {
+    display: flex;
+    flex-direction: column;
+    gap: pdz.layout(section-gap);
+    min-width: 0;
+  }
 }
 
-.team-body__schedule {
-  grid-area: schedule;
-  background-image: linear-gradient(
-    180deg,
-    #{pdz.color(team2-subtle)},
-    transparent 12rem
-  );
+.team-body__next {
+  order: 1;
 }
 
 .team-body__roster {
-  grid-area: roster;
+  order: 2;
+}
+
+.team-body__schedule {
+  order: 3;
+}
+
+.team-body__achievements {
+  order: 4;
 }
 
 .team-body__trades {
-  grid-area: trades;
+  order: 5;
+
+  &--quiet {
+    display: none;
+  }
 }
 
-.section {
+.next {
   display: flex;
   flex-direction: column;
   gap: pdz.layout(stack);
-  min-width: 0;
 }
 
-.section__header {
+.next__meta {
+  @include pdz.numeric;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: pdz.space(2xs);
+}
+
+.next__actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: pdz.space(sm);
+  flex-wrap: wrap;
+  gap: pdz.space(xs);
 }
-
-.section__title {
-  @include pdz.text(section-title);
-  margin: 0;
-  color: pdz.color(on-surface);
-}
-

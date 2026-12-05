@@ -247,11 +247,12 @@
     <button
       pdz-button
       size="sm"
-      [color]="showDrafted() ? 'primary' : 'neutral'"
-      [variant]="showDrafted() ? 'tonal' : 'outlined'"
+      [color]="showDrafted() ? 'neutral' : 'primary'"
+      [variant]="showDrafted() ? 'outlined' : 'tonal'"
       [icon]="showDrafted() ? 'visibility' : 'visibility_off'"
-      [attr.aria-pressed]="showDrafted()"
-      pdzTooltip="{{ showDrafted() ? 'Hide drafted' : 'Show drafted' }}"
+      [attr.aria-label]="
+        showDrafted() ? 'Hide drafted Pokémon' : 'Show drafted Pokémon'
+      "
       (click)="showDrafted.set(!showDrafted())"
     >
       Drafted
@@ -265,7 +266,6 @@
     [variant]="compact() ? 'tonal' : 'outlined'"
     [icon]="compact() ? 'grid_view' : 'view_list'"
     [attr.aria-pressed]="compact()"
-    pdzTooltip="{{ compact() ? 'Show details' : 'Compact grid' }}"
     (click)="compact.set(!compact())"
   >
     Compact
@@ -276,7 +276,7 @@
   @if (!sortedTiers()) {
     <pdz-skeleton-layout layout="board" count="6" />
   } @else {
-    <div class="tiers-container" #tiersContainer>
+    <div class="tiers-container pdz-scrollbar-visible" #tiersContainer>
       @for (tier of displayedTiers()!; track $index) {
         @let visiblePokemon = getVisiblePokemon(tier);
         <div

@@ -24,6 +24,7 @@ import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-stat
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import { SectionComponent } from '@pdz/shared/layout/section/section.component';
 import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
 import { MenuComponent } from '@pdz/shared/menu/menu.component';
@@ -48,6 +49,7 @@ import { loadSeason, SeasonMatch } from '@pdz/features/drafts/draft-season';
     MenuTriggerDirective,
     PageComponent,
     PageHeaderComponent,
+    SectionComponent,
     RecordComponent,
     SkeletonLayoutComponent,
     TeamRosterComponent,

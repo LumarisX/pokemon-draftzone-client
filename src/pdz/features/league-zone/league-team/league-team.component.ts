@@ -24,7 +24,19 @@ import {
 import { LeagueTradeWidgetComponent } from '@pdz/features/league-zone/league-widgets/league-trade-widget/league-trade-widget.component';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
-import { getLogoUrl } from '@pdz/features/league-zone/league.util';
+import {
+  getLogoUrl,
+  getTeamLogoSrc,
+} from '@pdz/features/league-zone/league.util';
+import { MatchupCardSlot } from '@pdz/features/league-zone/matchup-card/matchup-card.model';
+import { scheduleMatchupToCard } from '@pdz/features/league-zone/matchup-card/schedule-matchup.adapter';
+import { orderForViewer } from '@pdz/core/utils/versus';
+import {
+  MatchupComponent,
+  MatchupTeam,
+} from '@pdz/shared/data/matchup/matchup.component';
+import { formatExactTime, formatMatchTime } from '@pdz/shared/time/timezone';
+import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import {
   identityPayload,
   sameIdentity,
@@ -44,10 +56,10 @@ import { TeamAchievementsComponent } from './team-achievements/team-achievements
 import { TeamSeasonComponent } from './team-season/team-season.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import { SectionComponent } from '@pdz/shared/layout/section/section.component';
 import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
 import { MenuComponent } from '@pdz/shared/menu/menu.component';
-import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { catchError, interval, map, of, startWith } from 'rxjs';
 import { distinctUntilChanged, finalize } from 'rxjs/operators';
 import {
@@ -58,6 +70,26 @@ import {
 
 const CLOCK_TICK_MS = 30_000;
 
+type UpNext = {
+  round: string;
+  when: string | null;
+  exactTime: string | null;
+  team1: MatchupTeam;
+  team2: MatchupTeam;
+  viewLink: string[] | null;
+  breakdownLink: string[] | null;
+};
+
+function upNextTeam(slot: MatchupCardSlot): MatchupTeam {
+  return {
+    name: slot.name,
+    logo: getTeamLogoSrc(slot.logo),
+    coach: slot.coach,
+    link: slot.link,
+    pending: slot.pending,
+  };
+}
+
 @Component({
   selector: 'pdz-league-team',
   imports: [
@@ -66,6 +98,7 @@ const CLOCK_TICK_MS = 30_000;
     EmptyStateComponent,
     IconComponent,
     LeagueTradeWidgetComponent,
+    MatchupComponent,
     MenuComponent,
     MenuItemComponent,
     MenuTriggerDirective,
@@ -73,6 +106,7 @@ const CLOCK_TICK_MS = 30_000;
     PageComponent,
     PageHeaderComponent,
     RecordComponent,
+    SectionComponent,
     RouterLink,
     TeamAchievementsComponent,
     TeamRosterComponent,
@@ -136,6 +170,51 @@ export class LeagueTeamComponent implements OnInit {
   ]);
 
   readonly teamsLink = computed(() => [...this.tournamentBase(), 'teams']);
+
+  readonly tradeCount = signal<number | null>(null);
+
+  readonly upNext = computed<UpNext | null>(() => {
+    const team = this.teamData();
+    const rounds = this.scheduleRounds();
+    if (!team || !rounds || team.tournamentCompleted) return null;
+    const base = this.tournamentBase().map((part) => part ?? '');
+    for (const round of rounds.slice(this.currentRoundIndex())) {
+      for (const stage of round.stages) {
+        for (const matchup of stage.matchups) {
+          const mySide =
+            matchup.team1.slug === team.slug
+              ? 'side1'
+              : matchup.team2.slug === team.slug
+                ? 'side2'
+                : null;
+          if (!mySide || matchup.winner) continue;
+          const card = scheduleMatchupToCard(
+            matchup,
+            base,
+            round.matchDeadline,
+          );
+          const sides = orderForViewer(card.slots[0], card.slots[1], mySide);
+          const known = !card.slots.some((slot) => slot.pending);
+          return {
+            round: round.name,
+            when: card.when
+              ? formatMatchTime(card.when.date, card.when.exact)
+              : known
+                ? 'Not Scheduled'
+                : null,
+            exactTime: card.when?.exact
+              ? formatExactTime(card.when.date)
+              : null,
+            team1: upNextTeam(sides.team1.value),
+            team2: upNextTeam(sides.team2.value),
+            viewLink: card.viewLink,
+            breakdownLink: card.breakdownLink,
+          };
+        }
+      }
+    }
+    return null;
+  });
 
   readonly poolLink = computed(() => {
     const pool = this.teamData()?.pool;

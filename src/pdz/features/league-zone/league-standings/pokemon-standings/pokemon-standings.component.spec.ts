@@ -125,7 +125,7 @@ describe('PokemonStandingsComponent', () => {
   it('groups the leader cards the same way as the table', () => {
     const element: HTMLElement = fixture.nativeElement;
     const mostKos = () =>
-      element.querySelector('.board')?.querySelectorAll('li').length;
+      element.querySelector('.board__list')?.querySelectorAll('li').length;
     expect(mostKos()).toBe(3);
     component.setGrouping('combined');
     fixture.detectChanges();

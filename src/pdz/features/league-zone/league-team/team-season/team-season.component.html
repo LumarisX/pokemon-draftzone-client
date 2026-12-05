@@ -3,8 +3,8 @@
     <ol class="season">
       @for (match of matches(); track match.row.id) {
         @let row = match.row;
-        <li class="match" [attr.data-result]="row.result">
-          @if (row.result) {
+        <li class="match">
+          @if (row.result || (!openUpcoming() && row.roster.length)) {
             <pdz-disclosure chevronPosition="end">
               <span pdz-disclosure-heading class="match__line">
                 <ng-container
@@ -30,25 +30,17 @@
                   @if (row.games.length) {
                     <ol class="games">
                       @for (game of row.games; track $index) {
-                        <li class="games__game" [attr.data-result]="game.result">
+                        <li class="games__game">
                           <span class="games__label">Game {{ $index + 1 }}</span>
-                          <span
-                            class="match__score"
-                            role="img"
-                            [attr.aria-label]="
-                              scoreLabel(game.result, game.mine, game.theirs)
-                            "
-                          >
-                            <pdz-result-box size="sm" side="team1">{{
-                              game.mine
-                            }}</pdz-result-box>
-                            <span class="match__dash" aria-hidden="true"
-                              >–</span
-                            >
-                            <pdz-result-box size="sm" side="team2">{{
-                              game.theirs
-                            }}</pdz-result-box>
-                          </span>
+                          <ng-container
+                            [ngTemplateOutlet]="scoreTpl"
+                            [ngTemplateOutletContext]="{
+                              result: game.result,
+                              mine: game.mine,
+                              theirs: game.theirs,
+                              size: 'sm',
+                            }"
+                          />
                           @if (game.replay; as replay) {
                             <a
                               pdz-button
@@ -150,21 +142,42 @@
   />
   <span class="match__outcome">
     @if (row.forfeit) {
-      <pdz-chip tone="warning" size="xs">Forfeit</pdz-chip>
+      <span class="match__forfeit">Forfeit</span>
     }
     @if (row.score; as score) {
-      <span
-        class="match__score"
-        role="img"
-        [attr.aria-label]="scoreLabel(row.result, score.mine, score.theirs)"
-      >
-        <pdz-result-box side="team1">{{ score.mine }}</pdz-result-box>
-        <span class="match__dash" aria-hidden="true">–</span>
-        <pdz-result-box side="team2">{{ score.theirs }}</pdz-result-box>
-      </span>
+      <ng-container
+        [ngTemplateOutlet]="scoreTpl"
+        [ngTemplateOutletContext]="{
+          result: row.result,
+          mine: score.mine,
+          theirs: score.theirs,
+          size: 'md',
+        }"
+      />
     } @else if (row.when) {
       <span class="match__when">{{ dateLabel(row.when, row.exactTime) }}</span>
     }
+  </span>
+</ng-template>
+
+<ng-template
+  #scoreTpl
+  let-result="result"
+  let-mine="mine"
+  let-theirs="theirs"
+  let-size="size"
+>
+  <span
+    class="score"
+    role="img"
+    [attr.aria-label]="scoreLabel(result, mine, theirs)"
+  >
+    @if (result) {
+      <pdz-result-box [size]="size" [result]="result">{{
+        resultLetter(result)
+      }}</pdz-result-box>
+    }
+    <span class="score__value">{{ mine }}–{{ theirs }}</span>
   </span>
 </ng-template>
 

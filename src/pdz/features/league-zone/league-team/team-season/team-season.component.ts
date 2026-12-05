@@ -15,7 +15,6 @@ import { League } from '@pdz/features/league-zone/league.interface';
 import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { ResultBoxComponent } from '@pdz/shared/data/result-box/result-box.component';
 import { SkeletonComponent } from '@pdz/shared/data/skeleton/skeleton.component';
 import { TeamComponent } from '@pdz/shared/data/team/team.component';
@@ -61,6 +60,12 @@ const RESULT_LABEL: Record<SeasonResult, string> = {
   win: 'Win',
   loss: 'Loss',
   draw: 'Draw',
+};
+
+const RESULT_LETTER: Record<SeasonResult, string> = {
+  win: 'W',
+  loss: 'L',
+  draw: 'D',
 };
 
 function resultFor(
@@ -163,7 +168,6 @@ export function seasonRows(
   selector: 'pdz-team-season',
   imports: [
     ButtonComponent,
-    ChipComponent,
     DisclosureComponent,
     EmptyStateComponent,
     NgTemplateOutlet,
@@ -184,6 +188,7 @@ export class TeamSeasonComponent {
   readonly rounds = input<League.ScheduleRound[] | null>(null);
   readonly teamSlug = input('');
   readonly showLogos = input(true, { transform: booleanAttribute });
+  readonly openUpcoming = input(true, { transform: booleanAttribute });
   readonly entries = input<SeasonRow[] | null>(null);
   readonly rowActions = input<TemplateRef<{ $implicit: SeasonRow }> | null>(
     null,
@@ -221,6 +226,10 @@ export class TeamSeasonComponent {
   ): string {
     const score = `${mine} to ${theirs}`;
     return result ? `${RESULT_LABEL[result]}, ${score}` : score;
+  }
+
+  protected resultLetter(result: SeasonResult): string {
+    return RESULT_LETTER[result];
   }
 
   protected readonly dateLabel = formatMatchTime;

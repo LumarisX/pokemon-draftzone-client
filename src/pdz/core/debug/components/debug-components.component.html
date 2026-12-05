@@ -1866,6 +1866,39 @@
 </section>
 
 <section class="section">
+  <h2 class="section__title">Section</h2>
+  <p class="section__note">
+    A titled area of a page: the title, an optional subtitle and trailing actions
+    sit on the page, above the card they name.
+  </p>
+  <div class="row">
+    <pdz-section heading="Draft Roster">
+      <button
+        pdz-section-trailing
+        pdz-button
+        size="sm"
+        variant="outlined"
+        color="neutral"
+        icon="pokeball"
+      >
+        View Pool
+      </button>
+      <pdz-card>
+        <p class="cards__text">The card holds only content.</p>
+      </pdz-card>
+    </pdz-section>
+
+    <pdz-section heading="Achievements">
+      <span pdz-section-subtitle>7 of 11 earned</span>
+      <span pdz-section-trailing>Round of 24 · Not Scheduled</span>
+      <pdz-card>
+        <p class="cards__text">With a subtitle and trailing meta.</p>
+      </pdz-card>
+    </pdz-section>
+  </div>
+</section>
+
+<section class="section">
   <h2 class="section__title">Segmented</h2>
   <div class="row">
     <pdz-segmented [(value)]="reportMode" aria-label="Report mode">

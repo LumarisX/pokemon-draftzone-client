@@ -9,7 +9,7 @@ team-roster, skeleton, sort, stat-table, stat-strip, pokemon-type, pokemon, team
 dialogs, dropdowns (select, pokemon-search, format, ruleset), feedback (empty-state,
 save-bar, toast), images (icon, sprite, team-logo, roster-sprites, roster-pattern, loading),
 inputs (field, choice, choice-cards, segmented, slide-toggle, slider), layout (page,
-page-header, page-sections, tab-nav, widget, disclosure, masonry), help, menu, pipes,
+page-header, page-sections, section, tab-nav, widget, disclosure, masonry), help, menu, pipes,
 time, tooltip, widgets.
 
 ## Page header slots
@@ -24,6 +24,12 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
 `$-header-backdrop` in `themes/_defaults.scss`: `none` (current) or `lines`.
 
 ## Primitive notes
+
+- **`pdz-section`** `heading`, slots `[pdz-section-title]` (a control as the title, such as
+  the draft board's team dropdown, used when `heading` is unset), `[pdz-section-subtitle]`
+  and `[pdz-section-trailing]`: a page section's title sits on the page above its card, never
+  inside it (trial on the team pages, 2026-12-05). Cards that are one of many (team, trade,
+  matchup cards) keep their own header.
 
 - **`pdz-roster-sprites`** `[pokemon] [spots] [name] layout="wrap|tiers"`: every Pokémon as a
   bare sprite in draft order, no floor, shadow or fill. `wrap` (default): `md` sprites
@@ -55,7 +61,8 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
 - **`pdz-matchup`** `[team1] [team2] size="hero|card|row" [label]` with `MatchupTeam` sides
   (name, logo, coach, link, you, score, result, pending, selectable, pokemon), ordered with
   `orderForViewer()`. `hero` is the scoreboard (versus wash, display-font numerals in team
-  colors, "VS" while `score` is null, rosters facing). Slots: `[pdz-matchup-status]`,
+  colors, "VS" while `score` is null, rosters facing); `row` stacks the sides below 28rem.
+  Slots: `[pdz-matchup-status]`,
   `[pdz-matchup-center]`, `[pdz-matchup-team1]`/`[pdz-matchup-team2]`,
   `[pdz-matchup-actions]`. A pending `selectable` side emits `(sideSelect)`.
 - **`pdz-pokemon`** `[pokemon] size="inline|row|card|hero" [tier] [cost] [types] align`:
@@ -64,8 +71,8 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   (shown only when there is a detail line); `state`/`takenLogo`/`takenBy` pass to the sprite.
   Sprite-only strips and grids stay `pdz-sprite`.
 - **`pdz-result-box`** `size="sm|md|lg"`: `[result]` for an outcome (green won, red lost,
-  gray drew); `side="team1|team2"` for a score. A team page match row shows its outcome as a
-  faint success/danger wash instead. Neutral two-sided cards get no W/L; the loser's name is
+  gray drew); `side="team1|team2"` for a score. A team page match row is a W/L/D box beside
+  a plain score, since the page's team is in every row; no row washes. Neutral two-sided cards get no W/L; the loser's name is
   muted. The hero scoreboard keeps team-colored numerals with a small W/L box under each.
 - **`pdz-meter`** `[value] [max] [label] [segments] tone="secondary|primary|neutral|warning|danger"
   size="md|sm"`: secondary by default; primary when it is yours; danger when over a limit

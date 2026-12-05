@@ -68,6 +68,7 @@ import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { HelpComponent } from '@pdz/shared/help/help.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
+import { SectionComponent } from '@pdz/shared/layout/section/section.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
@@ -307,6 +308,7 @@ function toChoice(pokemon: DraftChoice, cost: number): League.LeaguePokemon {
     MenuTriggerDirective,
     PageComponent,
     PageHeaderComponent,
+    SectionComponent,
     EmptyStateComponent,
     MeterComponent,
     CdkDropList,

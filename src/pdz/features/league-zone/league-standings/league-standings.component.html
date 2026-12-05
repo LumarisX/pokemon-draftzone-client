@@ -65,32 +65,28 @@
         } @else {
           <div class="standings">
             @if (hasFinal() && finalPlacements(); as placements) {
-              <section
+              <pdz-section
                 class="standings__section"
                 id="final"
-                aria-labelledby="final-title"
+                heading="Final Placements"
               >
-                <h2 class="standings__title" id="final-title">
-                  Final Placements
-                </h2>
-                <pdz-podium [places]="podium()" />
-                <pdz-final-standings
-                  [placements]="placements"
-                  [ownTeamSlug]="ownTeamSlug()"
-                  [teamLinkBase]="teamLinkBase()"
-                />
-              </section>
+                <div class="standings__final">
+                  <pdz-podium [places]="podium()" />
+                  <pdz-final-standings
+                    [placements]="placements"
+                    [ownTeamSlug]="ownTeamSlug()"
+                    [teamLinkBase]="teamLinkBase()"
+                  />
+                </div>
+              </pdz-section>
             }
 
             @for (stage of stages(); track stage.id) {
-              <section
+              <pdz-section
                 class="standings__section"
                 [id]="'stage-' + stage.id"
-                [attr.aria-labelledby]="'stage-' + stage.id + '-title'"
+                [heading]="stage.label"
               >
-                <h2 class="standings__title" [id]="'stage-' + stage.id + '-title'">
-                  {{ stage.label }}
-                </h2>
                 <pdz-team-standings
                   [standingData]="stage.table"
                   [label]="stage.label + ' standings'"
@@ -101,7 +97,7 @@
                   [tournamentBase]="tournamentBase()"
                   [crowd]="crowd()"
                 />
-              </section>
+              </pdz-section>
             }
           </div>
         }

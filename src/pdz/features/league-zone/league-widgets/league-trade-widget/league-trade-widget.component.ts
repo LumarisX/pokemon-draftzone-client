@@ -35,6 +35,7 @@ export class LeagueTradeWidgetComponent implements OnInit {
 
   readonly stageSlug = input<string>();
   readonly withdrawableTeamId = input<string>();
+  readonly teamId = input<string>();
   readonly summaryChange = output<TradeSummary>();
 
   readonly tradeRounds = signal<{ name: string; trades: TradeLog[] }[] | null>(
@@ -81,7 +82,20 @@ export class LeagueTradeWidgetComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((data) => {
         const currentRoundIndex = data.currentRoundIndex ?? -1;
+        const teamId = this.teamId();
         const rounds = [...data.rounds]
+          .map((round) =>
+            teamId
+              ? {
+                  ...round,
+                  trades: round.trades.filter((trade) =>
+                    [trade.side1, trade.side2].some(
+                      (side) => side.team?.id === teamId,
+                    ),
+                  ),
+                }
+              : round,
+          )
           .filter((round) => round.trades.length)
           .reverse();
         this.currentRoundIndex.set(currentRoundIndex);

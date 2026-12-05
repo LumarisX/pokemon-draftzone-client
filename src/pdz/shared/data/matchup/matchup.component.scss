@@ -83,6 +83,16 @@ $card-row-height: 3rem;
   align-items: center;
   gap: pdz.space(sm);
 
+  :host([data-size="row"]) & {
+    grid-template-columns: minmax(0, 1fr);
+    gap: pdz.space(2xs);
+
+    @container pdz-matchup (min-width: 28rem) {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: pdz.space(sm);
+    }
+  }
+
   :host([data-size="card"]) & {
     display: flex;
     flex-direction: column;

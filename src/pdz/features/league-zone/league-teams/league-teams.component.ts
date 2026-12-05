@@ -2,9 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
+  signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
@@ -17,7 +19,8 @@ import {
   PageSection,
   PageSectionsComponent,
 } from '@pdz/shared/layout/page-sections/page-sections.component';
-import { catchError, map, of } from 'rxjs';
+import { SectionComponent } from '@pdz/shared/layout/section/section.component';
+import { catchError, of } from 'rxjs';
 import { waitingMessage } from '../tournament-milestones';
 import { LeagueTeamCardComponent } from './league-team-card/league-team-card.component';
 
@@ -38,6 +41,7 @@ type PoolGroup = {
     PageComponent,
     PageHeaderComponent,
     PageSectionsComponent,
+    SectionComponent,
   ],
   templateUrl: './league-teams.component.html',
   styleUrl: './league-teams.component.scss',
@@ -46,12 +50,9 @@ type PoolGroup = {
 export class LeagueTeamsComponent {
   private readonly leagueService = inject(LeagueZoneService);
 
-  readonly pools = toSignal(
-    this.leagueService.getTeamsByPool().pipe(
-      map((data): PoolGroup[] => data.pools),
-      catchError(() => of<PoolGroup[]>([])),
-    ),
-  );
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly pools = signal<PoolGroup[] | null | undefined>(undefined);
 
   private readonly info = toSignal(
     this.leagueService.getLeagueInfo().pipe(catchError(() => of(null))),
@@ -80,6 +81,21 @@ export class LeagueTeamsComponent {
       count: group.teams.length,
     })),
   );
+
+  constructor() {
+    this.load();
+  }
+
+  load(): void {
+    this.pools.set(undefined);
+    this.leagueService
+      .getTeamsByPool()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ pools }) => this.pools.set(pools),
+        error: () => this.pools.set(null),
+      });
+  }
 
   groupKey(group: PoolGroup): string {
     return group.poolSlug ?? '';

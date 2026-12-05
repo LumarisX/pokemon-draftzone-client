@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,6 +14,7 @@ import {
   SeasonMvpComponent,
   SeasonMvpStat,
 } from '@pdz/shared/data/season-mvp/season-mvp.component';
+import { SectionComponent } from '@pdz/shared/layout/section/section.component';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 
 export type TeamRosterLine = {
@@ -68,16 +70,16 @@ export function mvpStats(
   ];
 }
 
-let nextRosterId = 0;
-
 @Component({
   selector: 'pdz-team-roster',
   imports: [
     CardComponent,
     ChipComponent,
+    NgTemplateOutlet,
     PokemonComponent,
     ResultBoxComponent,
     SeasonMvpComponent,
+    SectionComponent,
     TooltipDirective,
   ],
   templateUrl: './team-roster.component.html',
@@ -88,7 +90,6 @@ export class TeamRosterComponent {
   readonly lines = input.required<readonly TeamRosterLine[]>();
   readonly heading = input('Draft Roster');
 
-  protected readonly headingId = `pdz-team-roster-${nextRosterId++}`;
   protected readonly ratio = killRatio;
 
   protected readonly showIndirect = computed(() =>

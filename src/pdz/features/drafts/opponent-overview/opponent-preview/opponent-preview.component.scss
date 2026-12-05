@@ -43,31 +43,3 @@
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 }
-
-.body__schedule {
-  background-image: linear-gradient(
-    180deg,
-    #{pdz.color(team2-subtle)},
-    transparent 12rem
-  );
-}
-
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.layout(stack);
-  min-width: 0;
-}
-
-.section__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: pdz.space(sm);
-}
-
-.section__title {
-  @include pdz.text(section-title);
-  margin: 0;
-  color: pdz.color(on-surface);
-}

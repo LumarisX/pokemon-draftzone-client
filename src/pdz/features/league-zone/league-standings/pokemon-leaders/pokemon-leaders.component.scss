@@ -3,33 +3,8 @@
 :host {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: pdz.space(md);
+  gap: pdz.layout(section-gap) pdz.space(md);
   align-items: start;
-}
-
-.board__body {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(xs);
-}
-
-.board__head {
-  display: flex;
-  align-items: center;
-  gap: pdz.space(xs);
-  color: pdz.color(on-surface-variant);
-}
-
-.board__title {
-  margin: 0;
-  @include pdz.text(card-title);
-  color: pdz.color(on-surface);
-}
-
-.board__note {
-  margin-inline-start: auto;
-  @include pdz.text(meta);
-  color: pdz.color(on-surface-muted);
 }
 
 .board__list {

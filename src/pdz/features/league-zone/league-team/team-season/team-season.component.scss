@@ -12,35 +12,14 @@ $round-width: 5rem;
 .season {
   display: flex;
   flex-direction: column;
-  gap: pdz.space(xs);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-@function -wash($role, $start, $end) {
-  @return linear-gradient(
-    90deg,
-    color-mix(in srgb, #{pdz.color($role)} $start, transparent),
-    color-mix(in srgb, #{pdz.color($role)} $end, transparent)
-  );
-}
-
-$-win-wash: -wash(success-container, 70%, 14%);
-$-loss-wash: -wash(danger-container, 100%, 20%);
-
 .match {
-  overflow: hidden;
-  border-radius: pdz.shape(corner-md);
-  --pdz-disclosure-header-radius: #{pdz.shape(corner-md)};
-
-  &[data-result="win"] {
-    --pdz-disclosure-header-background: #{$-win-wash};
-  }
-
-  &[data-result="loss"] {
-    --pdz-disclosure-header-background: #{$-loss-wash};
-  }
+  @include pdz.row-divider;
+  padding-block: pdz.space(2xs);
 }
 
 .match__header {
@@ -103,7 +82,7 @@ $-loss-wash: -wash(danger-container, 100%, 20%);
   grid-area: outcome;
   align-items: center;
   justify-content: flex-end;
-  gap: pdz.space(xs);
+  gap: pdz.space(sm);
 }
 
 .match__when {
@@ -113,6 +92,11 @@ $-loss-wash: -wash(danger-container, 100%, 20%);
   white-space: nowrap;
 }
 
+.match__forfeit {
+  @include pdz.text(meta);
+  color: pdz.color(on-warning-container);
+}
+
 .match__trailing {
   display: inline-flex;
   flex: none;
@@ -120,14 +104,18 @@ $-loss-wash: -wash(danger-container, 100%, 20%);
   gap: pdz.space(xs);
 }
 
-.match__score {
+.score {
   display: inline-flex;
   align-items: center;
-  gap: pdz.space(2xs);
+  gap: pdz.space(xs);
 }
 
-.match__dash {
-  color: pdz.color(on-surface-muted);
+.score__value {
+  @include pdz.text(body-sm-strong);
+  @include pdz.numeric;
+  min-width: 2.25rem;
+  color: pdz.color(on-surface);
+  text-align: end;
 }
 
 .match__detail {
@@ -172,15 +160,10 @@ $-loss-wash: -wash(danger-container, 100%, 20%);
   display: flex;
   align-items: center;
   gap: pdz.space(sm);
-  padding: pdz.space(3xs) pdz.space(3xs) pdz.space(3xs) pdz.space(sm);
-  border-radius: pdz.shape(corner-sm);
 
-  &[data-result="win"] {
-    background-image: -wash(success-container, 70%, 40%);
-  }
-
-  &[data-result="loss"] {
-    background-image: -wash(danger-container, 100%, 60%);
+  .score__value {
+    @include pdz.text(meta);
+    min-width: 1.75rem;
   }
 }
 

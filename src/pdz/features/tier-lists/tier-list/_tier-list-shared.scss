@@ -61,7 +61,8 @@
     flex: 1;
     display: flex;
     gap: pdz.space(sm);
-    overflow-x: auto;
+    padding-bottom: pdz.space(xs);
+    overflow-x: scroll;
     overflow-y: hidden;
 
     &__empty {

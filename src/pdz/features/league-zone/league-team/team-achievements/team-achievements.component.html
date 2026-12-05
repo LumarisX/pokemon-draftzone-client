@@ -1,27 +1,20 @@
-<pdz-card padding="lg">
-  <section class="achievements" aria-labelledby="team-achievements">
-    <div class="achievements__heading">
-      <div class="achievements__head">
-        <h2 class="achievements__title" id="team-achievements">Achievements</h2>
-        <a
-          class="achievements__link"
-          [routerLink]="hallOfFameLink()"
-          fragment="achievements"
-        >
-          Hall of Fame
-        </a>
-      </div>
-      @if (data(); as data) {
-        <div class="achievements__summary">
-          <span>
-            {{ earnedCount() }} of {{ total() }} earned{{
-              data.final ? " this season" : ""
-            }}
-          </span>
-        </div>
-      }
-    </div>
-
+<pdz-section heading="Achievements">
+  @if (data(); as data) {
+    <span pdz-section-subtitle>
+      {{ earnedCount() }} of {{ total() }} earned{{
+        data.final ? " this season" : ""
+      }}
+    </span>
+  }
+  <a
+    pdz-section-trailing
+    class="achievements__link"
+    [routerLink]="hallOfFameLink()"
+    fragment="achievements"
+  >
+    Hall of Fame
+  </a>
+  <pdz-card>
     @switch (state().status) {
       @case ("loading") {
         <pdz-skeleton-layout layout="cards" [count]="6" />
@@ -69,10 +62,14 @@
           <pdz-empty-state
             size="sm"
             icon="military_tech"
-            message="No achievements were earned this season."
+            [message]="
+              data()?.final
+                ? 'No achievements were earned this season.'
+                : 'No achievements started yet.'
+            "
           />
         }
       }
     }
-  </section>
-</pdz-card>
+  </pdz-card>
+</pdz-section>

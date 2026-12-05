@@ -35,6 +35,7 @@ import {
   PageSectionsComponent,
 } from '@pdz/shared/layout/page-sections/page-sections.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import { SectionComponent } from '@pdz/shared/layout/section/section.component';
 import { TabNavLinkComponent } from '@pdz/shared/layout/tab-nav/tab-nav-link.component';
 import { TabNavComponent } from '@pdz/shared/layout/tab-nav/tab-nav.component';
 import { catchError, map, of, switchMap } from 'rxjs';
@@ -66,6 +67,7 @@ type StandingsState =
     PokemonStandingsComponent,
     RouterLink,
     RouterLinkActive,
+    SectionComponent,
     SkeletonLayoutComponent,
     TabNavComponent,
     TabNavLinkComponent,

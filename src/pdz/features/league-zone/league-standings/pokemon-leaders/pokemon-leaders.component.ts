@@ -6,8 +6,8 @@ import {
 } from '@angular/core';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
-import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { TeamLogoComponent } from '@pdz/shared/images/team-logo/team-logo.component';
+import { SectionComponent } from '@pdz/shared/layout/section/section.component';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { PokemonRow, leaderBoards } from '../standings.model';
 
@@ -15,8 +15,8 @@ import { PokemonRow, leaderBoards } from '../standings.model';
   selector: 'pdz-pokemon-leaders',
   imports: [
     CardComponent,
-    IconComponent,
     PokemonComponent,
+    SectionComponent,
     TeamLogoComponent,
     TooltipDirective,
   ],

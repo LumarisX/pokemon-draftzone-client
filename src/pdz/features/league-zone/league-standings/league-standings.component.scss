@@ -11,15 +11,12 @@
 }
 
 .standings__section {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.layout(stack);
   min-width: 0;
   container: standings / inline-size;
 }
 
-.standings__title {
-  @include pdz.text(section-title);
-  margin: 0;
-  color: pdz.color(on-surface);
+.standings__final {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
 }

@@ -9,32 +9,36 @@
       }
     </pdz-page-header>
 
-    @if (!groups) {
+    @if (groups === undefined) {
       <pdz-skeleton-layout layout="cards" />
+    } @else if (groups === null) {
+      <pdz-empty-state
+        bordered
+        kind="error"
+        heading="Couldn't load the teams"
+        message="The tournament's teams didn't come back from the server."
+        retry="event"
+        (retried)="load()"
+      />
     } @else if (groups.length > 1) {
       @for (group of groups; track groupKey(group)) {
-        <section
-          class="pool"
-          [id]="sectionId(group)"
-          [attr.aria-labelledby]="sectionId(group) + '-title'"
-        >
-          <div class="pool__header">
-            <h2 class="pool__title" [id]="sectionId(group) + '-title'">
-              {{ group.name }}
-              <span class="pool__count">{{ group.teams.length }}</span>
-            </h2>
-            @if (group.poolSlug) {
-              <a
-                pdz-button
-                variant="ghost"
-                color="neutral"
-                size="sm"
-                [routerLink]="['..', 'pools', group.poolSlug]"
-                [attr.aria-label]="'View ' + group.name"
-                >View Pool</a
-              >
-            }
-          </div>
+        <pdz-section [id]="sectionId(group)">
+          <span pdz-section-title class="pool__title">
+            {{ group.name }}
+            <span class="pool__count">{{ group.teams.length }}</span>
+          </span>
+          @if (group.poolSlug) {
+            <a
+              pdz-section-trailing
+              pdz-button
+              variant="ghost"
+              color="neutral"
+              size="sm"
+              [routerLink]="['..', 'pools', group.poolSlug]"
+              [attr.aria-label]="'View ' + group.name"
+              >View Pool</a
+            >
+          }
           @if (group.teams.length) {
             <div class="teams__grid">
               @for (team of group.teams; track team.id) {
@@ -49,7 +53,7 @@
               [message]="emptyPoolMessage()"
             />
           }
-        </section>
+        </pdz-section>
       }
     } @else if (only) {
       @if (only.teams.length) {

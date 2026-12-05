@@ -10,7 +10,7 @@
   <div pdz-card-media>
     <pdz-roster-sprites
       layout="tiers"
-      [tone]="team.isCoach ? 'team1' : 'team2'"
+      [fade]="!!team.isCoach"
       [pokemon]="roster()"
       [spots]="hiddenSpots()"
       [name]="team.name"

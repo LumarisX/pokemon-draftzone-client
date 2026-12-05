@@ -4,40 +4,6 @@
   display: block;
 }
 
-.achievements {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.layout(stack);
-}
-
-.achievements__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: pdz.space(sm);
-}
-
-.achievements__heading {
-  display: flex;
-  flex-direction: column;
-}
-
-.achievements__title {
-  margin: 0;
-  color: pdz.color(on-surface);
-  @include pdz.text(section-title);
-}
-
-.achievements__summary {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 pdz.space(sm);
-  color: pdz.color(on-surface-muted);
-  @include pdz.text(meta);
-}
-
 .achievements__link {
   color: pdz.color(on-surface-muted);
   @include pdz.text(body-sm-strong);

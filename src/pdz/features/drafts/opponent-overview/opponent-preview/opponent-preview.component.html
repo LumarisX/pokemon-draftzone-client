@@ -87,21 +87,19 @@
     </pdz-page-header>
 
     <div class="body">
-      <pdz-card padding="md" class="body__schedule">
-        <section class="section" aria-labelledby="draft-schedule">
-          <div class="section__header">
-            <h2 class="section__title" id="draft-schedule">Schedule</h2>
-            <a
-              pdz-button
-              icon="add"
-              size="sm"
-              variant="outlined"
-              color="neutral"
-              [routerLink]="link.form"
-              [queryParams]="{ stage: nextStage(season.matches.length) }"
-              >Add Match</a
-            >
-          </div>
+      <pdz-section heading="Schedule">
+        <a
+          pdz-section-trailing
+          pdz-button
+          icon="add"
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          [routerLink]="link.form"
+          [queryParams]="{ stage: nextStage(season.matches.length) }"
+          >Add Match</a
+        >
+        <pdz-card>
           @if (season.rows.length) {
             <pdz-team-season
               [showLogos]="false"
@@ -115,8 +113,8 @@
               message="Add your first match to start prepping for the season."
             />
           }
-        </section>
-      </pdz-card>
+        </pdz-card>
+      </pdz-section>
 
       <pdz-team-roster [lines]="season.roster">
         @if (!season.hasStats) {
