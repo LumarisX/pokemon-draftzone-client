@@ -2,7 +2,7 @@
 <div class="qd-options-bar">
   <a
     pdz-button
-    [routerLink]="['/', draftPath, 'new']"
+    [routerLink]="newDraftLink"
     [queryParams]="{
       team: teamIds(),
       format: settings().format,

@@ -81,10 +81,7 @@ export class DraftStatsComponent {
 
   private loadStats() {
     const teamId = this.route.snapshot.paramMap.get('teamId') ?? '';
-    const request = this.route.snapshot.data['live']
-      ? this.draftService.getStats(teamId)
-      : this.draftService.getArchiveStats(teamId);
-    return request.pipe(
+    return this.draftService.getArchiveStats(teamId).pipe(
       map((data) => data.pokemon),
       catchError(() => of<PokemonStat[]>([])),
     );

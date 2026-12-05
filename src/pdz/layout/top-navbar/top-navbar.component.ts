@@ -2,7 +2,6 @@ import { AsyncPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  Signal,
   computed,
   inject,
 } from '@angular/core';
@@ -10,12 +9,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {
   ADMIN_PATH,
-  DRAFT_OVERVIEW_PATH,
-  LEAGUE_ADS_PATH,
+  DASHBOARD_PATH,
+  LEAGUE_ZONE_PATH,
   PLANNER_PATH,
   TIER_LIST_PATH,
   TOOLS_PATH,
 } from '@pdz/core/route-paths';
+import { AuthService } from '@pdz/core/services/auth0.service';
 import { NavContextService } from '@pdz/core/services/nav-context.service';
 import { RoleService } from '@pdz/core/services/role.service';
 import { UnreadService } from '@pdz/features/pages/homepage/unread.service';
@@ -33,7 +33,6 @@ import { LoginButtonComponent } from './login-button/login-button.component';
 interface NavTab {
   title: string;
   route: string;
-  badge?: Signal<string>;
 }
 
 interface NavTool {
@@ -73,18 +72,25 @@ export class TopNavbarComponent {
   readonly navDrawer = inject(NavContextService).drawer;
   readonly newsBadge = this.unreadService.newsCount;
 
-  readonly tabs: NavTab[] = [
-    { title: 'My Drafts', route: `/${DRAFT_OVERVIEW_PATH}` },
+  private readonly signedIn = toSignal(inject(AuthService).isAuthenticated$, {
+    initialValue: false,
+  });
+
+  readonly tabs = computed<NavTab[]>(() => [
+    ...(this.signedIn()
+      ? [{ title: 'My Dashboard', route: `/${DASHBOARD_PATH}` }]
+      : []),
+    { title: 'Leagues', route: `/${LEAGUE_ZONE_PATH}` },
+    { title: 'Tier Lists', route: `/${TIER_LIST_PATH}` },
     { title: 'Planner', route: `/${PLANNER_PATH}` },
-    { title: 'Replay Analyzer', route: tool('replay-analyzer') },
-    {
-      title: 'Find a League',
-      route: `/${LEAGUE_ADS_PATH}`,
-      badge: this.unreadService.leagueCount,
-    },
-  ];
+  ]);
 
   readonly tools: NavTool[] = [
+    {
+      title: 'Replay Analyzer',
+      route: tool('replay-analyzer'),
+      icon: 'analytics',
+    },
     { title: 'One-Time Matchup', route: tool('quick-matchup'), icon: 'bolt' },
     { title: 'Quick Draft', route: tool('quick-draft'), icon: 'playing_cards' },
     {
@@ -93,17 +99,8 @@ export class TopNavbarComponent {
       icon: 'calendar_clock',
     },
     { title: 'Pokémon Search', route: tool('pokemon-search'), icon: 'search' },
-    {
-      title: 'Tier Lists',
-      route: `/${TIER_LIST_PATH}`,
-      icon: 'format_list_numbered',
-    },
     { title: 'Wheel Randomizer', route: tool('wheel'), icon: 'casino' },
   ];
-
-  readonly anyBadge = computed(() =>
-    this.tabs.some((tab) => !!tab.badge?.()),
-  );
 
   private readonly url = toSignal(
     this.router.events.pipe(

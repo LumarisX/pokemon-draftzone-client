@@ -17,30 +17,23 @@
   min-width: 0;
 }
 
-.teams {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: pdz.layout(stack);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: pdz.layout(section-gap);
-  align-items: start;
-
-  @include pdz.respond-above(medium) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .rows {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
   margin: 0;
-  padding: pdz.space(xs);
+  padding: 0;
   list-style: none;
 }
 
-.rows__action {
-  flex: none;
-  margin-inline-end: pdz.space(xs);
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: pdz.space(xs);
+}
+
+.links__count {
+  @include pdz.numeric;
+  color: pdz.color(on-surface-muted);
 }

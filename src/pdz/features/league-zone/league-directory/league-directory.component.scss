@@ -10,6 +10,10 @@
   gap: pdz.layout(section-gap);
 }
 
+.directory__scope {
+  align-self: flex-start;
+}
+
 .directory__controls {
   display: flex;
   flex-wrap: wrap;

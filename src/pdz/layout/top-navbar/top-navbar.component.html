@@ -22,12 +22,9 @@
         aria-label="Open navigation menu"
       >
         <pdz-icon name="menu" />
-        @if (anyBadge()) {
-          <pdz-badge dot floating></pdz-badge>
-        }
       </button>
 
-      @for (tab of tabs; track tab.route) {
+      @for (tab of tabs(); track tab.route) {
         <a
           pdz-menu-item
           [routerLink]="tab.route"
@@ -35,13 +32,10 @@
           ariaCurrentWhenActive="page"
         >
           {{ tab.title }}
-          @if (tab.badge?.(); as count) {
-            <pdz-badge size="sm">{{ count }}</pdz-badge>
-          }
         </a>
       }
 
-      <div class="menu-section-label">Other Tools</div>
+      <div class="menu-section-label">Tools</div>
       @for (item of tools; track item.route) {
         <a
           pdz-menu-item
@@ -84,18 +78,15 @@
   </a>
 
   <pdz-tab-nav class="desktop-tabs" label="Main navigation">
-    @for (tab of tabs; track tab.route) {
+    @for (tab of tabs(); track tab.route) {
       <a pdz-tab-link [routerLink]="tab.route" routerLinkActive>
         <span>{{ tab.title }}</span>
-        @if (tab.badge?.(); as count) {
-          <pdz-badge size="sm">{{ count }}</pdz-badge>
-        }
       </a>
     }
 
-    <pdz-menu align="start" aria-label="Other tools">
+    <pdz-menu align="start" aria-label="Tools">
       <button pdz-tab-link pdz-menu-trigger [active]="toolsActive()">
-        Other Tools
+        Tools
       </button>
       @for (item of tools; track item.route) {
         <a

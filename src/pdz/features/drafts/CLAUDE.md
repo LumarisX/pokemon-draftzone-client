@@ -1,15 +1,12 @@
 # Drafts (external drafts)
 
-## Two draft areas, for now
+## Where external drafts live
 
-The live site still links to the old **My Drafts** list (`/drafts`) and the old draft page
-(`/drafts/:team`), restored from before the refresh in `legacy/` and exempted by name in
-the linters (`LEGACY_DRAFT_PAGES`). The new draft page at
-`/dashboard/external-tournaments/:team` is reachable only by URL for testing. Both areas
-share the draft sub-pages (forms, score entry, matchup, stats); the `DRAFT_AREA` token
-(`@pdz/features/drafts/draft-area`), provided on the `/dashboard/external-tournaments`
-route, tells them which area to link back into, so build draft links with
-`draftLinks(teamId, area)`, never a literal `/drafts`.
+External drafts live under `/dashboard/external-tournaments/:team`; the dashboard lists
+them. The old My Drafts pages were deleted 12-05; `/drafts` redirects to `/dashboard` and
+`/drafts/...` to the same path under `/dashboard/external-tournaments/`, query string
+included, so old links keep working. Build draft links with `draftLinks(teamId)`
+(`@pdz/features/drafts/draft-area`), never a literal path.
 
 ## The new draft page
 

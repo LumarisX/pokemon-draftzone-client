@@ -9,7 +9,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toPSString } from '../quick-draft.utils';
-import { DRAFT_OVERVIEW_PATH, TOOLS_PATH } from '@pdz/core/route-paths';
+import { TOOLS_PATH } from '@pdz/core/route-paths';
+import { draftLinks } from '@pdz/features/drafts/draft-area';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { QDPokemon } from '../quick-draft-picks/quick-draft-picks.component';
 import { QDSettings } from '../quick-draft-setting/quick-draft-setting.component';
@@ -38,7 +39,7 @@ export class QuickDraftFinalComponent {
   readonly settings = input.required<QDSettings>();
   readonly restartDraft = output<void>();
 
-  readonly draftPath = DRAFT_OVERVIEW_PATH;
+  readonly newDraftLink = draftLinks('').create;
   readonly toolsPath = TOOLS_PATH;
   readonly me$ = inject(RoleService).me$;
   readonly notes = 'Format: gen9natdexdraft\n- Made using Pokemon DraftZone';

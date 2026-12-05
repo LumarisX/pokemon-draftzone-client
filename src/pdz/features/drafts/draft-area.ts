@@ -1,18 +1,9 @@
 import { InjectionToken } from '@angular/core';
-import {
-  DASHBOARD_PATH,
-  DRAFT_OVERVIEW_PATH,
-  EXTERNAL_TOURNAMENTS_PATH,
-} from '@pdz/core/route-paths';
+import { DASHBOARD_PATH, EXTERNAL_TOURNAMENTS_PATH } from '@pdz/core/route-paths';
 
 export type DraftArea = {
   home: string[];
   root: string[];
-};
-
-export const DRAFTS_AREA: DraftArea = {
-  home: ['/', DRAFT_OVERVIEW_PATH],
-  root: ['/', DRAFT_OVERVIEW_PATH],
 };
 
 export const EXTERNAL_DRAFTS_AREA: DraftArea = {
@@ -22,10 +13,10 @@ export const EXTERNAL_DRAFTS_AREA: DraftArea = {
 
 export const DRAFT_AREA = new InjectionToken<DraftArea>('DRAFT_AREA', {
   providedIn: 'root',
-  factory: () => DRAFTS_AREA,
+  factory: () => EXTERNAL_DRAFTS_AREA,
 });
 
-export function draftLinks(teamId: string, area: DraftArea = DRAFTS_AREA) {
+export function draftLinks(teamId: string, area: DraftArea = EXTERNAL_DRAFTS_AREA) {
   const page = [...area.root, teamId];
   return {
     home: area.home,

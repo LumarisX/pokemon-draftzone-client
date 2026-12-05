@@ -152,7 +152,7 @@
               <a
                 pdz-menu-item
                 icon="add_circle"
-                [routerLink]="['/', draftPath, 'new']"
+                [routerLink]="newDraftLink"
                 [queryParams]="{
                   team: takenIds(),
                   format: draftFormGroup.controls.format.value,

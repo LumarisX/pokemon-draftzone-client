@@ -21,7 +21,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { DRAFT_OVERVIEW_PATH } from '@pdz/core/route-paths';
+import { draftLinks } from '@pdz/features/drafts/draft-area';
 import { ensureNumber, ensureString } from '@pdz/core/utils';
 import { getNameByPid } from '@pdz/shared/data/namedex';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
@@ -194,7 +194,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
   hasUnsavedEdits = signal(false);
   renaming = signal(false);
 
-  readonly draftPath = DRAFT_OVERVIEW_PATH;
+  readonly newDraftLink = draftLinks('').create;
   readonly teamEditor = viewChild(PlannerTeamComponent);
 
   private readonly pickerName =

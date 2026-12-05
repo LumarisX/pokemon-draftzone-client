@@ -1,4 +1,9 @@
-import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
+import {
+  LEAGUE_ZONE_MANAGE_PATH,
+  LEAGUE_ZONE_PATH,
+  POWER_RANKINGS_PATH,
+  TOURNAMENT_FINAL_RESULTS_PATH,
+} from '@pdz/core/route-paths';
 import { DraftOptions, Pokemon } from '@pdz/core/utils/pokemon';
 import {
   draftLinks,
@@ -7,92 +12,109 @@ import {
 
 export type DashboardPhase = 'upcoming' | 'drafting' | 'season' | 'completed';
 
-export type DashboardNext = {
-  round: string;
-  when: string | null;
-  exactTime: boolean;
-  matchupSlug: string | null;
-  matchupId: string | null;
-  opponent: {
-    name: string;
-    coach: string | null;
-    logo: string | null;
-    teamSlug: string | null;
-  } | null;
+export type ItemTier = 'now' | 'soon' | 'waiting';
+
+export type SetupStepId =
+  | 'tier-list'
+  | 'open-signups'
+  | 'pool'
+  | 'unassigned'
+  | 'draft-window'
+  | 'schedule'
+  | 'season-start'
+  | 'complete';
+
+export type DashboardItemKind =
+  | 'pick'
+  | 'reportScore'
+  | 'approveSignUps'
+  | 'reviewScores'
+  | 'approveTrades'
+  | 'match'
+  | 'grade'
+  | 'picksUntil'
+  | 'setup'
+  | 'signUpsClose'
+  | 'draftStart'
+  | 'draftLive'
+  | 'roundDeadline'
+  | 'noMatch';
+
+export type ItemOpponent = {
+  name: string;
+  coach: string | null;
+  logo: string | null;
+  teamSlug: string | null;
 };
 
-export type DashboardDraft = {
-  picksMade: number;
-  rosterSize: number | null;
-  onClock: boolean;
-  round: number | null;
-  pick: number | null;
-  deadline: string | null;
+export type DashboardItem = {
+  kind: DashboardItemKind;
+  tier: ItemTier;
+  when: string | null;
+  exactTime?: boolean;
+  count?: number;
+  total?: number;
+  matchup?: {
+    slug: string | null;
+    id: string | null;
+    round: string;
+    opponent: ItemOpponent | null;
+  };
+  step?: SetupStepId;
+  round?: string;
 };
 
 export type DashboardTeam = {
-  id: string;
-  kind: 'hosted' | 'external';
-  teamName: string;
+  name: string;
   logo: string | null;
-  leagueName: string;
-  tournamentName: string | null;
-  format: string | null;
-  ruleset: string | null;
   pokemon: Pokemon<DraftOptions>[];
-  phase: DashboardPhase;
   record: { wins: number; draws: number; losses: number } | null;
   form: ('win' | 'loss' | 'draw')[];
   standing: { rank: number; of: number } | null;
-  next: DashboardNext | null;
-  draft: DashboardDraft | null;
-  startsAt: string | null;
+  draft: {
+    picksMade: number;
+    rosterSize: number | null;
+    onClock: boolean;
+    round: number | null;
+    pick: number | null;
+  } | null;
+};
+
+export type DashboardRow = {
+  id: string;
+  kind: 'hosted' | 'external';
+  roles: { coach: boolean; organizer: boolean };
+  phase: DashboardPhase;
+  leagueName: string;
+  tournamentName: string | null;
+  logo: string | null;
+  format: string | null;
+  ruleset: string | null;
+  team: DashboardTeam | null;
   hosted: {
     leagueSlug: string;
     tournamentSlug: string;
-    teamSlug: string;
+    teamSlug: string | null;
     poolSlug: string | null;
   } | null;
   external: { slug: string } | null;
-};
-
-export type DashboardUpNext = {
-  kind: 'pick' | 'match' | 'draftStart';
-  teamId: string;
-  when: string | null;
-};
-
-export type DashboardOrganizing = {
-  tournamentName: string;
-  tournamentSlug: string;
-  leagueName: string;
-  leagueSlug: string;
-  logo?: string;
-  owner: boolean;
-  phase: DashboardPhase;
-  startsAt: string | null;
-};
-
-export type DashboardLeague = {
-  name: string;
-  leagueSlug: string;
-  logo?: string;
-  role: 'owner' | 'organizer' | null;
-  canCreateTournament: boolean;
+  items: DashboardItem[];
 };
 
 export type Dashboard = {
-  teams: DashboardTeam[];
-  upNext: DashboardUpNext[];
-  organizing: DashboardOrganizing[];
-  leagues: DashboardLeague[];
+  rows: DashboardRow[];
   completedCount: number;
 };
 
-export type TeamLinks = {
-  page: unknown[];
-  matchup: unknown[] | null;
-  draft: unknown[] | null;
+export type ItemLink = { route: unknown[]; fragment?: string };
+
+export type ItemView = {
+  label: string;
+  detail: string | null;
+  when: string | null;
+  exactTime: boolean;
+  action: { label: string; link: ItemLink } | null;
+  loud: boolean;
 };
 
 export const PHASE_LABEL: Record<DashboardPhase, string> = {
@@ -106,46 +128,185 @@ export function tournamentLink(leagueSlug: string, tournamentSlug: string) {
   return ['/', LEAGUE_ZONE_PATH, leagueSlug, 'tournaments', tournamentSlug];
 }
 
-export function leagueLink(leagueSlug: string) {
-  return ['/', LEAGUE_ZONE_PATH, leagueSlug];
-}
-
-export function teamLinks(team: DashboardTeam): TeamLinks {
-  if (team.hosted) {
-    const base = tournamentLink(
-      team.hosted.leagueSlug,
-      team.hosted.tournamentSlug,
-    );
-    return {
-      page: [...base, 'teams', team.hosted.teamSlug],
-      matchup: team.next?.matchupSlug
-        ? [...base, 'matchups', team.next.matchupSlug]
-        : null,
-      draft: team.hosted.poolSlug
-        ? [...base, 'pools', team.hosted.poolSlug, 'draft']
-        : [...base, 'draft'],
-    };
-  }
-  const links = draftLinks(team.external?.slug ?? '', EXTERNAL_DRAFTS_AREA);
-  return {
-    page: links.page,
-    matchup: team.next?.matchupId ? links.matchup(team.next.matchupId) : null,
-    draft: null,
-  };
-}
-
-export function leagueLine(team: DashboardTeam): string {
-  return team.tournamentName
-    ? `${team.leagueName} · ${team.tournamentName}`
-    : team.leagueName;
-}
-
-export function isFuture(value: string | null | undefined): boolean {
-  return !!value && new Date(value).getTime() > Date.now();
-}
-
 export function ordinal(value: number): string {
   const tens = value % 100;
   if (tens >= 11 && tens <= 13) return `${value}th`;
   return `${value}${['th', 'st', 'nd', 'rd'][value % 10] ?? 'th'}`;
+}
+
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+export function rowLink(row: DashboardRow): unknown[] {
+  if (row.hosted) {
+    const base = tournamentLink(row.hosted.leagueSlug, row.hosted.tournamentSlug);
+    if (row.hosted.teamSlug) return [...base, 'teams', row.hosted.teamSlug];
+    return row.roles.organizer ? [...base, LEAGUE_ZONE_MANAGE_PATH] : base;
+  }
+  return draftLinks(row.external?.slug ?? '', EXTERNAL_DRAFTS_AREA).page;
+}
+
+export function leagueLine(row: DashboardRow): string {
+  return [row.leagueName, row.tournamentName].filter(Boolean).join(' · ');
+}
+
+type Links = {
+  base: unknown[] | null;
+  manage: (...path: string[]) => ItemLink | null;
+  draft: ItemLink | null;
+  matchup: (item: DashboardItem) => ItemLink | null;
+};
+
+function linksFor(row: DashboardRow): Links {
+  if (!row.hosted) {
+    const external = draftLinks(row.external?.slug ?? '', EXTERNAL_DRAFTS_AREA);
+    return {
+      base: null,
+      manage: () => null,
+      draft: null,
+      matchup: (item) =>
+        item.matchup?.id ? { route: external.matchup(item.matchup.id) } : null,
+    };
+  }
+  const base = tournamentLink(row.hosted.leagueSlug, row.hosted.tournamentSlug);
+  const poolSlug = row.hosted.poolSlug;
+  return {
+    base,
+    manage: (...path) => ({ route: [...base, LEAGUE_ZONE_MANAGE_PATH, ...path] }),
+    draft: { route: poolSlug ? [...base, 'pools', poolSlug, 'draft'] : [...base, 'draft'] },
+    matchup: (item) =>
+      item.matchup?.slug
+        ? { route: [...base, 'matchups', item.matchup.slug] }
+        : null,
+  };
+}
+
+const SETUP: Record<
+  SetupStepId,
+  { label: (count: number) => string; action: string; path: string[]; fragment?: string }
+> = {
+  'tier-list': {
+    label: () => 'Attach a tier list',
+    action: 'Choose Tier List',
+    path: ['settings'],
+    fragment: 'draft',
+  },
+  'open-signups': { label: () => 'Open sign-ups', action: 'Open Sign-Ups', path: [] },
+  pool: {
+    label: () => 'Create a draft pool',
+    action: 'Create Pool',
+    path: ['settings'],
+    fragment: 'pools',
+  },
+  unassigned: {
+    label: (count) => `Place ${plural(count, 'team', 'teams')} in a pool`,
+    action: 'Assign Teams',
+    path: ['settings'],
+    fragment: 'pools',
+  },
+  'draft-window': {
+    label: (count) => `Schedule ${plural(count, 'pool', 'pools')}`,
+    action: 'Set Draft Window',
+    path: ['settings'],
+    fragment: 'pools',
+  },
+  schedule: { label: () => 'Build the schedule', action: 'Open Schedule', path: ['schedule'] },
+  'season-start': {
+    label: () => 'Set when the season starts',
+    action: 'Set Season Start',
+    path: ['settings'],
+    fragment: 'season',
+  },
+  complete: {
+    label: () => 'Close out the season',
+    action: 'Final Results',
+    path: [TOURNAMENT_FINAL_RESULTS_PATH],
+  },
+};
+
+function vs(item: DashboardItem): string {
+  const opponent = item.matchup?.opponent?.name;
+  return opponent ? `vs ${opponent}` : '';
+}
+
+function view(
+  item: DashboardItem,
+  label: string,
+  extra: Partial<Omit<ItemView, 'label' | 'loud'>> = {},
+): ItemView {
+  return {
+    label,
+    detail: null,
+    when: item.when,
+    exactTime: item.exactTime ?? true,
+    action: null,
+    loud: item.kind === 'pick',
+    ...extra,
+  };
+}
+
+function act(label: string, link: ItemLink | null): ItemView['action'] {
+  return link ? { label, link } : null;
+}
+
+export function describeItem(item: DashboardItem, row: DashboardRow): ItemView {
+  const links = linksFor(row);
+  const count = item.count ?? 0;
+  switch (item.kind) {
+    case 'pick':
+      return view(item, 'Your pick', { action: act('Make Your Pick', links.draft) });
+    case 'picksUntil':
+      return view(item, count === 1 ? 'You pick next' : `Your pick in ${count}`, {
+        action: act('Open Draft', links.draft),
+      });
+    case 'reportScore':
+      return view(item, `Report your score ${vs(item)}`.trim(), {
+        detail: item.matchup?.round ?? null,
+        when: null,
+        action: act('Report Score', links.matchup(item)),
+      });
+    case 'match':
+      return view(item, [item.matchup?.round, vs(item)].filter(Boolean).join(' '), {
+        exactTime: !!item.exactTime,
+        action: act('Prep Matchup', links.matchup(item)),
+      });
+    case 'grade':
+      return view(item, 'Grade teams for power rankings', {
+        detail: `${count} of ${item.total ?? 0} graded`,
+        action: act(
+          'Grade Teams',
+          links.base ? { route: [...links.base, POWER_RANKINGS_PATH] } : null,
+        ),
+      });
+    case 'approveSignUps':
+      return view(item, `${plural(count, 'sign-up', 'sign-ups')} to review`, {
+        action: act('Review', links.manage('sign-ups')),
+      });
+    case 'reviewScores':
+      return view(item, `${plural(count, 'score', 'scores')} to review`, {
+        action: act('Review', links.manage('results')),
+      });
+    case 'approveTrades':
+      return view(item, `${plural(count, 'trade', 'trades')} to approve`, {
+        action: act('Review', links.manage('trades')),
+      });
+    case 'setup': {
+      const step = SETUP[item.step ?? 'open-signups'];
+      const link = links.manage(...step.path);
+      return view(item, step.label(count), {
+        action: act(step.action, link && step.fragment ? { ...link, fragment: step.fragment } : link),
+      });
+    }
+    case 'signUpsClose':
+      return view(item, 'Sign-ups close');
+    case 'draftStart':
+      return view(item, item.when ? 'Draft starts' : 'Draft date not set yet');
+    case 'draftLive':
+      return view(item, 'Draft in progress', { action: act('Open Draft', links.draft) });
+    case 'roundDeadline':
+      return view(item, item.round ?? 'Next round', { exactTime: false });
+    case 'noMatch':
+      return view(item, 'No match scheduled');
+  }
 }

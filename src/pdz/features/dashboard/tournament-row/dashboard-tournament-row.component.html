@@ -1,0 +1,78 @@
+@let entry = row();
+<pdz-card interactive padding="none" (click)="open($event)">
+  <div class="row">
+    <div class="row__head">
+      <pdz-team
+        class="row__team"
+        size="row"
+        [name]="name()"
+        [logo]="logo()"
+        [link]="link()"
+        [headingLevel]="2"
+      >
+        <span pdz-team-meta class="row__meta">{{ meta() }}</span>
+      </pdz-team>
+      @if (entry.team; as team) {
+        @if (team.pokemon.length || spots()) {
+          <pdz-roster-sprites
+            class="row__roster"
+            [pokemon]="team.pokemon"
+            [spots]="spots()"
+            [name]="team.name"
+            [fade]="false"
+          />
+        }
+        @if (team.record || team.standing) {
+          <div class="row__score">
+            @if (team.record; as record) {
+              <pdz-record
+                size="sm"
+                [wins]="record.wins"
+                [losses]="record.losses"
+                [draws]="record.draws"
+              />
+            }
+            @if (team.standing; as standing) {
+              <span class="row__standing"
+                >{{ ordinal(standing.rank) }}
+                <span class="row__unit">of {{ standing.of }}</span></span
+              >
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <ul class="row__items">
+      @for (item of items(); track item.id) {
+        <li class="item" [class.item--status]="!item.view.action">
+          <p class="item__text">
+            <span class="item__label">{{ item.view.label }}</span>
+            @if (item.view.detail) {
+              <span class="item__detail">{{ item.view.detail }}</span>
+            }
+            @if (item.time.countdown) {
+              <pdz-countdown
+                class="item__detail"
+                [target]="item.time.countdown"
+              />
+            } @else if (item.time.text) {
+              <span class="item__detail">{{ item.time.text }}</span>
+            }
+          </p>
+          @if (item.view.action; as action) {
+            <a
+              pdz-button
+              size="sm"
+              [variant]="item.view.loud ? 'filled' : 'tonal'"
+              [color]="item.view.loud ? 'primary' : 'neutral'"
+              [routerLink]="action.link.route"
+              [fragment]="action.link.fragment"
+              >{{ action.label }}</a
+            >
+          }
+        </li>
+      }
+    </ul>
+  </div>
+</pdz-card>

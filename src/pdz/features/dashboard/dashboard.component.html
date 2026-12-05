@@ -1,16 +1,20 @@
-<pdz-page type="dashboard">
-  <pdz-page-header title="Dashboard">
-    <div pdz-page-header-actions class="actions">
-      <a
-        pdz-button
-        variant="outlined"
-        color="neutral"
-        icon="travel_explore"
-        [routerLink]="findLink"
-        >Find a League</a
-      >
-      <a pdz-button icon="add" [routerLink]="addLink">Add League</a>
-    </div>
+<pdz-page type="hub">
+  <pdz-page-header
+    title="Dashboard"
+    help="Every tournament you're in, with what needs you first."
+  >
+    @if (dashboard()?.rows?.length) {
+      <div pdz-page-header-actions class="actions">
+        <a
+          pdz-button
+          variant="outlined"
+          color="neutral"
+          icon="add"
+          [routerLink]="addLink"
+          >Add External League</a
+        >
+      </div>
+    }
   </pdz-page-header>
 
   @if (failed()) {
@@ -18,210 +22,81 @@
       bordered
       kind="error"
       heading="Could not load your dashboard"
-      message="Your teams and tournaments did not come back from the server."
+      message="Your tournaments did not come back from the server."
       retry="event"
       (retried)="load()"
     />
   } @else if (dashboard(); as data) {
     <div class="layout">
-      @if (data.upNext.length) {
-        <pdz-dashboard-section heading="Up Next" [count]="data.upNext.length">
-          <pdz-dashboard-up-next [items]="data.upNext" [teams]="data.teams" />
-        </pdz-dashboard-section>
-      }
-
-      @if (isEmpty()) {
+      @if (data.rows.length) {
+        <ul class="rows">
+          @for (row of data.rows; track row.id) {
+            <li><pdz-dashboard-tournament-row [row]="row" /></li>
+          }
+        </ul>
+      } @else {
         <pdz-empty-state
           bordered
           kind="empty"
-          heading="No leagues yet"
-          message="Join a league on DraftZone, or add one you play somewhere else to prep and track your season."
+          heading="No tournaments yet"
+          message="Join a league, or track one you play somewhere else."
         >
           <div pdz-empty-state-actions class="actions">
+            <a pdz-button icon="travel_explore" [routerLink]="findLink"
+              >Find a League</a
+            >
             <a
               pdz-button
               variant="outlined"
               color="neutral"
-              icon="travel_explore"
-              [routerLink]="findLink"
-              >Find a League</a
+              icon="add"
+              [routerLink]="addLink"
+              >Add External League</a
             >
-            <a pdz-button icon="add" [routerLink]="addLink">Add League</a>
+            <a
+              pdz-button
+              variant="outlined"
+              color="neutral"
+              icon="stadium"
+              [routerLink]="hostLink"
+              >Host a League</a
+            >
           </div>
         </pdz-empty-state>
-      } @else {
-        <pdz-dashboard-section
-          heading="Your Teams"
-          [count]="data.teams.length || null"
+      }
+
+      <nav class="links" aria-label="More of yours">
+        <a
+          pdz-button
+          variant="ghost"
+          color="neutral"
+          icon="groups"
+          [routerLink]="leaguesLink"
+          [queryParams]="yours"
+          >Your Leagues</a
         >
+        <a
+          pdz-button
+          variant="ghost"
+          color="neutral"
+          icon="format_list_numbered"
+          [routerLink]="tierListsLink"
+          >Tier Lists</a
+        >
+        <a
+          pdz-button
+          variant="ghost"
+          color="neutral"
+          icon="history"
+          [routerLink]="profileLink"
+          >Completed
           @if (data.completedCount) {
-            <a
-              pdz-dashboard-section-action
-              pdz-button
-              size="sm"
-              variant="ghost"
-              color="neutral"
-              [routerLink]="profileLink"
-              >{{ data.completedCount }} Completed</a
-            >
+            <span class="links__count">{{ data.completedCount }}</span>
           }
-          @if (data.teams.length) {
-            <div class="teams">
-              @for (team of data.teams; track team.id) {
-                <pdz-dashboard-team-card [team]="team" />
-              }
-            </div>
-          } @else {
-            <pdz-empty-state
-              bordered
-              size="sm"
-              icon="groups"
-              message="You aren't playing in a league right now."
-            />
-          }
-        </pdz-dashboard-section>
-      }
-
-      @if (hasLists()) {
-        <div class="grid">
-          @if (organizing().length) {
-            <pdz-dashboard-section
-              heading="Organizing"
-              [count]="organizing().length"
-            >
-              <pdz-card padding="none">
-                <ul class="rows">
-                  @for (row of organizing(); track row.id) {
-                    <li
-                      pdz-dashboard-row
-                      showLogo
-                      [name]="row.name"
-                      [meta]="row.meta"
-                      [status]="row.status"
-                      [logo]="row.logo"
-                      [link]="row.link"
-                    ></li>
-                  }
-                </ul>
-              </pdz-card>
-            </pdz-dashboard-section>
-          }
-
-          @if (leagues().length) {
-            <pdz-dashboard-section
-              heading="Leagues You Run"
-              [count]="leagues().length"
-            >
-              <pdz-card padding="none">
-                <ul class="rows">
-                  @for (row of leagues(); track row.id) {
-                    <li
-                      pdz-dashboard-row
-                      showLogo
-                      [name]="row.name"
-                      [meta]="row.meta"
-                      [logo]="row.logo"
-                      [link]="row.link"
-                      [chevron]="!row.newTournament"
-                    >
-                      @if (row.newTournament; as link) {
-                        <a
-                          pdz-button
-                          class="rows__action"
-                          size="sm"
-                          variant="ghost"
-                          color="neutral"
-                          iconOnly
-                          icon="add"
-                          [attr.aria-label]="'New tournament in ' + row.name"
-                          [routerLink]="link"
-                        ></a>
-                      }
-                    </li>
-                  }
-                </ul>
-              </pdz-card>
-            </pdz-dashboard-section>
-          }
-
-          @if (tierListsFailed()) {
-            <pdz-dashboard-section heading="My Tier Lists">
-              <pdz-empty-state
-                bordered
-                size="sm"
-                kind="error"
-                message="Your tier lists did not come back."
-                retry="event"
-                (retried)="loadTierLists()"
-              />
-            </pdz-dashboard-section>
-          } @else if (lists().length) {
-            <pdz-dashboard-section heading="My Tier Lists">
-              <a
-                pdz-dashboard-section-action
-                pdz-button
-                size="sm"
-                variant="ghost"
-                color="neutral"
-                [routerLink]="tierListsLink"
-                >View All</a
-              >
-              <pdz-card padding="none">
-                <ul class="rows">
-                  @for (row of lists(); track row.id) {
-                    <li
-                      pdz-dashboard-row
-                      [name]="row.name"
-                      [meta]="row.meta"
-                      [link]="row.link"
-                    ></li>
-                  }
-                </ul>
-              </pdz-card>
-            </pdz-dashboard-section>
-          }
-
-          @if (plannersFailed()) {
-            <pdz-dashboard-section heading="Planner Plans">
-              <pdz-empty-state
-                bordered
-                size="sm"
-                kind="error"
-                message="Your saved plans did not come back."
-                retry="event"
-                (retried)="loadPlanners()"
-              />
-            </pdz-dashboard-section>
-          } @else if (plans().length) {
-            <pdz-dashboard-section heading="Planner Plans">
-              <a
-                pdz-dashboard-section-action
-                pdz-button
-                size="sm"
-                variant="ghost"
-                color="neutral"
-                [routerLink]="plannerLink"
-                >Open Planner</a
-              >
-              <pdz-card padding="none">
-                <ul class="rows">
-                  @for (row of plans(); track row.id) {
-                    <li
-                      pdz-dashboard-row
-                      [name]="row.name"
-                      [meta]="row.meta"
-                      [status]="row.status"
-                      [link]="row.link"
-                    ></li>
-                  }
-                </ul>
-              </pdz-card>
-            </pdz-dashboard-section>
-          }
-        </div>
-      }
+        </a>
+      </nav>
     </div>
   } @else {
-    <pdz-skeleton-layout layout="cards" count="3" />
+    <pdz-skeleton-layout layout="list" count="3" />
   }
 </pdz-page>

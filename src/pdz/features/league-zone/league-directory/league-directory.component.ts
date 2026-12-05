@@ -7,10 +7,12 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LEAGUE_ADS_PATH, LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
+import { AuthService } from '@pdz/core/services/auth0.service';
+import { Subscription } from 'rxjs';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { ChipComponent, ChipTone } from '@pdz/shared/data/chip/chip.component';
@@ -28,6 +30,8 @@ import { League } from '../league.interface';
 import { getLeagueLogoUrl } from '../league.util';
 
 type StatusFilter = 'all' | 'signups' | 'drafting' | 'season';
+
+type Scope = 'all' | 'mine';
 
 const STATUS: Record<
   League.DirectoryStatus,
@@ -71,6 +75,17 @@ export class LeagueDirectoryComponent {
   protected readonly newLeagueLink = ['/', LEAGUE_ZONE_PATH, 'new'];
   protected readonly status = STATUS;
 
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private loading: Subscription | null = null;
+
+  protected readonly signedIn = toSignal(this.auth.isAuthenticated$, {
+    initialValue: false,
+  });
+  protected readonly scope = signal<Scope>(
+    this.route.snapshot.queryParamMap.has('mine') ? 'mine' : 'all',
+  );
   protected readonly all = signal<League.DirectoryLeague[] | null>(null);
   protected readonly failed = signal(false);
   protected readonly query = signal('');
@@ -136,13 +151,29 @@ export class LeagueDirectoryComponent {
   protected load(): void {
     this.failed.set(false);
     this.all.set(null);
-    this.leagueService
-      .getDirectory()
+    this.loading?.unsubscribe();
+    this.loading = (
+      this.scope() === 'mine'
+        ? this.leagueService.getMyDirectory()
+        : this.leagueService.getDirectory()
+    )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (directory) => this.all.set(directory.leagues),
         error: () => this.failed.set(true),
       });
+  }
+
+  protected setScope(value: Scope | undefined): void {
+    const scope = value ?? 'all';
+    if (scope === this.scope()) return;
+    this.scope.set(scope);
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { mine: scope === 'mine' ? '' : null },
+      replaceUrl: true,
+    });
+    this.load();
   }
 
   protected setFilter(value: StatusFilter | undefined): void {

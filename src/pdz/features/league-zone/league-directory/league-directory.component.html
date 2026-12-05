@@ -32,6 +32,18 @@
       (retried)="load()"
     />
   } @else if (all(); as everything) {
+    @if (signedIn()) {
+      <pdz-segmented
+        class="directory__scope"
+        size="sm"
+        aria-label="Which leagues"
+        [value]="scope()"
+        (valueChange)="setScope($event)"
+      >
+        <pdz-segmented-option value="all" label="All Leagues" />
+        <pdz-segmented-option value="mine" label="Yours" />
+      </pdz-segmented>
+    }
     @if (everything.length) {
       <div class="directory">
         <div class="directory__controls">
@@ -130,6 +142,22 @@
           />
         }
       </div>
+    } @else if (scope() === "mine") {
+      <pdz-empty-state
+        bordered
+        kind="empty"
+        heading="You aren't in a league yet"
+        message="Leagues you run or coach in show up here."
+      >
+        <button
+          pdz-empty-state-actions
+          pdz-button
+          type="button"
+          (click)="setScope('all')"
+        >
+          Browse All Leagues
+        </button>
+      </pdz-empty-state>
     } @else {
       <pdz-empty-state
         bordered

@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { AuthGuard } from '@auth0/auth0-angular';
 import {
   ABOUT_PATH,
@@ -9,6 +10,7 @@ import {
   DISCORD_CALLBACK_PATH,
   DRAFT_OVERVIEW_PATH,
   EXTERNAL_LINK_PATH,
+  EXTERNAL_TOURNAMENTS_PATH,
   LEAGUE_ADS_PATH,
   LEAGUE_ZONE_PATH,
   PLANNER_PATH,
@@ -50,10 +52,22 @@ export const routes: Routes = [
       { path: '', component: HomeComponent },
       {
         path: DRAFT_OVERVIEW_PATH,
-        loadChildren: () =>
-          import('@pdz/features/drafts/draft-overview/draft.routes').then(
-            (m) => m.routes,
-          ),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: `/${DASHBOARD_PATH}` },
+          {
+            path: '**',
+            redirectTo: ({ url, queryParams, fragment }) =>
+              inject(Router).createUrlTree(
+                [
+                  '/',
+                  DASHBOARD_PATH,
+                  EXTERNAL_TOURNAMENTS_PATH,
+                  ...url.map((segment) => segment.path),
+                ],
+                { queryParams, fragment: fragment ?? undefined },
+              ),
+          },
+        ],
       },
       {
         path: DASHBOARD_PATH,

@@ -4,7 +4,6 @@ import { DraftFormData } from '@pdz/features/drafts/draft-overview/draft-form/dr
 import { Draft, DraftPokemon } from '../draft.model';
 import { Matchup } from '../matchup-overview/matchup.model';
 import { MatchSchedule, Opponent } from '../opponent-overview/opponent.model';
-import { Archive } from './archive.model';
 
 export type PokemonStat = {
   pokemon: DraftPokemon;
@@ -27,12 +26,6 @@ const ROOTPATH = 'external/tournaments';
 })
 export class DraftService {
   private apiService = inject(ApiService);
-
-  getDraftsList() {
-    return this.apiService.get<{
-      drafts: Draft[];
-    }>(ROOTPATH);
-  }
 
   getDraft(teamName: string) {
     return this.apiService.get<Draft>(`${ROOTPATH}/${teamName}`);
@@ -143,13 +136,5 @@ export class DraftService {
       `${ROOTPATH}/${teamId}/matchups/${matchupId}/score`,
       scoreData,
     );
-  }
-
-  getArchiveList() {
-    return this.apiService.get<Archive[]>('archive/teams');
-  }
-
-  deleteArchive(teamName: string) {
-    return this.apiService.delete(`archive/${teamName}`);
   }
 }

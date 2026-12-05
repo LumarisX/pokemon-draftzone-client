@@ -1,0 +1,127 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+  container: dashboard-row / inline-size;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  padding: pdz.space(sm) pdz.layout(card-pad);
+}
+
+.row__head {
+  display: grid;
+  grid-template-areas:
+    "team score"
+    "roster roster";
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: pdz.space(xs) pdz.space(md);
+}
+
+@container dashboard-row (min-width: 40rem) {
+  .row__head {
+    grid-template-areas: "team roster score";
+    grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr) auto;
+  }
+}
+
+.row__team {
+  grid-area: team;
+  min-width: 0;
+}
+
+.row__roster {
+  grid-area: roster;
+  justify-content: flex-start;
+  padding: 0;
+}
+
+.row__meta {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}
+
+.row__score {
+  display: flex;
+  grid-area: score;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: pdz.space(3xs);
+}
+
+.row__standing {
+  @include pdz.text(body-sm-strong);
+  @include pdz.numeric;
+  color: pdz.color(on-surface);
+}
+
+.row__unit {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}
+
+.row__items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border-top: 1px solid pdz.color(border-subtle);
+  padding: pdz.space(xs) 0 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  min-height: pdz.control-height(md);
+}
+
+.item__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 pdz.space(xs);
+  margin: 0;
+  min-width: 0;
+}
+
+.item__label {
+  @include pdz.text(body-sm);
+  color: pdz.color(on-surface);
+}
+
+.item--status .item__label {
+  color: pdz.color(on-surface-muted);
+}
+
+.item__detail {
+  @include pdz.text(meta);
+  @include pdz.numeric;
+  color: pdz.color(on-surface-muted);
+
+  &::before {
+    margin-inline-end: pdz.space(xs);
+    content: "·";
+  }
+}
+
+.item a {
+  flex: none;
+}
+
+@container dashboard-row (max-width: 32rem) {
+  .item__text {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .item__detail::before {
+    content: none;
+  }
+}

@@ -6,7 +6,8 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DRAFT_OVERVIEW_PATH, TOOLS_PATH } from '@pdz/core/route-paths';
+import { TOOLS_PATH } from '@pdz/core/route-paths';
+import { draftLinks } from '@pdz/features/drafts/draft-area';
 import { DEFAULT_RULESET } from '@pdz/core/rulesets';
 import { DataService } from '@pdz/core/services/data.service';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
@@ -43,7 +44,7 @@ export class RandomDraftComponent {
   private readonly dataService = inject(DataService);
   private readonly toast = inject(ToastService);
 
-  readonly newDraftLink = ['/', DRAFT_OVERVIEW_PATH, 'new'];
+  readonly newDraftLink = draftLinks('').create;
   readonly quickMatchupLink = ['/', TOOLS_PATH, 'quick-matchup'];
   readonly ruleset = DEFAULT_RULESET;
   readonly format = 'Singles';
