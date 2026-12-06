@@ -1,11 +1,9 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { of } from 'rxjs';
 import { TIER_LIST_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
-import { DataService } from '@pdz/core/services/data.service';
 import { DraftPokemon } from '@pdz/features/drafts/draft.model';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
@@ -13,7 +11,9 @@ import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { ChipComponent, ChipTone } from '@pdz/shared/data/chip/chip.component';
 import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
+import { FormatSelectComponent } from '@pdz/shared/dropdowns/format-select/format.component';
 import { PokemonSearchComponent } from '@pdz/shared/dropdowns/pokemon-search/pokemon-search.component';
+import { RulesetSelectComponent } from '@pdz/shared/dropdowns/ruleset-select/ruleset.component';
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
@@ -101,12 +101,14 @@ const STATUS_TONE: Record<MatchStatus, ChipTone> = {
     EmptyStateComponent,
     FieldComponent,
     FieldHintDirective,
+    FormatSelectComponent,
     HelpComponent,
     InputDirective,
     PageComponent,
     PageHeaderComponent,
     PokemonComponent,
     PokemonSearchComponent,
+    RulesetSelectComponent,
     SegmentedComponent,
     SegmentedOptionComponent,
     SelectComponent,
@@ -118,7 +120,6 @@ const STATUS_TONE: Record<MatchStatus, ChipTone> = {
 })
 export class TierListImportComponent implements OnInit {
   private readonly tierLists = inject(TierListService);
-  private readonly dataService = inject(DataService);
   private readonly toasts = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -155,15 +156,6 @@ export class TierListImportComponent implements OnInit {
   protected readonly listName = signal('');
   protected readonly mode = signal<Mode>('replace');
   protected readonly applying = signal(false);
-
-  protected readonly formats = toSignal(
-    this.dataService.getFormatsLegacy().pipe(catchError(() => of([]))),
-    { initialValue: [] as string[] },
-  );
-  protected readonly rulesets = toSignal(
-    this.dataService.getRulesetsLegacy().pipe(catchError(() => of([]))),
-    { initialValue: [] as string[] },
-  );
 
   protected readonly backLink = computed(() => {
     const target = this.target();

@@ -65,9 +65,6 @@ export type PokemonLearnsets = {
   learnsets: Record<string, number[]>;
 };
 
-type Format = string;
-type Ruleset = string;
-
 @Injectable({
   providedIn: 'root',
 })
@@ -75,8 +72,6 @@ export class DataService {
   private apiService = inject(ApiService);
 
   cache: {
-    formats?: string[];
-    rulesets?: string[];
     pokemonList: { [key: string]: PokemonFullData[] };
     learnsets: { [key: string]: PokemonLearnsets };
     formes: { [key: string]: Pokemon[] };
@@ -95,28 +90,10 @@ export class DataService {
     Observable<PokemonLearnsets>
   >();
 
-  getFormatsLegacy(): Observable<Format[]> {
-    if (this.cache.formats) return of(this.cache.formats);
-    return this.apiService.get<string[]>('data/formats/legacy').pipe(
-      tap((formats: string[]) => {
-        this.cache.formats = formats;
-      }),
-    );
-  }
-
   getFormats(): Observable<
     [string, { name: string; id: string; desc?: string }[]][]
   > {
     return this.apiService.get('data/formats');
-  }
-
-  getRulesetsLegacy(): Observable<Ruleset[]> {
-    if (this.cache.rulesets) return of(this.cache.rulesets);
-    return this.apiService.get<string[]>('data/rulesets/legacy').pipe(
-      tap((rulesets: string[]) => {
-        this.cache.rulesets = rulesets;
-      }),
-    );
   }
 
   getRulesets(): Observable<

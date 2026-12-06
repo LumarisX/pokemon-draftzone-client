@@ -31,20 +31,8 @@
 
     @if (canChangeRules()) {
       <div class="settings-dialog__row">
-        <div pdz-field label="Format">
-          <pdz-select aria-label="Format" searchable formControlName="format">
-            @for (option of formats(); track option) {
-              <pdz-option [value]="option" [label]="option" />
-            }
-          </pdz-select>
-        </div>
-        <div pdz-field label="Ruleset">
-          <pdz-select aria-label="Ruleset" searchable formControlName="ruleset">
-            @for (option of rulesets(); track option) {
-              <pdz-option [value]="option" [label]="option" />
-            }
-          </pdz-select>
-        </div>
+        <pdz-format-select formControlName="format" />
+        <pdz-ruleset-select formControlName="ruleset" />
       </div>
       <p class="settings-dialog__note">
         The ruleset decides which Pokémon are legal. Run the legality check after changing it.

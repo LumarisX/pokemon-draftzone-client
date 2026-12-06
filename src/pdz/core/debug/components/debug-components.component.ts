@@ -122,6 +122,8 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { SortHeaderComponent } from '@pdz/shared/data/sort/sort-header.component';
 import { Sort, SortDirective } from '@pdz/shared/data/sort/sort.directive';
+import { FormatSelectComponent } from '@pdz/shared/dropdowns/format-select/format.component';
+import { RulesetSelectComponent } from '@pdz/shared/dropdowns/ruleset-select/ruleset.component';
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import {
@@ -224,6 +226,8 @@ const MODE_ATTR = 'pdz-theme-mode';
     ButtonComponent,
     IconComponent,
     FieldComponent,
+    FormatSelectComponent,
+    RulesetSelectComponent,
     InputDirective,
     FormsModule,
     ReactiveFormsModule,

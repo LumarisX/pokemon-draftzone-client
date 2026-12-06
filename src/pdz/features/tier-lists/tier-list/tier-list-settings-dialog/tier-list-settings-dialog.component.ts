@@ -5,18 +5,15 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { catchError, of } from 'rxjs';
 import { first } from 'rxjs/operators';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
-import { DataService } from '@pdz/core/services/data.service';
 import { TierListSettings } from '@pdz/features/tier-lists/tier-list.model';
 import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { DIALOG_DATA, DialogRef } from '@pdz/shared/dialogs/dialog/dialog.service';
-import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
-import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
+import { FormatSelectComponent } from '@pdz/shared/dropdowns/format-select/format.component';
+import { RulesetSelectComponent } from '@pdz/shared/dropdowns/ruleset-select/ruleset.component';
 import {
   FieldErrorDirective,
   FieldHintDirective,
@@ -40,8 +37,8 @@ const MAX_TAGS = 8;
     FieldErrorDirective,
     FieldHintDirective,
     InputDirective,
-    SelectComponent,
-    SelectOptionComponent,
+    FormatSelectComponent,
+    RulesetSelectComponent,
   ],
   templateUrl: './tier-list-settings-dialog.component.html',
   styleUrls: ['./tier-list-settings-dialog.component.scss'],
@@ -51,7 +48,6 @@ export class TierListSettingsDialogComponent {
   protected readonly ref = inject(DialogRef) as DialogRef<TierListSettingsDialogData>;
   protected readonly data = inject<TierListSettingsDialogData>(DIALOG_DATA);
   private readonly tierListService = inject(TierListService);
-  private readonly dataService = inject(DataService);
   private readonly fb = inject(FormBuilder);
 
   protected readonly isSaving = signal(false);
@@ -64,15 +60,6 @@ export class TierListSettingsDialogComponent {
   );
   protected readonly canTag = computed(
     () => !this.data.isTournamentCopy && this.data.access === 'manage',
-  );
-
-  protected readonly formats = toSignal(
-    this.dataService.getFormatsLegacy().pipe(catchError(() => of([]))),
-    { initialValue: [] as string[] },
-  );
-  protected readonly rulesets = toSignal(
-    this.dataService.getRulesetsLegacy().pipe(catchError(() => of([]))),
-    { initialValue: [] as string[] },
   );
 
   protected readonly form = this.fb.nonNullable.group({

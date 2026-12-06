@@ -344,6 +344,19 @@
         }
       </div>
       <div class="tiers-container">
+        @if (tiers()!.length > 0) {
+          <button
+            pdz-button
+            iconOnly
+            size="lg"
+            variant="outlined"
+            color="neutral"
+            icon="add"
+            aria-label="Add tier at the start"
+            (click)="addNewTier('start')"
+          ></button>
+        }
+
         @for (tier of tiers(); track $index; let tierIndex = $index) {
           <div class="tier">
             <div class="tier__header">
@@ -484,8 +497,8 @@
           variant="outlined"
           color="neutral"
           icon="add"
-          aria-label="Add new tier"
-          (click)="addNewTier()"
+          aria-label="Add tier at the end"
+          (click)="addNewTier('end')"
         ></button>
       </div>
     }

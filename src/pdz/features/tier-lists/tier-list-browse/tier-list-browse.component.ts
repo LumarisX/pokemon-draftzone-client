@@ -20,12 +20,13 @@ import {
   StartTournamentDialogComponent,
 } from '../start-tournament-dialog/start-tournament-dialog.component';
 import { AuthService } from '@pdz/core/services/auth0.service';
-import { DataService } from '@pdz/core/services/data.service';
 import { DraftPokemon } from '@pdz/features/drafts/draft.model';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
+import { FormatSelectComponent } from '@pdz/shared/dropdowns/format-select/format.component';
 import { PokemonSearchComponent } from '@pdz/shared/dropdowns/pokemon-search/pokemon-search.component';
+import { RulesetSelectComponent } from '@pdz/shared/dropdowns/ruleset-select/ruleset.component';
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
@@ -70,10 +71,12 @@ type Results = {
     ChipComponent,
     EmptyStateComponent,
     FieldComponent,
+    FormatSelectComponent,
     InputDirective,
     PageComponent,
     PageHeaderComponent,
     PokemonSearchComponent,
+    RulesetSelectComponent,
     SelectComponent,
     SelectOptionComponent,
     SkeletonLayoutComponent,
@@ -84,7 +87,6 @@ type Results = {
 })
 export class TierListBrowseComponent {
   private readonly tierListService = inject(TierListService);
-  private readonly dataService = inject(DataService);
   private readonly authService = inject(AuthService);
   private readonly copier = inject(TierListCopyService);
   private readonly router = inject(Router);
@@ -113,16 +115,6 @@ export class TierListBrowseComponent {
   protected readonly isAuthenticated = toSignal(
     this.authService.isAuthenticated$,
     { initialValue: false },
-  );
-
-  protected readonly formats = toSignal(
-    this.dataService.getFormatsLegacy().pipe(catchError(() => of([]))),
-    { initialValue: [] as string[] },
-  );
-
-  protected readonly rulesets = toSignal(
-    this.dataService.getRulesetsLegacy().pipe(catchError(() => of([]))),
-    { initialValue: [] as string[] },
   );
 
   private readonly criteria = computed<Criteria & { retry: number }>(() => ({

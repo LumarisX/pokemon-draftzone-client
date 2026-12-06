@@ -83,32 +83,8 @@
 
         @if (!intoExisting) {
           <div class="import__row">
-            <div pdz-field label="Format" required>
-              <pdz-select
-                aria-label="Format"
-                placeholder="Choose a format…"
-                searchable
-                [ngModel]="format()"
-                (ngModelChange)="format.set($event)"
-              >
-                @for (option of formats(); track option) {
-                  <pdz-option [value]="option" [label]="option" />
-                }
-              </pdz-select>
-            </div>
-            <div pdz-field label="Ruleset" required>
-              <pdz-select
-                aria-label="Ruleset"
-                placeholder="Choose a ruleset…"
-                searchable
-                [ngModel]="ruleset()"
-                (ngModelChange)="ruleset.set($event)"
-              >
-                @for (option of rulesets(); track option) {
-                  <pdz-option [value]="option" [label]="option" />
-                }
-              </pdz-select>
-            </div>
+            <pdz-format-select [ngModel]="format()" (ngModelChange)="format.set($event ?? '')" />
+            <pdz-ruleset-select [ngModel]="ruleset()" (ngModelChange)="ruleset.set($event ?? '')" />
           </div>
           <p class="import__meta">The ruleset decides which names count as legal Pokémon.</p>
         }

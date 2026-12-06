@@ -1,13 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { catchError, of } from 'rxjs';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
-import { DataService } from '@pdz/core/services/data.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { DIALOG_DATA, DialogRef } from '@pdz/shared/dialogs/dialog/dialog.service';
-import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
-import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
+import { FormatSelectComponent } from '@pdz/shared/dropdowns/format-select/format.component';
+import { RulesetSelectComponent } from '@pdz/shared/dropdowns/ruleset-select/ruleset.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
@@ -18,7 +15,14 @@ export type BlankDialogData = { tournamentName: string; unlocked: boolean };
 @Component({
   selector: 'pdz-tier-list-blank-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonComponent, FieldComponent, InputDirective, SelectComponent, SelectOptionComponent],
+  imports: [
+    FormsModule,
+    ButtonComponent,
+    FieldComponent,
+    InputDirective,
+    FormatSelectComponent,
+    RulesetSelectComponent,
+  ],
   template: `
     <form class="blank" (ngSubmit)="create()">
       <label pdz-field label="Name" required>
@@ -31,34 +35,16 @@ export type BlankDialogData = { tournamentName: string; unlocked: boolean };
         />
       </label>
       <div class="blank__row">
-        <div pdz-field label="Format" required>
-          <pdz-select
-            aria-label="Format"
-            placeholder="Choose a format…"
-            searchable
-            [ngModel]="format()"
-            (ngModelChange)="format.set($event)"
-            [ngModelOptions]="{ standalone: true }"
-          >
-            @for (option of formats(); track option) {
-              <pdz-option [value]="option" [label]="option" />
-            }
-          </pdz-select>
-        </div>
-        <div pdz-field label="Ruleset" required>
-          <pdz-select
-            aria-label="Ruleset"
-            placeholder="Choose a ruleset…"
-            searchable
-            [ngModel]="ruleset()"
-            (ngModelChange)="ruleset.set($event)"
-            [ngModelOptions]="{ standalone: true }"
-          >
-            @for (option of rulesets(); track option) {
-              <pdz-option [value]="option" [label]="option" />
-            }
-          </pdz-select>
-        </div>
+        <pdz-format-select
+          [ngModel]="format()"
+          (ngModelChange)="format.set($event ?? '')"
+          [ngModelOptions]="{ standalone: true }"
+        />
+        <pdz-ruleset-select
+          [ngModel]="ruleset()"
+          (ngModelChange)="ruleset.set($event ?? '')"
+          [ngModelOptions]="{ standalone: true }"
+        />
       </div>
       <div class="pdz-dialog-actions">
         <button pdz-button type="button" variant="outlined" color="neutral" (click)="ref.close()">
@@ -74,22 +60,12 @@ export class TierListBlankDialogComponent {
   protected readonly ref = inject(DialogRef) as DialogRef<boolean>;
   protected readonly data = inject<BlankDialogData>(DIALOG_DATA);
   private readonly service = inject(TournamentTierListService);
-  private readonly dataService = inject(DataService);
   private readonly toasts = inject(ToastService);
 
   protected readonly name = signal(`${this.data.tournamentName} Tier List`);
   protected readonly format = signal('');
   protected readonly ruleset = signal('');
   protected readonly saving = signal(false);
-
-  protected readonly formats = toSignal(
-    this.dataService.getFormatsLegacy().pipe(catchError(() => of([]))),
-    { initialValue: [] as string[] },
-  );
-  protected readonly rulesets = toSignal(
-    this.dataService.getRulesetsLegacy().pipe(catchError(() => of([]))),
-    { initialValue: [] as string[] },
-  );
 
   protected create(): void {
     if (!this.name().trim() || !this.format() || !this.ruleset()) {

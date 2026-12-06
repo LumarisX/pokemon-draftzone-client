@@ -3,6 +3,7 @@ import {
   Component,
   forwardRef,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -30,6 +31,9 @@ type OptionGroup = [string, { name: string; id: string; desc?: string }[]];
   ],
 })
 export class RulesetSelectComponent implements ControlValueAccessor {
+  readonly anyLabel = input<string>();
+  readonly size = input<'sm' | 'md'>('md');
+
   protected readonly rulesets = signal<OptionGroup[]>([]);
   protected readonly selected = signal<string | undefined>(undefined);
   protected readonly disabled = signal(false);
@@ -46,7 +50,7 @@ export class RulesetSelectComponent implements ControlValueAccessor {
         next: (rulesets) => {
           this.rulesets.set(rulesets);
           const first = rulesets[0]?.[1][0]?.id;
-          if (!this.selected() && first) {
+          if (this.anyLabel() === undefined && !this.selected() && first) {
             this.selected.set(first);
             this.onChange(first);
           }

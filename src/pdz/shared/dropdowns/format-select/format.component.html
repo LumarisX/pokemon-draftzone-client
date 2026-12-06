@@ -5,10 +5,15 @@
     collapsibleGroups
     openGroups="all"
     descriptions="help"
+    [size]="size()"
+    [placeholder]="anyLabel() ?? 'Select…'"
     [value]="selected()"
     [disabled]="disabled()"
     (valueChange)="select($any($event))"
   >
+    @if (anyLabel(); as any) {
+      <pdz-option value="" [label]="any" />
+    }
     @for (group of formats(); track group[0]) {
       @for (format of group[1]; track format.id) {
         <pdz-option

@@ -4,10 +4,15 @@
     searchable
     collapsibleGroups
     descriptions="help"
+    [size]="size()"
+    [placeholder]="anyLabel() ?? 'Select…'"
     [value]="selected()"
     [disabled]="disabled()"
     (valueChange)="select($any($event))"
   >
+    @if (anyLabel(); as any) {
+      <pdz-option value="" [label]="any" />
+    }
     @for (group of rulesets(); track group[0]) {
       @for (ruleset of group[1]; track ruleset.id) {
         <pdz-option

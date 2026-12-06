@@ -46,37 +46,21 @@
           />
         </label>
 
-        <div pdz-field class="browse__filter" label="Format">
-          <pdz-select
-            size="sm"
-            aria-label="Filter by format"
-            placeholder="Any format"
-            searchable
-            [ngModel]="format()"
-            (ngModelChange)="setFilter(() => format.set($event))"
-          >
-            <pdz-option value="" label="Any Format" />
-            @for (option of formats(); track option) {
-              <pdz-option [value]="option" [label]="option" />
-            }
-          </pdz-select>
-        </div>
+        <pdz-format-select
+          class="browse__filter"
+          size="sm"
+          anyLabel="Any Format"
+          [ngModel]="format()"
+          (ngModelChange)="setFilter(() => format.set($event ?? ''))"
+        />
 
-        <div pdz-field class="browse__filter" label="Ruleset">
-          <pdz-select
-            size="sm"
-            aria-label="Filter by ruleset"
-            placeholder="Any ruleset"
-            searchable
-            [ngModel]="ruleset()"
-            (ngModelChange)="setFilter(() => ruleset.set($event))"
-          >
-            <pdz-option value="" label="Any Ruleset" />
-            @for (option of rulesets(); track option) {
-              <pdz-option [value]="option" [label]="option" />
-            }
-          </pdz-select>
-        </div>
+        <pdz-ruleset-select
+          class="browse__filter"
+          size="sm"
+          anyLabel="Any Ruleset"
+          [ngModel]="ruleset()"
+          (ngModelChange)="setFilter(() => ruleset.set($event ?? ''))"
+        />
 
         <div pdz-field class="browse__filter" label="Contains Pokémon">
           @if (pokemon(); as chosen) {

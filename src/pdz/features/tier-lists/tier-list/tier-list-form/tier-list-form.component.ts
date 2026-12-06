@@ -825,18 +825,20 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     this.hasUnsavedChanges.set(true);
   }
 
-  async addNewTier(): Promise<void> {
+  async addNewTier(position: 'start' | 'end'): Promise<void> {
     const tiers = this.tiers();
     if (!tiers) return;
 
     const result = await this.openTierDialog('Add New Tier', {});
     if (!result) return;
 
-    tiers.push({
+    const tier: EditableTier = {
       name: result.name,
       cost: result.cost,
       pokemon: [],
-    });
+    };
+    if (position === 'start') tiers.unshift(tier);
+    else tiers.push(tier);
 
     this.tiers.set([...tiers]);
     this.hasUnsavedChanges.set(true);
