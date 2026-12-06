@@ -11,6 +11,7 @@ import {
   DRAFT_OVERVIEW_PATH,
   EXTERNAL_LINK_PATH,
   EXTERNAL_TOURNAMENTS_PATH,
+  FIND_PATH,
   LEAGUE_ADS_PATH,
   LEAGUE_ZONE_PATH,
   PLANNER_PATH,
@@ -157,10 +158,7 @@ export const routes: Routes = [
       },
       {
         path: LEAGUE_ADS_PATH,
-        loadChildren: () =>
-          import('@pdz/features/league-list/league-list.routes').then(
-            (m) => m.routes,
-          ),
+        children: [{ path: '**', redirectTo: `/${LEAGUE_ZONE_PATH}/${FIND_PATH}` }],
       },
       {
         path: ADMIN_PATH,

@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from '@auth0/auth0-angular';
+import { signedInOr } from '@pdz/core/guards/signed-in-or/signed-in-or.guard';
 import { unsavedChangesGuard } from '@pdz/core/guards/unsaved-changes/unsaved-changes.guard';
+import { FIND_PATH, TIER_LIST_PATH } from '@pdz/core/route-paths';
 import { TierListBrowseComponent } from './tier-list-browse/tier-list-browse.component';
 import { TierListCompareComponent } from './tier-list-compare/tier-list-compare.component';
 import { TierListCreateComponent } from './tier-list-create/tier-list-create.component';
@@ -14,13 +16,13 @@ import { TierListComponent } from './tier-list/tier-list.component';
 export const routes: Routes = [
   {
     path: '',
-    component: TierListBrowseComponent,
+    component: TierListMineComponent,
     pathMatch: 'full',
+    canActivate: [signedInOr(['/', TIER_LIST_PATH, FIND_PATH])],
   },
   {
-    path: 'mine',
-    component: TierListMineComponent,
-    canActivate: [AuthGuard],
+    path: FIND_PATH,
+    component: TierListBrowseComponent,
   },
   {
     path: 'new',

@@ -1,7 +1,8 @@
 # Tier Lists
 
-`/tier-lists`: Find, My Tier Lists, New (scratch, copy, import), Import, the list, its
-editor, History and Compare.
+`/tier-lists` is Your Tier Lists (signed out, it redirects to `/tier-lists/find`), the same
+split as `/leagues` and `/leagues/find`. Also New (scratch,
+copy, import), Import, the list, its editor, History and Compare.
 
 A list is **owned, not shared** (2026-11-29): its `owner` is a person or a league, and a
 league's lists are edited by its owner and organizers; there are no members, roles or

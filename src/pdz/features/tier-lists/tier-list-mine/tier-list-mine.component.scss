@@ -4,6 +4,12 @@
   display: block;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(xs);
+}
+
 .mine {
   display: flex;
   flex-direction: column;

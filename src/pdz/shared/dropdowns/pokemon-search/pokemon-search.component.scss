@@ -50,6 +50,13 @@
         gap: pdz.space(xs);
       }
     }
+
+    &--sm {
+      min-height: pdz.control-height(sm);
+      padding: 0 pdz.space(2xs) 0 pdz.space(sm);
+      border-radius: pdz.shape(corner-xs);
+      @include pdz.text(label, $family: false);
+    }
   }
 
   &__icon {

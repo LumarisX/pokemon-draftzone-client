@@ -8,7 +8,8 @@ import {
   DraftFormCoreComponent,
   DraftFormData,
 } from '../draft-form-core/draft-form-core.component';
-import { DRAFT_AREA } from '@pdz/features/drafts/draft-area';
+import { DRAFT_AREA, draftLinks } from '@pdz/features/drafts/draft-area';
+import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
@@ -26,6 +27,8 @@ export class DraftFormNewComponent implements OnInit {
   private location = inject(Location);
   private toast = inject(ToastService);
   private area = inject(DRAFT_AREA);
+
+  protected readonly leaguesLink = ['/', LEAGUE_ZONE_PATH];
 
   params: { team?: DraftPokemon[]; format?: string; ruleset?: string } = {};
 
@@ -46,11 +49,13 @@ export class DraftFormNewComponent implements OnInit {
 
   newDraft(formData: DraftFormData) {
     this.draftService.newDraft(formData).subscribe({
-      next: () => {
-        this.router.navigate(this.area.home);
+      next: ({ slug }) => {
+        this.router.navigate(
+          slug ? draftLinks(slug, this.area).page : this.area.home,
+        );
       },
       error: (error) =>
-        this.toast.error(apiErrorMessage(error, 'Could not create the draft.')),
+        this.toast.error(apiErrorMessage(error, 'Could not add the league.')),
     });
   }
 }

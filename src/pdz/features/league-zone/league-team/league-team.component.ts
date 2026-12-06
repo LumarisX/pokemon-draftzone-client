@@ -274,7 +274,7 @@ export class LeagueTeamComponent implements OnInit {
     if (completing) {
       const confirmed = await this.dialogs.confirm('Mark season completed?', {
         message:
-          'This season moves to Completed on your My Leagues. Only you see the change, and you can reopen it any time.',
+          'This season moves to Completed on your profile. Only you see the change, and you can reopen it any time.',
         confirmLabel: 'Mark Completed',
       });
       if (!confirmed) return;

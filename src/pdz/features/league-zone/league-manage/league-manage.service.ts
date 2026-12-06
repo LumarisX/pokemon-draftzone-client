@@ -301,12 +301,6 @@ export class LeagueManageService {
       tradePointLimit?: number;
       tierRequirements: { tierId: string; required: number; max?: number }[];
       prizeSplit?: { place: number; percent: number }[];
-      adSettings?: {
-        advertise: boolean;
-        skillLevelRange?: { from: string; to: string };
-        prizeValue?: string;
-        platforms?: string[];
-      };
       matchSettings?: { chat: boolean; coachReporting: boolean };
       completed?: boolean;
     }>(
@@ -352,12 +346,6 @@ export class LeagueManageService {
     tradePointLimit?: number | null;
     tierRequirements?: { tierId: string; required: number; max?: number }[];
     prizeSplit?: { place: number; percent: number }[];
-    adSettings?: {
-      advertise: boolean;
-      skillLevelRange?: { from: string; to: string };
-      prizeValue?: string;
-      platforms?: string[];
-    };
     matchSettings?: { chat: boolean; coachReporting: boolean };
     unlocked?: ('draft' | 'standings')[];
     reason?: string;

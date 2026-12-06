@@ -111,7 +111,13 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     key: 'leagueTime',
     match: 'exact',
     scope: 'device',
-    holds: 'When league news was last read',
+    holds: 'Legacy: when the retired off-site league ads were last read',
+  },
+  {
+    key: 'pdz-discord-server-link',
+    match: 'exact',
+    scope: 'account',
+    holds: 'A Discord server link in progress, until Discord sends the user back',
   },
   {
     key: 'pdz_teambuilder_pending',

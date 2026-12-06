@@ -612,6 +612,8 @@ export namespace League {
     status: DirectoryStatus;
     signUpDeadline: string | null;
     draftStart: string | null;
+    teamSlug: string | null;
+    applied: boolean;
   };
 
   export type DirectoryLeague = {
@@ -620,7 +622,21 @@ export namespace League {
     description: string | null;
     logo: string | null;
     status: DirectoryStatus;
+    role: LeagueRole | null;
     tournaments: DirectoryTournament[];
+  };
+
+  export type DirectoryExternal = {
+    slug: string;
+    leagueName: string;
+    teamName: string;
+    format: string | null;
+    ruleset: string | null;
+  };
+
+  export type MyDirectory = {
+    leagues: DirectoryLeague[];
+    external: DirectoryExternal[];
   };
 
   export type CreateTournamentPayload = {

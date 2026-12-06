@@ -46,12 +46,6 @@ import {
 } from './settings-schema';
 
 
-const AD_PLATFORMS = [
-  'Pokémon Showdown',
-  'Pokémon Champions',
-  'Scarlet/Violet',
-];
-
 export const EMPTY_SETTINGS: SettingsValue = {
   name: '',
   description: '',
@@ -87,11 +81,6 @@ export const EMPTY_SETTINGS: SettingsValue = {
   discordCoachRoleId: '',
   discordAutoGrantCoachRole: true,
   discordSignUpChannelId: '',
-  adAdvertise: false,
-  adSkillFrom: '0',
-  adSkillTo: '3',
-  adPrizeValue: '0',
-  adPlatforms: [],
   prizeSplit: [],
   completed: false,
 };
@@ -449,13 +438,6 @@ export class TournamentSettingsStore {
       discordAutoGrantCoachRole:
         settings.discordSettings?.autoGrantCoachRole !== false,
       discordSignUpChannelId: settings.discordSettings?.signUpChannelId ?? '',
-      adAdvertise: settings.adSettings?.advertise ?? false,
-      adSkillFrom: settings.adSettings?.skillLevelRange?.from ?? '0',
-      adSkillTo: settings.adSettings?.skillLevelRange?.to ?? '3',
-      adPrizeValue: settings.adSettings?.prizeValue ?? '0',
-      adPlatforms: [...(settings.adSettings?.platforms ?? [])].filter(
-        (platform) => AD_PLATFORMS.includes(platform),
-      ),
       prizeSplit: [...(settings.prizeSplit ?? [])].sort(
         (a, b) => a.place - b.place,
       ),
@@ -1002,16 +984,6 @@ export class TournamentSettingsStore {
               coachRoleId: v.discordCoachRoleId || undefined,
               autoGrantCoachRole: v.discordAutoGrantCoachRole,
               signUpChannelId: v.discordSignUpChannelId || undefined,
-            },
-          }
-        : {}),
-      ...(touched('adAdvertise', 'adSkillFrom', 'adSkillTo', 'adPrizeValue', 'adPlatforms')
-        ? {
-            adSettings: {
-              advertise: v.adAdvertise,
-              skillLevelRange: { from: v.adSkillFrom, to: v.adSkillTo },
-              prizeValue: v.adPrizeValue,
-              platforms: v.adPlatforms,
             },
           }
         : {}),

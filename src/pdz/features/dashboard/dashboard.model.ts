@@ -62,9 +62,13 @@ export type DashboardItem = {
   };
   step?: SetupStepId;
   round?: string;
+  team?: string;
 };
 
 export type DashboardTeam = {
+  slug: string | null;
+  poolSlug: string | null;
+  phase: DashboardPhase;
   name: string;
   logo: string | null;
   pokemon: Pokemon<DraftOptions>[];
@@ -90,13 +94,9 @@ export type DashboardRow = {
   logo: string | null;
   format: string | null;
   ruleset: string | null;
-  team: DashboardTeam | null;
-  hosted: {
-    leagueSlug: string;
-    tournamentSlug: string;
-    teamSlug: string | null;
-    poolSlug: string | null;
-  } | null;
+  rosterSize: number | null;
+  teams: DashboardTeam[];
+  hosted: { leagueSlug: string; tournamentSlug: string } | null;
   external: { slug: string } | null;
   items: DashboardItem[];
 };
@@ -138,17 +138,46 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-export function rowLink(row: DashboardRow): unknown[] {
-  if (row.hosted) {
-    const base = tournamentLink(row.hosted.leagueSlug, row.hosted.tournamentSlug);
-    if (row.hosted.teamSlug) return [...base, 'teams', row.hosted.teamSlug];
-    return row.roles.organizer ? [...base, LEAGUE_ZONE_MANAGE_PATH] : base;
-  }
+export function teamLink(row: DashboardRow, team: DashboardTeam): unknown[] {
+  if (row.hosted && team.slug)
+    return [
+      ...tournamentLink(row.hosted.leagueSlug, row.hosted.tournamentSlug),
+      'teams',
+      team.slug,
+    ];
   return draftLinks(row.external?.slug ?? '', EXTERNAL_DRAFTS_AREA).page;
+}
+
+export function rowLink(row: DashboardRow): unknown[] {
+  if (row.teams.length === 1) return teamLink(row, row.teams[0]);
+  if (!row.hosted)
+    return draftLinks(row.external?.slug ?? '', EXTERNAL_DRAFTS_AREA).page;
+  const base = tournamentLink(row.hosted.leagueSlug, row.hosted.tournamentSlug);
+  return row.roles.organizer && !row.teams.length
+    ? [...base, LEAGUE_ZONE_MANAGE_PATH]
+    : base;
 }
 
 export function leagueLine(row: DashboardRow): string {
   return [row.leagueName, row.tournamentName].filter(Boolean).join(' · ');
+}
+
+const ORGANIZER_KINDS = new Set<DashboardItemKind>([
+  'approveSignUps',
+  'reviewScores',
+  'approveTrades',
+  'setup',
+]);
+
+export function itemTeamIndex(item: DashboardItem, row: DashboardRow): number {
+  if (ORGANIZER_KINDS.has(item.kind) || !row.teams.length) return -1;
+  const index = row.teams.findIndex((team) => !!team.slug && team.slug === item.team);
+  return Math.max(index, 0);
+}
+
+function itemTeam(item: DashboardItem, row: DashboardRow): DashboardTeam | null {
+  const index = itemTeamIndex(item, row);
+  return index < 0 ? null : row.teams[index];
 }
 
 type Links = {
@@ -158,7 +187,7 @@ type Links = {
   matchup: (item: DashboardItem) => ItemLink | null;
 };
 
-function linksFor(row: DashboardRow): Links {
+function linksFor(row: DashboardRow, team: DashboardTeam | null): Links {
   if (!row.hosted) {
     const external = draftLinks(row.external?.slug ?? '', EXTERNAL_DRAFTS_AREA);
     return {
@@ -170,7 +199,7 @@ function linksFor(row: DashboardRow): Links {
     };
   }
   const base = tournamentLink(row.hosted.leagueSlug, row.hosted.tournamentSlug);
-  const poolSlug = row.hosted.poolSlug;
+  const poolSlug = team?.poolSlug;
   return {
     base,
     manage: (...path) => ({ route: [...base, LEAGUE_ZONE_MANAGE_PATH, ...path] }),
@@ -251,7 +280,7 @@ function act(label: string, link: ItemLink | null): ItemView['action'] {
 }
 
 export function describeItem(item: DashboardItem, row: DashboardRow): ItemView {
-  const links = linksFor(row);
+  const links = linksFor(row, itemTeam(item, row));
   const count = item.count ?? 0;
   switch (item.kind) {
     case 'pick':

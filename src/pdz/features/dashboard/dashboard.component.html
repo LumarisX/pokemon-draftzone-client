@@ -2,20 +2,7 @@
   <pdz-page-header
     title="Dashboard"
     help="Every tournament you're in, with what needs you first."
-  >
-    @if (dashboard()?.rows?.length) {
-      <div pdz-page-header-actions class="actions">
-        <a
-          pdz-button
-          variant="outlined"
-          color="neutral"
-          icon="add"
-          [routerLink]="addLink"
-          >Add External League</a
-        >
-      </div>
-    }
-  </pdz-page-header>
+  ></pdz-page-header>
 
   @if (failed()) {
     <pdz-empty-state
@@ -39,7 +26,11 @@
           bordered
           kind="empty"
           heading="No tournaments yet"
-          message="Join a league, or track one you play somewhere else."
+          [message]="
+            canCreateLeague()
+              ? 'Join one, track one you play elsewhere, or start your own.'
+              : 'Join one or track one you play elsewhere.'
+          "
         >
           <div pdz-empty-state-actions class="actions">
             <a pdz-button icon="travel_explore" [routerLink]="findLink"
@@ -49,18 +40,20 @@
               pdz-button
               variant="outlined"
               color="neutral"
-              icon="add"
-              [routerLink]="addLink"
-              >Add External League</a
+              icon="add_link"
+              [routerLink]="trackLink"
+              >Track a League</a
             >
-            <a
-              pdz-button
-              variant="outlined"
-              color="neutral"
-              icon="stadium"
-              [routerLink]="hostLink"
-              >Host a League</a
-            >
+            @if (canCreateLeague()) {
+              <a
+                pdz-button
+                variant="outlined"
+                color="neutral"
+                icon="add"
+                [routerLink]="startLink"
+                >Start a League</a
+              >
+            }
           </div>
         </pdz-empty-state>
       }
@@ -72,7 +65,6 @@
           color="neutral"
           icon="groups"
           [routerLink]="leaguesLink"
-          [queryParams]="yours"
           >Your Leagues</a
         >
         <a

@@ -52,7 +52,7 @@ export class DraftService {
   }
 
   newDraft(draftData: Object) {
-    return this.apiService.post(`${ROOTPATH}`, draftData, {
+    return this.apiService.post<{ slug?: string }>(`${ROOTPATH}`, draftData, {
       invalidateCache: [ROOTPATH],
     });
   }

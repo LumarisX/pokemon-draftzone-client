@@ -4,9 +4,10 @@
       <pdz-page-header
         compact
         class="draft-builder__header-inner"
-        backLabel="My Leagues"
         [title]="title()"
-        [backLink]="backLink"
+        [help]="help()"
+        [backLink]="backLink()"
+        [backLabel]="backLabel()"
       >
         <button
           pdz-page-header-actions
@@ -21,7 +22,7 @@
 
     <div class="draft-builder__body">
       <aside class="draft-builder__panel draft-builder__panel--details">
-        <h2 class="draft-builder__panel-title">Draft Details</h2>
+        <h2 class="draft-builder__panel-title">League</h2>
         <form
           class="draft-builder__form"
           [formGroup]="draftForm.controls.details"
@@ -57,7 +58,7 @@
             }
           </label>
 
-          <label pdz-field class="form-field" label="Coach Name">
+          <label pdz-field class="form-field" label="Your Coach Name">
             <input
               id="draft-coach"
               pdz-input
@@ -70,7 +71,7 @@
           <pdz-format-select formControlName="format"></pdz-format-select>
           <pdz-ruleset-select formControlName="ruleset"></pdz-ruleset-select>
 
-          <div pdz-field class="form-field" label="Document Link">
+          <div pdz-field class="form-field" label="League Doc">
             <div class="draft-builder__doc-row">
               <input
                 id="draft-doc"
@@ -87,7 +88,7 @@
                 size="sm"
                 variant="ghost"
                 color="neutral"
-                aria-label="Open document link"
+                aria-label="Open league doc"
                 [disabled]="!docInput.value"
                 (click)="openLink(docInput.value)"
               >
@@ -101,7 +102,7 @@
       <section class="draft-builder__panel draft-builder__panel--team">
         <div class="draft-builder__panel-header">
           <h2 class="draft-builder__panel-title">
-            Team
+            Draft Roster
             <span class="draft-builder__panel-count">{{ teamCount }}</span>
           </h2>
         </div>

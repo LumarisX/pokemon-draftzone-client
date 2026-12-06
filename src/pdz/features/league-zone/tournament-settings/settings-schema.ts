@@ -96,7 +96,7 @@ export interface SettingsSection {
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { id: 'general', label: 'General' },
   { id: 'signup', label: 'Sign-Ups' },
-  { id: 'listing', label: 'Listing & Prizes' },
+  { id: 'listing', label: 'Prizes' },
   {
     id: 'draft',
     label: 'Draft Rules',
@@ -213,11 +213,6 @@ export interface SettingsValue {
   discordAutoGrantCoachRole: boolean;
   discordSignUpChannelId: string;
 
-  adAdvertise: boolean;
-  adSkillFrom: string;
-  adSkillTo: string;
-  adPrizeValue: string;
-  adPlatforms: string[];
   prizeSplit: PrizeShare[];
 
   completed: boolean;
@@ -398,12 +393,6 @@ export type ControlSpecFor<V> = {
       required?: boolean;
     }
   | {
-      kind: 'tags';
-      key: KeysOfType<V, string[]>;
-      label: string;
-      options: readonly ChoiceOption[];
-    }
-  | {
       kind: 'custom';
       slot: CustomSlot;
       label?: string;
@@ -528,32 +517,12 @@ const DIFF_MODES: readonly ChoiceOption[] = [
   { value: 'game', label: 'Game Differential' },
 ];
 
-const SKILL_LEVELS: readonly ChoiceOption[] = [
-  { value: '0', label: 'Novice' },
-  { value: '1', label: 'Intermediate' },
-  { value: '2', label: 'Advanced' },
-  { value: '3', label: 'Expert' },
-];
-
-const PRIZE_VALUES: readonly ChoiceOption[] = [
-  { value: '0', label: 'None' },
-  { value: '1', label: 'Small (< $25)' },
-  { value: '2', label: 'Medium ($25–$100)' },
-  { value: '3', label: 'Large (> $100)' },
-];
-
-const AD_PLATFORMS: readonly ChoiceOption[] = [
-  { value: 'Pokémon Showdown', label: 'Pokémon Showdown' },
-  { value: 'Pokémon Champions', label: 'Pokémon Champions' },
-  { value: 'Scarlet/Violet', label: 'Scarlet/Violet' },
-];
-
 export const SETTINGS_NODES: readonly SettingsNode[] = [
   {
     id: 'general.name',
     section: 'general',
     title: 'Name & Description',
-    help: 'Shown on the tournament page, My Leagues and Discord posts.',
+    help: 'Shown on the tournament page, league lists and Discord posts.',
     controls: [
       {
         kind: 'text',
@@ -662,50 +631,6 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     advanced: true,
     help: 'Name, Showdown, Discord, timezone and team name are always asked.',
     controls: [{ kind: 'custom', slot: 'signup-questions', keys: ['signUpQuestions'] }],
-  },
-  {
-    id: 'listing.ad',
-    section: 'listing',
-    title: 'Find a League',
-    help: 'Listed tournaments show on Find a League until sign-ups close.',
-    controls: [
-      {
-        kind: 'toggle',
-        key: 'adAdvertise',
-        label: 'List this tournament on Find a League',
-      },
-      {
-        kind: 'choice',
-        key: 'adSkillFrom',
-        label: 'Skill Level From',
-        options: SKILL_LEVELS,
-        as: 'select',
-        showWhen: (v) => v.adAdvertise,
-      },
-      {
-        kind: 'choice',
-        key: 'adSkillTo',
-        label: 'Skill Level To',
-        options: SKILL_LEVELS,
-        as: 'select',
-        showWhen: (v) => v.adAdvertise,
-      },
-      {
-        kind: 'choice',
-        key: 'adPrizeValue',
-        label: 'Prize Value',
-        options: PRIZE_VALUES,
-        as: 'select',
-        showWhen: (v) => v.adAdvertise,
-      },
-      {
-        kind: 'tags',
-        key: 'adPlatforms',
-        label: 'Platforms',
-        options: AD_PLATFORMS,
-        showWhen: (v) => v.adAdvertise,
-      },
-    ],
   },
   {
     id: 'listing.prizes',

@@ -1,9 +1,11 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from '@auth0/auth0-angular';
 import {
+  FIND_PATH,
   LEAGUE_HALL_OF_FAME_PATH,
   LEAGUE_ORGANIZERS_PATH,
   LEAGUE_ZONE_MANAGE_PATH,
+  LEAGUE_ZONE_PATH,
   ORGANIZER_INVITE_PATH,
   PLANNER_PATH,
   POWER_RANKINGS_PATH,
@@ -15,6 +17,7 @@ import { HallOfFameComponent } from './hall-of-fame/hall-of-fame.component';
 import { MatchupOverviewComponent } from '../drafts/matchup-overview/matchup-overview.component';
 import { LEAGUE_MATCHUP_PAGE } from '../drafts/matchup-overview/matchup-page.config';
 import { LeagueDirectoryComponent } from './league-directory/league-directory.component';
+import { signedInOr } from '@pdz/core/guards/signed-in-or/signed-in-or.guard';
 import { TierListFormComponent } from '../tier-lists/tier-list/tier-list-form/tier-list-form.component';
 import { unsavedChangesGuard } from '@pdz/core/guards/unsaved-changes/unsaved-changes.guard';
 import { TierListComponent } from '../tier-lists/tier-list/tier-list.component';
@@ -51,6 +54,13 @@ export const routes: Routes = [
   {
     path: '',
     component: LeagueDirectoryComponent,
+    canActivate: [signedInOr(['/', LEAGUE_ZONE_PATH, FIND_PATH])],
+    data: { scope: 'mine' },
+  },
+  {
+    path: FIND_PATH,
+    component: LeagueDirectoryComponent,
+    data: { scope: 'all' },
   },
   {
     path: 'new',

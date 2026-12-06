@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { TIER_LIST_PATH } from '@pdz/core/route-paths';
+import { FIND_PATH, TIER_LIST_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
@@ -69,6 +69,7 @@ export class TierListMineComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly path = TIER_LIST_PATH;
+  protected readonly findLink = ['/', TIER_LIST_PATH, FIND_PATH];
   protected readonly mine = signal<TierListSummary[] | null>(null);
   protected readonly leagueLists = signal<TierListSummary[]>([]);
   protected readonly leagues = signal<OwnerLeague[]>([]);

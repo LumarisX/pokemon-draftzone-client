@@ -79,7 +79,12 @@
 
   <pdz-tab-nav class="desktop-tabs" label="Main navigation">
     @for (tab of tabs(); track tab.route) {
-      <a pdz-tab-link [routerLink]="tab.route" routerLinkActive>
+      <a
+        pdz-tab-link
+        [routerLink]="tab.route"
+        routerLinkActive
+        [active]="alsoActive().has(tab.route)"
+      >
         <span>{{ tab.title }}</span>
       </a>
     }

@@ -348,7 +348,7 @@ export class LeagueZoneService {
     return this.apiService.get(`${ROOTPATH}/directory`);
   }
 
-  getMyDirectory(): Observable<{ leagues: League.DirectoryLeague[] }> {
+  getMyDirectory(): Observable<League.MyDirectory> {
     return this.apiService.get(`${ROOTPATH}/directory/mine`);
   }
 

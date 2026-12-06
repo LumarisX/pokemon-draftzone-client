@@ -9,7 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { LEAGUE_ADS_PATH, LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
+import { FIND_PATH, LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
@@ -58,7 +58,7 @@ export class LeagueCreateComponent implements OnInit {
   protected readonly name = signal('');
 
   protected readonly nameMax = LEAGUE_NAME_MAX;
-  protected readonly leagueListLink = ['/', LEAGUE_ADS_PATH];
+  protected readonly leagueListLink = ['/', LEAGUE_ZONE_PATH, FIND_PATH];
 
   ngOnInit(): void {
     this.leagueService

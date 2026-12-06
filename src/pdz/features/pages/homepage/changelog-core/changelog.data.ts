@@ -12,6 +12,58 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-06T18:00:00-08:00',
+    title: 'A Whole New DraftZone',
+    description:
+      'DraftZone has been rebuilt from the ground up with a fresh look, a personal dashboard and a real home for leagues. This lays the groundwork for a big release later this month!',
+    categories: [
+      {
+        type: 'added',
+        items: [
+          'My Dashboard shows every tournament you are in, ordered by what needs you first',
+          'Your next match sits right on each tournament',
+          'Your Profile collects your completed seasons, career totals and achievements',
+          'Your Leagues gathers every league you track in one place',
+          'Tier Lists let you build your own from scratch, a copy or an import',
+          'Find public tier lists from the community and copy them to tweak',
+          'Compare tier lists side by side and see the history of every change',
+          'Power, Bulk and Speed scores on Pokémon summaries and in Pokémon Search',
+          'Wheel tool for random picks, with weights and shuffle',
+          'Account deletion, a Privacy Policy and Terms of Service',
+        ],
+      },
+      {
+        type: 'changed',
+        items: [
+          'A new design across the whole site, cleaner and more consistent on desktop and mobile',
+          'The navbar is now My Dashboard, Leagues, Tier Lists, Planner and Tools',
+          'The draft board was reworked with a pick ticker, a lock-in queue and auto-picks',
+          'Draft boards and league pages update live without reloading',
+          'The replay analyzer was rebuilt to be more accurate, with a KO timeline and history',
+          'Tournament scores now come from the new replay analyzer',
+          'Pokémon Search and Pokémon summaries got a refresh',
+          'The planner switches views from a dropdown and works with league drafts',
+          'Completed drafts now live on your Profile',
+          'Old My Drafts links open the same pages under My Dashboard',
+        ],
+      },
+      {
+        type: 'fixed',
+        items: [
+          'Planner not showing on iOS',
+          'Missing sprites for some Mega Evolutions',
+          'Discord timestamps not copying',
+          'Mobile menu button not opening the navigation',
+          'Trades not showing team rosters',
+        ],
+      },
+      {
+        type: 'removed',
+        items: ['Off-site league ads, now replaced by Find a League'],
+      },
+    ],
+  },
+  {
     date: '2026-07-21T12:00:00-07:00',
     title: 'Learned Moves & Formes',
     description:

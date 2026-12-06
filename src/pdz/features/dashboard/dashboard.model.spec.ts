@@ -1,6 +1,29 @@
-import { DashboardItem, DashboardRow, describeItem, rowLink } from './dashboard.model';
+import {
+  DashboardItem,
+  DashboardRow,
+  DashboardTeam,
+  describeItem,
+  itemTeamIndex,
+  rowLink,
+} from './dashboard.model';
 
 const base = ['/', 'leagues', 'pdbl', 'tournaments', 's5'];
+
+function team(overrides: Partial<DashboardTeam> = {}): DashboardTeam {
+  return {
+    slug: 'kq',
+    poolSlug: 'a',
+    phase: 'season',
+    name: 'Kingdom Queens',
+    logo: null,
+    pokemon: [],
+    record: null,
+    form: [],
+    standing: null,
+    draft: null,
+    ...overrides,
+  };
+}
 
 function row(overrides: Partial<DashboardRow> = {}): DashboardRow {
   return {
@@ -13,13 +36,9 @@ function row(overrides: Partial<DashboardRow> = {}): DashboardRow {
     logo: null,
     format: null,
     ruleset: null,
-    team: null,
-    hosted: {
-      leagueSlug: 'pdbl',
-      tournamentSlug: 's5',
-      teamSlug: 'kq',
-      poolSlug: 'a',
-    },
+    rosterSize: null,
+    teams: [team()],
+    hosted: { leagueSlug: 'pdbl', tournamentSlug: 's5' },
     external: null,
     items: [],
     ...overrides,
@@ -28,20 +47,23 @@ function row(overrides: Partial<DashboardRow> = {}): DashboardRow {
 
 const opponent = { name: 'Rivals', coach: null, logo: null, teamSlug: 'r' };
 
+const twoTeams = row({
+  teams: [team(), team({ slug: 'owls', poolSlug: 'b', name: 'Owls' })],
+});
+
 describe('rowLink', () => {
   it('opens your team, the organizer overview, or the external draft', () => {
     expect(rowLink(row())).toEqual([...base, 'teams', 'kq']);
     expect(
-      rowLink(
-        row({
-          roles: { coach: false, organizer: true },
-          hosted: { leagueSlug: 'pdbl', tournamentSlug: 's5', teamSlug: null, poolSlug: null },
-        }),
-      ),
+      rowLink(row({ roles: { coach: false, organizer: true }, teams: [] })),
     ).toEqual([...base, 'manage']);
     expect(
       rowLink(row({ kind: 'external', hosted: null, external: { slug: 'ext' } })).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('opens the tournament when you have more than one team in it', () => {
+    expect(rowLink(twoTeams)).toEqual(base);
   });
 });
 
@@ -135,5 +157,30 @@ describe('describeItem', () => {
     );
     expect(view.label).toBe('Week 3 vs Rivals');
     expect(view.action?.link.route.join('/')).toContain('mm');
+  });
+
+  it("uses the item's own team pool when you have two teams in one tournament", () => {
+    const view = describeItem(item({ kind: 'pick', tier: 'now', team: 'owls' }), twoTeams);
+    expect(view.action?.link.route).toEqual([...base, 'pools', 'b', 'draft']);
+  });
+});
+
+describe('itemTeamIndex', () => {
+  const item = (overrides: Partial<DashboardItem>): DashboardItem => ({
+    kind: 'noMatch',
+    tier: 'waiting',
+    when: null,
+    ...overrides,
+  });
+
+  it('puts organizer work on the tournament and coach work under its team', () => {
+    expect(itemTeamIndex(item({ kind: 'approveSignUps', tier: 'now' }), twoTeams)).toBe(-1);
+    expect(itemTeamIndex(item({ kind: 'pick', tier: 'now', team: 'owls' }), twoTeams)).toBe(1);
+  });
+
+  it('gives untagged coach items and statuses to the first team, or the tournament without one', () => {
+    expect(itemTeamIndex(item({ kind: 'grade', tier: 'soon' }), twoTeams)).toBe(0);
+    expect(itemTeamIndex(item({}), twoTeams)).toBe(0);
+    expect(itemTeamIndex(item({}), row({ teams: [] }))).toBe(-1);
   });
 });

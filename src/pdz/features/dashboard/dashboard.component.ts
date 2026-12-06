@@ -8,11 +8,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
+  FIND_PATH,
   LEAGUE_ZONE_PATH,
   PROFILE_PATH,
   TIER_LIST_PATH,
 } from '@pdz/core/route-paths';
-import { EXTERNAL_DRAFTS_AREA } from '@pdz/features/drafts/draft-area';
+import { draftLinks } from '@pdz/features/drafts/draft-area';
+import { injectCanCreateLeague } from '@pdz/features/league-zone/hosting-access';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
@@ -41,12 +43,12 @@ export class DashboardComponent {
   private readonly dashboardService = inject(DashboardService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly findLink = ['/', LEAGUE_ZONE_PATH];
+  protected readonly canCreateLeague = injectCanCreateLeague();
+  protected readonly findLink = ['/', LEAGUE_ZONE_PATH, FIND_PATH];
   protected readonly leaguesLink = ['/', LEAGUE_ZONE_PATH];
-  protected readonly yours = { mine: '' };
-  protected readonly hostLink = ['/', LEAGUE_ZONE_PATH, 'new'];
-  protected readonly addLink = [...EXTERNAL_DRAFTS_AREA.root, 'new'];
-  protected readonly tierListsLink = ['/', TIER_LIST_PATH, 'mine'];
+  protected readonly startLink = ['/', LEAGUE_ZONE_PATH, 'new'];
+  protected readonly trackLink = draftLinks('').create;
+  protected readonly tierListsLink = ['/', TIER_LIST_PATH];
   protected readonly profileLink = ['/', PROFILE_PATH];
 
   protected readonly dashboard = signal<Dashboard | null>(null);

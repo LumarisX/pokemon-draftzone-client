@@ -2,6 +2,7 @@
   class="pokemon-search__field"
   [class.pokemon-search__field--disabled]="disabled"
   [class.pokemon-search__field--compact]="density() === 'compact'"
+  [class.pokemon-search__field--sm]="size() === 'sm'"
   [class.pokemon-search__field--plain]="appearance() === 'plain'"
   #fieldEl
 >
@@ -39,7 +40,11 @@
       </button>
     }
   } @else {
-    <pdz-icon class="pokemon-search__icon" name="search" [size]="20"></pdz-icon>
+    <pdz-icon
+      class="pokemon-search__icon"
+      name="search"
+      [size]="size() === 'sm' ? 16 : 20"
+    ></pdz-icon>
     <input
       #inputEl
       class="pokemon-search__input"
@@ -64,14 +69,14 @@
       <button
         pdz-button
         iconOnly
-        size="sm"
         variant="ghost"
         color="neutral"
         aria-label="Clear search"
+        [size]="size() === 'sm' ? 'xs' : 'sm'"
         (mousedown)="$event.preventDefault()"
         (click)="clear()"
       >
-        <pdz-icon name="close" [size]="18"></pdz-icon>
+        <pdz-icon name="close" [size]="size() === 'sm' ? 14 : 18"></pdz-icon>
       </button>
     }
   }

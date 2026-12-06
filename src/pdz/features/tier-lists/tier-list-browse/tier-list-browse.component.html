@@ -1,23 +1,14 @@
 <pdz-page type="index">
-  <pdz-page-header
-    title="Find Tier Lists"
-    subtitle="Start from a list the community already priced, or share your own."
-  >
+  <pdz-page-header title="Find a Tier List">
     @if (isAuthenticated()) {
-      <div pdz-page-header-actions class="browse__header-actions">
-        <a
-          pdz-button
-          variant="outlined"
-          color="neutral"
-          icon="folder"
-          [routerLink]="['/', tierListPath, 'mine']"
-        >
-          My Tier Lists
-        </a>
-        <a pdz-button icon="add" [routerLink]="['/', tierListPath, 'new']">
-          New Tier List
-        </a>
-      </div>
+      <a
+        pdz-page-header-actions
+        pdz-button
+        icon="add"
+        [routerLink]="['/', tierListPath, 'new']"
+      >
+        New Tier List
+      </a>
     }
   </pdz-page-header>
 
@@ -40,7 +31,7 @@
 
     <section class="browse__section" aria-labelledby="all-heading">
       <h2 id="all-heading" class="browse__heading">
-        {{ hasFilters() ? 'Results' : 'All Public Lists' }}
+        {{ hasFilters() ? "Results" : "All Public Lists" }}
       </h2>
 
       <div class="browse__controls">
@@ -98,7 +89,7 @@
             </pdz-chip>
           } @else {
             <pdz-pokemon-search
-              density="compact"
+              size="sm"
               placeholder="Any Pokémon"
               (pokemonSelected)="setPokemon($event)"
             />
@@ -154,7 +145,7 @@
         <pdz-skeleton-layout layout="cards" />
       } @else if (page.lists.length) {
         <p class="browse__count">
-          {{ page.total }} {{ page.total === 1 ? 'list' : 'lists' }}
+          {{ page.total }} {{ page.total === 1 ? "list" : "lists" }}
         </p>
         <div class="browse__grid">
           @for (list of page.lists; track list.id) {

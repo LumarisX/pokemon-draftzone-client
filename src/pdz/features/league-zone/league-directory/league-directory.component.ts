@@ -1,21 +1,26 @@
-import { DatePipe } from '@angular/common';
+import { formatDate } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
   inject,
+  LOCALE_ID,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LEAGUE_ADS_PATH, LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
-import { AuthService } from '@pdz/core/services/auth0.service';
-import { Subscription } from 'rxjs';
+import {
+  FIND_PATH,
+  LEAGUE_ZONE_MANAGE_PATH,
+  LEAGUE_ZONE_PATH,
+  TOURNAMENTS_PATH,
+} from '@pdz/core/route-paths';
+import { draftLinks } from '@pdz/features/drafts/draft-area';
+import { map, Observable, Subscription } from 'rxjs';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
-import { ChipComponent, ChipTone } from '@pdz/shared/data/chip/chip.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { TeamComponent } from '@pdz/shared/data/team/team.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
@@ -25,6 +30,7 @@ import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented
 import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import { injectCanCreateLeague } from '../hosting-access';
 import { LeagueZoneService } from '../league-zone.service';
 import { League } from '../league.interface';
 import { getLeagueLogoUrl } from '../league.util';
@@ -33,26 +39,15 @@ type StatusFilter = 'all' | 'signups' | 'drafting' | 'season';
 
 type Scope = 'all' | 'mine';
 
-const STATUS: Record<
-  League.DirectoryStatus,
-  { label: string; tone: ChipTone }
-> = {
-  signups: { label: 'Signing Up', tone: 'success' },
-  drafting: { label: 'Drafting', tone: 'info' },
-  season: { label: 'In Season', tone: 'neutral' },
-  upcoming: { label: 'Upcoming', tone: 'neutral' },
-  between: { label: 'Between Seasons', tone: 'neutral' },
-};
+const SEPARATOR = ' · ';
 
 @Component({
   selector: 'pdz-league-directory',
   imports: [
-    DatePipe,
     FormsModule,
     RouterLink,
     ButtonComponent,
     CardComponent,
-    ChipComponent,
     EmptyStateComponent,
     FieldComponent,
     InputDirective,
@@ -71,22 +66,29 @@ export class LeagueDirectoryComponent {
   private readonly leagueService = inject(LeagueZoneService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly offSiteLink = ['/', LEAGUE_ADS_PATH];
+  protected readonly canCreateLeague = injectCanCreateLeague();
   protected readonly newLeagueLink = ['/', LEAGUE_ZONE_PATH, 'new'];
-  protected readonly status = STATUS;
+  protected readonly findLink = ['/', LEAGUE_ZONE_PATH, FIND_PATH];
+  protected readonly trackLink = draftLinks('').create;
 
-  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
+  private readonly locale = inject(LOCALE_ID);
   private loading: Subscription | null = null;
 
-  protected readonly signedIn = toSignal(this.auth.isAuthenticated$, {
-    initialValue: false,
-  });
-  protected readonly scope = signal<Scope>(
-    this.route.snapshot.queryParamMap.has('mine') ? 'mine' : 'all',
-  );
+  protected readonly scope: Scope =
+    inject(ActivatedRoute).snapshot.data['scope'] === 'mine' ? 'mine' : 'all';
   protected readonly all = signal<League.DirectoryLeague[] | null>(null);
+  private readonly external = signal<League.DirectoryExternal[]>([]);
+
+  protected readonly externalLeagues = computed(() =>
+    this.external().map((tournament) => ({
+      ...tournament,
+      link: draftLinks(tournament.slug).page,
+      details: [tournament.format, tournament.ruleset]
+        .filter((part) => !!part)
+        .join(SEPARATOR),
+    })),
+  );
   protected readonly failed = signal(false);
   protected readonly query = signal('');
   protected readonly filter = signal<StatusFilter>('all');
@@ -122,27 +124,34 @@ export class LeagueDirectoryComponent {
           link,
           logoSrc: getLeagueLogoUrl(league.logo ?? undefined),
           tournaments: league.tournaments.map((tournament) => {
-            const tournamentLink = [
-              ...link,
-              'tournaments',
-              tournament.tournamentSlug,
-            ];
+            const base = [...link, TOURNAMENTS_PATH, tournament.tournamentSlug];
             return {
               ...tournament,
-              link: tournamentLink,
-              signUpLink: [...tournamentLink, 'sign-up'],
-              meta: [tournament.format, tournament.ruleset]
+              link: base,
+              teamLink: tournament.teamSlug
+                ? [...base, 'teams', tournament.teamSlug]
+                : null,
+              manageLink: league.role
+                ? [...base, LEAGUE_ZONE_MANAGE_PATH]
+                : null,
+              signUpLink:
+                tournament.status === 'signups' &&
+                !tournament.teamSlug &&
+                !tournament.applied
+                  ? [...base, 'sign-up']
+                  : null,
+              details: [
+                tournament.format,
+                tournament.ruleset,
+                this.statusText(tournament),
+              ]
                 .filter((part) => !!part)
-                .join(' · '),
+                .join(SEPARATOR),
             };
           }),
         };
       });
   });
-
-  protected readonly filtered = computed(
-    () => !!this.query().trim() || this.filter() !== 'all',
-  );
 
   constructor() {
     this.load();
@@ -152,31 +161,53 @@ export class LeagueDirectoryComponent {
     this.failed.set(false);
     this.all.set(null);
     this.loading?.unsubscribe();
-    this.loading = (
-      this.scope() === 'mine'
+    const directory: Observable<League.MyDirectory> =
+      this.scope === 'mine'
         ? this.leagueService.getMyDirectory()
-        : this.leagueService.getDirectory()
-    )
+        : this.leagueService
+            .getDirectory()
+            .pipe(map(({ leagues }) => ({ leagues, external: [] })));
+    this.loading = directory
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (directory) => this.all.set(directory.leagues),
+        next: ({ leagues, external }) => {
+          this.external.set(external);
+          this.all.set(leagues);
+        },
         error: () => this.failed.set(true),
       });
   }
 
-  protected setScope(value: Scope | undefined): void {
-    const scope = value ?? 'all';
-    if (scope === this.scope()) return;
-    this.scope.set(scope);
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { mine: scope === 'mine' ? '' : null },
-      replaceUrl: true,
-    });
-    this.load();
-  }
-
   protected setFilter(value: StatusFilter | undefined): void {
     this.filter.set(value ?? 'all');
+  }
+
+  protected open(event: MouseEvent, link: string[]): void {
+    if ((event.target as HTMLElement).closest('a, button')) return;
+    this.router.navigate(link);
+  }
+
+  private statusText(tournament: League.DirectoryTournament): string {
+    switch (tournament.status) {
+      case 'signups':
+        return tournament.signUpDeadline
+          ? `Sign-ups close ${this.day(tournament.signUpDeadline)}`
+          : 'Signing up';
+      case 'drafting':
+        return 'Drafting';
+      case 'season':
+        return 'In season';
+      case 'upcoming':
+        return tournament.draftStart &&
+          new Date(tournament.draftStart).getTime() > Date.now()
+          ? `Draft starts ${this.day(tournament.draftStart)}`
+          : 'Upcoming';
+      case 'between':
+        return 'No active tournament';
+    }
+  }
+
+  private day(value: string): string {
+    return formatDate(value, 'MMM d', this.locale);
   }
 }

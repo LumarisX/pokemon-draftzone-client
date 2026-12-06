@@ -10,6 +10,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/ro
 import {
   ADMIN_PATH,
   DASHBOARD_PATH,
+  FIND_PATH,
   LEAGUE_ZONE_PATH,
   PLANNER_PATH,
   TIER_LIST_PATH,
@@ -33,6 +34,7 @@ import { LoginButtonComponent } from './login-button/login-button.component';
 interface NavTab {
   title: string;
   route: string;
+  also?: string;
 }
 
 interface NavTool {
@@ -80,8 +82,20 @@ export class TopNavbarComponent {
     ...(this.signedIn()
       ? [{ title: 'My Dashboard', route: `/${DASHBOARD_PATH}` }]
       : []),
-    { title: 'Leagues', route: `/${LEAGUE_ZONE_PATH}` },
-    { title: 'Tier Lists', route: `/${TIER_LIST_PATH}` },
+    {
+      title: 'Leagues',
+      route: this.signedIn()
+        ? `/${LEAGUE_ZONE_PATH}`
+        : `/${LEAGUE_ZONE_PATH}/${FIND_PATH}`,
+      also: `/${LEAGUE_ZONE_PATH}`,
+    },
+    {
+      title: 'Tier Lists',
+      route: this.signedIn()
+        ? `/${TIER_LIST_PATH}`
+        : `/${TIER_LIST_PATH}/${FIND_PATH}`,
+      also: `/${TIER_LIST_PATH}`,
+    },
     { title: 'Planner', route: `/${PLANNER_PATH}` },
   ]);
 
@@ -109,6 +123,18 @@ export class TopNavbarComponent {
     ),
     { initialValue: this.router.url },
   );
+
+  readonly alsoActive = computed(() => {
+    const url = this.url().split(/[?#]/)[0];
+    return new Set(
+      this.tabs()
+        .filter(
+          (tab) =>
+            !!tab.also && (url === tab.also || url.startsWith(`${tab.also}/`)),
+        )
+        .map((tab) => tab.route),
+    );
+  });
 
   readonly toolsActive = computed(() => {
     const url = this.url().split(/[?#]/)[0];

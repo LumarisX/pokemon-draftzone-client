@@ -159,7 +159,7 @@ export class OpponentTeamPreviewComponent {
   protected async toggleCompleted(draft: Draft): Promise<void> {
     if (!draft.completedAt) {
       const confirmed = await this.dialogs.confirm('Mark season completed?', {
-        message: `${draft.leagueName} moves to Completed on My Leagues with its final record. You can reopen it any time.`,
+        message: `${draft.leagueName} moves to Completed on your profile. You can reopen it any time.`,
         confirmLabel: 'Mark Completed',
       });
       if (!confirmed) return;

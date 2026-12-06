@@ -10,12 +10,6 @@
   gap: pdz.layout(section-gap);
 }
 
-.browse__header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: pdz.space(sm);
-}
-
 .browse__section {
   display: flex;
   flex-direction: column;

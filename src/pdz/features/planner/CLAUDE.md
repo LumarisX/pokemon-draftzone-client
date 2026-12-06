@@ -20,7 +20,7 @@ should work in the other unless it needs the tournament.
 
 **Layout.** A plan picker (the current plan's name, opening a menu of every plan with its
 sprites) heads the editor column; the ⋮ beside **+** holds every plan action (rename,
-duplicate, delete, reset to roster, clear, new draft from plan), so the settings and team
+duplicate, delete, reset to roster, clear, Track League from Plan), so the settings and team
 rows carry no buttons. The Analysis / Find switcher heads the analysis column, with the
 save state as an icon beside it. **Compare** is hidden until it is built (2026-11-27).
 

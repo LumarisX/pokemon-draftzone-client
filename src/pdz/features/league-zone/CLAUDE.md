@@ -63,5 +63,21 @@ Results, Trades, Reports, Settings.
 
 ## League Directory
 
-`/leagues` is the public League Directory (`league-directory/`): hosted leagues whose owner
-listed them (the toggle is on Edit League), each card showing its running tournaments.
+One component (`league-directory/`), two routes, picked by route `data.scope` (owner,
+12-05): `/leagues/find` is **Find a League**, the only way to discover a league, with search and a
+status filter; `/leagues` is **Your Leagues** (`GET /leagues/directory/mine`: leagues you
+run or coach in, plus `external`, the off-site leagues you track, as rows after them that
+open the external draft), signed in only, sending signed-out visitors to Find. Your
+Leagues' header holds Find, Track and Start a League; it is the one home for Track. Start a
+League shows only when `injectCanCreateLeague()` (`GET leagues/capabilities`) allows it,
+which during beta means the `tournament-creator` role or site staff. The navbar's
+Leagues tab goes to whichever applies. Listing is the owner's opt-in ("List on Find a
+League" on Edit League, off by default); a listed league shows only its live tournaments
+(sign-ups not `closed`, or approved teams; `isListed` in the server's
+`league-directory.ts`, the same rule as public tier lists), and "No active tournament" when it
+has none. Off-site ads (Open
+Leagues, `/league-list`) are retired and redirect to Find. Both pages are `hub` rows
+like the dashboard: one card per league that opens the league page, its running
+tournaments below a divider, status as words in the line, then what the viewer can do from
+the server's `role`, `teamSlug` and `applied`: Manage, Your Team, Sign Up, or a muted
+"Applied".

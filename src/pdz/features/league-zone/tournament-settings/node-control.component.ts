@@ -140,24 +140,6 @@ import { TournamentSettingsStore } from './tournament-settings.store';
           />
         </label>
       }
-      @case ('tags') {
-        <div pdz-field [label]="control.label">
-          <div class="node-control__choices">
-            @for (option of control.options; track option.value) {
-              <label pdz-check>
-                <input
-                  pdz-checkbox
-                  type="checkbox"
-                  [disabled]="disabled()"
-                  [checked]="tags().includes(option.value)"
-                  (change)="toggleTag(option.value)"
-                />
-                <span>{{ option.label }}</span>
-              </label>
-            }
-          </div>
-        </div>
-      }
       @case ('custom') {
         <pdz-custom-slot
           [control]="control"
@@ -210,22 +192,8 @@ export class NodeControlComponent {
     return key ? !!this.store.read<boolean>(key, this.poolId()) : false;
   });
 
-  protected readonly tags = computed(() => {
-    const key = this.key();
-    return key ? (this.store.read<string[]>(key, this.poolId()) ?? []) : [];
-  });
-
   protected set(value: unknown): void {
     const key = this.key();
     if (key) this.store.write(key, value, this.poolId());
-  }
-
-  protected toggleTag(value: string): void {
-    const current = this.tags();
-    this.set(
-      current.includes(value)
-        ? current.filter((entry) => entry !== value)
-        : [...current, value],
-    );
   }
 }

@@ -1,13 +1,21 @@
 <pdz-page type="index">
   <pdz-page-header
-    title="My Tier Lists"
+    title="Your Tier Lists"
     subtitle="Your lists, and the lists of leagues you run."
-    [backLink]="['/', path]"
-    backLabel="Find Tier Lists"
   >
-    <a pdz-page-header-actions pdz-button icon="add" [routerLink]="['/', path, 'new']">
-      New Tier List
-    </a>
+    <div pdz-page-header-actions class="actions">
+      <a
+        pdz-button
+        variant="ghost"
+        color="neutral"
+        icon="travel_explore"
+        [routerLink]="findLink"
+        >Find a Tier List</a
+      >
+      <a pdz-button icon="add" [routerLink]="['/', path, 'new']">
+        New Tier List
+      </a>
+    </div>
   </pdz-page-header>
 
   @if (failed()) {
@@ -36,7 +44,15 @@
               kind="empty"
               heading="No tier lists yet"
               message="Start one from scratch, copy a public list, or import a sheet."
-            />
+            >
+              <a
+                pdz-empty-state-actions
+                pdz-button
+                icon="travel_explore"
+                [routerLink]="findLink"
+                >Find a Tier List</a
+              >
+            </pdz-empty-state>
           }
         } @else {
           <pdz-skeleton-layout layout="cards" [count]="3" />
