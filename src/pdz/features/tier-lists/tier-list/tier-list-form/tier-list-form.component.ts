@@ -242,6 +242,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
           this.untiered.set({ name: UNTIERED_LABEL, pokemon: [...(data.untiered ?? [])] });
           this.banned.set({ name: BANNED_LABEL, pokemon: bannedPokemon });
           this.tiers.set(data.tierList.map((tier) => ({ ...tier, pokemon: [...tier.pokemon] })));
+          this.applySort();
           this.isLoading.set(false);
           this.hasUnsavedChanges.set(false);
         },
@@ -829,37 +830,39 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     const tiers = this.tiers();
     if (!tiers) return;
 
-    const result = await this.openTierDialog('Add New Tier', {});
-    if (!result) return;
+    const result = await this.openTierDialog('Add Tiers', {
+      existing: tiers.map((tier) => tier.name),
+    });
+    if (!result?.length) return;
 
-    const tier: EditableTier = {
-      name: result.name,
-      cost: result.cost,
-      pokemon: [],
-    };
-    if (position === 'start') tiers.unshift(tier);
-    else tiers.push(tier);
+    const added: EditableTier[] = result.map(({ name, cost }) => ({ name, cost, pokemon: [] }));
+    if (position === 'start') tiers.unshift(...added);
+    else tiers.push(...added);
 
     this.tiers.set([...tiers]);
     this.hasUnsavedChanges.set(true);
   }
 
   async editTier(tier: EditableTier): Promise<void> {
-    const result = await this.openTierDialog('Edit Tier', { tier });
-    if (!result) return;
+    const result = await this.openTierDialog('Edit Tier', {
+      tier,
+      existing: (this.tiers() ?? []).filter((other) => other !== tier).map((other) => other.name),
+    });
+    const [edited] = result ?? [];
+    if (!edited) return;
 
-    tier.name = result.name;
-    tier.cost = result.cost;
+    tier.name = edited.name;
+    tier.cost = edited.cost;
     this.hasUnsavedChanges.set(true);
   }
 
   private openTierDialog(
     heading: string,
     data: TierDialogData,
-  ): Promise<TierDialogResult | undefined> {
+  ): Promise<TierDialogResult[] | undefined> {
     return this.dialogs.open<
       TierEditDialogComponent,
-      TierDialogResult,
+      TierDialogResult[],
       TierDialogData
     >(TierEditDialogComponent, { heading, size: 'sm', data }).closed;
   }
@@ -889,9 +892,16 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   setSortOption(option: SortOption): void {
     if (this.sortBy() === option) return;
     this.sortBy.set(option);
+    this.applySort();
+  }
+
+  private applySort(): void {
+    const compare = SORT_MAP[this.sortBy()];
+    this.untiered()?.pokemon.sort(compare);
+    this.banned()?.pokemon.sort(compare);
     const tiers = this.tiers();
     if (!tiers) return;
-    tiers.forEach((tier) => tier.pokemon.sort(SORT_MAP[option]));
+    tiers.forEach((tier) => tier.pokemon.sort(compare));
     this.tiers.set([...tiers]);
   }
 

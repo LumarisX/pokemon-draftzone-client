@@ -1,34 +1,117 @@
-<form [formGroup]="form" (ngSubmit)="onSave()">
-  <div class="details-container">
-    <label pdz-field label="Tier Name" required class="form-field-full-width">
-      <input pdz-input formControlName="name" placeholder="e.g. S, A, B" />
-      @if (
-        form.controls.name.touched && form.controls.name.hasError("required")
-      ) {
-        <span pdz-error>Tier name is required</span>
-      }
-      @if (form.controls.name.hasError("maxlength")) {
-        <span pdz-error>Tier name cannot exceed 30 characters</span>
-      }
-      @if (form.controls.name.hasError("reserved")) {
-        <span pdz-error>Untiered and Banned are built in; pick another name</span>
-      }
-    </label>
-
-    <label
-      pdz-field
-      label="Cost (Points)"
-      required
-      class="form-field-full-width"
+<form class="tier-dialog" (ngSubmit)="submit()">
+  @if (isAddMode) {
+    <pdz-segmented
+      aria-label="How many tiers"
+      [ngModel]="count()"
+      (ngModelChange)="count.set($event)"
+      [ngModelOptions]="{ standalone: true }"
     >
-      <input type="number" pdz-input formControlName="cost" />
-      @if (
-        form.controls.cost.touched && form.controls.cost.hasError("required")
-      ) {
-        <span pdz-error>Required</span>
+      <pdz-segmented-option value="one" label="One Tier" />
+      <pdz-segmented-option value="several" label="Multiple Tiers" />
+    </pdz-segmented>
+
+    @if (count() === "several") {
+      <div pdz-field label="Build From">
+        <pdz-segmented
+          size="sm"
+          aria-label="Build from"
+          [ngModel]="kind()"
+          (ngModelChange)="kind.set($event)"
+          [ngModelOptions]="{ standalone: true }"
+        >
+          <pdz-segmented-option value="range" label="Point Range" />
+          <pdz-segmented-option value="list" label="List of Names" />
+        </pdz-segmented>
+      </div>
+    }
+  }
+
+  @switch (activeMode()) {
+    @case ("one") {
+      <label pdz-field label="Tier Name" required>
+        <input
+          pdz-input
+          name="name"
+          placeholder="e.g. S, A, B"
+          [ngModel]="name()"
+          (ngModelChange)="setName($event)"
+        />
+        @if (nameError(); as error) {
+          <span pdz-error>{{ error }}</span>
+        }
+      </label>
+
+      <label pdz-field label="Cost (Points)" required>
+        <input
+          pdz-input
+          type="number"
+          name="cost"
+          [ngModel]="cost()"
+          (ngModelChange)="cost.set($event)"
+        />
+        @if (costError(); as error) {
+          <span pdz-error>{{ error }}</span>
+        }
+      </label>
+    }
+    @case ("range") {
+      <div class="tier-dialog__range">
+        <label pdz-field label="Highest Cost" required>
+          <input
+            pdz-input
+            type="number"
+            name="high"
+            min="0"
+            step="1"
+            [ngModel]="rangeHigh()"
+            (ngModelChange)="rangeHigh.set($event)"
+          />
+        </label>
+        <label pdz-field label="Lowest Cost" required>
+          <input
+            pdz-input
+            type="number"
+            name="low"
+            min="0"
+            step="1"
+            [ngModel]="rangeLow()"
+            (ngModelChange)="rangeLow.set($event)"
+          />
+        </label>
+      </div>
+      @if (rangeError(); as error) {
+        <span class="tier-dialog__message tier-dialog__message--error" role="alert">{{ error }}</span>
       }
-    </label>
-  </div>
+    }
+    @case ("list") {
+      <label pdz-field label="Tiers" required>
+        <textarea
+          pdz-input
+          name="list"
+          rows="8"
+          spellcheck="false"
+          placeholder="S, 18&#10;A, 14&#10;B, 10"
+          [ngModel]="listText()"
+          (ngModelChange)="listText.set($event)"
+        ></textarea>
+        @if (listError(); as error) {
+          <span pdz-error>{{ error }}</span>
+        } @else {
+          <span pdz-hint>One per line; a cost after a comma.</span>
+        }
+      </label>
+    }
+  }
+
+  @if (activeMode() !== "one") {
+    @if (bulkEmptyError(); as error) {
+      <span class="tier-dialog__message tier-dialog__message--error" role="alert">{{ error }}</span>
+    } @else if (bulk().skipped > 0) {
+      <span class="tier-dialog__message">
+        Skips {{ bulk().skipped }} already in the list.
+      </span>
+    }
+  }
 
   <div class="pdz-dialog-actions">
     <button
@@ -40,8 +123,6 @@
     >
       Cancel
     </button>
-    <button pdz-button type="submit" [disabled]="form.invalid">
-      {{ isAddMode ? "Add Tier" : "Save Changes" }}
-    </button>
+    <button pdz-button type="submit">{{ submitLabel() }}</button>
   </div>
 </form>

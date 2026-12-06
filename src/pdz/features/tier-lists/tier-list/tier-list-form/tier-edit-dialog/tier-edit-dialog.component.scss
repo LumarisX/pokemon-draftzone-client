@@ -4,12 +4,23 @@
   display: block;
 }
 
-.details-container {
+.tier-dialog {
   display: flex;
   flex-direction: column;
   gap: pdz.space(md);
-}
 
-.form-field-full-width {
-  width: 100%;
+  &__range {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: pdz.space(md);
+  }
+
+  &__message {
+    @include pdz.text(label);
+    color: pdz.color(on-surface-muted);
+
+    &--error {
+      color: pdz.color(danger);
+    }
+  }
 }
