@@ -109,13 +109,13 @@ $tones: (
 }
 
 :host([data-size="md"].pdz-badge--dot) {
-  width: 0.55rem;
-  height: 0.55rem;
+  width: 0.625rem;
+  height: 0.625rem;
 }
 
 :host([data-size="sm"].pdz-badge--dot) {
-  width: 0.4rem;
-  height: 0.4rem;
+  width: 0.5rem;
+  height: 0.5rem;
 }
 
 :host(.pdz-badge--floating) {
@@ -127,7 +127,9 @@ $tones: (
 }
 
 :host(.pdz-badge--dot.pdz-badge--floating) {
-  transform: translate(15%, -15%);
+  top: pdz.space(2xs);
+  inset-inline-end: pdz.space(2xs);
+  transform: none;
 }
 
 @media (forced-colors: active) {

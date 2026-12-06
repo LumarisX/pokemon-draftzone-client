@@ -37,14 +37,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         items: [
           'A new design across the whole site, cleaner and more consistent on desktop and mobile',
           'The navbar is now My Dashboard, Leagues, Tier Lists, Planner and Tools',
-          'The draft board was reworked with a pick ticker, a lock-in queue and auto-picks',
-          'Draft boards and league pages update live without reloading',
           'The replay analyzer was rebuilt to be more accurate, with a KO timeline and history',
-          'Tournament scores now come from the new replay analyzer',
+          'Scores now come from the new replay analyzer',
           'Pokémon Search and Pokémon summaries got a refresh',
           'The planner switches views from a dropdown and works with league drafts',
           'Completed drafts now live on your Profile',
-          'Old My Drafts links open the same pages under My Dashboard',
         ],
       },
       {
