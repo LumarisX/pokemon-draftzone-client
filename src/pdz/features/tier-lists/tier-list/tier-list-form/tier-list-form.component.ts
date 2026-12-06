@@ -151,7 +151,6 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   ruleset = signal<string | undefined>(undefined);
   meta = signal<TierListMeta | null>(null);
   loadFailed = signal(false);
-  logNote = signal('');
   readonly unlocked = signal(false);
   readonly draftLock = DRAFT_RULES_LOCK;
   readonly showLock = computed(() => !!this.meta()?.locked);
@@ -160,7 +159,6 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly exporter = inject(TierListExportService);
   private readonly league = inject(LeagueZoneService);
-  readonly isTournamentCopy = computed(() => !!this.meta()?.tournament);
   readonly canShare = computed(() => {
     const meta = this.meta();
     return !!meta && !meta.tournament && meta.access === 'manage';
@@ -1052,7 +1050,6 @@ export class TierListFormComponent implements OnInit, OnDestroy {
         payload,
         {
           ...(meta && { version: meta.version }),
-          ...(this.logNote().trim() && { reason: this.logNote().trim() }),
           ...(this.unlocked() && { unlocked: true }),
         },
         meta?.slug,
@@ -1063,7 +1060,6 @@ export class TierListFormComponent implements OnInit, OnDestroy {
           this.isLoading.set(false);
           this.savedHistoryDepth = this.undoStack.length;
           this.hasUnsavedChanges.set(false);
-          this.logNote.set('');
           this.unlocked.set(false);
           if (meta) this.meta.set({ ...meta, version: response.version });
           if (response.merged) this.loadTierList();

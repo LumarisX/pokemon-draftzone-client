@@ -366,7 +366,6 @@ export class TierListService {
     options: {
       version?: number;
       kind?: 'edit' | 'import';
-      reason?: string;
       unlocked?: boolean;
     } = {},
     slug?: string,

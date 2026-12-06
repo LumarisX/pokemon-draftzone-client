@@ -13,7 +13,8 @@ A `waiting` empty state on a tournament page uses `waitingMessage()` from
 
 Every organizer change (settings, rules, tier list, pools, sign-up approvals, team moves)
 lands in its **Log** (`/log`, rail Reference group) from creation on, with no "once live"
-gate; give organizers a note field on those actions, not a separate dialog. Each entry type
+gate; give organizers a note field on those actions, not a separate dialog. The tier list
+editor has none (owner, 2026-12-06): its log entry's diff says enough. Each entry type
 has a server-set minimum reader (public, coach, organizer); the page marks entries above
 public with a lock chip and needs no change for a new type. The Log page
 filters by search plus tag chips, and tags come from the server (`TYPE_TAGS`), so a new log

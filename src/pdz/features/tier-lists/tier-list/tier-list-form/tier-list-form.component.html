@@ -113,19 +113,6 @@
         </pdz-select>
       </div>
 
-      @if (isTournamentCopy() && hasUnsavedChanges()) {
-        <input
-          pdz-input
-          size="sm"
-          class="toolbar__note"
-          maxlength="300"
-          aria-label="Note for the tournament log"
-          placeholder="Note for the log (optional)"
-          [ngModel]="logNote()"
-          (ngModelChange)="logNote.set($event)"
-        />
-      }
-
       <button
         pdz-button
         [disabled]="!hasUnsavedChanges()"
