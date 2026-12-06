@@ -12,7 +12,7 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    date: '2026-12-06T18:00:00-08:00',
+    date: '2026-12-06T11:00:00-08:00',
     title: 'A Whole New DraftZone',
     description:
       'DraftZone has been rebuilt from the ground up with a fresh look, a personal dashboard and a real home for leagues. This lays the groundwork for a big release later this month!',

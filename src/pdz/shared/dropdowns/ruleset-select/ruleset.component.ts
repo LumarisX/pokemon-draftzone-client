@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { DataService } from '@pdz/core/services/data.service';
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
@@ -32,6 +33,7 @@ export class RulesetSelectComponent implements ControlValueAccessor {
   protected readonly rulesets = signal<OptionGroup[]>([]);
   protected readonly selected = signal<string | undefined>(undefined);
   protected readonly disabled = signal(false);
+  protected readonly loadError = signal<string | null>(null);
 
   private onTouched: () => void = () => {};
   private onChange: (value: string | undefined) => void = () => {};
@@ -40,13 +42,16 @@ export class RulesetSelectComponent implements ControlValueAccessor {
     inject(DataService)
       .getRulesets()
       .pipe(takeUntilDestroyed())
-      .subscribe((rulesets) => {
-        this.rulesets.set(rulesets);
-        const first = rulesets[0]?.[1][0]?.id;
-        if (!this.selected() && first) {
-          this.selected.set(first);
-          this.onChange(first);
-        }
+      .subscribe({
+        next: (rulesets) => {
+          this.rulesets.set(rulesets);
+          const first = rulesets[0]?.[1][0]?.id;
+          if (!this.selected() && first) {
+            this.selected.set(first);
+            this.onChange(first);
+          }
+        },
+        error: (err) => this.loadError.set(apiErrorMessage(err, 'Could not load rulesets.')),
       });
   }
 

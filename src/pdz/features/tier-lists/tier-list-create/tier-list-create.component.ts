@@ -1,16 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { catchError, of } from 'rxjs';
 import { TIER_LIST_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
-import { DataService } from '@pdz/core/services/data.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
-import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
-import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
+import { FormatSelectComponent } from '@pdz/shared/dropdowns/format-select/format.component';
+import { RulesetSelectComponent } from '@pdz/shared/dropdowns/ruleset-select/ruleset.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { ChoiceCardComponent } from '@pdz/shared/inputs/choice-cards/choice-card.component';
 import { ChoiceCardsComponent } from '@pdz/shared/inputs/choice-cards/choice-cards.component';
@@ -24,12 +21,6 @@ import {
   TierListPickerComponent,
   TierListPickerData,
 } from '../tier-list-picker/tier-list-picker.component';
-import { TierListOwnerFieldComponent } from '../tier-list-owner/tier-list-owner-field.component';
-import {
-  leagueOf,
-  PERSONAL_OWNER,
-  TierListOwnersService,
-} from '../tier-list-owner/tier-list-owners.service';
 import { TierListService } from '../tier-list.service';
 
 type Start = 'scratch' | 'copy' | 'import';
@@ -46,19 +37,17 @@ type Start = 'scratch' | 'copy' | 'import';
     ChoiceCardsComponent,
     FieldComponent,
     FieldHintDirective,
+    FormatSelectComponent,
     InputDirective,
     PageComponent,
     PageHeaderComponent,
-    SelectComponent,
-    SelectOptionComponent,
-    TierListOwnerFieldComponent,
+    RulesetSelectComponent,
   ],
   templateUrl: './tier-list-create.component.html',
   styleUrl: './tier-list-create.component.scss',
 })
 export class TierListCreateComponent {
   private readonly tierListService = inject(TierListService);
-  private readonly dataService = inject(DataService);
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   private readonly dialogs = inject(DialogService);
@@ -68,20 +57,7 @@ export class TierListCreateComponent {
   protected readonly start = signal<Start>('scratch');
   protected readonly source = signal<PickedTierList | null>(null);
   protected readonly copyName = signal('');
-  protected readonly owner = signal(PERSONAL_OWNER);
-  protected readonly leagues = toSignal(inject(TierListOwnersService).leagues(), {
-    initialValue: [],
-  });
-
-  protected readonly formats = toSignal(
-    this.dataService.getFormatsLegacy().pipe(catchError(() => of([]))),
-    { initialValue: [] as string[] },
-  );
-
-  protected readonly rulesets = toSignal(
-    this.dataService.getRulesetsLegacy().pipe(catchError(() => of([]))),
-    { initialValue: [] as string[] },
-  );
+  protected readonly copyTried = signal(false);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
@@ -107,31 +83,32 @@ export class TierListCreateComponent {
     >(TierListPickerComponent, {
       heading: 'Copy a Tier List',
       size: 'md',
-      data: { intro: 'Your copy starts as an exact match. Change anything; the original stays as it was.' },
+      data: { intro: 'Change your copy freely; the original stays as it was.' },
     }).closed;
     if (!picked) return;
     this.source.set(picked);
     this.copyName.set(`${picked.name} (copy)`);
+    this.copyTried.set(false);
   }
 
   protected copy(): void {
     const source = this.source();
     if (!source || this.saving()) return;
+    const name = this.copyName().trim();
+    if (!name) {
+      this.copyTried.set(true);
+      return;
+    }
     this.saving.set(true);
-    this.tierListService
-      .fork(source.slug, {
-        name: this.copyName().trim() || undefined,
-        league: leagueOf(this.owner()),
-      })
-      .subscribe({
-        next: (created) => {
-          this.router.navigate(['/', TIER_LIST_PATH, created.slug, 'edit']);
-        },
-        error: (err) => {
-          this.saving.set(false);
-          this.toasts.error(apiErrorMessage(err, 'Could not copy that tier list.'));
-        },
-      });
+    this.tierListService.fork(source.slug, { name }).subscribe({
+      next: (created) => {
+        this.router.navigate(['/', TIER_LIST_PATH, created.slug, 'edit']);
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.toasts.error(apiErrorMessage(err, 'Could not copy that tier list.'));
+      },
+    });
   }
 
   protected submit(): void {
@@ -149,7 +126,6 @@ export class TierListCreateComponent {
         description: value.description.trim() || undefined,
         format: value.format,
         ruleset: value.ruleset,
-        league: leagueOf(this.owner()),
       })
       .subscribe({
         next: (created) => {

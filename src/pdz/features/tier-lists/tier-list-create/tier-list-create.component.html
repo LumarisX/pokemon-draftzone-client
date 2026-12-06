@@ -1,121 +1,88 @@
 <pdz-page type="form">
-  <div class="create">
-    <pdz-page-header
-      title="New Tier List"
-      subtitle="Start from nothing, copy a list you like, or bring in the sheet you already have."
-      [backLink]="['/', tierListPath]"
-      backLabel="Your Tier Lists"
+  <pdz-page-header
+    title="New Tier List"
+    help="A tier list sets what each Pokémon costs in a draft."
+    [backLink]="['/', tierListPath]"
+    backLabel="Your Tier Lists"
+  />
+
+  <pdz-choice-cards
+    aria-label="How to start"
+    [ngModel]="start()"
+    (ngModelChange)="choose($event)"
+  >
+    <pdz-choice-card
+      value="scratch"
+      icon="add_box"
+      label="Start from Scratch"
+      description="Pick a format and ruleset, then place each Pokémon yourself."
     />
+    <pdz-choice-card
+      value="copy"
+      icon="call_split"
+      label="Copy a List"
+      description="Start from one of your lists, your league's, or a public one."
+    />
+    <pdz-choice-card
+      value="import"
+      icon="upload_file"
+      label="Import a Sheet"
+      description="Paste from Google Sheets or Excel, upload a CSV, or link one."
+      note="Fastest if your league already has one"
+    />
+  </pdz-choice-cards>
 
-    <pdz-choice-cards
-      aria-label="How to start"
-      [ngModel]="start()"
-      (ngModelChange)="choose($event)"
-    >
-      <pdz-choice-card
-        value="scratch"
-        icon="add_box"
-        label="Start from Scratch"
-        description="Pick a format and ruleset, then place each Pokémon yourself."
-      />
-      <pdz-choice-card
-        value="copy"
-        icon="call_split"
-        label="Copy a List"
-        description="Start from one of your lists, your league's, or a public one."
-      />
-      <pdz-choice-card
-        value="import"
-        icon="upload_file"
-        label="Import a Sheet"
-        description="Paste cells from Google Sheets or Excel, upload a CSV, or link a shared sheet."
-        note="Fastest if your league already has one"
-      />
-    </pdz-choice-cards>
-
-    @if (start() === 'scratch') {
-      <form [formGroup]="form" (ngSubmit)="submit()">
-        <pdz-card padding="lg">
-          <div class="create__stack">
-            <label pdz-field label="Name" required>
-              <input
-                pdz-input
-                type="text"
-                maxlength="100"
-                placeholder="TBPL S12 Tiers"
-                formControlName="name"
-              />
-            </label>
-
-            <label pdz-field label="Description">
-              <textarea
-                pdz-input
-                rows="3"
-                maxlength="500"
-                formControlName="description"
-              ></textarea>
-              <span pdz-hint>Shown to anyone who can see the list.</span>
-            </label>
-
-            <div class="create__row">
-              <div pdz-field label="Format" required>
-                <pdz-select
-                  aria-label="Format"
-                  placeholder="Choose a format…"
-                  searchable
-                  formControlName="format"
-                >
-                  @for (option of formats(); track option) {
-                    <pdz-option [value]="option" [label]="option" />
-                  }
-                </pdz-select>
-              </div>
-
-              <div pdz-field label="Ruleset" required>
-                <pdz-select
-                  aria-label="Ruleset"
-                  placeholder="Choose a ruleset…"
-                  searchable
-                  formControlName="ruleset"
-                >
-                  @for (option of rulesets(); track option) {
-                    <pdz-option [value]="option" [label]="option" />
-                  }
-                </pdz-select>
-              </div>
-            </div>
-
-            @if (leagues().length) {
-              <pdz-tier-list-owner-field [leagues]="leagues()" [(owner)]="owner" />
-            }
-
-            <p class="create__note">
-              The ruleset decides which Pokémon are legal. New lists start private.
-            </p>
-          </div>
-        </pdz-card>
-
-        <div class="create__actions">
-          <button
-            pdz-button
-            type="submit"
-            [loading]="saving()"
-            [disabled]="form.invalid || saving()"
-          >
-            Create Tier List
-          </button>
-        </div>
-      </form>
-    }
-
-    @if (start() === 'copy') {
+  @if (start() === 'scratch') {
+    <form class="create" [formGroup]="form" (ngSubmit)="submit()">
       <pdz-card padding="lg">
         <div class="create__stack">
-          @if (source(); as picked) {
+          <label
+            pdz-field
+            label="Name"
+            required
+            [error]="form.controls.name.touched && form.controls.name.invalid ? 'Give the list a name.' : null"
+          >
+            <input
+              pdz-input
+              type="text"
+              maxlength="100"
+              placeholder="TBPL S12 Tiers"
+              formControlName="name"
+            />
+          </label>
+
+          <label pdz-field label="Description">
+            <textarea
+              pdz-input
+              rows="3"
+              maxlength="500"
+              formControlName="description"
+            ></textarea>
+            <span pdz-hint>Shown to anyone who can see the list.</span>
+          </label>
+
+          <div class="create__row">
+            <pdz-format-select formControlName="format" />
+            <pdz-ruleset-select formControlName="ruleset" />
+          </div>
+        </div>
+      </pdz-card>
+
+      <div class="create__actions">
+        <button pdz-button type="submit" [loading]="saving()">Create Tier List</button>
+      </div>
+    </form>
+  }
+
+  @if (start() === 'copy') {
+    @if (source(); as picked) {
+      <form class="create" (ngSubmit)="copy()">
+        <pdz-card padding="lg">
+          <div class="create__stack">
             <div class="create__source">
               <div>
                 <p class="create__source-name">{{ picked.name }}</p>
-                <p class="create__note">
+                <p class="create__meta">
                   @if (picked.authorName) {
                     by {{ picked.authorName }} ·
                   }
@@ -124,6 +91,7 @@
               </div>
               <button
                 pdz-button
+                type="button"
                 size="sm"
                 variant="outlined"
                 color="neutral"
@@ -133,42 +101,38 @@
               </button>
             </div>
 
-            <label pdz-field label="Name for Your Copy" required>
+            <label
+              pdz-field
+              label="Name for Your Copy"
+              required
+              [error]="copyTried() && !copyName().trim() ? 'Give the copy a name.' : null"
+            >
               <input
                 pdz-input
+                name="copyName"
                 maxlength="100"
                 [ngModel]="copyName()"
                 (ngModelChange)="copyName.set($event)"
               />
             </label>
+          </div>
+        </pdz-card>
 
-            @if (leagues().length) {
-              <pdz-tier-list-owner-field [leagues]="leagues()" [(owner)]="owner" />
-            }
-          } @else {
-            <p class="create__note">Choose the list to copy.</p>
-            <div>
-              <button pdz-button variant="outlined" color="neutral" (click)="pickSource()">
-                Choose a List
-              </button>
-            </div>
-          }
-        </div>
-      </pdz-card>
-
-      @if (source()) {
         <div class="create__actions">
-          <button
-            pdz-button
-            icon="call_split"
-            [loading]="saving()"
-            [disabled]="!copyName().trim() || saving()"
-            (click)="copy()"
-          >
+          <button pdz-button type="submit" icon="call_split" [loading]="saving()">
             Make a Copy
           </button>
         </div>
-      }
+      </form>
+    } @else {
+      <pdz-card padding="lg">
+        <div class="create__pick">
+          <p class="create__meta">Choose the list to copy.</p>
+          <button pdz-button type="button" variant="outlined" color="neutral" (click)="pickSource()">
+            Choose a List
+          </button>
+        </div>
+      </pdz-card>
     }
-  </div>
+  }
 </pdz-page>

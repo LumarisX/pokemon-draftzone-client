@@ -7,7 +7,7 @@
 .create {
   display: flex;
   flex-direction: column;
-  gap: pdz.layout(section-gap);
+  gap: pdz.layout(stack);
 }
 
 .create__stack {
@@ -26,13 +26,14 @@
   }
 }
 
-.create__note {
+.create__meta {
   @include pdz.text(meta);
   margin: 0;
   color: pdz.color(on-surface-muted);
 }
 
-.create__source {
+.create__source,
+.create__pick {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -48,5 +49,4 @@
 .create__actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: pdz.layout(stack);
 }
