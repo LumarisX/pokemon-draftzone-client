@@ -126,6 +126,12 @@ interface DraftPickUpdatedEvent {
   stuckTeams?: League.StuckTeam[];
 }
 
+interface DraftCompletedEvent {
+  poolSlug: string;
+  canDraftCounts?: Record<string, number>;
+  stuckTeams?: League.StuckTeam[];
+}
+
 type DraftStatus = 'PRE_DRAFT' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED';
 
 interface DraftStatusEvent {
@@ -448,6 +454,7 @@ export class LeagueDraftComponent
           'Teams draft one Pokémon per turn, in the order shown, until every roster is full.',
           'On your turn, Draft takes the Pokémon right away.',
           'Queue picks for later turns, with backups in case someone takes your first choice. When your turn comes, the first one still available is drafted for you, but only from picks you lock in.',
+          'Missed picks can be made up any time after the last turn.',
           ...limits,
         ]
       : [
@@ -548,17 +555,7 @@ export class LeagueDraftComponent
     );
   });
 
-  readonly waitingOnOwedPicks = computed(() => {
-    const { roundCount, sequentialTurns } = this.settings();
-    const pick = this.currentPick();
-    return (
-      this.isInProgress() &&
-      sequentialTurns &&
-      roundCount > 0 &&
-      !!pick &&
-      pick.round >= roundCount
-    );
-  });
+  readonly isCompleted = computed(() => this.status() === 'COMPLETED');
 
   readonly myOwedPicks = computed(() => {
     const counts = this.canDraftCounts();
@@ -574,7 +571,8 @@ export class LeagueDraftComponent
   });
 
   readonly canDraft = computed(
-    () => this.isInProgress() && this.draftableCount() > 0,
+    () =>
+      (this.isInProgress() || this.isCompleted()) && this.draftableCount() > 0,
   );
 
   readonly unmetTierRequirements = computed(() => {
@@ -600,8 +598,9 @@ export class LeagueDraftComponent
 
   readonly pickMode = computed<DraftPickMode>(() => {
     const team = this.savedTeam();
-    if (!this.isInProgress() || !team?.isCoach) return null;
+    if (!team?.isCoach) return null;
     if (this.canDraft()) return 'draft';
+    if (!this.isInProgress()) return null;
     return this.settings().sequentialTurns && team.picks.length
       ? 'queue'
       : null;
@@ -1160,8 +1159,10 @@ export class LeagueDraftComponent
         this.loadDraftDetails();
     });
 
-    this.forThisPool<{ poolSlug: string }>('league.draft.completed', () => {
+    this.forThisPool<DraftCompletedEvent>('league.draft.completed', (data) => {
       this.status.set('COMPLETED');
+      this.canDraftCounts.set(data.canDraftCounts ?? {});
+      this.stuckTeams.set(data.stuckTeams ?? []);
       if (this.settings().picksBlind) this.loadDraftDetails();
     });
   }

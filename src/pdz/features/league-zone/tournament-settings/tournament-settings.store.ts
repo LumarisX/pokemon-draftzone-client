@@ -766,15 +766,15 @@ export class TournamentSettingsStore {
     );
   }
 
-  setCompleted(completed: boolean): Observable<unknown> {
+  completeTournament(): Observable<unknown> {
     this.saving.set(true);
     this.saveError.set(null);
-    return this.manage.updateTournamentSettings({ completed }).pipe(
+    return this.manage.transitionPhase('complete').pipe(
       tap({
         next: () => {
           const apply = (value: SettingsValue): SettingsValue => ({
             ...value,
-            completed,
+            completed: true,
           });
           this.savedValue.update(apply);
           this.draftValue.update(apply);
@@ -782,12 +782,7 @@ export class TournamentSettingsStore {
         },
         error: (err) => {
           this.saveError.set(
-            apiErrorMessage(
-              err,
-              completed
-                ? 'Could not complete the tournament.'
-                : 'Could not reopen the tournament.',
-            ),
+            apiErrorMessage(err, 'Could not complete the tournament.'),
           );
           this.saving.set(false);
         },
@@ -876,7 +871,6 @@ export class TournamentSettingsStore {
         ? { description: v.description || undefined }
         : {}),
       ...(touched('logo') ? { logo: v.logo } : {}),
-      ...(touched('completed') ? { completed: v.completed } : {}),
       ...(touched('signUpDeadline')
         ? { signUpDeadline: fromLocalInput(v.signUpDeadline) }
         : {}),

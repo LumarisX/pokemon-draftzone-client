@@ -127,20 +127,33 @@ export class FinalResultsPageComponent {
     ]),
   );
 
-  protected readonly warnings = computed(() => {
-    const results = this.results();
-    if (!results) return [];
-    const warnings: string[] = [];
-    if (results.pendingReports)
-      warnings.push(
-        `${plural(results.pendingReports, 'report is', 'reports are')} still waiting for your approval.`,
-      );
-    if (results.unplayed)
-      warnings.push(
-        `${plural(results.unplayed, 'match has', 'matches have')} no result yet.`,
-      );
-    return warnings;
+  protected readonly unresolved = computed(() =>
+    (this.results()?.unresolved ?? []).map((matchup) => ({
+      ...matchup,
+      link: [...this.tournamentBase(), 'matchups', matchup.slug],
+    })),
+  );
+
+  protected readonly unresolvedHeading = computed(
+    () =>
+      `${plural(this.unresolved().length, 'match has', 'matches have')} no result yet.`,
+  );
+
+  protected readonly pendingNote = computed(() => {
+    const pending = this.results()?.pendingReports ?? 0;
+    return pending
+      ? `${plural(pending, 'report is', 'reports are')} still waiting for your approval.`
+      : null;
   });
+
+  protected readonly stillDrafting = computed(() => {
+    const phase = this.results()?.phase;
+    return !!phase && phase !== 'matches' && phase !== 'completed';
+  });
+
+  protected readonly canComplete = computed(
+    () => !this.stillDrafting() && this.unresolved().length === 0,
+  );
 
   constructor() {
     this.load();
@@ -162,39 +175,17 @@ export class FinalResultsPageComponent {
   }
 
   protected async complete(): Promise<void> {
-    const warnings = this.warnings();
-    if (warnings.length) {
-      const confirmed = await this.dialog.confirm('Complete with matches open?', {
-        message: `${warnings.join(' ')} They won't count toward the final placements.`,
-        confirmLabel: 'Complete Anyway',
-        confirmColor: 'danger',
-      });
-      if (!confirmed) return;
-    }
-    this.store.setCompleted(true).subscribe({
-      next: () => {
-        this.toast.success('Tournament completed. Its champions are in the Hall of Fame.');
-        this.load();
-      },
-      error: () =>
-        this.toast.error(this.store.saveError() ?? 'Could not complete the tournament.'),
-    });
-  }
-
-  protected async reopen(): Promise<void> {
-    const confirmed = await this.dialog.confirm('Reopen this tournament?', {
-      message:
-        'Its placements come out of the Hall of Fame and results and settings unlock. Completing it again records the placements fresh.',
-      confirmLabel: 'Reopen',
-      confirmColor: 'danger',
+    const confirmed = await this.dialog.confirm('Complete this tournament?', {
+      message: 'Placements become final. A completed tournament cannot be reopened.',
+      confirmLabel: 'Complete Tournament',
     });
     if (!confirmed) return;
-    this.store.setCompleted(false).subscribe({
-      next: () => {
+    this.store.completeTournament().subscribe({
+      next: () => this.load(),
+      error: () => {
+        this.toast.error(this.store.saveError() ?? 'Could not complete the tournament.');
         this.load();
       },
-      error: () =>
-        this.toast.error(this.store.saveError() ?? 'Could not reopen the tournament.'),
     });
   }
 }

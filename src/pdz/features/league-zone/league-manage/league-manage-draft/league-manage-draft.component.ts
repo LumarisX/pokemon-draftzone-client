@@ -126,12 +126,11 @@ const STATUS_TONES: Record<DraftStatus, ChipTone> = {
   COMPLETED: 'neutral',
 };
 
-type DraftStateAction = 'play' | 'pause' | 'reopen' | 'finish';
+type DraftStateAction = 'play' | 'pause' | 'finish';
 
 const STATE_FAILURES: Record<DraftStateAction, string> = {
   play: 'Could not start the draft.',
   pause: 'Could not pause the draft.',
-  reopen: 'Could not reopen the draft.',
   finish: 'Could not finish the draft.',
 };
 
@@ -285,17 +284,6 @@ export class LeagueManageDraftComponent implements OnInit {
     );
   });
 
-  readonly waitingOnOwedPicks = computed(() => {
-    const pick = this.currentPick();
-    return (
-      this.status() === 'IN_PROGRESS' &&
-      this.settings().sequentialTurns &&
-      !!pick &&
-      this.roundCount() > 0 &&
-      pick.round >= this.roundCount()
-    );
-  });
-
   readonly owedPicks = computed(() =>
     Object.entries(this.canDraftCounts()).flatMap(([teamId, count]) => {
       const team = this.teamsById().get(teamId);
@@ -311,18 +299,19 @@ export class LeagueManageDraftComponent implements OnInit {
 
   readonly clockStuckReason = computed(() => {
     const turn = this.currentTurn();
-    if (!turn) return null;
+    if (!turn || this.status() !== 'IN_PROGRESS') return null;
     return this.stuckTeams().find((entry) => entry.teamId === turn.team.id)?.reason ?? null;
   });
 
-  readonly stuckSummary = computed(() =>
-    this.stuckTeams()
+  readonly stuckSummary = computed(() => {
+    const onClock = this.clockStuckReason() ? this.currentTurn()?.team.id : undefined;
+    return this.stuckTeams()
       .flatMap((entry) => {
         const team = this.teamsById().get(entry.teamId);
-        return team ? [team.name] : [];
+        return team && team.id !== onClock ? [team.name] : [];
       })
-      .join(', '),
-  );
+      .join(', ');
+  });
 
   ngOnInit(): void {
     this.tierListService
@@ -505,24 +494,13 @@ export class LeagueManageDraftComponent implements OnInit {
   }
 
   async finishDraft(): Promise<void> {
-    const short = this.owedSummary();
     const confirmed = await this.dialogs.confirm('Finish Draft', {
-      message: short
-        ? `These teams still owe picks and will be left short: ${short}. The draft is marked complete.`
-        : 'The draft is marked complete.',
+      message:
+        'The turn order ends now. Teams left short make up their picks any time.',
       confirmLabel: 'Finish Draft',
       confirmColor: 'danger',
     });
     if (confirmed) this.setState('finish');
-  }
-
-  async reopenDraft(): Promise<void> {
-    const confirmed = await this.dialogs.confirm('Reopen Draft', {
-      message:
-        'The draft comes back paused with no clock running. Coaches can pick again once you press play.',
-      confirmLabel: 'Reopen',
-    });
-    if (confirmed) this.setState('reopen');
   }
 
   toggleNoTimer(): void {

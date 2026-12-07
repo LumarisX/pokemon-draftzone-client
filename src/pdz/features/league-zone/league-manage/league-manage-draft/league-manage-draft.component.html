@@ -27,24 +27,23 @@
         · {{ left }} left
       }
     </span>
-  } @else if (waitingOnOwedPicks()) {
-    <span pdz-page-header-detail class="manage-draft__clock">
-      Every turn has been taken
-      @if (owedSummary(); as owed) {
-        · waiting on owed picks from {{ owed }}
-      }
-      @if (stuckSummary(); as stuck) {
-        · {{ stuck }} can't finish their roster
-      }
-    </span>
   } @else if (status() === "PAUSED") {
     <span pdz-page-header-detail class="manage-draft__clock"
       >Clock is stopped — press play to resume</span
     >
+  } @else if (status() === "COMPLETED" && owedSummary(); as owed) {
+    <span pdz-page-header-detail class="manage-draft__clock"
+      >Picks to make up: {{ owed }}</span
+    >
+  }
+  @if (status() !== "PRE_DRAFT" && stuckSummary(); as stuck) {
+    <span pdz-page-header-detail class="manage-draft__clock manage-draft__clock--stuck"
+      >{{ stuck }} can't finish their roster</span
+    >
   }
 
   <div pdz-page-header-actions>
-    @if (waitingOnOwedPicks()) {
+    @if (status() === "IN_PROGRESS" || status() === "PAUSED") {
       <button pdz-button icon="flag" (click)="finishDraft()">
         Finish Draft
       </button>
@@ -58,17 +57,7 @@
         pdzTooltip="Pause draft"
         (click)="setState('pause')"
       ></button>
-    } @else if (status() === "COMPLETED") {
-      <button
-        pdz-button
-        variant="outlined"
-        color="neutral"
-        icon="restart_alt"
-        (click)="reopenDraft()"
-      >
-        Reopen Draft
-      </button>
-    } @else {
+    } @else if (status() !== "COMPLETED") {
       <button
         pdz-button
         iconOnly

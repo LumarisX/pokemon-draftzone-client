@@ -56,7 +56,9 @@ Results, Trades, Reports, Settings.
   Unlock. A completed tournament is read-only, with one bar pointing to Final Results. No
   warning banners on the page.
 - Completing a tournament goes only through the Final Results review page
-  (`manage/final-results`, `store.setCompleted`), never a settings toggle; the server
+  (`manage/final-results`, `store.completeTournament`, the `complete` phase move),
+  never a settings toggle. It is final (no Reopen) and blocked, not confirmed past, while
+  any paired match lacks a result; the page lists those matches as links. The server
   snapshots each team's placement, record and MVP, and the league's Hall of Fame
   (`/leagues/:league/hall-of-fame`) reads that snapshot.
 - Organizers swap, start or pull a tournament's tier list from the settings Tier List

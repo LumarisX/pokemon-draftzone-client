@@ -349,11 +349,17 @@ export class LeagueManageService {
     matchSettings?: { chat: boolean; coachReporting: boolean };
     unlocked?: ('draft' | 'standings')[];
     reason?: string;
-    completed?: boolean;
   }) {
     return this.apiService.patch<{ message: string }>(
       `leagues/${this.leagueZoneService.leagueSlug()}/tournaments/${this.leagueZoneService.tournamentSlug()}/settings`,
       settings,
+    );
+  }
+
+  transitionPhase(action: League.PhaseTransition, reason?: string) {
+    return this.apiService.post<{ phase: League.TournamentLifecyclePhase }>(
+      `leagues/${this.leagueZoneService.leagueSlug()}/tournaments/${this.leagueZoneService.tournamentSlug()}/phase`,
+      { action, ...(reason ? { reason } : {}) },
     );
   }
 

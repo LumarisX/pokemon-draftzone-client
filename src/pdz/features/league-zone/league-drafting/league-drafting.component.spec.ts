@@ -162,6 +162,27 @@ describe('LeagueDraftComponent', () => {
     expect(component.pickMode()).toBe('queue');
   });
 
+  it('offers Draft for picks to make up once the draft is complete', () => {
+    setup(
+      details({
+        status: 'COMPLETED',
+        currentPick: { round: 3, position: 0 },
+        canDraftCounts: { me: 2 },
+      }),
+    );
+    expect(component.pickMode()).toBe('draft');
+    expect(component.myOwedPicks()).toBe(2);
+    setup(details({ status: 'COMPLETED', canDraftCounts: {} }));
+    expect(component.pickMode()).toBeNull();
+  });
+
+  it('picks up owed picks when the draft completes live', () => {
+    setup(offTheClock());
+    emit('league.draft.completed', { canDraftCounts: { me: 1 } });
+    expect(component.isCompleted()).toBe(true);
+    expect(component.pickMode()).toBe('draft');
+  });
+
   it('offers nothing while viewing another team', async () => {
     setup(offTheClock());
     await component.viewTeam(component.teams()[0]);

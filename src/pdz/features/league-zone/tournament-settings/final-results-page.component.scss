@@ -46,6 +46,15 @@
   @include pdz.text(body-sm);
 }
 
+.final__unresolved {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .final__warning-link {
   color: inherit;
   @include pdz.text(body-sm-strong);

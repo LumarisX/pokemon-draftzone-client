@@ -443,6 +443,27 @@ export namespace League {
 
   export type SeasonMvp = { id: string; name: string; kills: number };
 
+  export type TournamentLifecyclePhase =
+    | 'setup'
+    | 'signups'
+    | 'roster-locked'
+    | 'drafting'
+    | 'matches'
+    | 'completed';
+
+  export type PhaseTransition =
+    | 'open-signups'
+    | 'return-to-setup'
+    | 'lock-roster'
+    | 'unlock-roster'
+    | 'complete';
+
+  export type UnresolvedMatchup = {
+    slug: string;
+    round: string | null;
+    teams: [string, string];
+  };
+
   export type FinalPlacement = {
     teamSlug: string;
     name: string;
@@ -462,8 +483,9 @@ export namespace League {
     name: string;
     logo: string | null;
     completedAt: string | null;
+    phase: TournamentLifecyclePhase;
     hasBracket: boolean;
-    unplayed: number;
+    unresolved: UnresolvedMatchup[];
     pendingReports: number;
     results: (FinalPlacement & {
       of: number;

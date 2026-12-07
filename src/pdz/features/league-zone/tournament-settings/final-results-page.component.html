@@ -44,13 +44,28 @@
       }
       @default {
         @if (rows().length) {
-          @if (!completed() && warnings().length) {
+          @if (!completed() && (unresolved().length || pendingNote())) {
             <pdz-card color="warning" padding="md">
               <div class="final__warning">
                 <pdz-icon name="warning" [size]="20" aria-hidden="true" />
                 <div class="final__warning-text">
-                  @for (warning of warnings(); track warning) {
-                    <p class="final__warning-line">{{ warning }}</p>
+                  @if (unresolved().length) {
+                    <p class="final__warning-line">{{ unresolvedHeading() }}</p>
+                    <ul class="final__unresolved">
+                      @for (matchup of unresolved(); track matchup.slug) {
+                        <li>
+                          <a class="final__warning-link" [routerLink]="matchup.link">
+                            @if (matchup.round) {
+                              {{ matchup.round }}:
+                            }
+                            {{ matchup.teams[0] }} vs {{ matchup.teams[1] }}
+                          </a>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (pendingNote(); as note) {
+                    <p class="final__warning-line">{{ note }}</p>
                   }
                   <a class="final__warning-link" routerLink="../results">
                     Go to Results
@@ -138,31 +153,23 @@
           <pdz-card padding="lg">
             <div class="final__confirm">
               @if (completed()) {
-                <p class="final__confirm-text">
-                  These placements are locked in. Reopen the tournament to fix a
-                  result; completing it again records the placements fresh.
-                </p>
-                <button
-                  pdz-button
-                  type="button"
-                  variant="outlined"
-                  color="neutral"
-                  [loading]="store.saving()"
-                  (click)="reopen()"
-                >
-                  Reopen Tournament
-                </button>
+                <p class="final__confirm-text">These placements are final.</p>
               } @else {
                 <p class="final__confirm-text">
-                  Completing the tournament saves these placements, adds the top
-                  three to the league's Hall of Fame, moves the season to
-                  Completed on every coach's profile, and locks results and
-                  settings. You can reopen it later.
+                  @if (stillDrafting()) {
+                    Every pool has to finish drafting first.
+                  } @else if (unresolved().length) {
+                    Every match needs a result first.
+                  } @else {
+                    Completing saves these placements to the Hall of Fame and
+                    locks the tournament for good.
+                  }
                 </p>
                 <button
                   pdz-button
                   type="button"
                   icon="emoji_events"
+                  [disabled]="!canComplete()"
                   [loading]="store.saving()"
                   (click)="complete()"
                 >
