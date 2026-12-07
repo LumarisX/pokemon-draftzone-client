@@ -17,22 +17,16 @@ import {
 } from './schedule.model';
 
 function entrantsOf(stage: TournamentBracketStage): ScheduleEntrant[] {
-  if (stage.entrants?.length) {
-    return stage.entrants.map((entrant) => {
-      if (entrant.kind === 'place')
-        return {
-          kind: 'place',
-          sourceStageKey: entrant.sourceStageId ?? undefined,
-          place: entrant.place ?? 1,
-          teamId: entrant.teamId,
-        };
-      return { kind: entrant.kind, teamId: entrant.teamId };
-    });
-  }
-  return stage.teams
-    .slice()
-    .sort((a, b) => a.seed - b.seed)
-    .map((team) => ({ kind: 'team', teamId: team.teamId }));
+  return stage.entrants.map((entrant) => {
+    if (entrant.kind === 'place')
+      return {
+        kind: 'place',
+        sourceStageKey: entrant.sourceStageId ?? undefined,
+        place: entrant.place ?? 1,
+        teamId: entrant.teamId,
+      };
+    return { kind: entrant.kind, teamId: entrant.teamId };
+  });
 }
 
 export function toScheduleDraft(bracket: TournamentBracket): ScheduleDraft {
@@ -56,8 +50,7 @@ export function toScheduleDraft(bracket: TournamentBracket): ScheduleDraft {
       public: stage.public,
       entrants: entrantsOf(stage),
       random: false,
-      drawn: !stage.entrants?.length && stage.teams.length > 0,
-      storesEntrants: !!stage.entrants?.length,
+      drawn: stage.drawn,
       entrantsChanged: false,
     }));
 
@@ -158,15 +151,11 @@ function entrantsPayload(
 function seedingFor(
   stage: ScheduleStage,
 ): Pick<UpdateTournamentBracketStage, 'entrants' | 'seedGroups'> {
-  const allTeams = stage.entrants.every(
-    (entrant) => entrant.kind === 'team' && entrant.teamId,
-  );
-  if (stage.storesEntrants || !allTeams) {
-    if (stage.storesEntrants && !stage.entrantsChanged) return {};
-    return { entrants: entrantsPayload(stage) };
-  }
-  if (stage.entrants.length === 0) return {};
-  if (stage.drawn && !stage.entrantsChanged) return {};
+  if (!stage.entrantsChanged) return {};
+  const allTeams =
+    stage.entrants.length > 0 &&
+    stage.entrants.every((entrant) => entrant.kind === 'team' && entrant.teamId);
+  if (!allTeams) return { entrants: entrantsPayload(stage) };
   return {
     seedGroups: [
       {

@@ -248,7 +248,6 @@ export class AddStageDialogComponent {
       entrants: this.entrants(),
       random: this.random(),
       drawn: false,
-      storesEntrants: false,
       entrantsChanged: true,
       startRound: this.start(),
     };

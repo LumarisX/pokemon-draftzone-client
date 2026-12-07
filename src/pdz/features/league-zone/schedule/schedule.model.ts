@@ -30,7 +30,6 @@ export interface ScheduleStage {
   entrants: ScheduleEntrant[];
   random: boolean;
   drawn: boolean;
-  storesEntrants: boolean;
   entrantsChanged: boolean;
   startRound?: number;
 }

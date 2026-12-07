@@ -48,8 +48,9 @@ export interface TournamentBracketStage {
   order: number;
   public: boolean;
   seeding: TournamentBracketSeeding | null;
+  drawn: boolean;
   teams: TournamentBracketTeam[];
-  entrants?: TournamentBracketEntrant[];
+  entrants: TournamentBracketEntrant[];
 }
 
 export interface TournamentBracketProjection {

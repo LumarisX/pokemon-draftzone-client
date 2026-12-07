@@ -35,7 +35,15 @@ function bracket(currentRoundIndex: number): TournamentBracket {
         order: 0,
         public: true,
         seeding: null,
+        drawn: true,
         teams,
+        entrants: teams.map((team) => ({
+          seed: team.seed,
+          kind: 'team' as const,
+          teamId: team.teamId,
+          sourceStageId: null,
+          place: null,
+        })),
       },
       {
         _id: 'po',
@@ -45,6 +53,7 @@ function bracket(currentRoundIndex: number): TournamentBracket {
         order: 1,
         public: false,
         seeding: null,
+        drawn: false,
         teams: [],
         entrants: [
           { seed: 1, kind: 'place', teamId: null, sourceStageId: 'groups', place: 1 },

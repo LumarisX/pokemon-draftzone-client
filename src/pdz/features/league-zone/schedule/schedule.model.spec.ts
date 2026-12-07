@@ -35,7 +35,6 @@ function stage(key: string, overrides: Partial<ScheduleStage> = {}): ScheduleSta
     entrants: [1, 2, 3, 4].map((n) => ({ kind: 'team', teamId: `${key}${n}` })),
     random: false,
     drawn: true,
-    storesEntrants: false,
     entrantsChanged: false,
     ...overrides,
   };

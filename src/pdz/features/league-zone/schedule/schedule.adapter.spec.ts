@@ -35,7 +35,12 @@ function bracket(): TournamentBracket {
         order: 0,
         public: true,
         seeding: null,
-        teams: [team(2, 'b'), team(1, 'a')],
+        drawn: true,
+        teams: [team(1, 'a'), team(2, 'b')],
+        entrants: [
+          { seed: 1, kind: 'team', teamId: 'a', sourceStageId: null, place: null },
+          { seed: 2, kind: 'team', teamId: 'b', sourceStageId: null, place: null },
+        ],
       },
       {
         _id: 'po',
@@ -45,6 +50,7 @@ function bracket(): TournamentBracket {
         order: 1,
         public: false,
         seeding: null,
+        drawn: false,
         teams: [team(2, 'b')],
         entrants: [
           { seed: 1, kind: 'place', teamId: null, sourceStageId: 'groups', place: 1 },
@@ -89,14 +95,14 @@ function bracket(): TournamentBracket {
 }
 
 describe('toScheduleDraft', () => {
-  it('orders team seeds and keeps stored entrants', () => {
+  it('reads every stage from its entrants and takes drawn from the server', () => {
     const draft = toScheduleDraft(bracket());
     expect(draft.stages[0].entrants).toEqual([
       { kind: 'team', teamId: 'a' },
       { kind: 'team', teamId: 'b' },
     ]);
     expect(draft.stages[0].drawn).toBe(true);
-    expect(draft.stages[1].storesEntrants).toBe(true);
+    expect(draft.stages[1].drawn).toBe(false);
     expect(draft.stages[1].entrants[1]).toEqual({
       kind: 'place',
       sourceStageKey: 'groups',
@@ -133,7 +139,6 @@ describe('toUpdatePayload', () => {
       ],
       random: true,
       drawn: false,
-      storesEntrants: false,
       entrantsChanged: true,
     };
     const changed = {
@@ -153,6 +158,40 @@ describe('toUpdatePayload', () => {
       { teamIds: ['a', 'b'], method: 'certified-random', label: 'Bonus' },
     ]);
     expect(payload.matches.every((m) => m._id === undefined)).toBe(true);
+  });
+
+  it('sends a stage whose places all became teams as a seed group', () => {
+    const draft = toScheduleDraft(bracket());
+    const playoffs: ScheduleStage = {
+      ...draft.stages[1],
+      entrantsChanged: true,
+      entrants: [
+        { kind: 'team', teamId: 'a' },
+        { kind: 'team', teamId: 'b' },
+      ],
+    };
+    const payload = toUpdatePayload(
+      { ...draft, stages: [draft.stages[0], playoffs] },
+      new Set(),
+    );
+    expect(payload.stages[1].entrants).toBeUndefined();
+    expect(payload.stages[1].seedGroups).toEqual([
+      { teamIds: ['a', 'b'], method: 'manual', label: 'Playoffs' },
+    ]);
+  });
+
+  it('clears a stage whose entrants were all removed', () => {
+    const draft = toScheduleDraft(bracket());
+    const emptied: ScheduleStage = {
+      ...draft.stages[1],
+      entrantsChanged: true,
+      entrants: [],
+    };
+    const payload = toUpdatePayload(
+      { ...draft, stages: [draft.stages[0], emptied] },
+      new Set(),
+    );
+    expect(payload.stages[1].entrants).toEqual([]);
   });
 });
 
