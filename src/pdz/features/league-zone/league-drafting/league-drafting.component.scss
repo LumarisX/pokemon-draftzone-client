@@ -394,6 +394,11 @@
   flex: 0 0 auto;
 }
 
+.order__meta {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}
+
 .ticker {
   display: flex;
   gap: pdz.space(sm);

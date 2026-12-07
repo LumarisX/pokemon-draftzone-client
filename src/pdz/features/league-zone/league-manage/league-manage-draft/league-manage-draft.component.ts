@@ -5,6 +5,7 @@ import {
   CdkDropList,
   moveItemInArray,
 } from '@angular/cdk/drag-drop';
+import { DatePipe } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -149,6 +150,7 @@ const EMPTY_SETTINGS: DraftSettings = {
 @Component({
   selector: 'pdz-league-manage-draft',
   imports: [
+    DatePipe,
     PokemonSearchComponent,
     PokemonComponent,
     ButtonComponent,
@@ -201,6 +203,22 @@ export class LeagueManageDraftComponent implements OnInit {
   );
   readonly pendingOrder = linkedSignal(() => [...this.teamOrder()]);
   readonly orderSaving = signal(false);
+  readonly orderDrawnAt = signal<string | null>(null);
+  readonly orderRevealAt = signal<string | null>(null);
+  readonly revealing = signal(false);
+
+  readonly orderHidden = computed(
+    () =>
+      this.useRandomSeeding() &&
+      !this.orderDrawnAt() &&
+      this.status() === 'PRE_DRAFT' &&
+      this.settings().sequentialTurns,
+  );
+
+  readonly orderBadge = computed(() => {
+    if (!this.orderDrawnAt()) return null;
+    return this.useRandomSeeding() ? 'Drawn by DraftZone' : 'Edited by Organizer';
+  });
 
   readonly settings = signal<DraftSettings>(EMPTY_SETTINGS);
 
@@ -228,6 +246,15 @@ export class LeagueManageDraftComponent implements OnInit {
     () => this.canEditOrder() && !this.pendingUseRandomSeeding(),
   );
 
+  readonly canToggleRandom = computed(
+    () =>
+      this.canEditOrder() && !(this.orderDrawnAt() && !this.useRandomSeeding()),
+  );
+
+  readonly showReveal = computed(
+    () => this.orderHidden() && this.pendingUseRandomSeeding(),
+  );
+
   private readonly teamsById = computed(
     () => new Map(this.teams().map((team) => [team.id, team])),
   );
@@ -236,11 +263,13 @@ export class LeagueManageDraftComponent implements OnInit {
     this.resolveOrder(this.teamOrder()),
   );
 
-  readonly orderPreview = computed(() =>
-    this.resolveOrder(
+  readonly orderPreview = computed(() => {
+    if (this.showReveal())
+      return [...this.teams()].sort((a, b) => a.name.localeCompare(b.name));
+    return this.resolveOrder(
       this.pendingUseRandomSeeding() ? this.teamOrder() : this.pendingOrder(),
-    ),
-  );
+    );
+  });
 
   readonly isOrderDirty = computed(() => {
     if (this.pendingUseRandomSeeding() !== this.useRandomSeeding()) return true;
@@ -389,6 +418,19 @@ export class LeagueManageDraftComponent implements OnInit {
       this.startCountdown();
     });
 
+    this.on<{ poolSlug: string }>('league.draft.order')
+      .pipe(
+        switchMap(() =>
+          this.leagueZoneService.getPoolDetails(this.poolSlug() ?? undefined).pipe(
+            catchError((error) => {
+              this.showError('Could not load the drawn order.', error);
+              return EMPTY;
+            }),
+          ),
+        ),
+      )
+      .subscribe((data) => this.applyPoolDetails(data));
+
     this.on<DraftStatusEvent>('league.draft.status').subscribe((data) => {
       this.status.set(data.status);
       if (data.noTimer !== undefined) this.noTimer.set(data.noTimer);
@@ -514,8 +556,29 @@ export class LeagueManageDraftComponent implements OnInit {
     this.leagueManageService.skipCurrentPick().subscribe();
   }
 
+  async revealOrder(): Promise<void> {
+    if (this.revealing()) return;
+    const confirmed = await this.dialogs.confirm('Reveal Draft Order', {
+      message: "Everyone sees the order right away. It can't be redrawn.",
+      confirmLabel: 'Reveal Now',
+    });
+    if (!confirmed) return;
+    this.revealing.set(true);
+    this.leagueManageService
+      .drawDraftOrder()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.revealing.set(false)),
+      )
+      .subscribe({
+        next: (data) => this.applyPoolDetails(data),
+        error: (error) =>
+          this.showError('Could not reveal the draft order.', error),
+      });
+  }
+
   toggleRandomSeeding(): void {
-    if (!this.canEditOrder()) return;
+    if (!this.canToggleRandom()) return;
     this.pendingUseRandomSeeding.update((value) => !value);
     if (!this.pendingUseRandomSeeding() && !this.pendingOrder().length) {
       this.pendingOrder.set(this.orderedTeams().map((team) => team.id));
@@ -650,6 +713,8 @@ export class LeagueManageDraftComponent implements OnInit {
     this.canDraftCounts.set(data.canDraftCounts ?? {});
     this.stuckTeams.set(data.stuckTeams ?? []);
     this.useRandomSeeding.set(data.useRandomSeeding);
+    this.orderDrawnAt.set(data.orderDrawnAt ?? null);
+    this.orderRevealAt.set(data.orderRevealAt ?? null);
     this.settings.set({
       name: data.poolName,
       channelId: data.channelId ?? '',

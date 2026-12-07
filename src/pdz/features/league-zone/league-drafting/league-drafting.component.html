@@ -389,7 +389,20 @@
       <div class="board__main">
         @if (board.sequentialTurns) {
           <pdz-section class="order" heading="Draft Order">
-            @if (!nowInView()) {
+            @if (board.orderHidden) {
+              <span pdz-section-trailing class="order__meta">
+                @if (board.orderRevealAt; as at) {
+                  Revealed {{ at | date: "EEE, MMM d · h:mm a" }}
+                } @else {
+                  Drawn at random when the draft starts
+                }
+              </span>
+            } @else if (board.orderBadge; as badge) {
+              <pdz-chip pdz-section-trailing size="sm" tone="neutral">{{
+                badge
+              }}</pdz-chip>
+            }
+            @if (!board.orderHidden && !nowInView()) {
               <button
                 pdz-section-trailing
                 pdz-button
@@ -433,7 +446,7 @@
                           <button
                             type="button"
                             class="pick__button"
-                            [disabled]="teamSwitchLocked()"
+                            [disabled]="teamSwitchLocked() || board.orderHidden"
                             [attr.aria-label]="pickLabel(slot)"
                             (click)="viewTeam(slot.team)"
                           >

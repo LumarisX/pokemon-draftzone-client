@@ -48,6 +48,10 @@
   color: pdz.color(on-surface);
 }
 
+.panel__toggle {
+  margin-inline-start: auto;
+}
+
 .panel__actions {
   display: flex;
   align-items: center;

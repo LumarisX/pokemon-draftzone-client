@@ -1072,6 +1072,10 @@ export class TournamentSettingsStore {
       if (before.draftEnd !== pool.draftEnd) {
         settings['draftEnd'] = fromLocalInput(pool.draftEnd)?.toISOString() ?? null;
       }
+      if (before.orderRevealAt !== pool.orderRevealAt) {
+        settings['orderRevealAt'] =
+          fromLocalInput(pool.orderRevealAt)?.toISOString() ?? null;
+      }
       if (preDraft) {
         if (before.orderProgression !== pool.orderProgression) {
           settings['orderProgression'] = pool.orderProgression;
@@ -1143,6 +1147,8 @@ export class TournamentSettingsStore {
             pickTimerEnabled: true,
             pickTimerMinutes: DEFAULT_TIMER_MINUTES,
             useRandomSeeding: true,
+            orderRevealAt: '',
+            orderDrawnAt: null,
             picksVisibleTo: 'everyone',
             allowDuplicates: false,
             allowRemovals: false,
@@ -1367,6 +1373,8 @@ type DraftDetailsResponse = {
   poolName: string;
   teamOrder: string[];
   useRandomSeeding: boolean;
+  orderDrawnAt?: string | null;
+  orderRevealAt?: string | null;
   channelId?: string;
   orderProgression: 'snake' | 'linear';
   sequentialTurns: boolean;
@@ -1442,6 +1450,8 @@ function buildRoster(
       pickTimerEnabled: detail ? !detail.noTimer : true,
       pickTimerMinutes: secondsToMinutes(detail?.timerLength),
       useRandomSeeding: detail?.useRandomSeeding ?? true,
+      orderRevealAt: toLocalInput(detail?.orderRevealAt),
+      orderDrawnAt: detail?.orderDrawnAt ?? null,
       picksVisibleTo: detail?.picksVisibleTo ?? 'everyone',
       allowDuplicates: detail?.allowDuplicates ?? false,
       allowRemovals: detail?.allowRemovals ?? false,

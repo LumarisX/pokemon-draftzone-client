@@ -10,6 +10,7 @@ import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
 import { LeagueNotificationService } from '@pdz/features/league-zone/league-notification.service';
 import { EventStreamService } from '@pdz/core/services/event-stream.service';
 import { League } from '@pdz/features/league-zone/league.interface';
+import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 
 function makeTeam(id: string, name: string): League.LeagueTeam {
   return {
@@ -59,8 +60,14 @@ function makeDetails(overrides: Partial<PoolDetails> = {}): PoolDetails {
 describe('LeagueManageDraftComponent', () => {
   let component: LeagueManageDraftComponent;
   let fixture: ComponentFixture<LeagueManageDraftComponent>;
+  let drawDraftOrder: jest.Mock;
+  let confirm: jest.Mock;
 
   async function setup(details: PoolDetails) {
+    drawDraftOrder = jest.fn(() =>
+      of({ ...details, teamOrder: ['t2', 't1'], orderDrawnAt: '2026-12-07T00:00:00Z' }),
+    );
+    confirm = jest.fn().mockResolvedValue(true);
     await TestBed.configureTestingModule({
       imports: [LeagueManageDraftComponent],
       providers: [
@@ -82,8 +89,10 @@ describe('LeagueManageDraftComponent', () => {
             setDraftState: () => of({}),
             setNoTimer: () => of({}),
             skipCurrentPick: () => of({}),
+            drawDraftOrder,
           },
         },
+        { provide: DialogService, useValue: { confirm } },
         {
           provide: TierListService,
           useValue: { getTierList: () => of({ tierList: [] }) },
@@ -127,6 +136,46 @@ describe('LeagueManageDraftComponent', () => {
   it('should create', async () => {
     await setup(makeDetails());
     expect(component).toBeTruthy();
+  });
+
+  function hiddenPool(): PoolDetails {
+    return makeDetails({
+      status: 'PRE_DRAFT',
+      useRandomSeeding: true,
+      teamOrder: [],
+      orderDrawnAt: null,
+    });
+  }
+
+  function text(selector: string): string[] {
+    return fixture.debugElement
+      .queryAll(By.css(selector))
+      .map((element) => (element.nativeElement as HTMLElement).textContent?.trim() ?? '');
+  }
+
+  it('lists teams without slots and offers Reveal Now until the order is drawn', async () => {
+    await setup(hiddenPool());
+    expect(text('.order__position')).toEqual([]);
+    expect(text('button').some((label) => label.endsWith('Reveal Now'))).toBe(true);
+    expect(text('.panel__note').join(' ')).toContain('Drawn at random when the draft starts');
+  });
+
+  it('reveals the order once the organizer confirms', async () => {
+    await setup(hiddenPool());
+    await component.revealOrder();
+    fixture.detectChanges();
+    expect(confirm).toHaveBeenCalled();
+    expect(drawDraftOrder).toHaveBeenCalled();
+    expect(component.orderBadge()).toBe('Drawn by DraftZone');
+    expect(text('.order__position')).toEqual(['1', '2']);
+    expect(text('.order__team')).toEqual(['Team Two', 'Team One']);
+  });
+
+  it('keeps the order hidden when the reveal is cancelled', async () => {
+    await setup(hiddenPool());
+    confirm.mockResolvedValue(false);
+    await component.revealOrder();
+    expect(drawDraftOrder).not.toHaveBeenCalled();
   });
 
   it('shows a live countdown that ticks down every second while a pick is on the clock', async () => {

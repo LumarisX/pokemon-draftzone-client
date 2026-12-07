@@ -57,6 +57,12 @@ export class PoolOrderComponent {
     () => this.pool()?.useRandomSeeding ?? false,
   );
 
+  protected readonly drawn = computed(() => !!this.pool()?.orderDrawnAt);
+
+  protected readonly hiddenOrder = computed(
+    () => this.randomSeeding() && !this.drawn() && !this.started(),
+  );
+
   protected readonly started = computed(() => {
     const pool = this.pool();
     return pool ? !draftNotStarted(pool.status) : false;

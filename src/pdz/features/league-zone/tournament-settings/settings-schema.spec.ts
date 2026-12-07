@@ -6,6 +6,7 @@ import {
   SettingsValue,
   SignUpValue,
   nextSteps,
+  poolErrors,
 } from './settings-schema';
 
 function artifacts(overrides: Partial<ArtifactState> = {}): ArtifactState {
@@ -39,6 +40,8 @@ function pool(overrides: Partial<DraftPoolValue> = {}): DraftPoolValue {
     pickTimerEnabled: true,
     pickTimerMinutes: 60,
     useRandomSeeding: true,
+    orderRevealAt: '',
+    orderDrawnAt: null,
     picksVisibleTo: 'everyone',
     allowDuplicates: false,
     allowRemovals: false,
@@ -136,6 +139,28 @@ describe('nextSteps', () => {
       ids(
         context('complete', {
           value: { seasonStart: '', completed: true } as SettingsValue,
+        }),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('poolErrors', () => {
+  it('refuses a reveal time after drafting opens', () => {
+    expect(
+      poolErrors(pool({ orderRevealAt: '2026-11-02T20:00' })).map(
+        (issue) => issue.message,
+      ),
+    ).toEqual(['The order would be revealed after drafting opens.']);
+    expect(poolErrors(pool({ orderRevealAt: '2026-10-31T20:00' }))).toEqual([]);
+  });
+
+  it('ignores the reveal time once the order is drawn', () => {
+    expect(
+      poolErrors(
+        pool({
+          orderRevealAt: '2026-11-02T20:00',
+          orderDrawnAt: '2026-10-30T00:00:00Z',
         }),
       ),
     ).toEqual([]);

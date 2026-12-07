@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -187,7 +188,23 @@ type BoardSettings = {
   roundCount: number;
   minPicks: number;
   teamOrder: string[];
+  orderHidden: boolean;
+  orderRevealAt: string | null;
+  orderBadge: string | null;
 };
+
+function placeholderTeam(index: number): League.LeagueTeam {
+  return {
+    id: `slot-${index}`,
+    slug: '',
+    name: `Team ${index + 1}`,
+    draft: [],
+    picks: [],
+    isCoach: false,
+    coach: '',
+    pointTotal: 0,
+  };
+}
 
 type DraftPayload = Parameters<LeagueZoneService['draftPokemon']>[1];
 
@@ -224,6 +241,9 @@ const EMPTY_SETTINGS: BoardSettings = {
   roundCount: 0,
   minPicks: 0,
   teamOrder: [],
+  orderHidden: false,
+  orderRevealAt: null,
+  orderBadge: null,
 };
 
 const COUNTDOWN_TICK_MS = 1000;
@@ -300,6 +320,7 @@ function toChoice(pokemon: DraftChoice, cost: number): League.LeaguePokemon {
 @Component({
   selector: 'pdz-league-drafting',
   imports: [
+    DatePipe,
     TierListComponent,
     SpriteComponent,
     IconComponent,
@@ -431,11 +452,14 @@ export class LeagueDraftComponent
   });
 
   readonly draftRounds = computed<League.LeagueTeam[][]>(() => {
-    const { teamOrder, roundCount, orderProgression } = this.settings();
+    const { teamOrder, roundCount, orderProgression, orderHidden } =
+      this.settings();
     const byId = this.teamsById();
-    const ordered = teamOrder
-      .map((teamId) => byId.get(teamId))
-      .filter((team): team is League.LeagueTeam => team !== undefined);
+    const ordered = orderHidden
+      ? this.teams().map((_, index) => placeholderTeam(index))
+      : teamOrder
+          .map((teamId) => byId.get(teamId))
+          .filter((team): team is League.LeagueTeam => team !== undefined);
     return Array.from({ length: roundCount }, (_, index) =>
       orderProgression === 'snake' && index % 2 === 1
         ? [...ordered].reverse()
@@ -953,6 +977,16 @@ export class LeagueDraftComponent
       roundCount: data.rounds,
       minPicks: data.minDraftCount ?? data.rounds,
       teamOrder: data.teamOrder,
+      orderHidden:
+        data.useRandomSeeding &&
+        !data.orderDrawnAt &&
+        data.status === 'PRE_DRAFT',
+      orderRevealAt: data.orderRevealAt ?? null,
+      orderBadge: data.orderDrawnAt
+        ? data.useRandomSeeding
+          ? 'Drawn by DraftZone'
+          : 'Edited by Organizer'
+        : null,
     });
     this.teams.set(data.teams);
     this.currentPick.set(data.currentPick);
@@ -1158,6 +1192,10 @@ export class LeagueDraftComponent
       if (data.status === 'COMPLETED' && this.settings().picksBlind)
         this.loadDraftDetails();
     });
+
+    this.forThisPool<{ poolSlug: string }>('league.draft.order', () =>
+      this.reload$.next('catch-up'),
+    );
 
     this.forThisPool<DraftCompletedEvent>('league.draft.completed', (data) => {
       this.status.set('COMPLETED');

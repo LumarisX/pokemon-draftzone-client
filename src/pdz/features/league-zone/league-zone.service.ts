@@ -146,6 +146,8 @@ export class LeagueZoneService {
       poolName: string;
       teamOrder: string[];
       useRandomSeeding: boolean;
+      orderDrawnAt?: string | null;
+      orderRevealAt?: string | null;
       channelId?: string;
       rounds: number;
       minDraftCount: number;

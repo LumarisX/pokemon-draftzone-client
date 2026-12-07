@@ -316,6 +316,8 @@ export interface DraftPoolValue {
   pickTimerEnabled: boolean;
   pickTimerMinutes: number;
   useRandomSeeding: boolean;
+  orderRevealAt: string;
+  orderDrawnAt: string | null;
   picksVisibleTo: PicksVisibleTo;
   allowDuplicates: boolean;
   allowRemovals: boolean;
@@ -929,6 +931,21 @@ export const POOL_NODES: readonly PoolNode[] = [
         keys: ['teams', 'useRandomSeeding'],
       },
     ],
+  },
+  {
+    id: 'pool.reveal',
+    title: 'Order Reveal',
+    help: 'Leave empty to draw the order when the draft starts.',
+    showWhen: (pool) =>
+      pool.sequentialTurns &&
+      pool.useRandomSeeding &&
+      !pool.orderDrawnAt &&
+      draftNotStarted(pool.status),
+    controls: [{ kind: 'datetime', key: 'orderRevealAt', label: 'Reveal At' }],
+    validate: (pool) =>
+      pool.orderRevealAt && pool.draftStart && pool.orderRevealAt > pool.draftStart
+        ? 'The order would be revealed after drafting opens.'
+        : null,
   },
   {
     id: 'pool.access',

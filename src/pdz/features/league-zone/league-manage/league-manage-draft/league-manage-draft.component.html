@@ -115,12 +115,15 @@
     <div class="panel__body">
       <div class="panel__header">
         <h2 class="panel__title">Draft Order</h2>
-        <label pdz-check label="Random Seeding">
+        @if (orderBadge(); as badge) {
+          <pdz-chip size="sm" tone="neutral">{{ badge }}</pdz-chip>
+        }
+        <label pdz-check label="Random Seeding" class="panel__toggle">
           <input
             pdz-checkbox
             type="checkbox"
             [checked]="pendingUseRandomSeeding()"
-            [disabled]="!canEditOrder()"
+            [disabled]="!canToggleRandom()"
             (change)="toggleRandomSeeding()"
           />
         </label>
@@ -145,7 +148,9 @@
                 <pdz-icon name="drag_indicator" [size]="18" />
               </span>
             }
-            <span class="order__position">{{ $index + 1 }}</span>
+            @if (!showReveal()) {
+              <span class="order__position">{{ $index + 1 }}</span>
+            }
             <span class="order__who">
               <span class="order__team">{{ team.name }}</span>
               <span class="order__coach">{{ team.coach }}</span>
@@ -154,6 +159,27 @@
         }
       </ol>
 
+      @if (showReveal()) {
+        <div class="panel__actions">
+          <span class="panel__note">
+            @if (orderRevealAt(); as at) {
+              Revealed {{ at | date: "EEE, MMM d · h:mm a" }}
+            } @else {
+              Drawn at random when the draft starts
+            }
+          </span>
+          <button
+            pdz-button
+            variant="outlined"
+            color="neutral"
+            icon="casino"
+            [loading]="revealing()"
+            (click)="revealOrder()"
+          >
+            Reveal Now
+          </button>
+        </div>
+      }
       @if (canEditOrder()) {
         <div class="panel__actions">
           @if (isOrderDirty()) {
@@ -177,7 +203,7 @@
   </pdz-card>
 </div>
 
-@if (rounds().length) {
+@if (rounds().length && !orderHidden()) {
   <div class="manage-draft__rounds">
     @for (round of rounds(); track round.round) {
       <section class="round" [attr.aria-label]="'Round ' + (round.round + 1)">

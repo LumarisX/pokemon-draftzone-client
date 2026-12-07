@@ -105,6 +105,13 @@ export class LeagueManageService {
     );
   }
 
+  drawDraftOrder() {
+    return this.apiService.post<PoolDetails>(
+      `${this.poolPath()}/order/draw`,
+      {},
+    );
+  }
+
   setDraftOrderFor(
     poolSlug: string,
     payload: { useRandomSeeding: boolean; order?: string[] },

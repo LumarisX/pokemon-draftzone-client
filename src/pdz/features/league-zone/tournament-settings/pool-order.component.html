@@ -5,11 +5,11 @@
         <input
           pdz-checkbox
           type="checkbox"
-          [disabled]="disabled() || started()"
+          [disabled]="disabled() || started() || drawn()"
           [checked]="randomSeeding()"
           (change)="toggleSeeding()"
         />
-        <span>Randomize seeding when the draft opens</span>
+        <span>Draw the order at random</span>
       </label>
     } @else {
       <span class="order__hint">
@@ -38,7 +38,7 @@
               <pdz-icon name="drag_indicator" [size]="18" aria-hidden="true" />
             </span>
           }
-          @if (ordered()) {
+          @if (ordered() && !hiddenOrder()) {
             <span class="order__position">{{ $index + 1 }}</span>
           }
           <span class="order__who">
@@ -91,8 +91,11 @@
   @if (ordered() && randomSeeding() && !started()) {
     <p class="order__note">
       <pdz-icon name="casino" [size]="16" aria-hidden="true" />
-      The server draws this order once when the draft opens. It cannot be
-      re-rolled, and the drawn order is recorded.
+      @if (drawn()) {
+        Drawn by DraftZone. It can't be redrawn.
+      } @else {
+        Drawn once, at the reveal time or when the draft starts.
+      }
     </p>
   }
 

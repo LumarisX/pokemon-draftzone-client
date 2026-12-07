@@ -93,6 +93,7 @@ describe('LeagueDraftComponent', () => {
   let show: jest.Mock;
   let choose: jest.Mock;
   let draftPokemon: jest.Mock;
+  let getPoolDetails: jest.Mock;
 
   function emit(event: string, data: object): void {
     streams.get(event)?.next({ poolSlug: 'pool', ...data });
@@ -104,13 +105,14 @@ describe('LeagueDraftComponent', () => {
     show = jest.fn();
     choose = jest.fn().mockResolvedValue(null);
     draftPokemon = jest.fn().mockReturnValue(of(pool));
+    getPoolDetails = jest.fn(() => of(pool));
     TestBed.configureTestingModule({
       imports: [LeagueDraftComponent],
       providers: [
         {
           provide: LeagueZoneService,
           useValue: {
-            getPoolDetails: () => of(pool),
+            getPoolDetails,
             getLeagueInfo: () => of({ pools: [] }),
             draftPokemon,
             poolSlug: () => 'pool',
@@ -181,6 +183,56 @@ describe('LeagueDraftComponent', () => {
     emit('league.draft.completed', { canDraftCounts: { me: 1 } });
     expect(component.isCompleted()).toBe(true);
     expect(component.pickMode()).toBe('draft');
+  });
+
+  it('names the slots Team 1 and Team 2 until the order is drawn', () => {
+    setup(
+      details({
+        status: 'PRE_DRAFT',
+        useRandomSeeding: true,
+        teamOrder: [],
+        orderDrawnAt: null,
+      }),
+    );
+    expect(component.settings().orderHidden).toBe(true);
+    expect(component.pickRounds()[0].map((slot) => slot.team.name)).toEqual([
+      'Team 1',
+      'Team 2',
+    ]);
+    expect(component.pickRounds()[1].map((slot) => slot.team.name)).toEqual([
+      'Team 2',
+      'Team 1',
+    ]);
+  });
+
+  it('shows the drawn order and who drew it', () => {
+    setup(
+      details({
+        status: 'PRE_DRAFT',
+        useRandomSeeding: true,
+        orderDrawnAt: '2026-12-01T00:00:00Z',
+      }),
+    );
+    expect(component.pickRounds()[0].map((slot) => slot.team.id)).toEqual([
+      'me',
+      'them',
+    ]);
+    expect(component.settings().orderBadge).toBe('Drawn by DraftZone');
+    setup(
+      details({
+        status: 'PRE_DRAFT',
+        useRandomSeeding: false,
+        orderDrawnAt: '2026-12-01T00:00:00Z',
+      }),
+    );
+    expect(component.settings().orderBadge).toBe('Edited by Organizer');
+  });
+
+  it('reloads the board when the order is revealed live', () => {
+    setup(details({ status: 'PRE_DRAFT', useRandomSeeding: true, teamOrder: [] }));
+    const calls = getPoolDetails.mock.calls.length;
+    emit('league.draft.order', {});
+    expect(getPoolDetails.mock.calls.length).toBe(calls + 1);
   });
 
   it('offers nothing while viewing another team', async () => {
