@@ -1,4 +1,5 @@
 import { TierListMeta } from '@pdz/features/tier-lists/tier-list.model';
+import { League } from '../league.interface';
 
 export type Tiebreaker =
   | 'headToHead'
@@ -48,22 +49,24 @@ export function withEveryTiebreaker(order: Tiebreaker[]): Tiebreaker[] {
   ];
 }
 
-export type Lifecycle = 'setup' | 'signups' | 'draft' | 'season' | 'complete';
+export type Lifecycle = League.TournamentLifecyclePhase;
 
 export const LIFECYCLE_ORDER: readonly Lifecycle[] = [
   'setup',
   'signups',
-  'draft',
-  'season',
-  'complete',
+  'roster-locked',
+  'drafting',
+  'matches',
+  'completed',
 ];
 
 export const LIFECYCLE_LABELS: Record<Lifecycle, string> = {
   setup: 'Setup',
   signups: 'Sign-Ups',
-  draft: 'Draft',
-  season: 'Season',
-  complete: 'Complete',
+  'roster-locked': 'Roster Locked',
+  drafting: 'Drafting',
+  matches: 'Matches',
+  completed: 'Completed',
 };
 
 export type SettingsSectionId =
@@ -987,7 +990,7 @@ export function sectionKeys(section: SettingsSectionId): string[] {
 export type NextStepTarget =
   | { kind: 'settings'; anchor: SettingsAnchor }
   | { kind: 'page'; path: string[] }
-  | { kind: 'open-signups' };
+  | { kind: 'phase'; action: 'open-signups' | 'lock-roster' };
 
 export interface NextStep {
   id: string;
@@ -1024,10 +1027,31 @@ export function nextSteps(context: SettingsContext): NextStep[] {
       label: 'Open sign-ups',
       detail: 'Sign-ups are closed. Pick when they close and let coaches apply.',
       action: 'Open Sign-Ups',
-      target: { kind: 'open-signups' },
+      target: { kind: 'phase', action: 'open-signups' },
     });
     return steps;
   }
+
+  const unscheduled = pools.filter((pool) => !pool.draftStart.trim());
+  const draftWindowStep: NextStep = {
+    id: 'draft-window',
+    icon: 'event',
+    label:
+      pools.length === 1
+        ? 'Schedule the draft'
+        : `Schedule ${plural(unscheduled.length, 'pool', 'pools')}`,
+    detail: 'Coaches see when their draft opens on the tournament page.',
+    action: 'Set Draft Window',
+    target: { kind: 'settings', anchor: 'pools' },
+  };
+  const scheduleStep: NextStep = {
+    id: 'schedule',
+    icon: 'calendar_month',
+    label: 'Build the schedule',
+    detail: 'Add stages and rounds so teams know who they play.',
+    action: 'Open Schedule',
+    target: { kind: 'page', path: ['schedule'] },
+  };
 
   if (phase === 'signups') {
     if (!hasTierList) steps.push(TIER_LIST_STEP);
@@ -1062,41 +1086,35 @@ export function nextSteps(context: SettingsContext): NextStep[] {
           target: { kind: 'settings', anchor: 'pools' },
         });
       }
-      const unscheduled = pools.filter((pool) => !pool.draftStart.trim());
-      if (unscheduled.length) {
+      if (unscheduled.length) steps.push(draftWindowStep);
+      if (hasTierList && !pending && !unassigned.length) {
         steps.push({
-          id: 'draft-window',
-          icon: 'event',
-          label:
-            pools.length === 1
-              ? 'Schedule the draft'
-              : `Schedule ${plural(unscheduled.length, 'pool', 'pools')}`,
-          detail: 'Coaches see when their draft opens on the tournament page.',
-          action: 'Set Draft Window',
-          target: { kind: 'settings', anchor: 'pools' },
+          id: 'lock-roster',
+          icon: 'lock',
+          label: 'Lock the roster',
+          detail: 'Closes sign-ups so pools can draw orders and draft.',
+          action: 'Lock Roster',
+          target: { kind: 'phase', action: 'lock-roster' },
         });
       }
     }
     return steps;
   }
 
-  if (phase === 'draft') {
-    if (!artifacts.schedule.matchupCount) {
-      steps.push({
-        id: 'schedule',
-        icon: 'calendar_month',
-        label: 'Build the schedule',
-        detail: 'Add stages and rounds so teams know who they play.',
-        action: 'Open Schedule',
-        target: { kind: 'page', path: ['schedule'] },
-      });
-    }
+  if (phase === 'roster-locked') {
+    if (unscheduled.length) steps.push(draftWindowStep);
+    if (!artifacts.schedule.matchupCount) steps.push(scheduleStep);
+    return steps;
+  }
+
+  if (phase === 'drafting') {
+    if (!artifacts.schedule.matchupCount) steps.push(scheduleStep);
     if (!value.seasonStart.trim()) {
       steps.push({
         id: 'season-start',
         icon: 'event',
         label: 'Set when the season starts',
-        detail: 'The tournament moves into its season on this date.',
+        detail: 'Coaches see when matches begin.',
         action: 'Set Season Dates',
         target: { kind: 'settings', anchor: 'season' },
       });
@@ -1107,15 +1125,12 @@ export function nextSteps(context: SettingsContext): NextStep[] {
   const allPlayed =
     artifacts.schedule.matchupCount > 0 &&
     artifacts.schedule.playedCount >= artifacts.schedule.matchupCount;
-  const finished = phase === 'complete' || (phase === 'season' && allPlayed);
-  if (finished && !value.completed) {
+  if (phase === 'matches' && allPlayed) {
     steps.push({
       id: 'complete',
       icon: 'emoji_events',
       label: 'Close out the season',
-      detail: allPlayed
-        ? 'Every match has a result. Review the final placements and add the champions to the Hall of Fame.'
-        : 'The season has ended. Review the final placements and add the champions to the Hall of Fame.',
+      detail: 'Every match has a result. Review the final placements and add the champions to the Hall of Fame.',
       action: 'Review Final Results',
       target: { kind: 'page', path: ['final-results'] },
     });

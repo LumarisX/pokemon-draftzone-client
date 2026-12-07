@@ -100,7 +100,20 @@ describe('nextSteps', () => {
         }),
       ),
     ).toEqual(['review', 'unassigned', 'draft-window']);
-    expect(ids(context('signups'))).toEqual([]);
+    expect(ids(context('signups'))).toEqual(['lock-roster']);
+  });
+
+  it('asks for draft windows and the schedule once the roster is locked', () => {
+    expect(
+      ids(
+        context('roster-locked', {
+          pools: [pool({ draftStart: '' })],
+          artifacts: artifacts({
+            schedule: { stageCount: 0, roundCount: 0, matchupCount: 0, playedCount: 0 },
+          }),
+        }),
+      ),
+    ).toEqual(['draft-window', 'schedule']);
   });
 
   it('asks for a pool when there is none', () => {
@@ -110,7 +123,7 @@ describe('nextSteps', () => {
   it('asks for the schedule and the season start once the draft is on', () => {
     expect(
       ids(
-        context('draft', {
+        context('drafting', {
           artifacts: artifacts({
             schedule: { stageCount: 0, roundCount: 0, matchupCount: 0, playedCount: 0 },
           }),
@@ -120,8 +133,8 @@ describe('nextSteps', () => {
   });
 
   it('asks for the final results review once every match has a result', () => {
-    expect(ids(context('season'))).toEqual([]);
-    const done = context('season', {
+    expect(ids(context('matches'))).toEqual([]);
+    const done = context('matches', {
       artifacts: artifacts({
         schedule: { stageCount: 2, roundCount: 9, matchupCount: 31, playedCount: 31 },
       }),
@@ -133,15 +146,8 @@ describe('nextSteps', () => {
     });
   });
 
-  it('asks to mark the tournament completed once the season has ended', () => {
-    expect(ids(context('complete'))).toEqual(['complete']);
-    expect(
-      ids(
-        context('complete', {
-          value: { seasonStart: '', completed: true } as SettingsValue,
-        }),
-      ),
-    ).toEqual([]);
+  it('asks nothing once the tournament is completed', () => {
+    expect(ids(context('completed'))).toEqual([]);
   });
 });
 

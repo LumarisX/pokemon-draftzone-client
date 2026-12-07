@@ -39,6 +39,11 @@ interface PhaseStep {
   state: StepState;
 }
 
+interface StepBack {
+  action: 'unlock-roster' | 'return-to-setup';
+  label: string;
+}
+
 interface TodoLink {
   route: string[];
   fragment?: string;
@@ -52,7 +57,10 @@ interface TodoItem {
   action: string;
   urgent: boolean;
   link: TodoLink | null;
+  phase?: PhaseAction | null;
 }
+
+type PhaseAction = 'open-signups' | 'lock-roster';
 
 function dated(
   value: string | undefined,
@@ -116,15 +124,19 @@ export class ManageOverviewComponent {
       .filter(Boolean)
       .sort()[0];
 
+    const reached = (id: Lifecycle) => current >= LIFECYCLE_ORDER.indexOf(id);
+
     const when: Record<Lifecycle, string> = {
       setup: current > 0 ? 'Done' : 'Now',
-      signups:
-        value.signUpAccess === 'closed' && !this.store.signUps().length
-          ? 'Not open yet'
-          : (dated(value.signUpDeadline, 'Close', 'Closed') ?? 'Open'),
-      draft: dated(firstDraft, 'Opens', 'Opened') ?? 'Not scheduled',
-      season: dated(value.seasonStart, 'Starts', 'Started') ?? 'No start date',
-      complete: value.completed
+      signups: reached('roster-locked')
+        ? 'Closed'
+        : reached('signups')
+          ? (dated(value.signUpDeadline, 'Close', 'Closed') ?? 'Open')
+          : 'Not open yet',
+      'roster-locked': reached('roster-locked') ? 'Locked' : 'Not locked',
+      drafting: dated(firstDraft, 'Opens', 'Opened') ?? 'Not scheduled',
+      matches: dated(value.seasonStart, 'Starts', 'Started') ?? 'No start date',
+      completed: reached('completed')
         ? 'Completed'
         : (dated(value.seasonEnd, 'Ends', 'Ended') ?? 'No end date'),
     };
@@ -134,12 +146,21 @@ export class ManageOverviewComponent {
       label: LIFECYCLE_LABELS[id],
       when: when[id],
       state:
-        index < current || (id === 'complete' && value.completed)
+        index < current || (id === 'completed' && reached('completed'))
           ? 'done'
           : index === current
             ? 'current'
             : 'upcoming',
     }));
+  });
+
+  protected readonly stepBack = computed<StepBack | null>(() => {
+    const phase = this.store.phase();
+    if (phase === 'roster-locked')
+      return { action: 'unlock-roster', label: 'Unlock Roster' };
+    if (phase === 'signups' && !this.store.signUps().length)
+      return { action: 'return-to-setup', label: 'Back to Setup' };
+    return null;
   });
 
   private readonly needsYou = computed<TodoItem[]>(() => {
@@ -210,10 +231,10 @@ export class ManageOverviewComponent {
 
   protected readonly allClear = computed(() => {
     const phase = this.store.phase();
-    if (phase === 'complete' && this.store.saved().completed)
+    if (phase === 'completed')
       return 'This tournament is completed. Its results and placements are locked.';
-    if (phase === 'season') return 'The season is running. Results and trades that need you show up here.';
-    if (phase === 'draft') return 'Everything is ready for the season.';
+    if (phase === 'matches') return 'Results and trades that need you show up here.';
+    if (phase === 'drafting') return 'Everything is ready for the season.';
     return 'Everything is ready for the draft.';
   });
 
@@ -232,7 +253,20 @@ export class ManageOverviewComponent {
       action: step.action,
       urgent: false,
       link,
+      phase: step.target.kind === 'phase' ? step.target.action : null,
     };
+  }
+
+  protected runPhase(action: PhaseAction | null): void {
+    if (action === 'open-signups') {
+      void this.openSignUps();
+      return;
+    }
+    if (action) this.movePhase(action);
+  }
+
+  protected movePhase(action: PhaseAction | StepBack['action']): void {
+    this.store.transitionPhase(action).subscribe({ error: () => undefined });
   }
 
   protected async openSignUps(): Promise<void> {

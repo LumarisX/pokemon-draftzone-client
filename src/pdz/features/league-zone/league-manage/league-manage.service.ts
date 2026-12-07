@@ -309,6 +309,7 @@ export class LeagueManageService {
       tierRequirements: { tierId: string; required: number; max?: number }[];
       prizeSplit?: { place: number; percent: number }[];
       matchSettings?: { chat: boolean; coachReporting: boolean };
+      phase: League.TournamentLifecyclePhase;
       completed?: boolean;
     }>(
       `leagues/${this.leagueZoneService.leagueSlug()}/tournaments/${this.leagueZoneService.tournamentSlug()}/settings`,

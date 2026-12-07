@@ -410,7 +410,7 @@ export namespace League {
     seasonStart?: Date;
     seasonEnd?: Date;
     completedAt?: string | null;
-    phase?: TournamentSummary['phase'];
+    phase?: TournamentLifecyclePhase;
     signUpOpen?: boolean;
     logo?: string;
     pools: { name: string; poolSlug: string }[];

@@ -50,8 +50,37 @@
         }
       </ol>
 
+      @if (stepBack(); as back) {
+        <div class="phases__back">
+          <button
+            pdz-button
+            type="button"
+            size="sm"
+            variant="ghost"
+            color="neutral"
+            [loading]="store.saving()"
+            (click)="movePhase(back.action)"
+          >
+            {{ back.label }}
+          </button>
+        </div>
+      }
+
       <section class="todo" aria-labelledby="todo-title">
         <h2 class="todo__title" id="todo-title">Next Up</h2>
+
+        @if (store.phaseBlockers().length) {
+          <pdz-card color="danger">
+            <div class="blockers">
+              <span class="blockers__title">Can't change the phase yet</span>
+              <ul class="blockers__list">
+                @for (reason of store.phaseBlockers(); track reason) {
+                  <li>{{ reason }}</li>
+                }
+              </ul>
+            </div>
+          </pdz-card>
+        }
 
         @if (todo().length) {
           <pdz-card padding="none">
@@ -86,7 +115,7 @@
                       [variant]="first ? 'filled' : 'outlined'"
                       [color]="first ? 'primary' : 'neutral'"
                       [loading]="store.saving()"
-                      (click)="openSignUps()"
+                      (click)="runPhase(item.phase ?? null)"
                     >
                       {{ item.action }}
                     </button>

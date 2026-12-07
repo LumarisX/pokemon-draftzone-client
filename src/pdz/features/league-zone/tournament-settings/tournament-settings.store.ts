@@ -9,6 +9,7 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
+import { ApiError } from '@pdz/core/services/api-error';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { LeagueTier, TierListMeta } from '@pdz/features/tier-lists/tier-list.model';
 import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
@@ -22,7 +23,6 @@ import { League } from '../league.interface';
 import {
   ArtifactState,
   DraftPoolValue,
-  Lifecycle,
   NodeIssue,
   PrizeShare,
   SettingsSectionId,
@@ -119,6 +119,19 @@ function fromLocalInput(value: string): Date | undefined {
   if (!value) return undefined;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+type Phase = League.TournamentLifecyclePhase;
+
+function phaseReasons(err: unknown): string[] {
+  const reasons = err instanceof ApiError ? err.details?.['reasons'] : undefined;
+  if (
+    Array.isArray(reasons) &&
+    reasons.length &&
+    reasons.every((reason) => typeof reason === 'string')
+  )
+    return reasons;
+  return [apiErrorMessage(err, 'Could not change the tournament phase.')];
 }
 
 type SettingsResponse =
@@ -220,35 +233,36 @@ export class TournamentSettingsStore {
   readonly poolCount = computed(() => this.pools().length);
   readonly collapsed = computed(() => this.poolCount() <= 1);
 
-  readonly phase = computed<Lifecycle>(() => {
-    const value = this.savedValue();
-    const now = Date.now();
-    const at = (input: string) => {
-      const date = fromLocalInput(input);
-      return date ? date.getTime() : null;
-    };
+  private readonly phaseValue = signal<Phase>('setup');
+  readonly phase = this.phaseValue.asReadonly();
 
-    if (value.completed) return 'complete';
+  private readonly phaseBlockersValue = signal<string[]>([]);
+  readonly phaseBlockers = this.phaseBlockersValue.asReadonly();
 
-    const seasonEnd = at(value.seasonEnd);
-    if (seasonEnd && now > seasonEnd) return 'complete';
-
-    const seasonStart = at(value.seasonStart);
-    if (seasonStart && now >= seasonStart) return 'season';
-
-    const anyDraftStarted = this.savedPools().some(
-      (pool) => !draftNotStarted(pool.status),
+  transitionPhase(action: League.PhaseTransition): Observable<unknown> {
+    this.saving.set(true);
+    this.phaseBlockersValue.set([]);
+    return this.manage.transitionPhase(action).pipe(
+      tap({
+        next: ({ phase }) => {
+          this.phaseValue.set(phase);
+          if (action === 'lock-roster') {
+            const close = (value: SettingsValue): SettingsValue => ({
+              ...value,
+              signUpAccess: 'closed',
+            });
+            this.savedValue.update(close);
+            this.draftValue.update(close);
+          }
+          this.saving.set(false);
+        },
+        error: (err) => {
+          this.phaseBlockersValue.set(phaseReasons(err));
+          this.saving.set(false);
+        },
+      }),
     );
-    if (anyDraftStarted) return 'draft';
-
-    const draftStart = at(value.draftStart);
-    if (draftStart && now >= draftStart) return 'draft';
-
-    if (value.signUpAccess !== 'closed' || this.savedSignUps().length)
-      return 'signups';
-
-    return 'setup';
-  });
+  }
 
   readonly signUpsOpen = computed(() => {
     const saved = this.savedValue();
@@ -444,6 +458,7 @@ export class TournamentSettingsStore {
       completed: settings.completed ?? false,
     };
 
+    this.phaseValue.set(settings.phase ?? 'setup');
     this.signUpTokenValue.set(settings.signUpToken ?? null);
     this.discordLinkValue.set(discordLinkFrom(settings.discordSettings));
     if (value.discordGuildId !== this.savedValue().discordGuildId)
@@ -778,6 +793,7 @@ export class TournamentSettingsStore {
           });
           this.savedValue.update(apply);
           this.draftValue.update(apply);
+          this.phaseValue.set('completed');
           this.saving.set(false);
         },
         error: (err) => {
@@ -802,15 +818,23 @@ export class TournamentSettingsStore {
         signUpAccess: access,
       })
       .pipe(
+        tap(() => {
+          const apply = (value: SettingsValue): SettingsValue => ({
+            ...value,
+            signUpDeadline: deadline,
+            signUpAccess: access,
+          });
+          this.savedValue.update(apply);
+          this.draftValue.update(apply);
+        }),
+        switchMap(() =>
+          this.phase() === 'setup'
+            ? this.manage.transitionPhase('open-signups')
+            : of({ phase: this.phase() }),
+        ),
         tap({
-          next: () => {
-            const apply = (value: SettingsValue): SettingsValue => ({
-              ...value,
-              signUpDeadline: deadline,
-              signUpAccess: access,
-            });
-            this.savedValue.update(apply);
-            this.draftValue.update(apply);
+          next: ({ phase }) => {
+            this.phaseValue.set(phase);
             this.saving.set(false);
           },
           error: (err) => {

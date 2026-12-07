@@ -228,12 +228,11 @@ export class TournamentLandingComponent implements OnInit {
     const draftStart = at(info.draftStart);
     const draftEnd = at(info.draftEnd);
     const seasonStart = at(info.seasonStart);
-    const seasonEnd = at(info.seasonEnd);
 
     const until = (target: number | null) =>
       target === null ? null : formatCountdown(target - now);
 
-    if (info.completedAt) {
+    if (info.phase === 'completed' || info.completedAt) {
       return {
         phase: 'complete',
         icon: 'emoji_events',
@@ -260,7 +259,11 @@ export class TournamentLandingComponent implements OnInit {
         tone: 'info',
       };
     }
-    if (info.phase === 'upcoming') {
+    if (
+      info.phase === 'setup' ||
+      info.phase === 'signups' ||
+      info.phase === 'roster-locked'
+    ) {
       return {
         phase: 'upcoming',
         icon: 'event_upcoming',
@@ -285,15 +288,6 @@ export class TournamentLandingComponent implements OnInit {
         label: 'Season Starts In',
         countdown: until(seasonStart),
         tone: 'info',
-      };
-    }
-    if (seasonEnd !== null && now > seasonEnd) {
-      return {
-        phase: 'complete',
-        icon: 'emoji_events',
-        label: 'Season Complete',
-        countdown: null,
-        tone: 'neutral',
       };
     }
     const deadline = at(this.roundDeadline() ?? undefined);

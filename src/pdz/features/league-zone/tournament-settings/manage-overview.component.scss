@@ -24,7 +24,7 @@
   --marker: 1.5rem;
 
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -106,6 +106,28 @@
 
 .phases__step--current .phases__when {
   display: block;
+}
+
+.phases__back {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: calc(-1 * #{pdz.space(sm)});
+}
+
+.blockers {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+}
+
+.blockers__title {
+  @include pdz.text(body-sm-strong);
+}
+
+.blockers__list {
+  margin: 0;
+  padding-inline-start: pdz.space(lg);
+  @include pdz.text(body-sm);
 }
 
 .todo {

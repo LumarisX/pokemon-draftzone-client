@@ -20,6 +20,7 @@ export type SetupStepId =
   | 'pool'
   | 'unassigned'
   | 'draft-window'
+  | 'lock-roster'
   | 'schedule'
   | 'season-start'
   | 'complete';
@@ -222,6 +223,7 @@ const SETUP: Record<
     fragment: 'draft',
   },
   'open-signups': { label: () => 'Open sign-ups', action: 'Open Sign-Ups', path: [] },
+  'lock-roster': { label: () => 'Lock the roster', action: 'Lock Roster', path: [] },
   pool: {
     label: () => 'Create a draft pool',
     action: 'Create Pool',
