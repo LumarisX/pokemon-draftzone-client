@@ -176,7 +176,7 @@ export namespace League {
 
   export type LeagueOrganizer = {
     sub: string;
-    name: string | null;
+    name: string;
     profileId?: string;
     isOwner: boolean;
     isYou: boolean;
@@ -184,7 +184,6 @@ export namespace League {
 
   export type OrganizerInvite = {
     id: string;
-    name: string;
     createdAt: string | null;
     expiresAt: string;
   };

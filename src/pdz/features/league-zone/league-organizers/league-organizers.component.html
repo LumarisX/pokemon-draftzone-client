@@ -45,97 +45,46 @@
                     [size]="20"
                     aria-hidden="true"
                   />
-                  @if (editingSub() === organizer.sub) {
-                    <form class="rename" (ngSubmit)="saveRename(organizer)">
-                      <label pdz-field class="rename__field">
-                        <input
-                          pdz-input
-                          type="text"
-                          name="draftName"
-                          aria-label="Nickname"
-                          placeholder="Display name"
-                          [maxlength]="nameMax"
-                          [ngModel]="draftName()"
-                          (ngModelChange)="draftName.set($event)"
-                        />
-                      </label>
-                      <button
-                        pdz-button
-                        type="submit"
-                        size="sm"
-                        [loading]="busyId() === organizer.sub"
-                        [disabled]="!isValidNickname(draftName())"
-                      >
-                        Save
-                      </button>
-                      <button
-                        pdz-button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        color="neutral"
-                        (click)="cancelRename()"
-                      >
-                        Cancel
-                      </button>
-                    </form>
-                  } @else {
-                    <span class="person__body">
-                      <span class="person__name">
-                        @if (organizer.profileId; as profileId) {
-                          <a
-                            class="person__link"
-                            [routerLink]="profileLink(profileId)"
-                            >{{ label(organizer) }}</a
-                          >
-                        } @else {
-                          {{ label(organizer) }}
-                        }
-                      </span>
-                      @if (organizer.isOwner) {
-                        <span class="person__note">Owner</span>
+                  <span class="person__body">
+                    <span class="person__name">
+                      @if (organizer.profileId; as profileId) {
+                        <a
+                          class="person__link"
+                          [routerLink]="profileLink(profileId)"
+                          >{{ organizer.name }}</a
+                        >
+                      } @else {
+                        {{ organizer.name }}
                       }
                     </span>
-                    @if (canRename(organizer)) {
-                      <button
-                        pdz-button
-                        iconOnly
-                        icon="edit"
-                        size="sm"
-                        variant="ghost"
-                        color="neutral"
-                        pdzTooltip="Edit Nickname"
-                        [attr.aria-label]="
-                          'Edit nickname for ' + label(organizer)
-                        "
-                        (click)="startRename(organizer)"
-                      ></button>
+                    @if (organizer.isOwner) {
+                      <span class="person__note">Owner</span>
                     }
-                    @if (!organizer.isOwner && organizer.isYou) {
-                      <button
-                        pdz-button
-                        size="sm"
-                        variant="outlined"
-                        color="danger"
-                        [disabled]="busyId() === organizer.sub"
-                        (click)="remove(organizer)"
-                      >
-                        Leave
-                      </button>
-                    } @else if (!organizer.isOwner && canEdit()) {
-                      <button
-                        pdz-button
-                        iconOnly
-                        icon="person_remove"
-                        size="sm"
-                        variant="ghost"
-                        color="danger"
-                        pdzTooltip="Remove"
-                        [attr.aria-label]="'Remove ' + label(organizer)"
-                        [disabled]="busyId() === organizer.sub"
-                        (click)="remove(organizer)"
-                      ></button>
-                    }
+                  </span>
+                  @if (!organizer.isOwner && organizer.isYou) {
+                    <button
+                      pdz-button
+                      size="sm"
+                      variant="outlined"
+                      color="danger"
+                      [disabled]="busyId() === organizer.sub"
+                      (click)="remove(organizer)"
+                    >
+                      Leave
+                    </button>
+                  } @else if (!organizer.isOwner && canEdit()) {
+                    <button
+                      pdz-button
+                      iconOnly
+                      icon="person_remove"
+                      size="sm"
+                      variant="ghost"
+                      color="danger"
+                      pdzTooltip="Remove"
+                      [attr.aria-label]="'Remove ' + organizer.name"
+                      [disabled]="busyId() === organizer.sub"
+                      (click)="remove(organizer)"
+                    ></button>
                   }
                 </li>
               }
@@ -153,34 +102,17 @@
                 Each link works for one person and expires after 7 days.
               </p>
 
-              <form class="invite-form" (ngSubmit)="createInvite()">
-                <label
-                  pdz-field
-                  class="invite-form__field"
-                  label="Who It's For"
-                  hint="Only you see this, to tell pending links apart."
-                  required
-                >
-                  <input
-                    pdz-input
-                    type="text"
-                    name="inviteName"
-                    placeholder="e.g. Misty"
-                    [maxlength]="nameMax"
-                    [ngModel]="inviteName()"
-                    (ngModelChange)="inviteName.set($event)"
-                  />
-                </label>
+              <div class="invite-form">
                 <button
                   pdz-button
-                  type="submit"
+                  type="button"
                   icon="add_link"
                   [loading]="creatingInvite()"
-                  [disabled]="!isValidName(inviteName())"
+                  (click)="createInvite()"
                 >
                   Create Link
                 </button>
-              </form>
+              </div>
 
               @if (createdLink(); as link) {
                 <div
@@ -222,7 +154,10 @@
                         aria-hidden="true"
                       />
                       <span class="person__body">
-                        <span class="person__name">{{ invite.name }}</span>
+                        <span class="person__name">
+                          Created
+                          {{ invite.createdAt | date: "MMM d, h:mm a" }}
+                        </span>
                         <span class="person__note">
                           Expires
                           {{ invite.expiresAt | date: "MMM d, h:mm a" }}

@@ -41,10 +41,6 @@
   gap: pdz.space(sm);
 }
 
-.invite-form__field {
-  flex: 1 1 16rem;
-}
-
 .invite-created {
   display: flex;
   gap: pdz.space(sm);
@@ -53,19 +49,6 @@
     flex: 1 1 auto;
     min-width: 0;
   }
-}
-
-.rename {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: pdz.space(sm);
-  min-width: 0;
-}
-
-.rename__field {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .people {

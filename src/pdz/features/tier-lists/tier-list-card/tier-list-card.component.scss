@@ -22,6 +22,14 @@
   gap: pdz.space(sm);
 }
 
+.list-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: pdz.space(xs);
+  flex-shrink: 0;
+}
+
 .list-card__title {
   @include pdz.text(card-title);
   margin: 0;

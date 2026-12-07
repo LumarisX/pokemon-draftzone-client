@@ -8,36 +8,23 @@ import { DIALOG_DATA, DialogRef } from '@pdz/shared/dialogs/dialog/dialog.servic
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { ChoiceCardComponent } from '@pdz/shared/inputs/choice-cards/choice-card.component';
 import { ChoiceCardsComponent } from '@pdz/shared/inputs/choice-cards/choice-cards.component';
-import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
-import { FieldHintDirective } from '@pdz/shared/inputs/field/field-message.directive';
-import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { TierListVisibility } from '../tier-list.model';
 import { TierListService } from '../tier-list.service';
 
 export type ShareDialogData = {
   slug: string;
   visibility: TierListVisibility;
-  authorName: string | null;
   leagueName: string | null;
 };
 
 export type ShareDialogResult = {
   visibility: TierListVisibility;
-  authorName: string | null;
 };
 
 @Component({
   selector: 'pdz-tier-list-share',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    FormsModule,
-    ButtonComponent,
-    ChoiceCardComponent,
-    ChoiceCardsComponent,
-    FieldComponent,
-    FieldHintDirective,
-    InputDirective,
-  ],
+  imports: [FormsModule, ButtonComponent, ChoiceCardComponent, ChoiceCardsComponent],
   templateUrl: './tier-list-share.component.html',
   styleUrl: './tier-list-share.component.scss',
 })
@@ -49,50 +36,26 @@ export class TierListShareComponent {
   private readonly clipboard = inject(Clipboard);
 
   protected readonly visibility = signal<TierListVisibility>(this.data.visibility);
-  protected readonly authorName = signal(this.data.authorName ?? '');
   protected readonly savedVisibility = signal<TierListVisibility>(this.data.visibility);
-  protected readonly savedAuthor = signal(this.data.authorName ?? '');
   protected readonly saving = signal(false);
 
   protected readonly listLink = `${location.origin}/${TIER_LIST_PATH}/${this.data.slug}`;
 
-  protected readonly asksForAuthor = computed(
-    () => !this.data.leagueName && this.visibility() !== 'private',
-  );
-  protected readonly needsAuthor = computed(
-    () => this.asksForAuthor() && !this.authorName().trim(),
-  );
-  protected readonly dirty = computed(
-    () =>
-      this.visibility() !== this.savedVisibility() ||
-      (!this.data.leagueName && this.authorName().trim() !== this.savedAuthor()),
-  );
+  protected readonly dirty = computed(() => this.visibility() !== this.savedVisibility());
 
   protected saveVisibility(): void {
-    if (this.needsAuthor() || this.saving()) return;
+    if (this.saving()) return;
     this.saving.set(true);
-    const authorName = this.data.leagueName ? '' : this.authorName().trim();
-    this.tierLists
-      .updateSettings(
-        {
-          visibility: this.visibility(),
-          ...(authorName && authorName !== this.savedAuthor() && { authorName }),
-        },
-        this.data.slug,
-      )
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.ref.close({
-            visibility: this.visibility(),
-            authorName: this.data.leagueName ?? (authorName || this.savedAuthor() || null),
-          });
-        },
-        error: (err) => {
-          this.saving.set(false);
-          this.toasts.error(apiErrorMessage(err, 'Could not save who can see it.'));
-        },
-      });
+    this.tierLists.updateSettings({ visibility: this.visibility() }, this.data.slug).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.ref.close({ visibility: this.visibility() });
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.toasts.error(apiErrorMessage(err, 'Could not save who can see it.'));
+      },
+    });
   }
 
   protected copyLink(): void {

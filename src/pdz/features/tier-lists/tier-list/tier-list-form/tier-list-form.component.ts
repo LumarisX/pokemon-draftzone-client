@@ -971,12 +971,15 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       data: {
         slug: meta.slug,
         visibility: meta.visibility,
-        authorName: meta.authorName,
         leagueName: meta.owner.kind === 'league' ? meta.owner.name : null,
       },
     }).closed;
     if (result)
-      this.meta.set({ ...meta, visibility: result.visibility, authorName: result.authorName });
+      this.meta.set({
+        ...meta,
+        visibility: result.visibility,
+        official: result.visibility === 'public' && meta.official,
+      });
   }
 
   openSettings(): void {

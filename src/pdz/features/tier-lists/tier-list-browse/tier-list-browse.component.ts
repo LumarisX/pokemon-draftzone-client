@@ -30,6 +30,8 @@ import { RulesetSelectComponent } from '@pdz/shared/dropdowns/ruleset-select/rul
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
+import { CheckComponent } from '@pdz/shared/inputs/choice/check.component';
+import { ChoiceDirective } from '@pdz/shared/inputs/choice/choice.directive';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
@@ -51,6 +53,7 @@ type Criteria = {
   ruleset: string;
   tag: string;
   pokemon: string;
+  official: boolean;
   sort: TierListSort;
 };
 
@@ -68,7 +71,9 @@ type Results = {
     NgTemplateOutlet,
     RouterLink,
     ButtonComponent,
+    CheckComponent,
     ChipComponent,
+    ChoiceDirective,
     EmptyStateComponent,
     FieldComponent,
     FormatSelectComponent,
@@ -99,6 +104,7 @@ export class TierListBrowseComponent {
   protected readonly ruleset = signal('');
   protected readonly tag = signal('');
   protected readonly pokemon = signal<{ id: string; name: string } | null>(null);
+  protected readonly official = signal(false);
   protected readonly sort = signal<TierListSort>('updated');
   protected readonly page = signal(0);
   protected readonly forking = signal<string | null>(null);
@@ -123,6 +129,7 @@ export class TierListBrowseComponent {
     ruleset: this.ruleset(),
     tag: this.tag().trim(),
     pokemon: this.pokemon()?.id ?? '',
+    official: this.official(),
     sort: this.sort(),
     retry: this.retry(),
   }));
@@ -134,7 +141,8 @@ export class TierListBrowseComponent {
       !!criteria.format ||
       !!criteria.ruleset ||
       !!criteria.tag ||
-      !!criteria.pokemon
+      !!criteria.pokemon ||
+      criteria.official
     );
   });
 
@@ -165,6 +173,7 @@ export class TierListBrowseComponent {
                 ruleset: criteria.ruleset || undefined,
                 tag: criteria.tag || undefined,
                 pokemon: criteria.pokemon || undefined,
+                official: criteria.official ? 'true' : undefined,
                 sort: criteria.sort,
                 limit: PAGE_SIZE,
                 skip: page * PAGE_SIZE,
@@ -227,6 +236,7 @@ export class TierListBrowseComponent {
       this.ruleset.set('');
       this.tag.set('');
       this.pokemon.set(null);
+      this.official.set(false);
     });
   }
 

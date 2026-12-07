@@ -491,9 +491,7 @@ export class LeagueDraftComponent
 
   readonly isInProgress = computed(() => this.status() === 'IN_PROGRESS');
 
-  readonly isPreDraft = computed(
-    () => !['IN_PROGRESS', 'PAUSED', 'COMPLETED'].includes(this.status()),
-  );
+  readonly isPreDraft = computed(() => this.status() === 'PRE_DRAFT');
 
   readonly skipTimeDisplay = computed(() => {
     const skipTime = this.currentPick()?.skipTime;

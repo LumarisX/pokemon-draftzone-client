@@ -90,6 +90,15 @@
           />
         </label>
 
+        <label pdz-check class="browse__check" label="Official Only">
+          <input
+            pdz-checkbox
+            type="checkbox"
+            [ngModel]="official()"
+            (ngModelChange)="setFilter(() => official.set($event))"
+          />
+        </label>
+
         <div pdz-field class="browse__filter" label="Sort">
           <pdz-select
             size="sm"

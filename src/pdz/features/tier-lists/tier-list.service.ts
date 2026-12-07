@@ -55,6 +55,7 @@ export type TierListSummary = {
   pokemonCount: number;
   visibility: TierListVisibility;
   featured: boolean;
+  official: boolean;
   forkCount: number;
   useCount: number;
   copiedFrom?: { slug: string; name: string } | null;
@@ -80,6 +81,8 @@ export type TierListBrowseQuery = {
   ruleset?: string;
   tag?: string;
   pokemon?: string;
+  official?: 'true';
+  officialFirst?: 'true';
   sort?: TierListSort;
   limit?: number;
   skip?: number;
@@ -203,7 +206,6 @@ export class TierListService {
   create(payload: {
     name: string;
     description?: string;
-    authorName?: string;
     format: string;
     ruleset: string;
     tags?: string[];
@@ -427,6 +429,13 @@ export class TierListService {
     return this.apiService.patch<{ featured: boolean }>(
       `${ROOTPATH}/${slug}/featured`,
       { featured },
+    );
+  }
+
+  setOfficial(slug: string, official: boolean) {
+    return this.apiService.patch<{ official: boolean }>(
+      `${ROOTPATH}/${slug}/official`,
+      { official },
     );
   }
 

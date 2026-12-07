@@ -51,6 +51,7 @@ export type TierListMeta = {
   visibility: TierListVisibility;
   tags: string[];
   featured: boolean;
+  official: boolean;
   version: number;
   forkCount: number;
   useCount: number;
@@ -75,7 +76,6 @@ export type TierListMeta = {
 export type TierListSettings = {
   name: string;
   description?: string;
-  authorName?: string;
   visibility: TierListVisibility;
   tags: string[];
   format: string;

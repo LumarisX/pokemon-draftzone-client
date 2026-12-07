@@ -36,8 +36,15 @@ const VISIBILITY_ICON = {
           <h3 class="list-card__title">
             <a class="list-card__name" [routerLink]="link()">{{ list().name }}</a>
           </h3>
-          @if (list().featured) {
-            <pdz-chip size="xs" tone="secondary" icon="star">Featured</pdz-chip>
+          @if (list().official || list().featured) {
+            <div class="list-card__chips">
+              @if (list().official) {
+                <pdz-chip size="xs" tone="secondary" icon="verified">Official</pdz-chip>
+              }
+              @if (list().featured) {
+                <pdz-chip size="xs" tone="secondary" icon="star">Featured</pdz-chip>
+              }
+            </div>
           }
         </div>
 

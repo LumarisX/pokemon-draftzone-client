@@ -138,14 +138,10 @@ describe('LeagueOrganizersComponent', () => {
 
   it('builds the invite link from the one-time token', () => {
     const { component } = setup();
-    component.inviteName.set('Misty');
 
     component.createInvite();
 
-    expect(service['createOrganizerInvite']).toHaveBeenCalledWith(
-      'spring',
-      'Misty',
-    );
+    expect(service['createOrganizerInvite']).toHaveBeenCalledWith('spring');
     expect(component.createdLink()?.url).toContain(
       '/leagues/spring/organizer-invite?token=secret',
     );

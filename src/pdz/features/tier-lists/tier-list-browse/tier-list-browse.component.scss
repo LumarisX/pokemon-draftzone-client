@@ -37,6 +37,10 @@
   flex: 0 1 12rem;
 }
 
+.browse__check {
+  min-height: pdz.control-height(sm);
+}
+
 .browse__count {
   @include pdz.text(meta);
   margin: 0;

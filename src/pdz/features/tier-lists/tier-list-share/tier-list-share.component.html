@@ -24,19 +24,6 @@
     />
   </pdz-choice-cards>
 
-  @if (asksForAuthor()) {
-    <label pdz-field label="Show as the Author" [required]="true">
-      <input
-        pdz-input
-        maxlength="40"
-        placeholder="Your name"
-        [ngModel]="authorName()"
-        (ngModelChange)="authorName.set($event)"
-      />
-      <span pdz-hint>Shown next to the list. It doesn't have to be your account name.</span>
-    </label>
-  }
-
   <div class="pdz-dialog-actions">
     @if (savedVisibility() !== 'private') {
       <button pdz-button variant="ghost" color="neutral" icon="content_copy" (click)="copyLink()">
@@ -44,12 +31,7 @@
       </button>
     }
     <button pdz-button variant="outlined" color="neutral" (click)="ref.close()">Cancel</button>
-    <button
-      pdz-button
-      [disabled]="!dirty() || needsAuthor()"
-      [loading]="saving()"
-      (click)="saveVisibility()"
-    >
+    <button pdz-button [disabled]="!dirty()" [loading]="saving()" (click)="saveVisibility()">
       Save
     </button>
   </div>

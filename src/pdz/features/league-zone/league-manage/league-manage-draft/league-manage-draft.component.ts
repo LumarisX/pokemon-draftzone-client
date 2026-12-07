@@ -223,9 +223,7 @@ export class LeagueManageDraftComponent implements OnInit {
   readonly statusLabel = computed(() => STATUS_LABELS[this.status()]);
   readonly statusTone = computed(() => STATUS_TONES[this.status()]);
 
-  readonly canEditOrder = computed(
-    () => !['IN_PROGRESS', 'PAUSED', 'COMPLETED'].includes(this.status()),
-  );
+  readonly canEditOrder = computed(() => this.status() === 'PRE_DRAFT');
 
   readonly canReorderTeams = computed(
     () => this.canEditOrder() && !this.pendingUseRandomSeeding(),

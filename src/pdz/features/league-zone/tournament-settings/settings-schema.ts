@@ -225,7 +225,7 @@ export type PicksVisibleTo = 'everyone' | 'ownTeam';
 export type DraftStatus = 'PRE_DRAFT' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED';
 
 export function draftNotStarted(status: DraftStatus): boolean {
-  return !['IN_PROGRESS', 'PAUSED', 'COMPLETED'].includes(status);
+  return status === 'PRE_DRAFT';
 }
 
 export type SignUpStatus =

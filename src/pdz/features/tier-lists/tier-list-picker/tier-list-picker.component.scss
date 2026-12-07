@@ -65,6 +65,10 @@
 .picker__name {
   @include pdz.text(body-sm-strong);
   grid-area: name;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: pdz.space(xs);
 }
 
 .picker__meta {

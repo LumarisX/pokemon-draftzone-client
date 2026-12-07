@@ -12,6 +12,11 @@ asks for an Owner (`tier-list-owner/`), and Move to League hands a personal list
 way. Each copy keeps `copiedFrom` so Pull works. A tournament holds its own copy, owned by
 the league and frozen once the tournament completes.
 
+The byline is the owner's display name or the league's name, filled by the API; Share asks
+only for visibility (2026-12-06). Featured is a staff spotlight; Official (`verified` chip)
+marks the canonical list for a format and ruleset, gets a Find filter and sorts first in
+`tier-list-picker`. Staff toggle both from the list's More menu.
+
 Untiered and Banned are built-in groups, not tiers (2026-12-01): the API sends them as
 `untiered` and `banned` beside `tierList`, saves take `{ tiers, banned }`, and no code may
 match a tier by its name; the names are reserved (`isReservedTierName()`).

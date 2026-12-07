@@ -7,24 +7,16 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
-import { RoleService } from '@pdz/core/services/role.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
-import {
-  ORGANIZER_NAME_MAX,
-  isValidNickname,
-} from '@pdz/features/league-zone/league.util';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
-import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
-import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 
@@ -34,12 +26,9 @@ import { PageComponent } from '@pdz/shared/layout/page/page.component';
   styleUrl: './organizer-invite.component.scss',
   imports: [
     DatePipe,
-    FormsModule,
     RouterLink,
     ButtonComponent,
     EmptyStateComponent,
-    FieldComponent,
-    InputDirective,
     PageComponent,
     PageHeaderComponent,
     SkeletonLayoutComponent,
@@ -62,12 +51,6 @@ export class OrganizerInviteComponent implements OnInit {
     null,
   );
   protected readonly accepting = signal(false);
-  protected readonly name = signal('');
-  protected readonly nameMax = ORGANIZER_NAME_MAX;
-  protected readonly isValidName = isValidNickname;
-  protected readonly me = toSignal(inject(RoleService).me$, {
-    initialValue: null,
-  });
 
   protected readonly leagueLink = ['/', LEAGUE_ZONE_PATH, this.leagueSlug];
 
@@ -90,11 +73,10 @@ export class OrganizerInviteComponent implements OnInit {
   }
 
   protected accept(): void {
-    const name = this.name();
-    if (!this.token || !isValidNickname(name)) return;
+    if (!this.token) return;
     this.accepting.set(true);
     this.leagueService
-      .acceptOrganizerInvite(this.leagueSlug, this.token, name.trim())
+      .acceptOrganizerInvite(this.leagueSlug, this.token)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

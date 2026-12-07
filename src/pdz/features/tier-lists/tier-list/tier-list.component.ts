@@ -283,12 +283,15 @@ export class TierListComponent implements OnInit {
       data: {
         slug: meta.slug,
         visibility: meta.visibility,
-        authorName: meta.authorName,
         leagueName: meta.owner.kind === 'league' ? meta.owner.name : null,
       },
     }).closed;
     if (!result) return;
-    this.meta.set({ ...meta, visibility: result.visibility, authorName: result.authorName });
+    this.meta.set({
+      ...meta,
+      visibility: result.visibility,
+      official: result.visibility === 'public' && meta.official,
+    });
   }
 
   protected toggleFeatured(): void {
@@ -296,6 +299,15 @@ export class TierListComponent implements OnInit {
     if (!meta) return;
     this.tierListService.setFeatured(meta.slug, !meta.featured).subscribe({
       next: ({ featured }) => this.meta.set({ ...meta, featured }),
+      error: (err) => this.toasts.error(apiErrorMessage(err, 'Could not change that.')),
+    });
+  }
+
+  protected toggleOfficial(): void {
+    const meta = this.meta();
+    if (!meta) return;
+    this.tierListService.setOfficial(meta.slug, !meta.official).subscribe({
+      next: ({ official }) => this.meta.set({ ...meta, official }),
       error: (err) => this.toasts.error(apiErrorMessage(err, 'Could not change that.')),
     });
   }

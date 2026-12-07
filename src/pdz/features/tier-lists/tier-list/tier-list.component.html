@@ -10,6 +10,9 @@
       }
       @if (meta(); as info) {
         <div pdz-page-header-meta class="header-meta">
+          @if (info.official) {
+            <pdz-chip size="sm" tone="secondary" icon="verified">Official</pdz-chip>
+          }
           @if (info.featured) {
             <pdz-chip size="sm" tone="secondary" icon="star">Featured</pdz-chip>
           }
@@ -86,6 +89,11 @@
           @if (isAdmin() && meta() && !meta()!.tournament && meta()!.visibility === 'public') {
             <button pdz-menu-item icon="star" (click)="toggleFeatured()">
               {{ meta()!.featured ? 'Stop Featuring' : 'Feature This List' }}
+            </button>
+          }
+          @if (isAdmin() && meta() && !meta()!.tournament && (meta()!.official || meta()!.visibility === 'public')) {
+            <button pdz-menu-item icon="verified" (click)="toggleOfficial()">
+              {{ meta()!.official ? 'Remove Official' : 'Mark as Official' }}
             </button>
           }
         </pdz-menu>

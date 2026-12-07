@@ -9,6 +9,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { catchError, debounceTime, map, of, startWith, switchMap } from 'rxjs';
 import { AuthService } from '@pdz/core/services/auth0.service';
+import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { DIALOG_DATA, DialogRef } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
@@ -39,6 +40,7 @@ type PickerState = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    ChipComponent,
     EmptyStateComponent,
     FieldComponent,
     IconComponent,
@@ -91,7 +93,12 @@ type PickerState = {
         @for (list of current.lists; track list.id) {
           <li>
             <button class="picker__row" type="button" (click)="choose(list)">
-              <span class="picker__name">{{ list.name }}</span>
+              <span class="picker__name">
+                {{ list.name }}
+                @if (list.official) {
+                  <pdz-chip size="xs" tone="secondary" icon="verified">Official</pdz-chip>
+                }
+              </span>
               <span class="picker__meta">
                 @if (list.authorName) {
                   by {{ list.authorName }} ·
@@ -143,7 +150,7 @@ export class TierListPickerComponent {
     toObservable(this.request).pipe(
       debounceTime(200),
       switchMap(({ scope, q }) =>
-        this.tierLists.browse({ scope, q: q || undefined, limit: 30 }).pipe(
+        this.tierLists.browse({ scope, q: q || undefined, officialFirst: 'true', limit: 30 }).pipe(
           map(
             (result): PickerState => ({
               lists: result.tierLists.filter((list) => list.slug !== this.data.exclude),

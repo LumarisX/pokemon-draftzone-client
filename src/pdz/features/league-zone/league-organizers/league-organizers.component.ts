@@ -8,7 +8,6 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LEAGUE_ZONE_PATH,
@@ -19,11 +18,6 @@ import { ApiError } from '@pdz/core/services/api-error';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
-import {
-  ORGANIZER_NAME_MAX,
-  isValidNickname,
-  isValidOrganizerName,
-} from '@pdz/features/league-zone/league.util';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
@@ -46,7 +40,6 @@ type LoadState = 'loading' | 'ready' | 'forbidden' | 'error';
   styleUrl: './league-organizers.component.scss',
   imports: [
     DatePipe,
-    FormsModule,
     RouterLink,
     ButtonComponent,
     CardComponent,
@@ -85,14 +78,6 @@ export class LeagueOrganizersComponent implements OnInit {
     null,
   );
 
-  protected readonly editingSub = signal<string | null>(null);
-  protected readonly inviteName = signal('');
-  protected readonly draftName = signal('');
-
-  protected readonly nameMax = ORGANIZER_NAME_MAX;
-  protected readonly isValidName = isValidOrganizerName;
-  protected readonly isValidNickname = isValidNickname;
-
   ngOnInit(): void {
     this.load();
   }
@@ -119,39 +104,6 @@ export class LeagueOrganizersComponent implements OnInit {
       });
   }
 
-  protected label(organizer: League.LeagueOrganizer): string {
-    return organizer.name ?? (organizer.isOwner ? 'League Owner' : 'Organizer');
-  }
-
-  protected canRename(organizer: League.LeagueOrganizer): boolean {
-    return organizer.isYou || this.canEdit();
-  }
-
-  protected startRename(organizer: League.LeagueOrganizer): void {
-    this.draftName.set(organizer.name ?? '');
-    this.editingSub.set(organizer.sub);
-  }
-
-  protected cancelRename(): void {
-    this.editingSub.set(null);
-  }
-
-  protected saveRename(organizer: League.LeagueOrganizer): void {
-    const name = this.draftName();
-    if (!isValidNickname(name)) return;
-    this.busyId.set(organizer.sub);
-    this.leagueService
-      .renameOrganizer(this.leagueSlug, organizer.sub, name.trim())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (result) => {
-          this.editingSub.set(null);
-          this.applyResult(result);
-        },
-        error: (err) => this.fail(err, 'Could not save that name.'),
-      });
-  }
-
   protected async remove(organizer: League.LeagueOrganizer): Promise<void> {
     const leaving = organizer.isYou;
     const confirmed = await this.dialogs.confirm(
@@ -159,7 +111,7 @@ export class LeagueOrganizersComponent implements OnInit {
       {
         message: leaving
           ? `You'll no longer run ${this.leagueName() ?? 'this league'} or its tournaments.`
-          : `${this.label(organizer)} will no longer run this league or its tournaments.`,
+          : `${organizer.name} will no longer run this league or its tournaments.`,
         confirmLabel: leaving ? 'Leave' : 'Remove',
         confirmColor: 'danger',
       },
@@ -183,16 +135,13 @@ export class LeagueOrganizersComponent implements OnInit {
   }
 
   protected createInvite(): void {
-    const name = this.inviteName();
-    if (!isValidOrganizerName(name)) return;
     this.creatingInvite.set(true);
     this.leagueService
-      .createOrganizerInvite(this.leagueSlug, name.trim())
+      .createOrganizerInvite(this.leagueSlug)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
           this.creatingInvite.set(false);
-          this.inviteName.set('');
           this.createdLink.set({
             id: result.created.id,
             url: this.inviteUrl(result.created.token),

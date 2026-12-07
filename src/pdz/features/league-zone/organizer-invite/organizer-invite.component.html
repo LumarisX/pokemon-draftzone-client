@@ -26,33 +26,15 @@
           [heading]="'You\'re invited to help run ' + invite.leagueName"
           message="Organizers run the league and every tournament in it."
         >
-          <form id="accept-invite" class="invite__form" (ngSubmit)="accept()">
-            <label
-              pdz-field
-              label="Nickname"
-              hint="Leave blank to use your display name."
-            >
-              <input
-                pdz-input
-                type="text"
-                name="organizerName"
-                [placeholder]="me()?.displayName ?? ''"
-                [maxlength]="nameMax"
-                [ngModel]="name()"
-                (ngModelChange)="name.set($event)"
-              />
-            </label>
-          </form>
           <p class="invite__expiry">
             This invite expires {{ invite.expiresAt | date: "MMM d, h:mm a" }}.
           </p>
           <button
             pdz-empty-state-actions
             pdz-button
-            type="submit"
-            form="accept-invite"
+            type="button"
             [loading]="accepting()"
-            [disabled]="!isValidName(name())"
+            (click)="accept()"
           >
             Accept
           </button>

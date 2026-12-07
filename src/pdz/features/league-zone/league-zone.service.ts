@@ -393,11 +393,10 @@ export class LeagueZoneService {
 
   createOrganizerInvite(
     leagueSlug: string,
-    name: string,
   ): Observable<League.CreatedOrganizerInvite> {
     return this.apiService.post(
       [ROOTPATH, leagueSlug, 'organizers', 'invites'],
-      { name },
+      {},
     );
   }
 
@@ -426,23 +425,6 @@ export class LeagueZoneService {
     ]);
   }
 
-  renameOrganizer(
-    leagueSlug: string,
-    organizerSub: string,
-    name: string,
-  ): Observable<League.LeagueOrganizers> {
-    return this.apiService.patch(
-      [
-        ROOTPATH,
-        leagueSlug,
-        'organizers',
-        encodeURIComponent(organizerSub),
-        'name',
-      ],
-      { name },
-    );
-  }
-
   previewOrganizerInvite(
     leagueSlug: string,
     token: string,
@@ -456,11 +438,10 @@ export class LeagueZoneService {
   acceptOrganizerInvite(
     leagueSlug: string,
     token: string,
-    name: string,
   ): Observable<{ leagueSlug: string }> {
     return this.apiService.post(
       [ROOTPATH, leagueSlug, 'organizer-invites', 'accept'],
-      { token, name },
+      { token },
     );
   }
 
