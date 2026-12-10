@@ -193,6 +193,10 @@ export interface SettingsValue {
 
   skipPenalty: League.SkipPenalty;
   penaltyWearsOff: boolean;
+  pauseMode: League.PauseMode;
+  pauseStart: string;
+  pauseEnd: string;
+  pauseTimezone: string;
 
   draftStart: string;
   draftEnd: string;
@@ -392,6 +396,11 @@ export type ControlSpecFor<V> = {
       required?: boolean;
     }
   | {
+      kind: 'time';
+      key: KeysOfType<V, string>;
+      label: string;
+    }
+  | {
       kind: 'custom';
       slot: CustomSlot;
       label?: string;
@@ -526,6 +535,24 @@ const SKIP_PENALTIES: readonly ChoiceOption[] = [
   { value: 'three-quarters', label: 'Cut by a Quarter' },
   { value: 'half', label: 'Cut in Half' },
 ];
+
+const PAUSE_MODES: readonly ChoiceOption[] = [
+  { value: 'off', label: 'Off' },
+  {
+    value: 'fixed',
+    label: 'Same Hours for Everyone',
+    help: 'One window in one timezone; nobody picks during it.',
+  },
+  {
+    value: 'per-coach',
+    label: 'Each Coach’s Night',
+    help: 'The window in each coach’s timezone; others keep picking.',
+  },
+];
+
+const TIMEZONES: readonly ChoiceOption[] = Intl.supportedValuesOf(
+  'timeZone',
+).map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') }));
 
 const DIFF_MODES: readonly ChoiceOption[] = [
   { value: 'pokemon', label: 'Pokémon Differential' },
@@ -724,6 +751,45 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         showWhen: (v) => v.skipPenalty !== 'none',
       },
     ],
+  },
+  {
+    id: 'clock.pauses',
+    section: 'clock',
+    title: 'Pause Hours',
+    help: 'Turn clocks stop during these hours each day.',
+    controls: [
+      {
+        kind: 'choice',
+        key: 'pauseMode',
+        label: 'Pause',
+        options: PAUSE_MODES,
+        as: 'radio',
+      },
+      {
+        kind: 'time',
+        key: 'pauseStart',
+        label: 'From',
+        showWhen: (v) => v.pauseMode !== 'off',
+      },
+      {
+        kind: 'time',
+        key: 'pauseEnd',
+        label: 'Until',
+        showWhen: (v) => v.pauseMode !== 'off',
+      },
+      {
+        kind: 'choice',
+        key: 'pauseTimezone',
+        label: 'Timezone',
+        options: TIMEZONES,
+        as: 'select',
+        showWhen: (v) => v.pauseMode === 'fixed',
+      },
+    ],
+    validate: (v) =>
+      v.pauseMode !== 'off' && v.pauseStart === v.pauseEnd
+        ? 'Pause hours need different start and end times.'
+        : null,
   },
   {
     id: 'season.window',

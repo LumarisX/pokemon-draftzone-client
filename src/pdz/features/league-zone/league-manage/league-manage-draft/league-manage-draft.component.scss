@@ -158,6 +158,16 @@
   white-space: nowrap;
 }
 
+.order__zone {
+  flex-shrink: 0;
+  width: 12rem;
+  margin-inline-start: auto;
+}
+
+.order__skips ~ .order__zone {
+  margin-inline-start: 0;
+}
+
 .round {
   display: flex;
   flex-direction: column;

@@ -171,6 +171,22 @@
                 (click)="forgiveSkip(team)"
               ></button>
             }
+            @if (pauseMode() === "per-coach") {
+              <pdz-select
+                class="order__zone"
+                size="sm"
+                searchable
+                placeholder="No Timezone"
+                [attr.aria-label]="team.name + ' timezone'"
+                [disabled]="!!zoningTeam()"
+                [value]="team.timezone"
+                (valueChange)="setClockTimezone(team, $event)"
+              >
+                @for (zone of timezones; track zone) {
+                  <pdz-option [value]="zone" [label]="zone" />
+                }
+              </pdz-select>
+            }
           </li>
         }
       </ol>

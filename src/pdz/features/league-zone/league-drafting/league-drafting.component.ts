@@ -38,6 +38,11 @@ import {
   formatTurnLength,
 } from '@pdz/features/league-zone/league.util';
 import {
+  activeMsLeft,
+  pausedUntil,
+  wallTimeBefore,
+} from '@pdz/features/league-zone/league-drafting/turn-clock';
+import {
   CATCH_UP_FAILED_TOAST,
   CLEAR_ROUND_FAILED_TOAST,
   DRAFT_FAILED_TOAST,
@@ -92,6 +97,7 @@ type CurrentPick = {
   position: number;
   skipTime?: Date | string;
   turnLength?: number;
+  pauses?: League.ClockInterval[];
 };
 
 interface DraftAddedEvent {
@@ -527,11 +533,25 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
 
   readonly isPreDraft = computed(() => this.status() === 'PRE_DRAFT');
 
+  readonly clockPausedUntil = computed(() => {
+    const pick = this.currentPick();
+    if (!pick?.skipTime) return null;
+    const until = pausedUntil(this.now(), pick.pauses);
+    return until === null
+      ? null
+      : new Date(until).toLocaleTimeString(undefined, {
+          hour: 'numeric',
+          minute: '2-digit',
+        });
+  });
+
   readonly skipTimeDisplay = computed(() => {
-    const skipTime = this.currentPick()?.skipTime;
-    if (!skipTime) return null;
+    const pick = this.currentPick();
+    if (!pick?.skipTime) return null;
+    const until = this.clockPausedUntil();
+    if (until) return `Paused until ${until}`;
     return formatCountdown(
-      Math.max(0, new Date(skipTime).getTime() - this.now()),
+      activeMsLeft(this.now(), new Date(pick.skipTime).getTime(), pick.pauses),
     );
   });
 
@@ -774,12 +794,17 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
       const deadline = new Date(pick.skipTime).getTime();
       const turn = `${pick.round}:${pick.position}:${deadline}`;
       if (this.remindedTurn === turn) return;
-      const delay = deadline - (pick.turnLength * 1000) / 2 - Date.now();
+      const halfway = wallTimeBefore(
+        deadline,
+        (pick.turnLength * 1000) / 2,
+        pick.pauses,
+      );
+      const delay = halfway - Date.now();
       if (delay <= 0) return;
       const id = setTimeout(() => {
         this.remindedTurn = turn;
         this.notificationService.show(
-          halfwayToast(deadline - Date.now()),
+          halfwayToast(activeMsLeft(Date.now(), deadline, pick.pauses)),
           'warning',
         );
       }, delay);

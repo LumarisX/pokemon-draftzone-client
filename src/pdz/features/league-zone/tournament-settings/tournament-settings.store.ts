@@ -68,6 +68,10 @@ export const EMPTY_SETTINGS: SettingsValue = {
   tradePointLimit: 0,
   skipPenalty: 'half',
   penaltyWearsOff: false,
+  pauseMode: 'off',
+  pauseStart: '00:00',
+  pauseEnd: '08:00',
+  pauseTimezone: '',
   draftStart: '',
   draftEnd: '',
   seasonStart: '',
@@ -454,6 +458,12 @@ export class TournamentSettingsStore {
       tradePointLimit: settings.tradePointLimit ?? 0,
       skipPenalty: settings.draftClock?.skipPenalty ?? 'half',
       penaltyWearsOff: settings.draftClock?.penaltyWearsOff === true,
+      pauseMode: settings.draftClock?.pauseHours?.mode ?? 'off',
+      pauseStart: settings.draftClock?.pauseHours?.start ?? '00:00',
+      pauseEnd: settings.draftClock?.pauseHours?.end ?? '08:00',
+      pauseTimezone:
+        settings.draftClock?.pauseHours?.timezone ??
+        Intl.DateTimeFormat().resolvedOptions().timeZone,
       draftStart: toLocalInput(settings.draftStart),
       draftEnd: toLocalInput(settings.draftEnd),
       seasonStart: toLocalInput(settings.seasonStart),
@@ -1015,11 +1025,26 @@ export class TournamentSettingsStore {
             },
           }
         : {}),
-      ...(touched('skipPenalty', 'penaltyWearsOff')
+      ...(touched(
+        'skipPenalty',
+        'penaltyWearsOff',
+        'pauseMode',
+        'pauseStart',
+        'pauseEnd',
+        'pauseTimezone',
+      )
         ? {
             draftClock: {
               skipPenalty: v.skipPenalty,
               penaltyWearsOff: v.penaltyWearsOff,
+              pauseHours: {
+                mode: v.pauseMode,
+                start: v.pauseStart,
+                end: v.pauseEnd,
+                ...(v.pauseMode === 'fixed'
+                  ? { timezone: v.pauseTimezone }
+                  : {}),
+              },
             },
           }
         : {}),

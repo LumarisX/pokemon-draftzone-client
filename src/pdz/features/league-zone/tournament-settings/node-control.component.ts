@@ -147,6 +147,19 @@ import { TournamentSettingsStore } from './tournament-settings.store';
           />
         </label>
       }
+      @case ('time') {
+        <label pdz-field [label]="control.label">
+          <input
+            pdz-input
+            class="node-control__time"
+            type="time"
+            [disabled]="disabled()"
+            [ngModel]="text()"
+            (ngModelChange)="set($event)"
+            [ngModelOptions]="{ standalone: true }"
+          />
+        </label>
+      }
       @case ('custom') {
         <pdz-custom-slot
           [control]="control"
@@ -161,7 +174,8 @@ import { TournamentSettingsStore } from './tournament-settings.store';
       :host {
         display: block;
       }
-      .node-control__number {
+      .node-control__number,
+      .node-control__time {
         max-width: 8rem;
       }
       .node-control__choices {

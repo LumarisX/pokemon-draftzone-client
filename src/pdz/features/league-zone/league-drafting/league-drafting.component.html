@@ -490,6 +490,15 @@
                                     <pdz-icon name="pause" [size]="32" />
                                   } @else if (noTimer()) {
                                     <pdz-icon name="timer_off" [size]="32" />
+                                  } @else if (clockPausedUntil(); as until) {
+                                    <pdz-icon
+                                      name="bedtime"
+                                      [size]="32"
+                                      aria-hidden="true"
+                                    />
+                                    <span class="pick__paused"
+                                      >Until {{ until }}</span
+                                    >
                                   } @else {
                                     <span class="pick__clock">{{
                                       skipTimeDisplay()

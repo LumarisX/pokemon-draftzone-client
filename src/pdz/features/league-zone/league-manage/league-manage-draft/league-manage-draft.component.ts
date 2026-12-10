@@ -32,6 +32,12 @@ import {
   formatTurnLength,
 } from '@pdz/features/league-zone/league.util';
 import { PoolSwitcherComponent } from '@pdz/features/league-zone/league-widgets/pool-switcher/pool-switcher.component';
+import {
+  activeMsLeft,
+  pausedUntil,
+} from '@pdz/features/league-zone/league-drafting/turn-clock';
+import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
+import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
@@ -64,7 +70,14 @@ import {
 
 type DraftStatus = PoolDetails['status'];
 type OrderProgression = 'snake' | 'linear' | 'thuemorse';
-type CurrentPick = { round: number; position: number; skipTime?: Date };
+type CurrentPick = {
+  round: number;
+  position: number;
+  skipTime?: Date;
+  pauses?: League.ClockInterval[];
+};
+
+const TIMEZONES = Intl.supportedValuesOf('timeZone');
 
 interface DraftCounterEvent {
   poolSlug: string;
@@ -171,6 +184,8 @@ const EMPTY_SETTINGS: DraftSettings = {
     RouterLink,
     PageComponent,
     PageHeaderComponent,
+    SelectComponent,
+    SelectOptionComponent,
   ],
   templateUrl: './league-manage-draft.component.html',
   styleUrl: './league-manage-draft.component.scss',
@@ -227,6 +242,10 @@ export class LeagueManageDraftComponent implements OnInit {
   });
 
   readonly settings = signal<DraftSettings>(EMPTY_SETTINGS);
+
+  readonly pauseMode = signal<League.PauseMode>('off');
+  readonly timezones = TIMEZONES;
+  readonly zoningTeam = signal<string | null>(null);
 
   readonly editingKey = signal<string | null>(null);
   readonly pendingKey = signal<string | null>(null);
@@ -612,6 +631,23 @@ export class LeagueManageDraftComponent implements OnInit {
       });
   }
 
+  setClockTimezone(team: League.LeagueTeam, timezone: unknown): void {
+    if (typeof timezone !== 'string' || !timezone) return;
+    if (timezone === team.timezone || this.zoningTeam()) return;
+    this.zoningTeam.set(team.id);
+    this.leagueManageService
+      .setClockTimezone(team.id, timezone)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.zoningTeam.set(null)),
+      )
+      .subscribe({
+        next: (data) => this.applyPoolDetails(data),
+        error: (error) =>
+          this.showError(`Could not change ${team.name}'s timezone.`, error),
+      });
+  }
+
   async revealOrder(): Promise<void> {
     if (this.revealing()) return;
     const confirmed = await this.dialogs.confirm('Reveal Draft Order', {
@@ -744,12 +780,22 @@ export class LeagueManageDraftComponent implements OnInit {
   }
 
   private updatePickTimeDisplay(): void {
-    const skipTime = this.currentPick()?.skipTime;
-    if (!skipTime) {
+    const pick = this.currentPick();
+    if (!pick?.skipTime) {
       this.pickTimeDisplay.set(null);
       return;
     }
-    const diffMs = new Date(skipTime).getTime() - Date.now();
+    const now = Date.now();
+    const until = pausedUntil(now, pick.pauses);
+    if (until !== null) {
+      const time = new Date(until).toLocaleTimeString(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+      this.pickTimeDisplay.set(`Paused until ${time}`);
+      return;
+    }
+    const diffMs = activeMsLeft(now, new Date(pick.skipTime).getTime(), pick.pauses);
     this.pickTimeDisplay.set(diffMs > 0 ? formatCountdown(diffMs) : '0s');
   }
 
@@ -771,6 +817,7 @@ export class LeagueManageDraftComponent implements OnInit {
     this.useRandomSeeding.set(data.useRandomSeeding);
     this.orderDrawnAt.set(data.orderDrawnAt ?? null);
     this.orderRevealAt.set(data.orderRevealAt ?? null);
+    this.pauseMode.set(data.pauseMode ?? 'off');
     this.settings.set({
       name: data.poolName,
       channelId: data.channelId ?? '',

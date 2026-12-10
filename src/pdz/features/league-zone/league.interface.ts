@@ -447,6 +447,23 @@ export namespace League {
 
   export type SkipPenalty = 'none' | 'three-quarters' | 'half';
 
+  export type PauseMode = 'off' | 'fixed' | 'per-coach';
+
+  export type PauseHours = {
+    mode: PauseMode;
+    start: string;
+    end: string;
+    timezone?: string;
+  };
+
+  export type DraftClock = {
+    skipPenalty: SkipPenalty;
+    penaltyWearsOff: boolean;
+    pauseHours?: PauseHours;
+  };
+
+  export type ClockInterval = { start: string; end: string };
+
   export type TournamentLifecyclePhase =
     | 'setup'
     | 'signups'

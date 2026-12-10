@@ -169,12 +169,14 @@ export class LeagueZoneService {
       status: 'PRE_DRAFT' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED';
       noTimer: boolean;
       timerLength?: number;
+      pauseMode?: League.PauseMode;
       skipTime: Date;
       currentPick: {
         round: number;
         position: number;
         skipTime?: Date;
         turnLength?: number;
+        pauses?: League.ClockInterval[];
       };
       canDraft: string[];
       canDraftCounts: Record<string, number>;
