@@ -45,6 +45,18 @@ export class SettingsNodeComponent {
     );
   });
 
+  protected readonly rows = computed(() => {
+    const rows: AnyControlSpec[][] = [];
+    let previousInline = false;
+    for (const control of this.controls() as AnyControlSpec[]) {
+      const inline = !!control.inline;
+      if (inline && previousInline) rows[rows.length - 1].push(control);
+      else rows.push([control]);
+      previousInline = inline;
+    }
+    return rows;
+  });
+
   private readonly poolStarted = computed(() => {
     const id = this.poolId();
     const pool = id ? this.store.pools().find((entry) => entry.id === id) : null;

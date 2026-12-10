@@ -22,12 +22,25 @@
   }
 
   <div class="node__controls">
-    @for (control of controls(); track $index) {
-      <pdz-node-control
-        [spec]="control"
-        [disabled]="controlDisabled(control)"
-        [poolId]="poolId()"
-      />
+    @for (row of rows(); track $index) {
+      @if (row.length > 1) {
+        <div class="node__row">
+          @for (control of row; track $index) {
+            <pdz-node-control
+              [class.node__grow]="control.kind === 'choice'"
+              [spec]="control"
+              [disabled]="controlDisabled(control)"
+              [poolId]="poolId()"
+            />
+          }
+        </div>
+      } @else {
+        <pdz-node-control
+          [spec]="row[0]"
+          [disabled]="controlDisabled(row[0])"
+          [poolId]="poolId()"
+        />
+      }
     }
   </div>
 

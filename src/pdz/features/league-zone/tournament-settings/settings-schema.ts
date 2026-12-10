@@ -357,6 +357,7 @@ export type CustomSlot =
 export type ControlSpecFor<V> = {
   showWhen?: (value: V) => boolean;
   fixed?: boolean;
+  inline?: boolean;
 } & (
   | {
       kind: 'text';
@@ -541,12 +542,12 @@ const PAUSE_MODES: readonly ChoiceOption[] = [
   {
     value: 'fixed',
     label: 'Same Hours for Everyone',
-    help: 'One window in one timezone; nobody picks during it.',
+    help: 'Nobody picks during one shared window.',
   },
   {
     value: 'per-coach',
     label: 'Each Coach’s Night',
-    help: 'The window in each coach’s timezone; others keep picking.',
+    help: "Each coach's timer pauses at night while others keep picking.",
   },
 ];
 
@@ -769,12 +770,14 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         kind: 'time',
         key: 'pauseStart',
         label: 'From',
+        inline: true,
         showWhen: (v) => v.pauseMode !== 'off',
       },
       {
         kind: 'time',
         key: 'pauseEnd',
         label: 'Until',
+        inline: true,
         showWhen: (v) => v.pauseMode !== 'off',
       },
       {
@@ -783,6 +786,7 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         label: 'Timezone',
         options: TIMEZONES,
         as: 'select',
+        inline: true,
         showWhen: (v) => v.pauseMode === 'fixed',
       },
     ],

@@ -52,6 +52,22 @@
   gap: pdz.space(md);
 }
 
+.node__row {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(md);
+
+  @include pdz.respond-above(medium) {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+}
+
+.node__grow {
+  flex: 1;
+  min-width: 0;
+}
+
 .node__error {
   @include pdz.text(body-sm);
   display: flex;
