@@ -2,10 +2,7 @@ import { TierListMeta } from '@pdz/features/tier-lists/tier-list.model';
 import { League } from '../league.interface';
 
 export type Tiebreaker =
-  | 'headToHead'
-  | 'gameDiff'
-  | 'pokemonDiff'
-  | 'strengthOfSchedule';
+  'headToHead' | 'gameDiff' | 'pokemonDiff' | 'strengthOfSchedule';
 
 export const TIEBREAKER_OPTIONS: readonly {
   value: Tiebreaker;
@@ -143,11 +140,7 @@ export interface TierRequirement {
 }
 
 export type SignUpQuestionType =
-  | 'short'
-  | 'long'
-  | 'choice'
-  | 'multi'
-  | 'boolean';
+  'short' | 'long' | 'choice' | 'multi' | 'boolean';
 
 export const SIGNUP_QUESTION_TYPE_OPTIONS: readonly ChoiceOption[] = [
   { value: 'short', label: 'Short Text' },
@@ -221,7 +214,7 @@ export interface SettingsValue {
   completed: boolean;
 }
 
-export type OrderProgression = 'snake' | 'linear';
+export type OrderProgression = 'snake' | 'linear' | 'thuemorse';
 
 export type PicksVisibleTo = 'everyone' | 'ownTeam';
 
@@ -232,11 +225,7 @@ export function draftNotStarted(status: DraftStatus): boolean {
 }
 
 export type SignUpStatus =
-  | 'approved'
-  | 'pending'
-  | 'waitlisted'
-  | 'denied'
-  | 'dropped';
+  'approved' | 'pending' | 'waitlisted' | 'denied' | 'dropped';
 
 export interface SignUpAnswerValue {
   questionId: string;
@@ -340,7 +329,7 @@ type KeysOfType<V, T> = {
   [K in keyof V]: V[K] extends T ? K : never;
 }[keyof V];
 
-export type ChoiceOption = { value: string; label: string };
+export type ChoiceOption = { value: string; label: string; help?: string };
 
 export type CustomSlot =
   | 'logo'
@@ -438,7 +427,8 @@ export interface SettingsNode extends NodeFor<SettingsValue> {
   requiresTierList?: boolean;
 }
 
-export const TIER_LIST_GATE_REASON = 'Attach a tier list under Draft Rules first.';
+export const TIER_LIST_GATE_REASON =
+  'Attach a tier list under Draft Rules first.';
 
 export interface PoolNode extends NodeFor<DraftPoolValue> {
   span?: 'full';
@@ -508,8 +498,17 @@ export interface SettingsContext {
 }
 
 const DRAFT_ORDERS: readonly ChoiceOption[] = [
-  { value: 'snake', label: 'Snake' },
-  { value: 'linear', label: 'Linear' },
+  { value: 'snake', label: 'Snake', help: 'The order reverses every round.' },
+  {
+    value: 'linear',
+    label: 'Linear',
+    help: 'Every round runs in the same order.',
+  },
+  {
+    value: 'thuemorse',
+    label: 'Thue–Morse',
+    help: 'The mathematically fairest order, so no team keeps an early edge.',
+  },
 ];
 
 const PICK_VISIBILITIES: readonly ChoiceOption[] = [
@@ -545,7 +544,12 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     title: 'Logo',
     help: 'Square images work best. Without one, the DraftZone logo shows.',
     controls: [
-      { kind: 'custom', slot: 'logo', label: 'Tournament Logo', keys: ['logo'] },
+      {
+        kind: 'custom',
+        slot: 'logo',
+        label: 'Tournament Logo',
+        keys: ['logo'],
+      },
     ],
   },
   {
@@ -635,7 +639,9 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     title: 'Extra Questions',
     advanced: true,
     help: 'Name, Showdown, Discord, timezone and team name are always asked.',
-    controls: [{ kind: 'custom', slot: 'signup-questions', keys: ['signUpQuestions'] }],
+    controls: [
+      { kind: 'custom', slot: 'signup-questions', keys: ['signUpQuestions'] },
+    ],
   },
   {
     id: 'listing.prizes',
@@ -744,9 +750,27 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     title: 'Points',
     help: 'Teams are ranked by points first.',
     controls: [
-      { kind: 'number', key: 'pointsWin', label: 'Points for a Win', min: 0, max: 10 },
-      { kind: 'number', key: 'pointsDraw', label: 'Points for a Draw', min: 0, max: 10 },
-      { kind: 'number', key: 'pointsLoss', label: 'Points for a Loss', min: 0, max: 10 },
+      {
+        kind: 'number',
+        key: 'pointsWin',
+        label: 'Points for a Win',
+        min: 0,
+        max: 10,
+      },
+      {
+        kind: 'number',
+        key: 'pointsDraw',
+        label: 'Points for a Draw',
+        min: 0,
+        max: 10,
+      },
+      {
+        kind: 'number',
+        key: 'pointsLoss',
+        label: 'Points for a Loss',
+        min: 0,
+        max: 10,
+      },
     ],
     validate: (v) =>
       v.pointsLoss <= v.pointsDraw && v.pointsDraw <= v.pointsWin
@@ -873,7 +897,7 @@ export const POOL_NODES: readonly PoolNode[] = [
   {
     id: 'pool.order',
     title: 'How Teams Pick',
-    help: 'Snake reverses the order each round; linear repeats it.',
+    help: 'Sets who picks first in each round.',
     controls: [
       {
         kind: 'toggle',
@@ -946,7 +970,9 @@ export const POOL_NODES: readonly PoolNode[] = [
       draftNotStarted(pool.status),
     controls: [{ kind: 'datetime', key: 'orderRevealAt', label: 'Reveal At' }],
     validate: (pool) =>
-      pool.orderRevealAt && pool.draftStart && pool.orderRevealAt > pool.draftStart
+      pool.orderRevealAt &&
+      pool.draftStart &&
+      pool.orderRevealAt > pool.draftStart
         ? 'The order would be revealed after drafting opens.'
         : null,
   },
@@ -981,11 +1007,9 @@ export function sectionLock(
 
 export function sectionKeys(section: SettingsSectionId): string[] {
   return nodesForSection(section).flatMap((node) => nodeKeys(node as AnyNode));
-}export type SettingsAnchor =
-  | SettingsSectionId
-  | 'pools'
-  | 'organizers'
-  | 'completion';
+}
+export type SettingsAnchor =
+  SettingsSectionId | 'pools' | 'organizers' | 'completion';
 
 export type NextStepTarget =
   | { kind: 'settings'; anchor: SettingsAnchor }
@@ -1009,7 +1033,8 @@ const TIER_LIST_STEP: NextStep = {
   id: 'tier-list',
   icon: 'format_list_numbered',
   label: 'Attach a tier list',
-  detail: 'It sets the format and what every Pokémon costs. Coaches check it before they sign up.',
+  detail:
+    'It sets the format and what every Pokémon costs. Coaches check it before they sign up.',
   action: 'Choose Tier List',
   target: { kind: 'settings', anchor: 'draft' },
 };
@@ -1025,7 +1050,8 @@ export function nextSteps(context: SettingsContext): NextStep[] {
       id: 'open-signups',
       icon: 'how_to_reg',
       label: 'Open sign-ups',
-      detail: 'Sign-ups are closed. Pick when they close and let coaches apply.',
+      detail:
+        'Sign-ups are closed. Pick when they close and let coaches apply.',
       action: 'Open Sign-Ups',
       target: { kind: 'phase', action: 'open-signups' },
     });
@@ -1055,13 +1081,16 @@ export function nextSteps(context: SettingsContext): NextStep[] {
 
   if (phase === 'signups') {
     if (!hasTierList) steps.push(TIER_LIST_STEP);
-    const pending = signUps.filter((entry) => entry.status === 'pending').length;
+    const pending = signUps.filter(
+      (entry) => entry.status === 'pending',
+    ).length;
     if (pending) {
       steps.push({
         id: 'review',
         icon: 'person_search',
         label: `Review ${plural(pending, 'sign-up', 'sign-ups')}`,
-        detail: 'Add each coach to a pool, add them as a sub, or turn them down.',
+        detail:
+          'Add each coach to a pool, add them as a sub, or turn them down.',
         action: 'Review',
         target: { kind: 'page', path: ['sign-ups'] },
       });
@@ -1071,7 +1100,8 @@ export function nextSteps(context: SettingsContext): NextStep[] {
         id: 'pool',
         icon: 'add',
         label: 'Create a draft pool',
-        detail: 'Teams draft inside a pool. It holds the turn order, timer and draft window.',
+        detail:
+          'Teams draft inside a pool. It holds the turn order, timer and draft window.',
         action: 'Create Pool',
         target: { kind: 'settings', anchor: 'pools' },
       });
@@ -1130,7 +1160,8 @@ export function nextSteps(context: SettingsContext): NextStep[] {
       id: 'complete',
       icon: 'emoji_events',
       label: 'Close out the season',
-      detail: 'Every match has a result. Review the final placements and add the champions to the Hall of Fame.',
+      detail:
+        'Every match has a result. Review the final placements and add the champions to the Hall of Fame.',
       action: 'Review Final Results',
       target: { kind: 'page', path: ['final-results'] },
     });

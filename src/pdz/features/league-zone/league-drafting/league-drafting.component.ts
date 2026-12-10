@@ -180,7 +180,7 @@ type BoardSettings = {
   poolName: string;
   points: number;
   tierRequirements: { tierId: string; tierName: string; required: number }[];
-  orderProgression: 'snake' | 'linear';
+  roundSeats: number[][];
   sequentialTurns: boolean;
   picksBlind: boolean;
   canSeeAllPicks: boolean;
@@ -233,7 +233,7 @@ const EMPTY_SETTINGS: BoardSettings = {
   poolName: '',
   points: 0,
   tierRequirements: [],
-  orderProgression: 'snake',
+  roundSeats: [],
   sequentialTurns: true,
   picksBlind: false,
   canSeeAllPicks: false,
@@ -275,8 +275,8 @@ function sameQueue(
   a: League.LeaguePokemon[][],
   b: League.LeaguePokemon[][],
 ): boolean {
-  return Array.from({ length: Math.max(a.length, b.length) }).every(
-    (_, slot) => sameChoices(a[slot], b[slot]),
+  return Array.from({ length: Math.max(a.length, b.length) }).every((_, slot) =>
+    sameChoices(a[slot], b[slot]),
   );
 }
 
@@ -354,9 +354,7 @@ function toChoice(pokemon: DraftChoice, cost: number): League.LeaguePokemon {
   styleUrl: './league-drafting.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LeagueDraftComponent
-  implements GuardsUnsavedChanges, DraftPicker
-{
+export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
   private notificationService = inject(LeagueNotificationService);
   private eventStream = inject(EventStreamService);
   private leagueService = inject(LeagueZoneService);
@@ -370,8 +368,7 @@ export class LeagueDraftComponent
   private following = true;
   private remindedTurn: string | null = null;
 
-  private readonly ticker =
-    viewChild<ElementRef<HTMLOListElement>>('ticker');
+  private readonly ticker = viewChild<ElementRef<HTMLOListElement>>('ticker');
   readonly nowInView = signal(true);
 
   private readonly tournamentLink = [
@@ -452,18 +449,17 @@ export class LeagueDraftComponent
   });
 
   readonly draftRounds = computed<League.LeagueTeam[][]>(() => {
-    const { teamOrder, roundCount, orderProgression, orderHidden } =
-      this.settings();
+    const { teamOrder, roundSeats, orderHidden } = this.settings();
     const byId = this.teamsById();
     const ordered = orderHidden
       ? this.teams().map((_, index) => placeholderTeam(index))
       : teamOrder
           .map((teamId) => byId.get(teamId))
           .filter((team): team is League.LeagueTeam => team !== undefined);
-    return Array.from({ length: roundCount }, (_, index) =>
-      orderProgression === 'snake' && index % 2 === 1
-        ? [...ordered].reverse()
-        : ordered,
+    return roundSeats.map((seats) =>
+      seats
+        .map((seat) => ordered[seat])
+        .filter((team): team is League.LeagueTeam => team !== undefined),
     );
   });
 
@@ -471,7 +467,9 @@ export class LeagueDraftComponent
     const { sequentialTurns, points, tierRequirements } = this.settings();
     const limits =
       points || tierRequirements.length
-        ? ['Every roster has to fit the points budget and fill the required tiers.']
+        ? [
+            'Every roster has to fit the points budget and fill the required tiers.',
+          ]
         : [];
     return sequentialTurns
       ? [
@@ -969,7 +967,7 @@ export class LeagueDraftComponent
       poolName: data.poolName,
       points: data.points,
       tierRequirements: data.tierRequirements ?? [],
-      orderProgression: data.orderProgression,
+      roundSeats: data.roundSeats ?? [],
       sequentialTurns: data.sequentialTurns,
       picksBlind: data.picksBlind,
       canSeeAllPicks: data.canSeeAllPicks,
@@ -1345,7 +1343,12 @@ export class LeagueDraftComponent
       choices: [
         { value: 'stay', label: 'Keep Editing' },
         { value: 'discard', label: 'Discard', color: 'danger' },
-        { value: 'lock', label: 'Lock In', color: 'primary', variant: 'filled' },
+        {
+          value: 'lock',
+          label: 'Lock In',
+          color: 'primary',
+          variant: 'filled',
+        },
       ],
     });
     if (choice === 'lock') return this.lockIn();
@@ -1380,7 +1383,10 @@ export class LeagueDraftComponent
             resolve(true);
           },
           error: (err) => {
-            this.notificationService.show(apiErrorMessage(err, failure), 'error');
+            this.notificationService.show(
+              apiErrorMessage(err, failure),
+              'error',
+            );
             resolve(false);
           },
         });

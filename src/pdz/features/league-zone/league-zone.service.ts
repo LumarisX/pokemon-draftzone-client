@@ -150,11 +150,16 @@ export class LeagueZoneService {
       orderRevealAt?: string | null;
       channelId?: string;
       rounds: number;
+      roundSeats: number[][];
       minDraftCount: number;
-      tierRequirements: { tierId: string; tierName: string; required: number }[];
+      tierRequirements: {
+        tierId: string;
+        tierName: string;
+        required: number;
+      }[];
       points: number;
       teams: League.LeagueTeam[];
-      orderProgression: 'snake' | 'linear';
+      orderProgression: 'snake' | 'linear' | 'thuemorse';
       sequentialTurns: boolean;
       picksVisibleTo: League.PicksVisibleTo;
       allowDuplicates: boolean;
@@ -318,15 +323,11 @@ export class LeagueZoneService {
     );
   }
 
-  getLeague(
-    leagueSlug = this.leagueSlug(),
-  ): Observable<League.LeagueSummary> {
+  getLeague(leagueSlug = this.leagueSlug()): Observable<League.LeagueSummary> {
     return this.apiService.get(`${ROOTPATH}/${leagueSlug}`);
   }
 
-  getHallOfFame(
-    leagueSlug = this.leagueSlug(),
-  ): Observable<League.HallOfFame> {
+  getHallOfFame(leagueSlug = this.leagueSlug()): Observable<League.HallOfFame> {
     return this.apiService.get(`${ROOTPATH}/${leagueSlug}/hall-of-fame`);
   }
 
@@ -336,8 +337,9 @@ export class LeagueZoneService {
     return this.getHallOfFame().pipe(
       map(
         (hall) =>
-          hall.seasons.find((season) => season.tournamentSlug === tournamentSlug)
-            ?.places ?? null,
+          hall.seasons.find(
+            (season) => season.tournamentSlug === tournamentSlug,
+          )?.places ?? null,
       ),
     );
   }
@@ -387,9 +389,7 @@ export class LeagueZoneService {
     );
   }
 
-  getLeagueOrganizers(
-    leagueSlug: string,
-  ): Observable<League.LeagueOrganizers> {
+  getLeagueOrganizers(leagueSlug: string): Observable<League.LeagueOrganizers> {
     return this.apiService.get([ROOTPATH, leagueSlug, 'organizers']);
   }
 
@@ -566,16 +566,12 @@ export class LeagueZoneService {
     teamSlug: string,
     changes: TeamIdentityPayload | { teamName?: string; logo?: string },
   ) {
-    return this.apiService.patch<TeamNaming>(
-      this.teamPath(teamSlug),
-      changes,
-      {
-        invalidateCache: [
-          this.teamPath(teamSlug),
-          `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/signup`,
-        ],
-      },
-    );
+    return this.apiService.patch<TeamNaming>(this.teamPath(teamSlug), changes, {
+      invalidateCache: [
+        this.teamPath(teamSlug),
+        `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/signup`,
+      ],
+    });
   }
 
   unlockTeamName(teamSlug: string) {

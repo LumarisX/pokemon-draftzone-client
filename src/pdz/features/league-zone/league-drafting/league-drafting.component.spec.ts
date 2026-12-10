@@ -46,8 +46,19 @@ function team(
   };
 }
 
+function snakeSeats(teamCount: number, rounds: number): number[][] {
+  const seats = Array.from({ length: teamCount }, (_, seat) => seat);
+  return Array.from({ length: rounds }, (_, round) =>
+    round % 2 === 1 ? [...seats].reverse() : seats,
+  );
+}
+
 function details(overrides: Partial<PoolDetails> = {}): PoolDetails {
   return {
+    roundSeats: snakeSeats(
+      overrides.teams?.length ?? 2,
+      overrides.rounds ?? 3,
+    ),
     leagueName: 'League',
     poolName: 'Pool',
     teamOrder: ['me', 'them'],

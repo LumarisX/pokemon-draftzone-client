@@ -35,6 +35,11 @@ function makeDetails(overrides: Partial<PoolDetails> = {}): PoolDetails {
     useRandomSeeding: true,
     channelId: undefined,
     rounds: 3,
+    roundSeats: [
+      [0, 1],
+      [1, 0],
+      [0, 1],
+    ],
     minDraftCount: 0,
     tierRequirements: [],
     points: 0,

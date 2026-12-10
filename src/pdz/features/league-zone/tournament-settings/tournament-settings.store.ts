@@ -11,7 +11,10 @@ import {
 } from 'rxjs';
 import { ApiError } from '@pdz/core/services/api-error';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
-import { LeagueTier, TierListMeta } from '@pdz/features/tier-lists/tier-list.model';
+import {
+  LeagueTier,
+  TierListMeta,
+} from '@pdz/features/tier-lists/tier-list.model';
 import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
 import {
   DiscordSettingsResponse,
@@ -44,7 +47,6 @@ import {
   settingsErrors,
   withEveryTiebreaker,
 } from './settings-schema';
-
 
 export const EMPTY_SETTINGS: SettingsValue = {
   name: '',
@@ -124,7 +126,8 @@ function fromLocalInput(value: string): Date | undefined {
 type Phase = League.TournamentLifecyclePhase;
 
 function phaseReasons(err: unknown): string[] {
-  const reasons = err instanceof ApiError ? err.details?.['reasons'] : undefined;
+  const reasons =
+    err instanceof ApiError ? err.details?.['reasons'] : undefined;
   if (
     Array.isArray(reasons) &&
     reasons.length &&
@@ -333,11 +336,13 @@ export class TournamentSettingsStore {
       tierList: optional(this.tierLists.getTierList()),
     }).pipe(
       map(({ settings, tierList }) => {
-        const tierRequirements = (settings.tierRequirements ?? []).map((req) => ({
-          tierId: req.tierId,
-          required: req.required,
-          max: req.max ?? null,
-        }));
+        const tierRequirements = (settings.tierRequirements ?? []).map(
+          (req) => ({
+            tierId: req.tierId,
+            required: req.required,
+            max: req.max ?? null,
+          }),
+        );
         this.savedValue.update((value) => ({ ...value, tierRequirements }));
         this.draftValue.update((value) => ({ ...value, tierRequirements }));
         this.artifactState.update((state) => ({
@@ -368,16 +373,30 @@ export class TournamentSettingsStore {
           if (!slugs.length) return of({ ...data, details: [] });
           return forkJoin(
             slugs.map((slug) =>
-              this.league
-                .getPoolDetails(slug)
-                .pipe(catchError(() => of(null))),
+              this.league.getPoolDetails(slug).pipe(catchError(() => of(null))),
             ),
           ).pipe(map((details) => ({ ...data, details })));
         }),
       )
       .subscribe({
-        next: ({ settings, tierList, coaches, schedule, rules, trades, details }) => {
-          this.hydrate(settings, tierList, coaches, schedule, rules, trades, details);
+        next: ({
+          settings,
+          tierList,
+          coaches,
+          schedule,
+          rules,
+          trades,
+          details,
+        }) => {
+          this.hydrate(
+            settings,
+            tierList,
+            coaches,
+            schedule,
+            rules,
+            trades,
+            details,
+          );
           this.loading.set(false);
         },
         error: (err) => {
@@ -492,37 +511,38 @@ export class TournamentSettingsStore {
     this.reloadRoster().subscribe({
       error: (err) =>
         this.saveError.set(
-          apiErrorMessage(err, 'Saved, but the applicant list did not refresh.'),
+          apiErrorMessage(
+            err,
+            'Saved, but the applicant list did not refresh.',
+          ),
         ),
     });
   }
 
   reloadRoster(): Observable<void> {
-    return this.league
-      .getSignUps()
-      .pipe(
-        switchMap((coaches) => {
-          const slugs = coaches.pools.map((entry) => entry.poolSlug);
-          if (!slugs.length) return of({ coaches, details: [] });
-          return forkJoin(
-            slugs.map((slug) =>
-              this.league.getPoolDetails(slug).pipe(catchError(() => of(null))),
-            ),
-          ).pipe(map((details) => ({ coaches, details })));
-        }),
-        map(({ coaches, details }) => {
-          const { signUps, pools } = buildRoster(coaches, details);
-          const withTeams = (current: DraftPoolValue[]) =>
-            pools.map((fresh) => {
-              const local = current.find((pool) => pool.id === fresh.id);
-              return local ? { ...local, teams: fresh.teams } : fresh;
-            });
-          this.savedPools.set(withTeams(this.savedPools()));
-          this.draftPools.set(clone(withTeams(this.draftPools())));
-          this.savedSignUps.set(signUps);
-          this.draftSignUps.set(clone(signUps));
-        }),
-      );
+    return this.league.getSignUps().pipe(
+      switchMap((coaches) => {
+        const slugs = coaches.pools.map((entry) => entry.poolSlug);
+        if (!slugs.length) return of({ coaches, details: [] });
+        return forkJoin(
+          slugs.map((slug) =>
+            this.league.getPoolDetails(slug).pipe(catchError(() => of(null))),
+          ),
+        ).pipe(map((details) => ({ coaches, details })));
+      }),
+      map(({ coaches, details }) => {
+        const { signUps, pools } = buildRoster(coaches, details);
+        const withTeams = (current: DraftPoolValue[]) =>
+          pools.map((fresh) => {
+            const local = current.find((pool) => pool.id === fresh.id);
+            return local ? { ...local, teams: fresh.teams } : fresh;
+          });
+        this.savedPools.set(withTeams(this.savedPools()));
+        this.draftPools.set(clone(withTeams(this.draftPools())));
+        this.savedSignUps.set(signUps);
+        this.draftSignUps.set(clone(signUps));
+      }),
+    );
   }
 
   signUpById(id: string): SignUpValue | undefined {
@@ -546,7 +566,9 @@ export class TournamentSettingsStore {
   }
 
   savedPoolChannel(poolId: string): string {
-    return this.savedPools().find((pool) => pool.id === poolId)?.channelId ?? '';
+    return (
+      this.savedPools().find((pool) => pool.id === poolId)?.channelId ?? ''
+    );
   }
 
   write(key: string, value: unknown, poolId?: string | null): void {
@@ -575,9 +597,7 @@ export class TournamentSettingsStore {
 
   readonly settingsHaveErrors = computed(() => this.errors().length > 0);
 
-  readonly applicantsDirtyCount = computed(
-    () => this.changedStatuses().length,
-  );
+  readonly applicantsDirtyCount = computed(() => this.changedStatuses().length);
 
   readonly savedSignUpsById = computed(
     () =>
@@ -679,7 +699,10 @@ export class TournamentSettingsStore {
     return work.pipe(
       tap({
         next: () => {
-          if ('standingsRules' in settings && settings.standingsRules?.tiebreakers)
+          if (
+            'standingsRules' in settings &&
+            settings.standingsRules?.tiebreakers
+          )
             this.tiebreakersCustomizedValue.set(true);
           this.savedValue.set(clone(this.draftValue()));
           this.savedPools.set(clone(this.draftPools()));
@@ -880,8 +903,7 @@ export class TournamentSettingsStore {
   }
 
   private settingsPatch():
-    | Parameters<LeagueManageService['updateTournamentSettings']>[0]
-    | null {
+    Parameters<LeagueManageService['updateTournamentSettings']>[0] | null {
     const dirty = this.dirtyKeys();
     if (!dirty.length) return null;
 
@@ -969,9 +991,7 @@ export class TournamentSettingsStore {
                     },
                   }
                 : {}),
-              ...(touched('tiebreakers')
-                ? { tiebreakers: v.tiebreakers }
-                : {}),
+              ...(touched('tiebreakers') ? { tiebreakers: v.tiebreakers } : {}),
             },
           }
         : {}),
@@ -1062,7 +1082,9 @@ export class TournamentSettingsStore {
     });
   }
 
-  private poolBySignUp(pools: DraftPoolValue[]): Map<string, string | undefined> {
+  private poolBySignUp(
+    pools: DraftPoolValue[],
+  ): Map<string, string | undefined> {
     const map = new Map<string, string | undefined>();
     for (const pool of pools) {
       for (const id of pool.teams) map.set(id, pool.slug);
@@ -1091,10 +1113,12 @@ export class TournamentSettingsStore {
         settings['allowRemovals'] = pool.allowRemovals;
       }
       if (before.draftStart !== pool.draftStart) {
-        settings['draftStart'] = fromLocalInput(pool.draftStart)?.toISOString() ?? null;
+        settings['draftStart'] =
+          fromLocalInput(pool.draftStart)?.toISOString() ?? null;
       }
       if (before.draftEnd !== pool.draftEnd) {
-        settings['draftEnd'] = fromLocalInput(pool.draftEnd)?.toISOString() ?? null;
+        settings['draftEnd'] =
+          fromLocalInput(pool.draftEnd)?.toISOString() ?? null;
       }
       if (before.orderRevealAt !== pool.orderRevealAt) {
         settings['orderRevealAt'] =
@@ -1362,7 +1386,6 @@ export class TournamentSettingsStore {
       })),
     );
   }
-
 }
 
 type SignUpAssignment = {
@@ -1400,7 +1423,7 @@ type DraftDetailsResponse = {
   orderDrawnAt?: string | null;
   orderRevealAt?: string | null;
   channelId?: string;
-  orderProgression: 'snake' | 'linear';
+  orderProgression: 'snake' | 'linear' | 'thuemorse';
   sequentialTurns: boolean;
   picksVisibleTo: 'everyone' | 'ownTeam';
   allowDuplicates: boolean;

@@ -39,7 +39,7 @@ export type DiscordTargets = {
 export type DraftSettingsPayload = {
   name?: string;
   channelId?: string | null;
-  orderProgression?: 'snake' | 'linear';
+  orderProgression?: 'snake' | 'linear' | 'thuemorse';
   sequentialTurns?: boolean;
   picksVisibleTo?: League.PicksVisibleTo;
   allowDuplicates?: boolean;

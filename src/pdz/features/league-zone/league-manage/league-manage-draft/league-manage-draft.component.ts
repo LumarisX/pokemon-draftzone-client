@@ -60,7 +60,7 @@ import {
 } from '@pdz/features/league-zone/league-manage/league-manage.service';
 
 type DraftStatus = PoolDetails['status'];
-type OrderProgression = 'snake' | 'linear';
+type OrderProgression = 'snake' | 'linear' | 'thuemorse';
 type CurrentPick = { round: number; position: number; skipTime?: Date };
 
 interface DraftCounterEvent {
@@ -190,7 +190,7 @@ export class LeagueManageDraftComponent implements OnInit {
   readonly teams = signal<League.LeagueTeam[]>([]);
   readonly status = signal<DraftStatus>('IN_PROGRESS');
   readonly noTimer = signal(false);
-  readonly roundCount = signal(0);
+  readonly roundSeats = signal<number[][]>([]);
   readonly teamOrder = signal<string[]>([]);
   readonly currentPick = signal<CurrentPick | undefined>(undefined);
   readonly canDraftCounts = signal<Record<string, number>>({});
@@ -217,7 +217,9 @@ export class LeagueManageDraftComponent implements OnInit {
 
   readonly orderBadge = computed(() => {
     if (!this.orderDrawnAt()) return null;
-    return this.useRandomSeeding() ? 'Drawn by DraftZone' : 'Edited by Organizer';
+    return this.useRandomSeeding()
+      ? 'Drawn by DraftZone'
+      : 'Edited by Organizer';
   });
 
   readonly settings = signal<DraftSettings>(EMPTY_SETTINGS);
@@ -284,10 +286,10 @@ export class LeagueManageDraftComponent implements OnInit {
 
   readonly rounds = computed<DraftTurnRound[]>(() => {
     const teams = this.orderedTeams();
-    const snake = this.settings().orderProgression === 'snake';
-    return Array.from({ length: this.roundCount() }, (_, round) => {
-      const order = [...teams];
-      if (snake && round % 2 === 1) order.reverse();
+    return this.roundSeats().map((seats, round) => {
+      const order = seats
+        .map((seat) => teams[seat])
+        .filter((team): team is League.LeagueTeam => team !== undefined);
       return {
         round,
         turns: order.map((team, position) => {
@@ -329,11 +331,16 @@ export class LeagueManageDraftComponent implements OnInit {
   readonly clockStuckReason = computed(() => {
     const turn = this.currentTurn();
     if (!turn || this.status() !== 'IN_PROGRESS') return null;
-    return this.stuckTeams().find((entry) => entry.teamId === turn.team.id)?.reason ?? null;
+    return (
+      this.stuckTeams().find((entry) => entry.teamId === turn.team.id)
+        ?.reason ?? null
+    );
   });
 
   readonly stuckSummary = computed(() => {
-    const onClock = this.clockStuckReason() ? this.currentTurn()?.team.id : undefined;
+    const onClock = this.clockStuckReason()
+      ? this.currentTurn()?.team.id
+      : undefined;
     return this.stuckTeams()
       .flatMap((entry) => {
         const team = this.teamsById().get(entry.teamId);
@@ -382,15 +389,17 @@ export class LeagueManageDraftComponent implements OnInit {
       .reconnected()
       .pipe(
         switchMap(() =>
-          this.leagueZoneService.getPoolDetails(this.poolSlug() ?? undefined).pipe(
-            catchError((error) => {
-              this.showError(
-                'Could not catch up on the draft after reconnecting.',
-                error,
-              );
-              return EMPTY;
-            }),
-          ),
+          this.leagueZoneService
+            .getPoolDetails(this.poolSlug() ?? undefined)
+            .pipe(
+              catchError((error) => {
+                this.showError(
+                  'Could not catch up on the draft after reconnecting.',
+                  error,
+                );
+                return EMPTY;
+              }),
+            ),
         ),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -421,12 +430,14 @@ export class LeagueManageDraftComponent implements OnInit {
     this.on<{ poolSlug: string }>('league.draft.order')
       .pipe(
         switchMap(() =>
-          this.leagueZoneService.getPoolDetails(this.poolSlug() ?? undefined).pipe(
-            catchError((error) => {
-              this.showError('Could not load the drawn order.', error);
-              return EMPTY;
-            }),
-          ),
+          this.leagueZoneService
+            .getPoolDetails(this.poolSlug() ?? undefined)
+            .pipe(
+              catchError((error) => {
+                this.showError('Could not load the drawn order.', error);
+                return EMPTY;
+              }),
+            ),
         ),
       )
       .subscribe((data) => this.applyPoolDetails(data));
@@ -707,7 +718,7 @@ export class LeagueManageDraftComponent implements OnInit {
     this.teams.set(data.teams);
     this.status.set(data.status);
     this.noTimer.set(data.noTimer);
-    this.roundCount.set(data.rounds);
+    this.roundSeats.set(data.roundSeats ?? []);
     this.teamOrder.set(data.teamOrder);
     this.currentPick.set(data.currentPick);
     this.canDraftCounts.set(data.canDraftCounts ?? {});

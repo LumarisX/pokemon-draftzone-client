@@ -10,6 +10,7 @@ import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-optio
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { CheckComponent } from '@pdz/shared/inputs/choice/check.component';
 import { ChoiceDirective } from '@pdz/shared/inputs/choice/choice.directive';
+import { HelpComponent } from '@pdz/shared/help/help.component';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { CustomSlotComponent } from './custom-slot.component';
@@ -24,6 +25,7 @@ import { TournamentSettingsStore } from './tournament-settings.store';
     CheckComponent,
     ChoiceDirective,
     FieldComponent,
+    HelpComponent,
     InputDirective,
     SelectComponent,
     SelectOptionComponent,
@@ -96,19 +98,24 @@ import { TournamentSettingsStore } from './tournament-settings.store';
           <div pdz-field [label]="control.label">
             <div class="node-control__choices">
               @for (option of control.options; track option.value) {
-                <label pdz-check>
-                  <input
-                    pdz-radio
-                    type="radio"
-                    [name]="control.key"
-                    [value]="option.value"
-                    [disabled]="disabled()"
-                    [ngModel]="text()"
-                    (ngModelChange)="set($event)"
-                    [ngModelOptions]="{ standalone: true }"
-                  />
-                  <span>{{ option.label }}</span>
-                </label>
+                <span class="node-control__choice">
+                  <label pdz-check>
+                    <input
+                      pdz-radio
+                      type="radio"
+                      [name]="control.key"
+                      [value]="option.value"
+                      [disabled]="disabled()"
+                      [ngModel]="text()"
+                      (ngModelChange)="set($event)"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                    <span>{{ option.label }}</span>
+                  </label>
+                  @if (option.help) {
+                    <pdz-help [label]="option.label" [text]="option.help" />
+                  }
+                </span>
               }
             </div>
           </div>
@@ -161,6 +168,11 @@ import { TournamentSettingsStore } from './tournament-settings.store';
         display: flex;
         flex-wrap: wrap;
         gap: var(--pdz-space-md);
+      }
+      .node-control__choice {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--pdz-space-xs);
       }
     `,
   ],
