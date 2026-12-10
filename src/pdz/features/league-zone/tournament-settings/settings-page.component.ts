@@ -80,6 +80,7 @@ const BLOCKS: readonly Block[] = [
   { kind: 'nodes', section: 'signup' },
   { kind: 'nodes', section: 'listing' },
   { kind: 'nodes', section: 'draft' },
+  { kind: 'nodes', section: 'clock' },
   { kind: 'pools' },
   { kind: 'nodes', section: 'season' },
   { kind: 'nodes', section: 'standings' },

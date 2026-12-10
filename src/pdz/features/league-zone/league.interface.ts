@@ -34,6 +34,8 @@ export namespace League {
     pointTotal: number;
     picksHidden?: boolean;
     pickCount?: number;
+    skipCount?: number;
+    turnLength?: number;
     tournamentCompleted?: boolean;
     completedForMe?: boolean;
     pool?: { poolSlug: string; name: string };
@@ -442,6 +444,8 @@ export namespace League {
   };
 
   export type SeasonMvp = { id: string; name: string; kills: number };
+
+  export type SkipPenalty = 'none' | 'three-quarters' | 'half';
 
   export type TournamentLifecyclePhase =
     | 'setup'

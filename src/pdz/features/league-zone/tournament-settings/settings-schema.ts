@@ -71,6 +71,7 @@ export type SettingsSectionId =
   | 'signup'
   | 'listing'
   | 'draft'
+  | 'clock'
   | 'season'
   | 'standings'
   | 'notifications';
@@ -111,6 +112,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
         'Unlocked. Changes apply to every team when you save, and the section locks again after.',
     },
   },
+  { id: 'clock', label: 'Draft Clock' },
   { id: 'season', label: 'Season' },
   {
     id: 'standings',
@@ -188,6 +190,9 @@ export interface SettingsValue {
   tierRequirements: TierRequirement[];
   tradePointLimitEnabled: boolean;
   tradePointLimit: number;
+
+  skipPenalty: League.SkipPenalty;
+  penaltyWearsOff: boolean;
 
   draftStart: string;
   draftEnd: string;
@@ -516,6 +521,12 @@ const PICK_VISIBILITIES: readonly ChoiceOption[] = [
   { value: 'ownTeam', label: 'Own team only' },
 ];
 
+const SKIP_PENALTIES: readonly ChoiceOption[] = [
+  { value: 'none', label: 'No Penalty' },
+  { value: 'three-quarters', label: 'Cut by a Quarter' },
+  { value: 'half', label: 'Cut in Half' },
+];
+
 const DIFF_MODES: readonly ChoiceOption[] = [
   { value: 'pokemon', label: 'Pokémon Differential' },
   { value: 'game', label: 'Game Differential' },
@@ -693,6 +704,27 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         : null,
   },
 
+  {
+    id: 'clock.penalty',
+    section: 'clock',
+    title: 'Skip Penalty',
+    help: 'Shortens turns for teams the clock skips, never under a minute.',
+    controls: [
+      {
+        kind: 'choice',
+        key: 'skipPenalty',
+        label: 'Turn Length After Each Skip',
+        options: SKIP_PENALTIES,
+        as: 'radio',
+      },
+      {
+        kind: 'toggle',
+        key: 'penaltyWearsOff',
+        label: 'Each pick made in time takes a skip off',
+        showWhen: (v) => v.skipPenalty !== 'none',
+      },
+    ],
+  },
   {
     id: 'season.window',
     section: 'season',

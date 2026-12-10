@@ -91,6 +91,13 @@ export class LeagueManageService {
     );
   }
 
+  setSkipCount(teamId: string, skipCount: number) {
+    return this.apiService.post<PoolDetails>(
+      `${this.poolPath()}/teams/${teamId}/skips`,
+      { skipCount },
+    );
+  }
+
   setCurrentPick(round: number, position: number) {
     return this.apiService.post<PoolDetails>(
       `${this.poolPath()}/current-pick`,
@@ -309,6 +316,7 @@ export class LeagueManageService {
       tierRequirements: { tierId: string; required: number; max?: number }[];
       prizeSplit?: { place: number; percent: number }[];
       matchSettings?: { chat: boolean; coachReporting: boolean };
+      draftClock?: { skipPenalty: League.SkipPenalty; penaltyWearsOff: boolean };
       phase: League.TournamentLifecyclePhase;
       completed?: boolean;
     }>(
@@ -355,6 +363,7 @@ export class LeagueManageService {
     tierRequirements?: { tierId: string; required: number; max?: number }[];
     prizeSplit?: { place: number; percent: number }[];
     matchSettings?: { chat: boolean; coachReporting: boolean };
+    draftClock?: { skipPenalty: League.SkipPenalty; penaltyWearsOff: boolean };
     unlocked?: ('draft' | 'standings')[];
     reason?: string;
   }) {

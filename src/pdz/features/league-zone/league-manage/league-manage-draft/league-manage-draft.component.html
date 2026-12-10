@@ -155,6 +155,22 @@
               <span class="order__team">{{ team.name }}</span>
               <span class="order__coach">{{ team.coach }}</span>
             </span>
+            @if (skipNote(team); as note) {
+              <span class="order__skips">{{ note }}</span>
+              <button
+                pdz-button
+                iconOnly
+                icon="undo"
+                size="xs"
+                variant="ghost"
+                color="neutral"
+                [attr.aria-label]="'Take a skip off ' + team.name"
+                pdzTooltip="Take a skip off"
+                [loading]="forgivingTeam() === team.id"
+                [disabled]="!!forgivingTeam()"
+                (click)="forgiveSkip(team)"
+              ></button>
+            }
           </li>
         }
       </ol>

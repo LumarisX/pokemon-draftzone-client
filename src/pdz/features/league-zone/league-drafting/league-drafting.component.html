@@ -27,6 +27,8 @@
         <span pdz-page-header-detail
           >{{ reason }}. An organizer will sort it out.</span
         >
+      } @else if (myShortenedTurns(); as shortened) {
+        <span pdz-page-header-detail>{{ shortened }}.</span>
       }
       @if (myStuckReason()) {
         <pdz-chip pdz-page-header-meta size="sm" tone="warning" icon="block"

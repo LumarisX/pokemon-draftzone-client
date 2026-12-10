@@ -66,6 +66,8 @@ export const EMPTY_SETTINGS: SettingsValue = {
   tierRequirements: [],
   tradePointLimitEnabled: false,
   tradePointLimit: 0,
+  skipPenalty: 'half',
+  penaltyWearsOff: false,
   draftStart: '',
   draftEnd: '',
   seasonStart: '',
@@ -450,6 +452,8 @@ export class TournamentSettingsStore {
       })),
       tradePointLimitEnabled: settings.tradePointLimit != null,
       tradePointLimit: settings.tradePointLimit ?? 0,
+      skipPenalty: settings.draftClock?.skipPenalty ?? 'half',
+      penaltyWearsOff: settings.draftClock?.penaltyWearsOff === true,
       draftStart: toLocalInput(settings.draftStart),
       draftEnd: toLocalInput(settings.draftEnd),
       seasonStart: toLocalInput(settings.seasonStart),
@@ -1008,6 +1012,14 @@ export class TournamentSettingsStore {
             matchSettings: {
               chat: v.matchupChat,
               coachReporting: v.coachReporting,
+            },
+          }
+        : {}),
+      ...(touched('skipPenalty', 'penaltyWearsOff')
+        ? {
+            draftClock: {
+              skipPenalty: v.skipPenalty,
+              penaltyWearsOff: v.penaltyWearsOff,
             },
           }
         : {}),

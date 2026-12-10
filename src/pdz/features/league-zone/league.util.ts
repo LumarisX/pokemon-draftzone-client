@@ -27,6 +27,14 @@ export const SIGN_UP_LIMITS = {
   answer: 2000,
 } as const;
 
+export function formatTurnLength(seconds: number): string {
+  const totalMinutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (!hours) return `${minutes} min`;
+  return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+}
+
 export function formatCountdown(diffMs: number): string {
   const totalSeconds = Math.floor(diffMs / 1000);
   const days = Math.floor(totalSeconds / 86400);

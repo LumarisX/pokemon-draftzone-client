@@ -33,7 +33,10 @@ import { EventStreamService } from '@pdz/core/services/event-stream.service';
 import { LeagueNotificationService } from '@pdz/features/league-zone/league-notification.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
-import { formatCountdown } from '@pdz/features/league-zone/league.util';
+import {
+  formatCountdown,
+  formatTurnLength,
+} from '@pdz/features/league-zone/league.util';
 import {
   CATCH_UP_FAILED_TOAST,
   CLEAR_ROUND_FAILED_TOAST,
@@ -100,6 +103,8 @@ interface DraftAddedEvent {
     id: string;
     name: string;
     draft: League.LeaguePokemon[];
+    skipCount?: number;
+    turnLength?: number;
   };
   canDraftCounts?: Record<string, number>;
   stuckTeams?: League.StuckTeam[];
@@ -578,6 +583,16 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
   });
 
   readonly isCompleted = computed(() => this.status() === 'COMPLETED');
+
+  readonly myShortenedTurns = computed(() => {
+    if (this.noTimer() || this.isCompleted()) return null;
+    const team = this.teams().find(
+      (entry) => entry.isCoach && (entry.skipCount ?? 0) > 0,
+    );
+    if (!team?.turnLength) return null;
+    const skips = team.skipCount ?? 0;
+    return `${skips} ${skips === 1 ? 'skip' : 'skips'}, so your turns are ${formatTurnLength(team.turnLength)}`;
+  });
 
   readonly myOwedPicks = computed(() => {
     const counts = this.canDraftCounts();
@@ -1141,6 +1156,8 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
                 pointTotal: pokemon ? costOf(data.team.draft) : team.pointTotal,
                 pickCount: (team.pickCount ?? team.draft.length) + 1,
                 picks: withoutPokemon(team.picks.slice(1), pokemon?.id),
+                skipCount: data.team.skipCount ?? team.skipCount,
+                turnLength: data.team.turnLength ?? team.turnLength,
               }
             : team,
         ),
@@ -1192,6 +1209,10 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
     });
 
     this.forThisPool<{ poolSlug: string }>('league.draft.order', () =>
+      this.reload$.next('catch-up'),
+    );
+
+    this.forThisPool<{ poolSlug: string }>('league.draft.skip', () =>
       this.reload$.next('catch-up'),
     );
 

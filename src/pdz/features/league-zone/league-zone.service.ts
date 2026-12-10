@@ -168,6 +168,7 @@ export class LeagueZoneService {
       allowRemovals: boolean;
       status: 'PRE_DRAFT' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED';
       noTimer: boolean;
+      timerLength?: number;
       skipTime: Date;
       currentPick: {
         round: number;

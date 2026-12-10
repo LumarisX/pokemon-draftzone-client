@@ -150,6 +150,14 @@
   white-space: nowrap;
 }
 
+.order__skips {
+  @include pdz.text(meta);
+  @include pdz.numeric;
+  margin-inline-start: auto;
+  color: pdz.color(warning);
+  white-space: nowrap;
+}
+
 .round {
   display: flex;
   flex-direction: column;

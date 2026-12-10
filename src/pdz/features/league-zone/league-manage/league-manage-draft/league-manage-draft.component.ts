@@ -27,7 +27,10 @@ import { DraftPokemon } from '@pdz/features/drafts/draft.model';
 import { LeagueNotificationService } from '@pdz/features/league-zone/league-notification.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
-import { formatCountdown } from '@pdz/features/league-zone/league.util';
+import {
+  formatCountdown,
+  formatTurnLength,
+} from '@pdz/features/league-zone/league.util';
 import { PoolSwitcherComponent } from '@pdz/features/league-zone/league-widgets/pool-switcher/pool-switcher.component';
 import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
@@ -206,6 +209,7 @@ export class LeagueManageDraftComponent implements OnInit {
   readonly orderDrawnAt = signal<string | null>(null);
   readonly orderRevealAt = signal<string | null>(null);
   readonly revealing = signal(false);
+  readonly forgivingTeam = signal<string | null>(null);
 
   readonly orderHidden = computed(
     () =>
@@ -442,6 +446,21 @@ export class LeagueManageDraftComponent implements OnInit {
       )
       .subscribe((data) => this.applyPoolDetails(data));
 
+    this.on<{ poolSlug: string }>('league.draft.skip')
+      .pipe(
+        switchMap(() =>
+          this.leagueZoneService
+            .getPoolDetails(this.poolSlug() ?? undefined)
+            .pipe(
+              catchError((error) => {
+                this.showError('Could not refresh skips after a skip.', error);
+                return EMPTY;
+              }),
+            ),
+        ),
+      )
+      .subscribe((data) => this.applyPoolDetails(data));
+
     this.on<DraftStatusEvent>('league.draft.status').subscribe((data) => {
       this.status.set(data.status);
       if (data.noTimer !== undefined) this.noTimer.set(data.noTimer);
@@ -565,6 +584,32 @@ export class LeagueManageDraftComponent implements OnInit {
 
   skipNext(): void {
     this.leagueManageService.skipCurrentPick().subscribe();
+  }
+
+  skipNote(team: League.LeagueTeam): string | null {
+    const skips = team.skipCount ?? 0;
+    if (!skips) return null;
+    const label = `${skips} ${skips === 1 ? 'skip' : 'skips'}`;
+    return team.turnLength && !this.noTimer()
+      ? `${label} · ${formatTurnLength(team.turnLength)} turns`
+      : label;
+  }
+
+  forgiveSkip(team: League.LeagueTeam): void {
+    const skips = team.skipCount ?? 0;
+    if (!skips || this.forgivingTeam()) return;
+    this.forgivingTeam.set(team.id);
+    this.leagueManageService
+      .setSkipCount(team.id, skips - 1)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.forgivingTeam.set(null)),
+      )
+      .subscribe({
+        next: (data) => this.applyPoolDetails(data),
+        error: (error) =>
+          this.showError(`Could not take a skip off ${team.name}.`, error),
+      });
   }
 
   async revealOrder(): Promise<void> {
