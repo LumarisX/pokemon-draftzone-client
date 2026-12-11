@@ -46,6 +46,7 @@
           @if (group.teams.length) {
             <pdz-league-teams-table
               [teams]="group.teams"
+              [slots]="slots()"
               [label]="group.name + ' teams'"
             />
           } @else {
@@ -64,6 +65,7 @@
       <pdz-league-teams-table
         class="fit"
         [teams]="only.teams"
+        [slots]="slots()"
         label="Teams"
       />
     } @else {

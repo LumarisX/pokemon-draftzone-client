@@ -8,6 +8,7 @@ import {
   moveNames,
   pokemonIndex,
   PokemonIndex,
+  withoutBannedAbilities,
 } from './search-engine';
 
 function mon(
@@ -190,6 +191,25 @@ describe('search engine', () => {
       const articuno = mon('articuno', 'Articuno', ['Ice', 'Flying'], ['Pressure', null, null] as unknown as string[], []);
       const quick = compileQuick('pressure', new PokemonIndex([articuno]));
       expect(quick(articuno)).toBe(2);
+    });
+
+    it('skips an ability the tier list bans for that Pokémon', () => {
+      const torkoal = mon('torkoal', 'Torkoal', ['Fire'], ['White Smoke', 'Drought', 'Shell Armor'], []);
+      const ninetales = mon('ninetales', 'Ninetales', ['Fire'], ['Flash Fire', 'Drought'], []);
+      const list = withoutBannedAbilities(
+        [torkoal, ninetales],
+        new Map([['torkoal', { bannedAbilities: ['Drought'] }]]),
+      );
+      const quick = compileQuick('drought', new PokemonIndex(list));
+
+      expect(list[0].abilities).toEqual(['White Smoke', 'Shell Armor']);
+      expect(quick(list[0])).toBe(-1);
+      expect(quick(list[1])).toBe(2);
+    });
+
+    it('keeps the same list when nothing is banned', () => {
+      expect(withoutBannedAbilities(LIST, new Map())).toBe(LIST);
+      expect(withoutBannedAbilities(LIST, null)).toBe(LIST);
     });
   });
 

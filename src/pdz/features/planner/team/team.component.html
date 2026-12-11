@@ -73,13 +73,13 @@
       cdkDropList
       (cdkDropListDropped)="drop($event)"
     >
+      @let reservedSlots = reserved;
       @for (teamCtrl of teamControls; track teamCtrl) {
         <div
           class="planner-team__row"
           [class.planner-team__row--reserve]="$index >= min"
           [class.planner-team__row--empty]="!teamCtrl.controls.pokemon.value"
-          [class.planner-team__row--locked]="teamCtrl.controls.locked.value"
-          cdkDrag
+          [class.planner-team__row--locked]="teamCtrl.controls.locked.value"          cdkDrag
         >
           <div class="planner-team__drag-preview" *cdkDragPreview>
             @if (teamCtrl.controls.pokemon.value) {
@@ -113,10 +113,14 @@
             mode="select"
             density="compact"
             appearance="plain"
-            placeholder="Add Pokémon..."
+            [placeholder]="
+              reservedSlots[$index]
+                ? 'Add from ' + reservedSlots[$index] + '...'
+                : 'Add Pokémon...'
+            "
             [locked]="teamCtrl.controls.locked.value"
             [ruleset]="draftFormGroup.controls.ruleset.value"
-            [options$]="context()?.options$"
+            [options$]="optionsFor(reservedSlots[$index])"
             [takenIds]="takenIdsFor($index)"
             [formControl]="teamCtrl.controls.pokemon"
             [clearable]="false"

@@ -59,9 +59,10 @@ export class TournamentPlannerService {
   load(): Observable<PlannerContext | null> {
     return this.league.getLeagueInfo().pipe(
       switchMap((info) => {
-        if (!info.tierListId) return of(null);
+        const tierListId = info.tierListId;
+        if (!tierListId) return of(null);
         return forkJoin({
-          view: this.tierLists.getTierListBySlug(info.tierListId).pipe(
+          view: this.tierLists.getTierListBySlug(tierListId).pipe(
             catchError((error) =>
               toApiError(error)?.status === 404
                 ? of(null)
@@ -78,7 +79,14 @@ export class TournamentPlannerService {
             const group = this.viewerPool(pools);
             return this.poolRules(group).pipe(
               map((rules) =>
-                this.build(info, view.tierList, view.draftCount, group, rules),
+                this.build(
+                  info,
+                  tierListId,
+                  view.tierList,
+                  view.draftCount,
+                  group,
+                  rules,
+                ),
               ),
             );
           }),
@@ -123,6 +131,7 @@ export class TournamentPlannerService {
 
   private build(
     info: League.LeagueInfo,
+    tierListId: string,
     tierList: LeagueTier[],
     listDraftCount: { min: number; max: number } | undefined,
     group: PoolGroup | null,
@@ -139,6 +148,9 @@ export class TournamentPlannerService {
           cost: tier.cost ?? null,
           rank,
           scores: pokemon.scores,
+          ...(pokemon.banned?.abilities?.length && {
+            bannedAbilities: pokemon.banned.abilities,
+          }),
         });
         options.push({
           id: pokemon.id,
@@ -204,7 +216,8 @@ export class TournamentPlannerService {
       options$: new BehaviorSubject<DraftPokemon[]>(options),
       roster,
       tierRequirements: rules.tierRequirements,
-      tierListLink: tierListBase(this.league, info.tierListId),
+      tierListId,
+      tierListLink: tierListBase(this.league, tierListId),
     };
   }
 }

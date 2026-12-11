@@ -68,6 +68,15 @@
   flex-wrap: wrap;
 }
 
+.teams__slot {
+  flex: none;
+  box-sizing: border-box;
+  width: pdz.sprite-size(md);
+  height: pdz.sprite-size(md);
+  border-radius: 50%;
+  background: pdz.color(inset);
+}
+
 .cell--center {
   justify-self: center;
 }

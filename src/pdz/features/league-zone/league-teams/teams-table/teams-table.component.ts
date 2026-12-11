@@ -34,6 +34,11 @@ export class LeagueTeamsTableComponent {
 
   readonly teams = input.required<League.LeagueTeam[]>();
   readonly label = input.required<string>();
+  readonly slots = input<number>(6);
+
+  readonly placeholders = computed(() =>
+    Array.from({ length: Math.max(this.slots(), 1) }),
+  );
 
   readonly hasRecords = computed(() =>
     this.teams().some((team) => !!team.record),

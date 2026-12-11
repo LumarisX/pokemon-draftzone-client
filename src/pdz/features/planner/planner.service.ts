@@ -41,8 +41,9 @@ export class PlannerService {
     team: string[],
     format: string,
     ruleset: string,
+    tierList: string | null,
   ): Observable<Planner> {
-    const cacheKey = JSON.stringify([format, ruleset, team]);
+    const cacheKey = JSON.stringify([format, ruleset, tierList, team]);
     const cachedData = this.cache.find((item) => item && item.key === cacheKey);
     if (cachedData) {
       return of(cachedData.data);
@@ -53,6 +54,7 @@ export class PlannerService {
             team: team.join(','),
             format: format,
             ruleset: ruleset,
+            ...(tierList && { tierList }),
           },
         })
         .pipe(

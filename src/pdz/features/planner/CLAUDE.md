@@ -14,7 +14,11 @@ ruleset, size and budget are fixed by the tournament, the row search and Find on
 tier list, tier and cost fill in on their own, and each plan starts from the viewer's
 roster. Another team's Pokémon stays addable as a trade (its sprite `taken` with that team's
 logo). A plan remembers the roster it last saw (`baseline`), so a new pick is added to every
-plan while a Pokémon the coach dropped stays dropped. Plans are stored per tournament
+plan while a Pokémon the coach dropped stays dropped. A pick entering the baseline is locked.
+Unmet tier requirements reserve open slots (`reservedTiers`): their search offers only that
+tier, and Find won't fill them with anything else. Find lists every Pokémon but hides **+**
+on ones the budget can't fit. The analysis request names the tier list, so the server leaves
+out its banned abilities; Find drops them too through the pool's `bannedAbilities`. Plans are stored per tournament
 (`plannerData:<league>/<tournament>`) through `safeStorage`. Anything added to one mode
 should work in the other unless it needs the tournament.
 

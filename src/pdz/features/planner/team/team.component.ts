@@ -16,9 +16,12 @@ import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
 import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
+import { DraftPokemon } from '@pdz/features/drafts/draft.model';
+import { BehaviorSubject } from 'rxjs';
 import {
   PlannerContext,
   PlannerPokemon,
+  reservedTiers,
   rosterChanges,
 } from '../planner-context';
 import { DraftFormGroup, TeamFormGroup } from '../planner.component';
@@ -48,6 +51,11 @@ export class PlannerTeamComponent {
   @Input() draftFormGroup?: DraftFormGroup;
 
   readonly context = input<PlannerContext | null>(null);
+
+  private readonly tierOptions = new Map<
+    string,
+    { source: DraftPokemon[]; options$: BehaviorSubject<DraftPokemon[]> }
+  >();
 
   get teamControls() {
     return this.draftFormGroup?.controls.team.controls ?? [];
@@ -111,6 +119,33 @@ export class PlannerTeamComponent {
         required: requirement.required,
       }))
       .filter((requirement) => requirement.have < requirement.required);
+  }
+
+  get reserved(): (string | null)[] {
+    return reservedTiers(
+      this.teamControls.map((control) => ({
+        id: control.controls.pokemon.value?.id,
+        tier: control.controls.tier.value,
+        locked: control.controls.locked.value,
+      })),
+      this.context()?.tierRequirements ?? [],
+      this.min,
+    );
+  }
+
+  optionsFor(
+    tier: string | null,
+  ): BehaviorSubject<DraftPokemon[]> | undefined {
+    const context = this.context();
+    if (!context || !tier) return context?.options$;
+    const source = context.options$.value;
+    const cached = this.tierOptions.get(tier);
+    if (cached?.source === source) return cached.options$;
+    const options$ = new BehaviorSubject(
+      source.filter((option) => context.tiers.get(option.id)?.tier === tier),
+    );
+    this.tierOptions.set(tier, { source, options$ });
+    return options$;
   }
 
   detailFor(control: TeamFormGroup): string {
@@ -183,11 +218,12 @@ export class PlannerTeamComponent {
     }
 
     const missing = roster.filter((pokemon) => !kept.has(pokemon.id));
-    open.forEach((control, index) =>
+    open.forEach((control, index) => {
       control.controls.pokemon.setValue(missing[index] ?? null, {
         emitEvent: false,
-      }),
-    );
+      });
+      control.controls.locked.setValue(!!missing[index], { emitEvent: false });
+    });
     this.draftFormGroup?.controls.team.updateValueAndValidity();
   }
 

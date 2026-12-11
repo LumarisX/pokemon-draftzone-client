@@ -25,9 +25,11 @@
     overflow-y: auto;
 
     @include pdz.respond-below(small) {
-      grid-template-columns: repeat(auto-fit, 6rem);
-      max-height: none;
+      display: flex;
+      flex-wrap: wrap;
       justify-content: center;
+      max-width: 100%;
+      max-height: none;
     }
   }
 
@@ -35,6 +37,11 @@
     display: block;
     width: 6rem;
     height: 6rem;
+
+    @include pdz.respond-below(small) {
+      width: 4.5rem;
+      height: 4.5rem;
+    }
     padding: pdz.space(3xs);
     border: 1px solid transparent;
     border-radius: pdz.shape(corner-sm);

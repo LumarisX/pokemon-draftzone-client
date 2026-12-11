@@ -286,7 +286,11 @@
             >
               <span class="pokemon-results__card-body">
                 @if (card.label; as cost) {
-                  <span class="pokemon-results__card-corner">{{ cost }}</span>
+                  <span
+                    class="pokemon-results__card-corner"
+                    [class.pokemon-results__cost--over]="!card.affordable"
+                    >{{ cost }}</span
+                  >
                 }
                 <pdz-sprite
                   flipped
@@ -307,7 +311,7 @@
                 }
               </span>
             </button>
-            @if (selectable() && !card.taken) {
+            @if (selectable() && !card.taken && card.affordable) {
               <button
                 pdz-button
                 iconOnly
@@ -343,7 +347,7 @@
             [attr.title]="card.taken ? 'Already on your team' : null"
             (activated)="openSummary(card.pokemon)"
           >
-            @if (selectable() && !card.taken) {
+            @if (selectable() && !card.taken && card.affordable) {
               <button
                 pdz-stat-table-lead
                 pdz-button
@@ -370,7 +374,11 @@
               [takenBy]="card.owner?.teamName ?? ''"
             ></pdz-sprite>
             @if (card.label; as cost) {
-              <span pdz-stat-table-trail class="pokemon-results__list-cost">{{
+              <span
+                pdz-stat-table-trail
+                class="pokemon-results__list-cost"
+                [class.pokemon-results__cost--over]="!card.affordable"
+                >{{
                 cost
               }}</span>
             }

@@ -306,6 +306,8 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
+      min-width: 0;
+      max-width: 100%;
       height: fit-content;
       max-height: fit-content;
       gap: pdz.space(md);

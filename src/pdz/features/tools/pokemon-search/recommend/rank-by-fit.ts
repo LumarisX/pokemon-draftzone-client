@@ -307,7 +307,10 @@ function costMedians(pool: readonly FitPokemon[]): Map<number, number> {
   return medians;
 }
 
-export function isAffordable(candidate: FitPokemon, budget: FitBudget | undefined): boolean {
+export function isAffordable(
+  candidate: Pick<FitPokemon, 'cost'>,
+  budget: FitBudget | undefined,
+): boolean {
   if (!budget || candidate.cost == null) return true;
   const slotsAfter = Math.max(0, budget.requiredLeft - 1);
   return budget.left - candidate.cost >= budget.cheapest * slotsAfter;
@@ -353,9 +356,9 @@ export function rankByFit(
   const weights = FIT_PRESETS[preset];
   const medians = costMedians(options.pool ?? candidates);
   const onTeam = new Set(team.map((p) => p.id));
-  let remaining = candidates.filter(
-    (p) => !onTeam.has(p.id) && isAffordable(p, options.budget),
-  );
+  const open = candidates.filter((p) => !onTeam.has(p.id));
+  let remaining = open.filter((p) => isAffordable(p, options.budget));
+  const overBudget = open.filter((p) => !isAffordable(p, options.budget));
 
   const picked: FitResult[] = [];
   let hypothetical = [...team];
@@ -383,7 +386,9 @@ export function rankByFit(
     ...evaluate(pokemon, teamProfile, weights, medians, options.budget),
   });
   const ordered = picked.map((result) => scoreAgainstTeam(result.pokemon));
-  const rest = remaining.map(scoreAgainstTeam).sort((a, b) => b.fit - a.fit);
+  const byFit = (a: FitResult, b: FitResult) => b.fit - a.fit;
+  const rest = remaining.map(scoreAgainstTeam).sort(byFit);
+  const over = overBudget.map(scoreAgainstTeam).sort(byFit);
 
-  return [...ordered, ...rest];
+  return [...ordered, ...rest, ...over];
 }

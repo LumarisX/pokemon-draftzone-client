@@ -95,6 +95,7 @@ export class PokemonSearchComponent
   readonly ruleset = input<string | null>(null);
 
   private readonly ruleset$ = toObservable(this.ruleset);
+  private readonly optionsInput$ = toObservable(this.options$);
   @Output() pokemonSelected = new EventEmitter<DraftPokemon>();
   @Output() selectionCleared = new EventEmitter<void>();
 
@@ -373,13 +374,16 @@ export class PokemonSearchComponent
   }
 
   private optionSource(): Observable<DraftPokemon[]> {
-    return (
-      this.options$() ??
-      this.ruleset$.pipe(
-        switchMap((ruleset) =>
-          ruleset ? this.dataService.getPokemonList(ruleset) : of([]),
-        ),
-      )
+    return this.optionsInput$.pipe(
+      switchMap(
+        (options$) =>
+          options$ ??
+          this.ruleset$.pipe(
+            switchMap((ruleset) =>
+              ruleset ? this.dataService.getPokemonList(ruleset) : of([]),
+            ),
+          ),
+      ),
     );
   }
 

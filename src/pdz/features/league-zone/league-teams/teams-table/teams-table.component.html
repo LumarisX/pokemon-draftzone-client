@@ -43,7 +43,11 @@
             }
           </span>
         } @else {
-          <span class="teams__note">No picks yet</span>
+          <span class="teams__roster" aria-label="No picks yet">
+            @for (slot of placeholders(); track $index) {
+              <span class="teams__slot" aria-hidden="true"></span>
+            }
+          </span>
         }
       </span>
       @if (hasRecords()) {

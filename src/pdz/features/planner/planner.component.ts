@@ -52,7 +52,7 @@ import {
   of,
   switchMap,
 } from 'rxjs';
-import { PlannerContext } from './planner-context';
+import { PlannerContext, reservedTiers } from './planner-context';
 import { TournamentPlannerService } from './tournament-planner.service';
 import { DraftPokemon } from '../drafts/draft.model';
 import {
@@ -105,7 +105,12 @@ type SaveStatus = {
   failed?: boolean;
 };
 type LoadState = 'loading' | 'ready' | 'error' | 'no-tier-list';
-type DetailsRequest = { team: string[]; format: string; ruleset: string };
+type DetailsRequest = {
+  team: string[];
+  format: string;
+  ruleset: string;
+  tierList: string | null;
+};
 
 const FREE_STORAGE_KEY = 'plannerData';
 
@@ -264,7 +269,12 @@ export class PlannerComponent implements OnInit, OnDestroy {
           switchMap((request) => {
             if (!request) return of(null);
             return this.plannerService
-              .getPlannerDetails(request.team, request.format, request.ruleset)
+              .getPlannerDetails(
+                request.team,
+                request.format,
+                request.ruleset,
+                request.tierList,
+              )
               .pipe(
                 map((planner) => ({ planner })),
                 catchError(() => of({ planner: null })),
@@ -448,13 +458,38 @@ export class PlannerComponent implements OnInit, OnDestroy {
   }
 
   addToTeam(pokemon: { id: string; name: string }): void {
-    const slotIndex = this.teamFormArray.controls.findIndex(
-      (control) =>
-        !control.controls.locked.value && !control.controls.pokemon.value?.id,
+    const controls = this.teamFormArray.controls;
+    const context = this.context();
+    const reserved = reservedTiers(
+      controls.map((control) => ({
+        id: control.controls.pokemon.value?.id,
+        tier: control.controls.tier.value,
+        locked: control.controls.locked.value,
+      })),
+      context?.tierRequirements ?? [],
+      this.draftFormGroup.controls.min.value ?? 0,
     );
+    const tier = context?.tiers.get(pokemon.id)?.tier;
+    const isOpen = (index: number) =>
+      !controls[index].controls.locked.value &&
+      !controls[index].controls.pokemon.value?.id;
+    const free = controls.findIndex(
+      (_, index) => isOpen(index) && !reserved[index],
+    );
+    const slotIndex =
+      free !== -1
+        ? free
+        : controls.findIndex(
+            (_, index) => isOpen(index) && reserved[index] === tier,
+          );
 
     if (slotIndex === -1) {
-      this.addBlocked.set('No open slot. Clear or unlock one first.');
+      const anyOpen = controls.some((_, index) => isOpen(index));
+      this.addBlocked.set(
+        anyOpen
+          ? 'Open slots are saved for required tiers.'
+          : 'No open slot. Clear or unlock one first.',
+      );
       clearTimeout(this.addFeedbackTimeoutId);
       this.addFeedbackTimeoutId = setTimeout(
         () => this.addBlocked.set(null),
@@ -610,6 +645,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
             team,
             format: this.draftFormGroup.controls.format.value,
             ruleset: this.draftFormGroup.controls.ruleset.value,
+            tierList: this.context()?.tierListId ?? null,
           }
         : null,
     );
@@ -673,8 +709,13 @@ export class PlannerComponent implements OnInit, OnDestroy {
     );
 
     for (const pokemon of context.roster) {
-      if (group.baseline.includes(pokemon.id) || present.has(pokemon.id))
+      if (group.baseline.includes(pokemon.id)) continue;
+      if (present.has(pokemon.id)) {
+        controls
+          .find((control) => control.controls.pokemon.value?.id === pokemon.id)
+          ?.controls.locked.setValue(true, { emitEvent: false });
         continue;
+      }
       const slot = controls.find(
         (control) =>
           !control.controls.locked.value && !control.controls.pokemon.value?.id,
@@ -684,6 +725,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
         { id: pokemon.id, name: pokemon.name },
         { emitEvent: false },
       );
+      slot.controls.locked.setValue(true, { emitEvent: false });
     }
     group.baseline = context.roster.map((pokemon) => pokemon.id);
     group.controls.totalPoints.setValue(context.totalPoints, {

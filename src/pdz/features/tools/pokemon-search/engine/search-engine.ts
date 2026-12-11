@@ -117,6 +117,26 @@ export function pokemonIndex(
   return index;
 }
 
+export function withoutBannedAbilities(
+  list: readonly PokemonFullData[],
+  pool: ReadonlyMap<string, { bannedAbilities?: readonly string[] }> | null,
+): readonly PokemonFullData[] {
+  if (!pool) return list;
+  let changed = false;
+  const next = list.map((pokemon) => {
+    const banned = pool.get(pokemon.id)?.bannedAbilities;
+    if (!banned?.length) return pokemon;
+    changed = true;
+    return {
+      ...pokemon,
+      abilities: pokemon.abilities.filter(
+        (ability) => !banned.includes(ability),
+      ),
+    };
+  });
+  return changed ? next : list;
+}
+
 export function compileQuery(
   request: SearchPokemonRequest,
   index: PokemonIndex,

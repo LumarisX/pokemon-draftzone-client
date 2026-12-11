@@ -442,4 +442,8 @@
     color: pdz.color(on-surface-muted);
     white-space: nowrap;
   }
+
+  &__cost--over {
+    color: pdz.color(danger);
+  }
 }

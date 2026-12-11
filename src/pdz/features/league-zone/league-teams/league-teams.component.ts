@@ -57,6 +57,8 @@ export class LeagueTeamsComponent {
     waitingMessage('Teams appear here once coaches are approved.', this.info()),
   );
 
+  readonly slots = computed(() => this.info()?.draftCount?.min ?? 6);
+
   readonly emptyPoolMessage = computed(() =>
     waitingMessage(
       'Organizers place teams in pools after sign-ups.',

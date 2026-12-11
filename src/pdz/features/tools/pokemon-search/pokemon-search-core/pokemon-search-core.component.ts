@@ -65,6 +65,7 @@ import {
   PokemonPredicate,
   QUICK_MOVE_MIN_LENGTH,
   QuickRank,
+  withoutBannedAbilities,
 } from '../engine/search-engine';
 import { FilterEditorComponent } from '../filter-editor/filter-editor.component';
 import { filterLabel, filterValueLabel } from '../filter-label';
@@ -83,7 +84,13 @@ import {
   isCombinable,
   SearchPokemonRequest,
 } from '../pokemon-search.types';
-import { FitPokemon, FitPreset, rankByFit } from '../recommend/rank-by-fit';
+import {
+  FitBudget,
+  FitPokemon,
+  FitPreset,
+  isAffordable,
+  rankByFit,
+} from '../recommend/rank-by-fit';
 import { SaveSearchesServices } from '../save-searches.service';
 
 export type SearchPoolEntry = {
@@ -91,6 +98,7 @@ export type SearchPoolEntry = {
   cost: number | null;
   rank?: number;
   scores?: StatScores;
+  bannedAbilities?: readonly string[];
 };
 
 export type SearchOwner = { teamName: string; teamLogo?: string };
@@ -110,6 +118,7 @@ type ResultCard = {
   entry: StatTableEntry;
   sortValue: string | number;
   taken: boolean;
+  affordable: boolean;
   addLabel: string;
 };
 
@@ -318,7 +327,11 @@ export class PokemonSearchCoreComponent implements OnInit {
 
   private readonly index = computed(() => {
     const list = this.listState().list;
-    return list ? pokemonIndex(list, this.learnsetState().learnsets) : null;
+    if (!list) return null;
+    return pokemonIndex(
+      withoutBannedAbilities(list, this.pool()),
+      this.learnsetState().learnsets,
+    );
   });
 
   private readonly needsMoves = computed(
@@ -513,6 +526,12 @@ export class PokemonSearchCoreComponent implements OnInit {
     return { pool, cheapest: costs.length ? Math.min(...costs) : null };
   });
 
+  private readonly fitBudget = computed((): FitBudget | undefined => {
+    const budget = this.budget();
+    const { cheapest } = this.fitPool();
+    return budget && cheapest !== null ? { ...budget, cheapest } : undefined;
+  });
+
   readonly results = computed<PokemonFullData[]>(() => {
     const shown = this.shown();
     const ordered = this.isFitting()
@@ -531,9 +550,11 @@ export class PokemonSearchCoreComponent implements OnInit {
     const selectable = this.selectable();
     const scoresOf = this.scoresOf();
     const showValue = this.statLabel() !== null;
+    const budget = selectable ? this.fitBudget() : undefined;
     return this.results().map((pokemon) => {
       const owner = owners?.get(pokemon.id) ?? null;
       const entry = pool?.get(pokemon.id);
+      const affordable = isAffordable({ cost: entry?.cost ?? null }, budget);
       return {
         pokemon,
         owner,
@@ -552,6 +573,7 @@ export class PokemonSearchCoreComponent implements OnInit {
         },
         sortValue: showValue ? this.sortValueOf(pokemon) : '',
         taken: selectable && taken.has(pokemon.id),
+        affordable,
         addLabel: owner
           ? `Trade for ${pokemon.name} from ${owner.teamName}`
           : `Add ${pokemon.name} to your team`,
@@ -828,7 +850,7 @@ export class PokemonSearchCoreComponent implements OnInit {
   }
 
   selectPokemon(card: ResultCard): void {
-    if (!this.selectable() || card.taken) return;
+    if (!this.selectable() || card.taken || !card.affordable) return;
     this.pokemonSelected.emit({ id: card.pokemon.id, name: card.pokemon.name });
   }
 
@@ -881,17 +903,11 @@ export class PokemonSearchCoreComponent implements OnInit {
       .map((id) => byId?.get(id))
       .filter((pokemon): pokemon is PokemonFullData => !!pokemon)
       .map((pokemon) => this.toFit(pokemon));
-    const { pool, cheapest } = this.fitPool();
-    const budget = this.budget();
     const ranked = rankByFit(
       this.draftable(shown).map((pokemon) => this.toFit(pokemon)),
       team,
       this.fitPreset(),
-      {
-        pool,
-        budget:
-          budget && cheapest !== null ? { ...budget, cheapest } : undefined,
-      },
+      { pool: this.fitPool().pool, budget: this.fitBudget() },
     );
     const shownById = new Map(shown.map((pokemon) => [pokemon.id, pokemon]));
     const ordered = ranked

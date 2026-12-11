@@ -178,10 +178,15 @@ describe('isAffordable', () => {
     expect(isAffordable(mon('any', { cost: 99 }), undefined)).toBe(true);
   });
 
-  it('drops unaffordable Pokémon from the ranking', () => {
-    const results = rankByFit([mon('ok', { cost: 10 }), mon('too-much', { cost: 11 })], [], 'balanced', { budget });
+  it('ranks unaffordable Pokémon after every affordable one', () => {
+    const results = rankByFit(
+      [mon('too-much', { cost: 11 }), mon('ok', { cost: 10 })],
+      [],
+      'balanced',
+      { budget },
+    );
 
-    expect(order(results)).toEqual(['ok']);
+    expect(order(results)).toEqual(['ok', 'too-much']);
   });
 });
 
