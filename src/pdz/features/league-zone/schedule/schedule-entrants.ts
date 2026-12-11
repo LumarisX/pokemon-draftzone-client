@@ -60,7 +60,7 @@ export function resolveEntrant(
       return {
         team: null,
         label: `Seed ${seed}`,
-        detail: 'Drawn when you save',
+        detail: 'Not drawn yet',
         kind: 'team',
       };
     return {

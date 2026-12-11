@@ -136,6 +136,7 @@ export class LeagueTeamComponent implements OnInit {
     null,
   );
   protected readonly currentRoundIndex = signal(0);
+  protected readonly noWeeks = signal(false);
 
   private readonly now = toSignal(
     interval(CLOCK_TICK_MS).pipe(
@@ -409,6 +410,7 @@ export class LeagueTeamComponent implements OnInit {
       .subscribe({
         next: (data) => {
           this.scheduleRounds.set(data.rounds);
+          this.noWeeks.set(data.weekCount === 0);
           this.currentRoundIndex.set(Math.max(data.currentRoundIndex, 0));
         },
         error: () => this.scheduleRounds.set([]),

@@ -101,8 +101,31 @@ describe('schedule model', () => {
     const inserted = insertRound(draft, 0);
     expect(inserted.rounds).toHaveLength(3);
     expect(inserted.matches[0].round).toBe(2);
-    expect(removeRound(inserted, 2)).toBe(inserted);
     expect(removeRound(inserted, 0).matches[0].round).toBe(1);
+    expect(removeRound(inserted, 2).matches).toHaveLength(0);
+  });
+
+  it('deletes a week with its matches and unlinks what fed from them', () => {
+    const draft = draftOf(
+      [stage('a')],
+      [
+        { id: 'm1', section: 'a', round: 0, position: 0, a: seed(1), b: seed(2) },
+        { id: 'm2', section: 'a', round: 1, position: 0, a: { type: 'winner', from: 'm1' }, b: seed(3) },
+      ],
+    );
+    const removed = removeRound(draft, 0);
+    expect(removed.rounds).toHaveLength(draft.rounds.length - 1);
+    expect(removed.matches.map((m) => m.id)).toEqual(['m2']);
+    expect(removed.matches[0]).toMatchObject({ round: 0, a: { type: 'empty' } });
+  });
+
+  it('keeps a week whose matches have results', () => {
+    const draft = draftOf(
+      [stage('a')],
+      [{ id: 'm', section: 'a', round: 1, position: 0, a: seed(1), b: seed(2), winner: 0 }],
+    );
+    expect(draft.rounds).toHaveLength(2);
+    expect(removeRound(draft, 1)).toBe(draft);
   });
 
   it('moves a whole stage to start in another week', () => {

@@ -19,7 +19,7 @@ interface Template {
 }
 
 export interface StageOptions {
-  playTwice?: boolean;
+  weeks?: number;
   thirdPlace?: boolean;
   grandFinalReset?: boolean;
 }
@@ -36,7 +36,21 @@ function seedOrder(size: number): number[] {
   return order;
 }
 
-function roundRobin(n: number, twice: boolean): Template[] {
+export function roundRobinWeeks(n: number): number {
+  return n < 2 ? 0 : n % 2 ? n : n - 1;
+}
+
+export function rebuiltRoundRobinWeeks(
+  length: number,
+  before: number,
+  after: number,
+): number {
+  const full = roundRobinWeeks(before);
+  if (full < 1 || length % full !== 0) return Math.max(1, length);
+  return Math.max(1, (length / full) * roundRobinWeeks(after));
+}
+
+function roundRobin(n: number, weeks?: number): Template[] {
   const ids = Array.from({ length: n }, (_, i) => i + 1);
   if (n % 2) ids.push(0);
   const size = ids.length;
@@ -52,8 +66,14 @@ function roundRobin(n: number, twice: boolean): Template[] {
     rounds.push(pairs);
     row = [row[0], row[size - 1], ...row.slice(1, size - 1)];
   }
-  if (twice) rounds.push(...rounds.map((pairs) => pairs.map(([a, b]): [number, number] => [b, a])));
-  return rounds.flatMap((pairs, r) =>
+  const count = weeks && weeks > 0 ? Math.floor(weeks) : rounds.length;
+  const schedule = Array.from({ length: count }, (_, w) => {
+    const pairs = rounds[w % rounds.length];
+    return Math.floor(w / rounds.length) % 2
+      ? pairs.map(([a, b]): [number, number] => [b, a])
+      : pairs;
+  });
+  return schedule.flatMap((pairs, r) =>
     pairs.map(([a, b], i) => ({
       key: `rr${r + 1}-${i}`,
       depth: r + 1,
@@ -234,7 +254,7 @@ export function generateStage(
   switch (type) {
     case 'round-robin':
     case 'swiss':
-      return roundRobin(entrantCount, !!options.playTwice);
+      return roundRobin(entrantCount, options.weeks);
     case 'single-elimination':
       return elimination(entrantCount, 1, options);
     case 'double-elimination':

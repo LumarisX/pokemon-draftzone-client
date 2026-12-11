@@ -52,10 +52,12 @@ export class ScheduleComponent {
   readonly canSetCurrentRound = input(false);
   readonly matchupLinkBase = input<string[] | null>(null);
   readonly confirmingStage = input<string | null>(null);
+  readonly drawingStage = input<string | null>(null);
 
   readonly addStage = output<number | null>();
   readonly setCurrentRound = output<number>();
   readonly confirmSeeds = output<string>();
+  readonly drawSeeds = output<string>();
 
   private readonly picked = signal<ScheduleSelection | null>(null);
 

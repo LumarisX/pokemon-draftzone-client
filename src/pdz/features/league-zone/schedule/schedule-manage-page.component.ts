@@ -94,6 +94,7 @@ export class ScheduleManagePageComponent implements GuardsUnsavedChanges {
   protected readonly currentRoundIndex = signal(-1);
   protected readonly settingRound = signal(false);
   protected readonly confirmingStage = signal<string | null>(null);
+  protected readonly drawingStage = signal<string | null>(null);
 
   protected readonly hasMatches = computed(() => this.saved().matches.length > 0);
   protected readonly canSetCurrentRound = computed(
@@ -205,19 +206,6 @@ export class ScheduleManagePageComponent implements GuardsUnsavedChanges {
       return;
     }
 
-    const random = draft.stages.filter(
-      (stage) => stage.random && !stage.drawn && stage.entrants.length > 0,
-    );
-    if (random.length) {
-      const confirmed = await this.dialogs.confirm('Save and draw seeds?', {
-        message:
-          `Random seeding: ${random.map((s) => `${s.name} (${plural(s.entrants.length, 'team')})`).join(', ')}. ` +
-          'DraftZone draws once. There are no re-rolls, and every draw is permanently recorded.',
-        confirmLabel: 'Save and Draw',
-      });
-      if (!confirmed) return;
-    }
-
     this.saving.set(true);
     this.manageService
       .updateTournamentBracket(toUpdatePayload(draft, this.savedIds))
@@ -272,6 +260,31 @@ export class ScheduleManagePageComponent implements GuardsUnsavedChanges {
       error: (err) => {
         this.confirmingStage.set(null);
         this.toast.error(apiErrorMessage(err, 'Could not confirm the seeds.'));
+      },
+    });
+  }
+
+  protected async drawSeeds(stageKey: string): Promise<void> {
+    const stage = this.draft().stages.find((s) => s.key === stageKey);
+    if (!stage?.stageId || this.drawingStage()) return;
+    if (this.changes() > 0) {
+      this.toast.warning('Save or revert your changes before drawing seeds.');
+      return;
+    }
+    const confirmed = await this.dialogs.confirm(`Draw seeds for ${stage.name}?`, {
+      message: `${plural(stage.entrants.length, 'team')}, drawn once at random. No re-rolls, and the draw is recorded.`,
+      confirmLabel: 'Draw Seeds',
+    });
+    if (!confirmed) return;
+    this.drawingStage.set(stageKey);
+    this.manageService.drawStageSeeds(stage.stageId).subscribe({
+      next: () => {
+        this.drawingStage.set(null);
+        this.reload();
+      },
+      error: (err) => {
+        this.drawingStage.set(null);
+        this.toast.error(apiErrorMessage(err, 'Could not draw the seeds.'));
       },
     });
   }

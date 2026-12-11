@@ -292,15 +292,32 @@ export function insertRound(draft: ScheduleDraft, index: number): ScheduleDraft 
   };
 }
 
-export function roundIsEmpty(draft: ScheduleDraft, index: number): boolean {
-  return !draft.matches.some((match) => match.round === index);
+export function roundHasResults(draft: ScheduleDraft, index: number): boolean {
+  return draft.matches.some(
+    (match) =>
+      match.round === index &&
+      (match.winner !== undefined || !!match.advances || !!match.forfeit),
+  );
 }
 
 export function removeRound(draft: ScheduleDraft, index: number): ScheduleDraft {
-  if (draft.rounds.length <= 1 || !roundIsEmpty(draft, index)) return draft;
+  if (draft.rounds.length <= 1 || roundHasResults(draft, index)) return draft;
+  const doomed = new Set(
+    draft.matches.filter((match) => match.round === index).map((match) => match.id),
+  );
+  const clear = (slot: BracketSlotFlex): BracketSlotFlex =>
+    (slot.type === 'winner' || slot.type === 'loser') && doomed.has(slot.from)
+      ? { type: 'empty' }
+      : slot;
+  const kept = {
+    ...draft,
+    matches: draft.matches
+      .filter((match) => !doomed.has(match.id))
+      .map((match) => ({ ...match, a: clear(match.a), b: clear(match.b) })),
+  };
   return {
     rounds: draft.rounds.filter((_, i) => i !== index),
-    ...remapRounds(draft, (round) => (round > index ? round - 1 : round)),
+    ...remapRounds(kept, (round) => (round > index ? round - 1 : round)),
   };
 }
 

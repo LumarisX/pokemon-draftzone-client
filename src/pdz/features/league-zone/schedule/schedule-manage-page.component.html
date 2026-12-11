@@ -52,10 +52,12 @@
       [currentRoundIndex]="currentRoundIndex()"
       [canSetCurrentRound]="canSetCurrentRound()"
       [confirmingStage]="confirmingStage()"
+      [drawingStage]="drawingStage()"
       (draftChange)="onDraftChange($event)"
       (addStage)="addStage($event)"
       (setCurrentRound)="setCurrentRound($event)"
       (confirmSeeds)="confirmSeeds($event)"
+      (drawSeeds)="drawSeeds($event)"
     />
     <pdz-save-bar
       label="Save Schedule"

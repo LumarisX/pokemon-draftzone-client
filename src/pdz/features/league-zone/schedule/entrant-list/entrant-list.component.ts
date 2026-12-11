@@ -149,7 +149,7 @@ export class EntrantListComponent {
 
   protected readonly randomHint = computed(() =>
     this.allTeams()
-      ? 'DraftZone draws once when you save. There are no re-rolls, and the draw is recorded.'
+      ? 'Press Draw Seeds on the stage when ready. One draw, recorded.'
       : 'Places from standings keep their order, so a random draw only works with teams.',
   );
 

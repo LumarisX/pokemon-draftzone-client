@@ -49,6 +49,7 @@ export interface TournamentBracketStage {
   public: boolean;
   seeding: TournamentBracketSeeding | null;
   drawn: boolean;
+  drawPool?: string[];
   teams: TournamentBracketTeam[];
   entrants: TournamentBracketEntrant[];
 }
@@ -104,7 +105,7 @@ export interface UpdateTournamentBracketStage {
   public?: boolean;
   seedGroups?: {
     teamIds: string[];
-    method: 'certified-random' | 'manual';
+    method: 'manual';
     label?: string;
   }[];
   entrants?: {
@@ -113,6 +114,7 @@ export interface UpdateTournamentBracketStage {
     sourceStageKey?: string;
     place?: number;
   }[];
+  drawPool?: string[];
 }
 
 export interface UpdateTournamentBracketPayload {

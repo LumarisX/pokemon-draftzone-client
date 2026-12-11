@@ -241,6 +241,7 @@ export class LeagueZoneService {
     return this.apiService.get<{
       rounds: League.ScheduleRound[];
       currentRoundIndex: number;
+      weekCount?: number;
     }>(
       `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/schedule`,
       {

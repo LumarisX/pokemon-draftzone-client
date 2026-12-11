@@ -1,6 +1,8 @@
 import {
   generateStage,
   placeStage,
+  rebuiltRoundRobinWeeks,
+  roundRobinWeeks,
   StageTemplate,
   stageWeeks,
 } from './schedule-generator';
@@ -39,10 +41,34 @@ describe('generateStage', () => {
     expect(stageWeeks(matches)).toBe(7);
   });
 
-  it('doubles the weeks when each pair meets twice', () => {
-    const matches = generateStage('round-robin', 6, { playTwice: true });
+  it('repeats opponents with sides swapped past a full rotation', () => {
+    const matches = generateStage('round-robin', 6, { weeks: 10 });
     expect(matches).toHaveLength(30);
     expect(stageWeeks(matches)).toBe(10);
+    const pair = (t: StageTemplate) => `${(t.a as { seed: number }).seed}-${(t.b as { seed: number }).seed}`;
+    const first = matches.filter((t) => t.depth! <= 5).map(pair);
+    const second = matches.filter((t) => t.depth! > 5).map(pair);
+    expect(second).toEqual(first.map((p) => p.split('-').reverse().join('-')));
+  });
+
+  it('stops a round robin after the weeks asked for', () => {
+    const matches = generateStage('round-robin', 12, { weeks: 8 });
+    expect(stageWeeks(matches)).toBe(8);
+    expect(matches).toHaveLength(48);
+    const seen = new Set(matches.map((t) => [(t.a as { seed: number }).seed, (t.b as { seed: number }).seed].sort().join('-')));
+    expect(seen.size).toBe(48);
+  });
+
+  it('counts byes in an odd round robin', () => {
+    expect(roundRobinWeeks(7)).toBe(7);
+    expect(roundRobinWeeks(8)).toBe(7);
+    expect(stageWeeks(generateStage('round-robin', 7, { weeks: 3 }))).toBe(3);
+  });
+
+  it('keeps a limited length and scales full rotations on rebuild', () => {
+    expect(rebuiltRoundRobinWeeks(5, 8, 10)).toBe(5);
+    expect(rebuiltRoundRobinWeeks(7, 8, 10)).toBe(9);
+    expect(rebuiltRoundRobinWeeks(14, 8, 10)).toBe(18);
   });
 
   it.each([

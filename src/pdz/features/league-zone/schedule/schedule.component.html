@@ -21,8 +21,10 @@
       [currentRoundIndex]="currentRoundIndex()"
       [matchupLinkBase]="matchupLinkBase()"
       [confirming]="confirmingStage() === stage.key"
+      [drawing]="drawingStage() === stage.key"
       (draftChange)="commit($event)"
       (confirmSeeds)="confirmSeeds.emit($event)"
+      (drawSeeds)="drawSeeds.emit($event)"
       (focusMatch)="focusMatch($event)"
     />
   } @else if (selectedRound() !== null) {

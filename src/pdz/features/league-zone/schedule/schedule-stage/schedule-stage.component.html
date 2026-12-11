@@ -86,7 +86,7 @@
       <span class="stage__label">
         Entrants · {{ entrants().length }}
         @if (stage().random && !stage().drawn) {
-          · random draw on save
+          · not drawn yet
         }
       </span>
       @if (hiddenEntrantCount()) {
@@ -145,6 +145,29 @@
             (click)="confirmSeeds.emit(stage().key)"
           >
             Confirm Seeds
+          </button>
+        }
+      </div>
+    } @else if (editable() && stage().random && !stage().drawn) {
+      <div class="stage__note" role="note">
+        <pdz-icon name="casino" [size]="18" aria-hidden="true" />
+        <span>
+          @if (stage().stageId) {
+            Seeds are drawn at random, once. Draw when the field is set.
+          } @else {
+            Save the schedule, then draw the seeds.
+          }
+        </span>
+        @if (stage().stageId) {
+          <button
+            pdz-button
+            size="sm"
+            class="stage__note-action"
+            icon="casino"
+            [loading]="drawing()"
+            (click)="drawSeeds.emit(stage().key)"
+          >
+            Draw Seeds
           </button>
         }
       </div>

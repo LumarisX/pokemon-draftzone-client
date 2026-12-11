@@ -126,7 +126,7 @@ describe('toUpdatePayload', () => {
     expect(payload.matches.map((m) => m._id)).toEqual(['m1', 'm2']);
   });
 
-  it('sends places as entrants and a new all-team stage as a seed group', () => {
+  it('sends an undrawn random stage as a pool to draw later', () => {
     const draft = toScheduleDraft(bracket());
     const fresh: ScheduleStage = {
       key: 'new',
@@ -154,10 +154,29 @@ describe('toUpdatePayload', () => {
       { kind: 'place', sourceStageKey: 'groups', place: 1 },
       { kind: 'place', sourceStageKey: 'groups', place: 2 },
     ]);
-    expect(payload.stages[2].seedGroups).toEqual([
-      { teamIds: ['a', 'b'], method: 'certified-random', label: 'Bonus' },
-    ]);
+    expect(payload.stages[2].seedGroups).toBeUndefined();
+    expect(payload.stages[2].drawPool).toEqual(['a', 'b']);
     expect(payload.matches.every((m) => m._id === undefined)).toBe(true);
+  });
+
+  it('reads a saved pool back as an undrawn random stage', () => {
+    const b = bracket();
+    b.stages[0] = {
+      ...b.stages[0],
+      drawn: false,
+      drawPool: ['a', 'b'],
+      teams: [],
+      entrants: [
+        { seed: 1, kind: 'team', teamId: null, sourceStageId: null, place: null },
+        { seed: 2, kind: 'team', teamId: null, sourceStageId: null, place: null },
+      ],
+    };
+    const stage = toScheduleDraft(b).stages[0];
+    expect(stage).toMatchObject({ random: true, drawn: false });
+    expect(stage.entrants).toEqual([
+      { kind: 'team', teamId: 'a' },
+      { kind: 'team', teamId: 'b' },
+    ]);
   });
 
   it('sends a stage whose places all became teams as a seed group', () => {

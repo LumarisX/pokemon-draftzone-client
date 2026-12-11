@@ -412,6 +412,13 @@ export class LeagueManageService {
     );
   }
 
+  drawStageSeeds(stageId: string) {
+    return this.apiService.post<{ message: string }>(
+      `${this.tournamentBracketUrl}/stages/${stageId}/draw`,
+      {},
+    );
+  }
+
   setTournamentCurrentRound(currentRoundIndex: number) {
     return this.apiService.patch<{
       message: string;

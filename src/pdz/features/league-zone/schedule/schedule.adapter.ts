@@ -48,8 +48,10 @@ export function toScheduleDraft(bracket: TournamentBracket): ScheduleDraft {
       name: stage.name,
       type: stage.type as ScheduleStageType,
       public: stage.public,
-      entrants: entrantsOf(stage),
-      random: false,
+      entrants: stage.drawPool?.length
+        ? stage.drawPool.map((teamId) => ({ kind: 'team' as const, teamId }))
+        : entrantsOf(stage),
+      random: !!stage.drawPool?.length,
       drawn: stage.drawn,
       entrantsChanged: false,
     }));
@@ -150,20 +152,16 @@ function entrantsPayload(
 
 function seedingFor(
   stage: ScheduleStage,
-): Pick<UpdateTournamentBracketStage, 'entrants' | 'seedGroups'> {
+): Pick<UpdateTournamentBracketStage, 'entrants' | 'seedGroups' | 'drawPool'> {
   if (!stage.entrantsChanged) return {};
   const allTeams =
     stage.entrants.length > 0 &&
     stage.entrants.every((entrant) => entrant.kind === 'team' && entrant.teamId);
   if (!allTeams) return { entrants: entrantsPayload(stage) };
+  const teamIds = stage.entrants.map((entrant) => entrant.teamId!);
+  if (stage.random && !stage.drawn) return { drawPool: teamIds };
   return {
-    seedGroups: [
-      {
-        teamIds: stage.entrants.map((entrant) => entrant.teamId!),
-        method: stage.random && !stage.drawn ? 'certified-random' : 'manual',
-        label: stage.name,
-      },
-    ],
+    seedGroups: [{ teamIds, method: 'manual', label: stage.name }],
   };
 }
 

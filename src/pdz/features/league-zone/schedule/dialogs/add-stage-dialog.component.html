@@ -40,17 +40,16 @@
 
       @switch (format()) {
         @case ("round-robin") {
-          <p class="add-stage__hint">Everyone plays everyone. Builds standings.</p>
-          <label
-            pdz-check
-            label="Play each opponent twice"
-            description="Doubles the weeks. Second meetings swap sides."
-          >
+          <p class="add-stage__hint">One match a week, rotating opponents. Builds standings.</p>
+          <label pdz-field label="Weeks" [hint]="weeksHint()">
             <input
-              pdz-checkbox
-              type="checkbox"
-              [checked]="playTwice()"
-              (change)="playTwice.set($any($event.target).checked)"
+              pdz-input
+              class="add-stage__weeks"
+              type="number"
+              min="1"
+              max="99"
+              [value]="roundRobinLength()"
+              (input)="setWeeks($any($event.target).value)"
             />
           </label>
         }

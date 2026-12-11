@@ -86,6 +86,11 @@
 .team-body__trades {
   order: 5;
 
+  &-note {
+    @include pdz.text(body-sm);
+    color: pdz.color(on-surface-muted);
+  }
+
   &--quiet {
     display: none;
   }

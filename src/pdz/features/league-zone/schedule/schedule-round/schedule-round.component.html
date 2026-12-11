@@ -68,7 +68,7 @@
           [disabled]="!canDelete()"
           (click)="remove()"
         >
-          {{ canDelete() ? "Delete Week" : "Delete Week (Has Matches)" }}
+          {{ hasResults() ? "Delete Week (Has Results)" : "Delete Week" }}
         </button>
       </pdz-menu>
     </div>

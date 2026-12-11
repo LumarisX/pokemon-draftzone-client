@@ -204,7 +204,11 @@
         heading="Trades"
         [class.team-body__trades--quiet]="!team.isCoach && tradeCount() === 0"
       >
-        @if (team.isCoach && !team.tournamentCompleted) {
+        @if (team.isCoach && !team.tournamentCompleted && noWeeks()) {
+          <span pdz-section-trailing class="team-body__trades-note">
+            Trades open once the schedule is posted.
+          </span>
+        } @else if (team.isCoach && !team.tournamentCompleted) {
           <button
             pdz-section-trailing
             pdz-button

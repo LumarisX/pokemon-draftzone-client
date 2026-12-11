@@ -34,7 +34,6 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
-import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import {
   BehaviorSubject,
   catchError,
@@ -107,7 +106,6 @@ export class TradeManagerComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly toast = inject(ToastService);
 
   readonly sideKeys: SideKey[] = ['side1', 'side2'];
   readonly freeAgency = FREE_AGENCY;
@@ -151,6 +149,24 @@ export class TradeManagerComponent implements OnInit {
     LEAGUE_ZONE_MANAGE_PATH,
     'sign-ups',
   ]);
+
+  readonly schedulePath = computed(() => [
+    '/',
+    LEAGUE_ZONE_PATH,
+    this.leagueService.leagueSlug(),
+    'tournaments',
+    this.leagueService.tournamentSlug(),
+    LEAGUE_ZONE_MANAGE_PATH,
+    'schedule',
+  ]);
+
+  readonly loadFailed = signal(false);
+  readonly noWeeks = computed(() => this.roundNames().length === 0);
+
+  retryLoad(): void {
+    const poolSlug = this.poolSlug();
+    if (poolSlug) this.load(poolSlug);
+  }
 
   readonly canSubmit = computed(() => {
     const { side1, side2 } = this.sides();
@@ -348,9 +364,10 @@ export class TradeManagerComponent implements OnInit {
       .subscribe({
         error: () => {
           this.loading.set(false);
-          this.toast.error('Could not load the trades.');
+          this.loadFailed.set(true);
         },
         next: ({ tierList, teams, trades }) => {
+          this.loadFailed.set(false);
           const inPool = teams.teams.filter(
             (team) => team.pool?.poolSlug === poolSlug,
           );

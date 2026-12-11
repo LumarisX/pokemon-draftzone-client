@@ -34,7 +34,11 @@ import {
   updateStage,
 } from '../schedule-edits';
 import { formatDeadline, plural } from '../schedule-format';
-import { generateStage, placeStage } from '../schedule-generator';
+import {
+  generateStage,
+  placeStage,
+  rebuiltRoundRobinWeeks,
+} from '../schedule-generator';
 import { ScheduleMatchGridComponent } from '../schedule-match/schedule-match-grid.component';
 import { ScheduleMatchComponent } from '../schedule-match/schedule-match.component';
 import {
@@ -98,9 +102,11 @@ export class ScheduleStageComponent {
   readonly currentRoundIndex = input(-1);
   readonly matchupLinkBase = input<string[] | null>(null);
   readonly confirming = input(false);
+  readonly drawing = input(false);
 
   readonly draftChange = output<ScheduleDraft>();
   readonly confirmSeeds = output<string>();
+  readonly drawSeeds = output<string>();
   readonly focusMatch = output<string>();
 
   private readonly layoutByStage = signal(new Map<string, Layout>());
@@ -283,7 +289,13 @@ export class ScheduleStageComponent {
       entrantsChanged: true,
     });
     if (result.rebuild) {
+      const span = this.span();
       const templates = generateStage(stage.type, result.entrants.length, {
+        weeks: rebuiltRoundRobinWeeks(
+          span.last - span.first + 1,
+          stage.entrants.length,
+          result.entrants.length,
+        ),
         thirdPlace: draft.matches.some(
           (m) => m.section === stage.key && m.label === 'Third Place',
         ),

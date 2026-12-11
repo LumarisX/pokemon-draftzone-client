@@ -19,6 +19,26 @@
       >Go to Sign-Ups</a
     >
   </pdz-empty-state>
+} @else if (loadFailed()) {
+  <pdz-empty-state
+    bordered
+    kind="error"
+    heading="Trades didn't load"
+    message="The trade log and rosters didn't come back."
+    retry="event"
+    (retried)="retryLoad()"
+  />
+} @else if (noWeeks()) {
+  <pdz-empty-state
+    bordered
+    kind="empty"
+    heading="No schedule yet"
+    message="Trades take effect in a week. Add weeks to the schedule first."
+  >
+    <a pdz-button pdz-empty-state-actions [routerLink]="schedulePath()"
+      >Go to Schedule</a
+    >
+  </pdz-empty-state>
 } @else {
   <pdz-card padding="lg">
     <section class="panel" aria-labelledby="trade-compose-title">

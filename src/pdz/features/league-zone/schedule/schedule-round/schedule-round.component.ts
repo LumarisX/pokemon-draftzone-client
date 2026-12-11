@@ -25,7 +25,7 @@ import {
   claimRound,
   insertRound,
   removeRound,
-  roundIsEmpty,
+  roundHasResults,
   stageMatches,
   stageSpan,
 } from '../schedule.model';
@@ -97,8 +97,11 @@ export class ScheduleRoundComponent {
     ];
   });
 
+  protected readonly hasResults = computed(() =>
+    roundHasResults(this.draft(), this.index()),
+  );
   protected readonly canDelete = computed(
-    () => this.draft().rounds.length > 1 && roundIsEmpty(this.draft(), this.index()),
+    () => this.draft().rounds.length > 1 && !this.hasResults(),
   );
 
   protected toggleLive(): void {
@@ -131,7 +134,19 @@ export class ScheduleRoundComponent {
     this.draftChange.emit(insertRound(this.draft(), this.index() + offset));
   }
 
-  protected remove(): void {
-    if (this.canDelete()) this.draftChange.emit(removeRound(this.draft(), this.index()));
+  protected async remove(): Promise<void> {
+    if (!this.canDelete()) return;
+    const draft = this.draft();
+    const index = this.index();
+    const count = draft.matches.filter((match) => match.round === index).length;
+    if (count > 0) {
+      const confirmed = await this.dialogs.confirm(`Delete ${this.round()?.name}?`, {
+        message: `Its ${plural(count, 'match', 'matches')} are deleted too when you save. Later weeks move up one.`,
+        confirmLabel: 'Delete Week',
+        confirmColor: 'danger',
+      });
+      if (!confirmed) return;
+    }
+    this.draftChange.emit(removeRound(this.draft(), index));
   }
 }

@@ -20,12 +20,13 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
 import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
-import { formatDeadline } from '../schedule-format';
+import { formatDeadline, plural } from '../schedule-format';
 import { EntrantListComponent } from '../entrant-list/entrant-list.component';
 import {
   generateStage,
   minimumEntrants,
   placeStage,
+  roundRobinWeeks,
   StageTemplate,
   stageWeeks,
 } from '../schedule-generator';
@@ -103,7 +104,7 @@ export class AddStageDialogComponent {
     this.data.draft.stages.length ? 'elimination' : 'round-robin',
   );
   protected readonly lives = signal(1);
-  protected readonly playTwice = signal(false);
+  private readonly weeksChoice = signal<number | null>(null);
   protected readonly thirdPlace = signal(false);
   protected readonly reset = signal(true);
   protected readonly entrants = signal<ScheduleEntrant[]>([]);
@@ -124,9 +125,27 @@ export class AddStageDialogComponent {
 
   protected readonly minimum = computed(() => minimumEntrants(this.type()));
 
+  protected readonly fullRoundRobin = computed(() =>
+    roundRobinWeeks(this.entrants().length),
+  );
+
+  protected readonly roundRobinLength = computed(
+    () => this.weeksChoice() ?? Math.max(1, this.fullRoundRobin()),
+  );
+
+  protected readonly weeksHint = computed(() => {
+    const full = this.fullRoundRobin();
+    const weeks = this.roundRobinLength();
+    if (full < 1) return 'Add entrants to see how long a full rotation takes.';
+    if (weeks === full) return 'Everyone plays everyone once.';
+    if (weeks < full)
+      return `Not everyone meets. A full rotation is ${plural(full, 'week')}.`;
+    return `Opponents repeat after ${plural(full, 'week')}, sides swapped.`;
+  });
+
   protected readonly templates = computed(() =>
     generateStage(this.type(), this.entrants().length, {
-      playTwice: this.playTwice(),
+      weeks: this.roundRobinLength(),
       thirdPlace: this.thirdPlace(),
       grandFinalReset: this.reset(),
     }),
@@ -220,6 +239,11 @@ export class AddStageDialogComponent {
     if (entrant.kind === 'place')
       return `${stageName(this.data.context, entrant.sourceStageKey)} ${ordinal(entrant.place ?? 1)}`;
     return `Open ${seed}`;
+  }
+
+  protected setWeeks(value: string): void {
+    const weeks = Math.floor(Number(value));
+    this.weeksChoice.set(Number.isFinite(weeks) && weeks >= 1 ? Math.min(weeks, 99) : null);
   }
 
   protected setFormat(format: FormatChoice): void {

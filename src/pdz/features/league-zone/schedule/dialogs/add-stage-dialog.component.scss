@@ -57,6 +57,10 @@
     color: pdz.color(on-surface-muted);
   }
 
+  &__weeks {
+    max-width: 6rem;
+  }
+
   &__options {
     display: flex;
     flex-direction: column;
