@@ -6,8 +6,11 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { POWER_RANKINGS_PATH } from '@pdz/core/route-paths';
-import { ordinal, tournamentLink } from '@pdz/features/dashboard/dashboard.model';
-import { DashboardSectionComponent } from '@pdz/features/dashboard/section/dashboard-section.component';
+import {
+  ordinal,
+  tournamentLink,
+} from '@pdz/features/leagues-home/leagues-home.model';
+import { HubSectionComponent } from '@pdz/features/leagues-home/section/hub-section.component';
 import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
 import { AchievementBadgeComponent } from '@pdz/shared/data/achievement/achievement-badge.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
@@ -35,7 +38,10 @@ function yearOf(season: ProfileSeason): string {
 
 function headingFor(year: string, seasons: ProfileSeason[]): string {
   const titles = seasons.filter((season) => season.outcome?.champion).length;
-  const wins = seasons.reduce((sum, season) => sum + (season.record?.wins ?? 0), 0);
+  const wins = seasons.reduce(
+    (sum, season) => sum + (season.record?.wins ?? 0),
+    0,
+  );
   const losses = seasons.reduce(
     (sum, season) => sum + (season.record?.losses ?? 0),
     0,
@@ -55,7 +61,7 @@ function headingFor(year: string, seasons: ProfileSeason[]): string {
     AchievementBadgeComponent,
     CardComponent,
     ChipComponent,
-    DashboardSectionComponent,
+    HubSectionComponent,
     DisclosureComponent,
     EmptyStateComponent,
     IconComponent,

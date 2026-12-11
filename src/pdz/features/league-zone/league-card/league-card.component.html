@@ -1,0 +1,57 @@
+<pdz-card interactive padding="none" (click)="open($event)">
+  <div class="row">
+    <pdz-league-card-head
+      [logo]="logo()"
+      [parts]="title()"
+      [meta]="league().description"
+      [headingLevel]="headingLevel()"
+    />
+
+    <ul class="row__items">
+      @for (tournament of tournaments(); track tournament.tournamentSlug) {
+        <li class="item">
+          <p class="item__text">
+            <a class="item__name" [routerLink]="tournament.link">{{
+              tournament.name
+            }}</a>
+            @if (tournament.details) {
+              <span class="item__detail">{{ tournament.details }}</span>
+            }
+          </p>
+          <div class="item__actions">
+            @if (tournament.applied && tournament.status === "signups") {
+              <span class="item__note">Applied</span>
+            }
+            @if (tournament.manageLink; as manageLink) {
+              <a
+                pdz-button
+                size="sm"
+                variant="tonal"
+                color="neutral"
+                [routerLink]="manageLink"
+                >Manage</a
+              >
+            }
+            @if (tournament.teamLink; as teamLink) {
+              <a
+                pdz-button
+                size="sm"
+                variant="tonal"
+                color="neutral"
+                [routerLink]="teamLink"
+                >Your Team</a
+              >
+            }
+            @if (tournament.signUpLink; as signUpLink) {
+              <a pdz-button size="sm" [routerLink]="signUpLink">Sign Up</a>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="item item--status">
+          <p class="item__text">No active tournament</p>
+        </li>
+      }
+    </ul>
+  </div>
+</pdz-card>

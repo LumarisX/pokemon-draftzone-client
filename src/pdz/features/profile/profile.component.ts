@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { DASHBOARD_PATH } from '@pdz/core/route-paths';
+import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
 import { ApiService } from '@pdz/core/services/api.service';
 import { RoleService } from '@pdz/core/services/role.service';
 import { map } from 'rxjs';
@@ -34,7 +34,7 @@ export class ProfileComponent {
   private readonly api = inject(ApiService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly dashboardLink = ['/', DASHBOARD_PATH];
+  protected readonly leaguesLink = ['/', LEAGUE_ZONE_PATH];
 
   protected readonly profileId = toSignal(
     inject(RoleService).me$.pipe(map((me) => me?.profileId ?? null)),

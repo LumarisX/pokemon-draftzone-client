@@ -18,6 +18,7 @@ export class ChoiceCardComponent<T = unknown> {
   description = input<string>();
   icon = input<string>();
   note = input<string | null>();
+  points = input<readonly string[]>([]);
   disabled = input(false, { transform: booleanAttribute });
 
   readonly group = inject(PDZ_CHOICE_CARDS, { optional: true });

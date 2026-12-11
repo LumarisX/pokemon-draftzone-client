@@ -33,8 +33,8 @@ let nextChoiceCardsId = 0;
         <button
           #optionButton
           pdz-card
-          padding="md"
           role="radio"
+          [padding]="size() === 'lg' ? 'lg' : 'md'"
           class="pdz-choice-card"
           [selected]="isChecked(i)"
           [attr.aria-checked]="isChecked(i)"
@@ -50,7 +50,7 @@ let nextChoiceCardsId = 0;
                   class="pdz-choice-card__icon"
                   aria-hidden="true"
                   [name]="icon"
-                  [size]="24"
+                  [size]="size() === 'lg' ? 32 : 24"
                 />
               }
               <span class="pdz-choice-card__label">{{ option.label() }}</span>
@@ -66,6 +66,21 @@ let nextChoiceCardsId = 0;
             @if (option.description(); as description) {
               <span class="pdz-choice-card__description" [id]="descriptionId(i)">
                 {{ description }}
+              </span>
+            }
+            @if (option.points().length) {
+              <span class="pdz-choice-card__points">
+                @for (point of option.points(); track point) {
+                  <span class="pdz-choice-card__point">
+                    <pdz-icon
+                      class="pdz-choice-card__point-icon"
+                      aria-hidden="true"
+                      name="check"
+                      [size]="16"
+                    />
+                    {{ point }}
+                  </span>
+                }
               </span>
             }
             @if (option.note(); as note) {
@@ -89,11 +104,12 @@ let nextChoiceCardsId = 0;
       multi: true,
     },
   ],
-  host: { class: 'pdz-choice-cards' },
+  host: { class: 'pdz-choice-cards', '[attr.data-size]': 'size()' },
 })
 export class ChoiceCardsComponent<T = unknown> implements ControlValueAccessor {
   value = model<T | null>(null);
   disabled = model(false);
+  size = input<'md' | 'lg'>('md');
   ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   ariaLabelledby = input<string | undefined>(undefined, {
     alias: 'aria-labelledby',

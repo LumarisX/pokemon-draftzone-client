@@ -13,6 +13,7 @@ import {
   FIND_PATH,
   LEAGUE_ZONE_PATH,
   PLANNER_PATH,
+  PROFILE_PATH,
   TIER_LIST_PATH,
   TOOLS_PATH,
 } from '@pdz/core/route-paths';
@@ -34,7 +35,7 @@ import { LoginButtonComponent } from './login-button/login-button.component';
 interface NavTab {
   title: string;
   route: string;
-  also?: string;
+  also?: string[];
 }
 
 interface NavTool {
@@ -79,22 +80,19 @@ export class TopNavbarComponent {
   });
 
   readonly tabs = computed<NavTab[]>(() => [
-    ...(this.signedIn()
-      ? [{ title: 'My Dashboard', route: `/${DASHBOARD_PATH}` }]
-      : []),
     {
       title: 'Leagues',
       route: this.signedIn()
         ? `/${LEAGUE_ZONE_PATH}`
         : `/${LEAGUE_ZONE_PATH}/${FIND_PATH}`,
-      also: `/${LEAGUE_ZONE_PATH}`,
+      also: [`/${LEAGUE_ZONE_PATH}`, `/${DASHBOARD_PATH}`, `/${PROFILE_PATH}`],
     },
     {
       title: 'Tier Lists',
       route: this.signedIn()
         ? `/${TIER_LIST_PATH}`
         : `/${TIER_LIST_PATH}/${FIND_PATH}`,
-      also: `/${TIER_LIST_PATH}`,
+      also: [`/${TIER_LIST_PATH}`],
     },
     { title: 'Planner', route: `/${PLANNER_PATH}` },
   ]);
@@ -130,7 +128,9 @@ export class TopNavbarComponent {
       this.tabs()
         .filter(
           (tab) =>
-            !!tab.also && (url === tab.also || url.startsWith(`${tab.also}/`)),
+            !!tab.also?.some(
+              (prefix) => url === prefix || url.startsWith(`${prefix}/`),
+            ),
         )
         .map((tab) => tab.route),
     );

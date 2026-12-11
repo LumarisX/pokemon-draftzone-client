@@ -13,6 +13,7 @@ import {
   STANDINGS_POKEMON_PATH,
   TOURNAMENT_LOG_PATH,
 } from '@pdz/core/route-paths';
+import { LeaguesHomeComponent } from '@pdz/features/leagues-home/leagues-home.component';
 import { HallOfFameComponent } from './hall-of-fame/hall-of-fame.component';
 import { MatchupOverviewComponent } from '../drafts/matchup-overview/matchup-overview.component';
 import { LEAGUE_MATCHUP_PAGE } from '../drafts/matchup-overview/matchup-page.config';
@@ -53,14 +54,12 @@ import { TournamentLayoutComponent } from './tournaments/tournament-layout/tourn
 export const routes: Routes = [
   {
     path: '',
-    component: LeagueDirectoryComponent,
+    component: LeaguesHomeComponent,
     canActivate: [signedInOr(['/', LEAGUE_ZONE_PATH, FIND_PATH])],
-    data: { scope: 'mine' },
   },
   {
     path: FIND_PATH,
     component: LeagueDirectoryComponent,
-    data: { scope: 'all' },
   },
   {
     path: 'new',

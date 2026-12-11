@@ -356,10 +356,6 @@ export class LeagueZoneService {
     return this.apiService.get(`${ROOTPATH}/directory`);
   }
 
-  getMyDirectory(): Observable<League.MyDirectory> {
-    return this.apiService.get(`${ROOTPATH}/directory/mine`);
-  }
-
   getOwnedLeagues(): Observable<League.OwnedLeagues> {
     return this.apiService.get(`${ROOTPATH}/owned`);
   }

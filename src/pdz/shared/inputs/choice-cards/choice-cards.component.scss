@@ -52,6 +52,53 @@
   color: pdz.color(on-surface-variant);
 }
 
+.pdz-choice-card__points {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+  margin-top: pdz.space(sm);
+  border-top: 1px solid pdz.color(border-subtle);
+  padding-top: pdz.space(sm);
+}
+
+.pdz-choice-card__point {
+  @include pdz.text(body-sm);
+  display: flex;
+  align-items: flex-start;
+  gap: pdz.space(xs);
+  color: pdz.color(on-surface);
+}
+
+.pdz-choice-card__point-icon {
+  flex: none;
+  margin-top: pdz.space(2xs);
+  color: pdz.color(primary-accent);
+}
+
+:host([data-size="lg"]) {
+  .pdz-choice-cards__list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: pdz.space(md);
+  }
+
+  .pdz-choice-card__inner {
+    gap: pdz.space(xs);
+  }
+
+  .pdz-choice-card__head {
+    gap: pdz.space(sm);
+    margin-bottom: pdz.space(2xs);
+  }
+
+  .pdz-choice-card__label {
+    @include pdz.text(title);
+  }
+
+  .pdz-choice-card__description {
+    @include pdz.text(body);
+  }
+}
+
 .pdz-choice-card__note {
   @include pdz.text(meta);
   color: pdz.color(secondary-accent);
@@ -64,7 +111,9 @@
 .pdz-choice-card:disabled {
   .pdz-choice-card__label,
   .pdz-choice-card__description,
-  .pdz-choice-card__icon {
+  .pdz-choice-card__icon,
+  .pdz-choice-card__point,
+  .pdz-choice-card__point-icon {
     color: pdz.color(on-surface-muted);
   }
 }

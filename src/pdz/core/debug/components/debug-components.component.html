@@ -1995,6 +1995,27 @@
   </pdz-choice-cards>
   <p class="section__note">Selected: {{ draftPace() }}</p>
 
+  <p class="section__note">
+    size="lg" with points: roomier cards with a short checklist, for a choice
+    that starts something big.
+  </p>
+  <pdz-choice-cards size="lg" aria-label="Large with points">
+    <pdz-choice-card
+      value="host"
+      label="Host a League"
+      icon="home"
+      description="Run your own league on DraftZone."
+      [points]="['Sign-ups and team approvals', 'Live draft board with pick timers']"
+    />
+    <pdz-choice-card
+      value="track"
+      label="Track a League"
+      icon="public"
+      description="Follow your team in a league hosted anywhere else."
+      [points]="['Matchup prep for every opponent', 'Scores and team statistics']"
+    />
+  </pdz-choice-cards>
+
   <pdz-choice-cards value="live" [disabled]="true" aria-label="Disabled">
     <pdz-choice-card value="live" label="Live" description="Disabled group." />
     <pdz-choice-card value="slow" label="Slow" description="Disabled group." />

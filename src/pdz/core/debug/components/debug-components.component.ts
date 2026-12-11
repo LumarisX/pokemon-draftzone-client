@@ -310,7 +310,7 @@ export class DebugComponentsComponent {
   );
 
   protected readonly pageTypes = [
-    { type: 'hub', width: 'default 64rem', density: 'comfortable', header: 'full', pages: 'Dashboard, league and tournament home, pool, tools list' },
+    { type: 'hub', width: 'default 64rem', density: 'comfortable', header: 'full', pages: 'Leagues, league and tournament home, pool, tools list' },
     { type: 'index', width: 'wide 96rem', density: 'compact', header: 'compact', pages: 'Teams, standings, schedule, trades, results, lists' },
     { type: 'detail', width: 'default 64rem', density: 'comfortable', header: 'full', pages: 'One team, matchup, rules, settings sections, draft and score forms' },
     { type: 'workspace', width: 'full, fills the height', density: 'compact', header: 'compact', pages: 'Planner, drafting room, tier list and its editor, stage builder' },

@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { DASHBOARD_PATH } from '@pdz/core/route-paths';
+import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
 import { ApiService, apiErrorMessage } from '@pdz/core/services/api.service';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { RoleService } from '@pdz/core/services/role.service';
@@ -57,7 +57,7 @@ export class AccountDeletionComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => void this.router.navigate(['/', DASHBOARD_PATH]),
+        next: () => void this.router.navigate(['/', LEAGUE_ZONE_PATH]),
         error: (err) =>
           this.error.set(apiErrorMessage(err, 'Could not keep your account.')),
       });

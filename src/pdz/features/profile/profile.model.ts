@@ -3,7 +3,7 @@ import {
   draftLinks,
   EXTERNAL_DRAFTS_AREA,
 } from '@pdz/features/drafts/draft-area';
-import { tournamentLink } from '@pdz/features/dashboard/dashboard.model';
+import { tournamentLink } from '@pdz/features/leagues-home/leagues-home.model';
 import { AchievementRarity } from '@pdz/shared/data/achievement/achievement-badge.component';
 
 export type ProfileRecord = { wins: number; draws: number; losses: number };

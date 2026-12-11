@@ -66,7 +66,7 @@ export class DraftFormCoreComponent implements OnInit, OnDestroy {
   submitAttempted = false;
 
   readonly backLink = input<unknown[]>(inject(DRAFT_AREA).home);
-  readonly backLabel = input('Dashboard');
+  readonly backLabel = input('Leagues');
   readonly title = input('Track a League');
   readonly help = input<string>();
   readonly submitLabel = input('Save Changes');

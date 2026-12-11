@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,6 +7,10 @@ import {
   input,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import {
+  LeagueCardHeadComponent,
+  LeagueCardTitlePart,
+} from '@pdz/features/league-zone/league-card/league-card-head.component';
 import { getLeagueLogoUrl } from '@pdz/features/league-zone/league.util';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
@@ -16,16 +21,18 @@ import { TeamLogoComponent } from '@pdz/shared/images/team-logo/team-logo.compon
 import { CountdownComponent } from '@pdz/shared/time/countdown/countdown.component';
 import { formatMatchTime } from '@pdz/shared/time/timezone';
 import {
-  DashboardRow,
-  DashboardTeam,
+  HomeRow,
+  HomeTeam,
   describeItem,
+  hasPlayed,
+  headlineIndex,
   itemTeamIndex,
   ItemView,
-  leagueLine,
+  leagueLink,
   ordinal,
   rowLink,
   teamLink,
-} from '../dashboard.model';
+} from '../leagues-home.model';
 
 const COUNTDOWN_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -34,23 +41,29 @@ type TimeView = { countdown: string | null; text: string | null };
 type RowItem = { id: string; owner: number; view: ItemView; time: TimeView };
 
 type TeamLine = {
-  team: DashboardTeam;
+  team: HomeTeam;
   logo: string | null;
   link: unknown[];
   spots: number;
   hasRoster: boolean;
 };
 
-type Section = { key: string; team: TeamLine | null; items: RowItem[] };
+type Section = {
+  key: string;
+  team: TeamLine | null;
+  reviews: RowItem[];
+  items: RowItem[];
+};
 
-function rosterSpots(team: DashboardTeam, rosterSize: number | null): number {
-  if (team.phase === 'drafting') return rosterSize ?? team.draft?.rosterSize ?? 0;
+function rosterSpots(team: HomeTeam, rosterSize: number | null): number {
+  if (team.phase === 'drafting')
+    return rosterSize ?? team.draft?.rosterSize ?? 0;
   if (team.phase === 'upcoming' && !team.pokemon.length) return rosterSize ?? 0;
   return 0;
 }
 
 @Component({
-  selector: 'pdz-dashboard-tournament-row',
+  selector: 'pdz-tournament-row',
   imports: [
     RouterLink,
     ButtonComponent,
@@ -58,23 +71,39 @@ function rosterSpots(team: DashboardTeam, rosterSize: number | null): number {
     CountdownComponent,
     RecordComponent,
     RosterSpritesComponent,
+    LeagueCardHeadComponent,
+    NgTemplateOutlet,
     TeamComponent,
     TeamLogoComponent,
   ],
-  templateUrl: './dashboard-tournament-row.component.html',
-  styleUrl: './dashboard-tournament-row.component.scss',
+  templateUrl: './tournament-row.component.html',
+  styleUrl: './tournament-row.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DashboardTournamentRowComponent {
+export class TournamentRowComponent {
   private readonly router = inject(Router);
 
-  readonly row = input.required<DashboardRow>();
+  readonly row = input.required<HomeRow>();
 
   protected readonly ordinal = ordinal;
 
   protected readonly link = computed(() => rowLink(this.row()));
 
-  protected readonly name = computed(() => leagueLine(this.row()));
+  protected readonly title = computed((): LeagueCardTitlePart[] => {
+    const row = this.row();
+    const own = {
+      label: row.tournamentName ?? row.leagueName,
+      link: this.link(),
+    };
+    if (!row.tournamentName) return [own];
+    return [
+      {
+        label: row.leagueName,
+        link: row.hosted ? leagueLink(row.hosted.leagueSlug) : null,
+      },
+      own,
+    ];
+  });
 
   protected readonly logo = computed(
     () => getLeagueLogoUrl(this.row().logo ?? undefined) ?? null,
@@ -87,7 +116,7 @@ export class DashboardTournamentRowComponent {
       .join(' · ');
   });
 
-  private readonly items = computed((): RowItem[] => {
+  private readonly allItems = computed((): RowItem[] => {
     const row = this.row();
     return row.items.map((item, index) => {
       const view = describeItem(item, row);
@@ -100,13 +129,34 @@ export class DashboardTournamentRowComponent {
     });
   });
 
+  private readonly headlineAt = computed(() => headlineIndex(this.row()));
+
+  protected readonly headline = computed(
+    () => this.allItems()[this.headlineAt()] ?? null,
+  );
+
+  protected readonly hasPlayed = hasPlayed;
+
+  protected opponentLogo(logo: string | null): string | null {
+    return getLeagueLogoUrl(logo ?? undefined) ?? null;
+  }
+
   protected readonly sections = computed((): Section[] => {
     const row = this.row();
-    const items = this.items();
+    const skip = this.headlineAt();
+    const items = this.allItems().filter((_, index) => index !== skip);
     const tournament = items.filter((item) => item.owner < 0);
+    const isReview = (item: RowItem) => !!item.view.review;
     return [
       ...(tournament.length
-        ? [{ key: 'tournament', team: null, items: tournament }]
+        ? [
+            {
+              key: 'tournament',
+              team: null,
+              reviews: tournament.filter(isReview),
+              items: tournament.filter((item) => !isReview(item)),
+            },
+          ]
         : []),
       ...row.teams.map((team, index) => {
         const spots = rosterSpots(team, row.rosterSize);
@@ -119,6 +169,7 @@ export class DashboardTournamentRowComponent {
             spots,
             hasRoster: team.pokemon.length > 0 || spots > 0,
           },
+          reviews: [],
           items: items.filter((item) => item.owner === index),
         };
       }),
@@ -135,6 +186,9 @@ export class DashboardTournamentRowComponent {
     const delta = new Date(view.when).getTime() - Date.now();
     if (delta > 0 && delta < COUNTDOWN_WINDOW_MS)
       return { countdown: view.when, text: null };
-    return { countdown: null, text: formatMatchTime(view.when, view.exactTime) };
+    return {
+      countdown: null,
+      text: formatMatchTime(view.when, view.exactTime),
+    };
   }
 }

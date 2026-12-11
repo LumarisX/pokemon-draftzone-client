@@ -92,8 +92,10 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
 - **`pdz-disclosure`** `heading tone="plain|panel" [(open)] chevronPosition icon`, slots
   `[pdz-disclosure-heading]` and `[pdz-disclosure-trailing]`; `--pdz-disclosure-gap`
   (default `md`) sets the open gap, tightened to `2xs` where a table sits under the heading.
-- **`pdz-choice-cards`** + `pdz-choice-card [label] [description] [icon] [note]`: `note`
-  marks a suggestion.
+- **`pdz-choice-cards`** `size="md|lg"` + `pdz-choice-card [label] [description] [icon]
+  [note] [points]`: `note` marks a suggestion. `points` is a short checklist under a
+  divider; `lg` (bigger padding, icon and type) is for a choice that starts something big,
+  like Add a League.
 - **`pdz-help`** `[label] [text]`: `text` takes a string, paragraphs or projected content.
   Every settings node carries one (`help` is required on `NodeFor`).
 - **`pdz-select`**: `searchable` adds a filter box; `showGroupInTrigger` (default true);

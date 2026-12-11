@@ -109,7 +109,8 @@ describe('AccountSettingsComponent', () => {
       patch: jest.fn((_path: string, body: object) =>
         of({
           ...base,
-          displayName: (body as { displayName?: string }).displayName ?? base.displayName,
+          displayName:
+            (body as { displayName?: string }).displayName ?? base.displayName,
           profile: { ...base.profile, ...body },
         }),
       ),
@@ -147,7 +148,9 @@ describe('AccountSettingsComponent', () => {
     fixture.detectChanges();
     const link = el().querySelector<HTMLAnchorElement>('a[href^="/profile/"]');
     expect(link?.textContent).toContain('View Public Profile');
-    expect(link?.getAttribute('href')).toBe('/profile/65a1b2c3d4e5f60718293a4b');
+    expect(link?.getAttribute('href')).toBe(
+      '/profile/65a1b2c3d4e5f60718293a4b',
+    );
   });
 
   it('shows no profile link without a profile id', async () => {
@@ -215,9 +218,7 @@ describe('AccountSettingsComponent', () => {
   });
 
   it('shows a profile failure on the bar and keeps the edit', async () => {
-    api.patch.mockReturnValue(
-      throwError(() => apiError(500, 'ignored')),
-    );
+    api.patch.mockReturnValue(throwError(() => apiError(500, 'ignored')));
     create();
     type('gameName', 'Other');
     await save();
@@ -329,9 +330,9 @@ describe('AccountSettingsComponent', () => {
       create();
       await settle();
       expect(input('discordName')).toBeNull();
-      expect(el().querySelector('.account__discord-username')?.textContent).toBe(
-        'ash_k',
-      );
+      expect(
+        el().querySelector('.account__discord-username')?.textContent,
+      ).toBe('ash_k');
       expect(button('Disconnect')).toBeDefined();
       expect(button('Connect Discord')).toBeUndefined();
     });
@@ -340,9 +341,9 @@ describe('AccountSettingsComponent', () => {
       me = connectedMe(true);
       create();
       await settle();
-      expect(el().querySelector('.account__discord-username')?.textContent).toBe(
-        'ash_k',
-      );
+      expect(
+        el().querySelector('.account__discord-username')?.textContent,
+      ).toBe('ash_k');
       expect(button('Disconnect')).toBeUndefined();
     });
 

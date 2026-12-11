@@ -1,17 +1,18 @@
 import { Routes } from '@angular/router';
-import { AuthGuard } from '@auth0/auth0-angular';
-import { EXTERNAL_TOURNAMENTS_PATH } from '@pdz/core/route-paths';
+import {
+  EXTERNAL_TOURNAMENTS_PATH,
+  LEAGUE_ZONE_PATH,
+} from '@pdz/core/route-paths';
 import {
   DRAFT_AREA,
   EXTERNAL_DRAFTS_AREA,
 } from '@pdz/features/drafts/draft-area';
-import { DashboardComponent } from './dashboard.component';
 
-export const routes: Routes = [
+export const dashboardRoutes: Routes = [
   {
     path: '',
-    component: DashboardComponent,
-    canActivate: [AuthGuard],
+    pathMatch: 'full',
+    redirectTo: `/${LEAGUE_ZONE_PATH}`,
   },
   {
     path: EXTERNAL_TOURNAMENTS_PATH,

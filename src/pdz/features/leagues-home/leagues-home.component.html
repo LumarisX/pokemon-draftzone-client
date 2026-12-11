@@ -1,0 +1,90 @@
+<pdz-page type="hub">
+  <pdz-page-header
+    title="Leagues"
+    help="Your tournaments, what needs you first, and where to join more."
+  >
+    <div pdz-page-header-actions class="actions">
+      <a pdz-button icon="travel_explore" [routerLink]="findLink"
+        >Find a League</a
+      >
+      <button
+        pdz-button
+        variant="outlined"
+        color="neutral"
+        icon="add"
+        (click)="addLeague()"
+      >
+        Add a League
+      </button>
+      <a
+        pdz-button
+        variant="ghost"
+        color="neutral"
+        icon="history"
+        [routerLink]="profileLink"
+        >Completed
+        @if (home()?.completedCount; as completed) {
+          <span class="actions__count">{{ completed }}</span>
+        }
+      </a>
+    </div>
+  </pdz-page-header>
+
+  @if (failed()) {
+    <pdz-empty-state
+      bordered
+      kind="error"
+      heading="Could not load your leagues"
+      message="Your tournaments did not come back from the server."
+      retry="event"
+      (retried)="load()"
+    />
+  } @else if (home(); as data) {
+    <div class="layout">
+      @if (data.rows.length) {
+        <ul class="rows">
+          @for (row of data.rows; track row.id) {
+            <li><pdz-tournament-row [row]="row" /></li>
+          }
+        </ul>
+      } @else if (!leagues().length) {
+        <pdz-empty-state
+          bordered
+          kind="empty"
+          heading="You aren't in a league yet"
+          message="Join one here, or add one you host or play elsewhere."
+        >
+          <div pdz-empty-state-actions class="actions">
+            <a pdz-button icon="travel_explore" [routerLink]="findLink"
+              >Find a League</a
+            >
+            <button
+              pdz-button
+              variant="outlined"
+              color="neutral"
+              icon="add"
+              (click)="addLeague()"
+            >
+              Add a League
+            </button>
+          </div>
+        </pdz-empty-state>
+      }
+
+      @if (leagues().length) {
+        <pdz-hub-section
+          [heading]="data.rows.length ? 'Your Other Leagues' : 'Your Leagues'"
+          [count]="leagues().length"
+        >
+          <ul class="rows">
+            @for (league of leagues(); track league.leagueSlug) {
+              <li><pdz-league-card [league]="league" [headingLevel]="3" /></li>
+            }
+          </ul>
+        </pdz-hub-section>
+      }
+    </div>
+  } @else {
+    <pdz-skeleton-layout layout="list" count="3" />
+  }
+</pdz-page>

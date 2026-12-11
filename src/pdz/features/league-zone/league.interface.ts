@@ -668,19 +668,6 @@ export namespace League {
     tournaments: DirectoryTournament[];
   };
 
-  export type DirectoryExternal = {
-    slug: string;
-    leagueName: string;
-    teamName: string;
-    format: string | null;
-    ruleset: string | null;
-  };
-
-  export type MyDirectory = {
-    leagues: DirectoryLeague[];
-    external: DirectoryExternal[];
-  };
-
   export type CreateTournamentPayload = {
     name: string;
     copyFrom?: string;

@@ -100,8 +100,8 @@ describe('PublicProfileComponent', () => {
   it('lets the owner see the body, Edit Profile and the private note', () => {
     create(of({ ...PERSON, private: true, isYou: true }));
     expect(el().querySelector('pdz-profile-body')).not.toBeNull();
-    const edit = Array.from(el().querySelectorAll('a')).find(
-      (anchor) => anchor.textContent?.includes('Edit Profile'),
+    const edit = Array.from(el().querySelectorAll('a')).find((anchor) =>
+      anchor.textContent?.includes('Edit Profile'),
     )!;
     expect(edit.getAttribute('href')).toBe('/settings#profile');
     expect(el().textContent).toContain(
@@ -122,7 +122,10 @@ describe('PublicProfileComponent', () => {
   });
 
   it('says no one has an unknown profile', () => {
-    create(throwError(() => apiError(404)), 'ffffffffffffffffffffffff');
+    create(
+      throwError(() => apiError(404)),
+      'ffffffffffffffffffffffff',
+    );
     expect(el().querySelector('pdz-page-header')!.textContent).toContain(
       'Profile',
     );
@@ -137,8 +140,8 @@ describe('PublicProfileComponent', () => {
       'Could not load this profile',
     );
     get.mockReturnValue(of(PERSON));
-    const retry = Array.from(el().querySelectorAll('button')).find(
-      (button) => button.textContent?.includes('Try Again'),
+    const retry = Array.from(el().querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Try Again'),
     )!;
     retry.click();
     fixture.detectChanges();

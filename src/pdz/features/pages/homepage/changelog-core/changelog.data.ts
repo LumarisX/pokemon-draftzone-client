@@ -15,15 +15,16 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06T11:00:00-08:00',
     title: 'A Whole New DraftZone',
     description:
-      'DraftZone has been rebuilt from the ground up with a fresh look, a personal dashboard and a real home for leagues. This lays the groundwork for a big release later this month!',
+      'DraftZone has been rebuilt from the ground up with a fresh look and one home for all your leagues. This lays the groundwork for a big release later this month!',
     categories: [
       {
         type: 'added',
         items: [
-          'My Dashboard shows every tournament you are in, ordered by what needs you first',
+          'Leagues shows every tournament you are in, ordered by what needs you first',
           'Your next match sits right on each tournament',
+          'Your other leagues sit below, so a new season is never missed',
+          'Add a League to join one here or track one played anywhere',
           'Your Profile collects your completed seasons, career totals and achievements',
-          'Your Leagues gathers every league you track in one place',
           'Tier Lists let you build your own from scratch, a copy or an import',
           'Find public tier lists from the community and copy them to tweak',
           'Compare tier lists side by side and see the history of every change',
@@ -36,7 +37,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         type: 'changed',
         items: [
           'A new design across the whole site, cleaner and more consistent on desktop and mobile',
-          'The navbar is now My Dashboard, Leagues, Tier Lists, Planner and Tools',
+          'The navbar is now Leagues, Tier Lists, Planner and Tools',
           'The replay analyzer was rebuilt to be more accurate, with a KO timeline and history',
           'Scores now come from the new replay analyzer',
           'Pokémon Search and Pokémon summaries got a refresh',

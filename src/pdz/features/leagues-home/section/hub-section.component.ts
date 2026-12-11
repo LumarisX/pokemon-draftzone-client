@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 let nextId = 0;
 
 @Component({
-  selector: 'pdz-dashboard-section',
+  selector: 'pdz-hub-section',
   template: `
     <section class="section" [attr.aria-labelledby]="headingId">
       <div class="section__header">
@@ -13,17 +13,17 @@ let nextId = 0;
             <span class="section__count">{{ count() }}</span>
           }
         </h2>
-        <ng-content select="[pdz-dashboard-section-action]" />
+        <ng-content select="[pdz-hub-section-action]" />
       </div>
       <ng-content />
     </section>
   `,
-  styleUrl: './dashboard-section.component.scss',
+  styleUrl: './hub-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DashboardSectionComponent {
+export class HubSectionComponent {
   readonly heading = input.required<string>();
   readonly count = input<number | null>(null);
 
-  protected readonly headingId = `pdz-dashboard-section-${nextId++}`;
+  protected readonly headingId = `pdz-hub-section-${nextId++}`;
 }

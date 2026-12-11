@@ -17,7 +17,7 @@ import {
   TERMS_PATH,
   profileLink,
 } from '@pdz/core/route-paths';
-import { tournamentLink } from '@pdz/features/dashboard/dashboard.model';
+import { tournamentLink } from '@pdz/features/leagues-home/leagues-home.model';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { DiscordConnectionService } from '../discord-connection.service';
 import { SlideToggleComponent } from '@pdz/shared/inputs/slide-toggle/slide-toggle.component';
@@ -42,15 +42,7 @@ import {
   PageSectionsComponent,
 } from '@pdz/shared/layout/page-sections/page-sections.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
-import {
-  Observable,
-  catchError,
-  finalize,
-  map,
-  of,
-  take,
-  tap,
-} from 'rxjs';
+import { Observable, catchError, finalize, map, of, take, tap } from 'rxjs';
 import { AppearanceSettingsComponent } from '../appearance/appearance-settings.component';
 import {
   DISPLAY_NAME_ERROR,
@@ -86,7 +78,8 @@ interface BlockerView {
 
 const BLOCKER_ACTION: Record<DeletionBlocker['kind'], string> = {
   organizer: 'Complete it through Final Results, or step down as organizer.',
-  coach: 'Complete your entry from your team page, or ask the organizer to replace you.',
+  coach:
+    'Complete your entry from your team page, or ask the organizer to replace you.',
 };
 
 const DELETE_MESSAGE =
@@ -260,8 +253,7 @@ export class AccountSettingsComponent implements OnInit, GuardsUnsavedChanges {
   protected async disconnect(): Promise<void> {
     if (this.disconnecting()) return;
     const confirmed = await this.dialog.confirm('Disconnect Discord?', {
-      message:
-        'The bot will stop pinging you in leagues.',
+      message: 'The bot will stop pinging you in leagues.',
       confirmLabel: 'Disconnect',
       confirmColor: 'danger',
     });

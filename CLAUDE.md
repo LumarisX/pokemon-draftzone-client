@@ -3,7 +3,7 @@
 Angular 21 SPA (standalone components, signals, zone-based); `strict` and
 `strictTemplates` on. The API lives in the sibling repo `pokemon-draftzone-server`.
 Area rules live in nested CLAUDE.md files: `src/pdz/shared/` (primitive details) and
-`features/{league-zone,drafts,dashboard,planner,tier-lists}/`.
+`features/{league-zone,drafts,leagues-home,planner,tier-lists}/`.
 
 ## Commands
 

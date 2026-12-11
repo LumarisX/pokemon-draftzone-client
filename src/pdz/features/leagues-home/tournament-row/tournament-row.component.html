@@ -1,0 +1,146 @@
+<pdz-card interactive padding="none" (click)="open($event)">
+  <div class="row">
+    <pdz-league-card-head
+      [logo]="logo()"
+      [parts]="title()"
+      [meta]="meta() || null"
+      [headingLevel]="2"
+    >
+      @if (headline(); as item) {
+        <div
+          pdz-league-card-head-end
+          class="item item--headline"
+          [class.item--status]="!item.view.action"
+        >
+          <ng-container
+            [ngTemplateOutlet]="itemTpl"
+            [ngTemplateOutletContext]="{ $implicit: item }"
+          />
+        </div>
+      }
+    </pdz-league-card-head>
+
+    @for (section of sections(); track section.key) {
+      <div class="row__section">
+        @if (section.team; as entry) {
+          @let team = entry.team;
+          <div class="team" [class.team--solo]="!entry.hasRoster">
+            <div class="team__id">
+              <pdz-team
+                size="inline"
+                [name]="team.name"
+                [logo]="entry.logo"
+                [link]="entry.link"
+              />
+              @if (hasPlayed(team.record) || team.standing) {
+                <div class="team__score">
+                  @if (hasPlayed(team.record)) {
+                    <pdz-record
+                      size="sm"
+                      [wins]="team.record!.wins"
+                      [losses]="team.record!.losses"
+                      [draws]="team.record!.draws"
+                    />
+                  }
+                  @if (team.standing; as standing) {
+                    <span class="team__standing"
+                      >{{ ordinal(standing.rank) }}
+                      <span class="team__unit">of {{ standing.of }}</span></span
+                    >
+                  }
+                </div>
+              }
+            </div>
+            @if (entry.hasRoster) {
+              <pdz-roster-sprites
+                class="team__roster"
+                [pokemon]="team.pokemon"
+                [spots]="entry.spots"
+                [name]="team.name"
+                [fade]="false"
+              />
+            }
+          </div>
+        }
+        @if (section.reviews.length) {
+          <div class="reviews">
+            <span class="item__lead" [id]="section.key + '-reviews'"
+              >To Review</span
+            >
+            <ul
+              class="reviews__list"
+              [attr.aria-labelledby]="section.key + '-reviews'"
+            >
+              @for (item of section.reviews; track item.id) {
+                @if (item.view.action; as action) {
+                  @if (item.view.review; as review) {
+                    <li>
+                      <a
+                        pdz-button
+                        size="sm"
+                        variant="tonal"
+                        color="neutral"
+                        [routerLink]="action.link.route"
+                        [fragment]="action.link.fragment"
+                        >{{ review.count }} {{ review.noun }}</a
+                      >
+                    </li>
+                  }
+                }
+              }
+            </ul>
+          </div>
+        }
+        @if (section.items.length) {
+          <ul class="items">
+            @for (item of section.items; track item.id) {
+              <li class="item" [class.item--status]="!item.view.action">
+                <ng-container
+                  [ngTemplateOutlet]="itemTpl"
+                  [ngTemplateOutletContext]="{ $implicit: item }"
+                />
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  </div>
+</pdz-card>
+
+<ng-template #itemTpl let-item>
+  <p class="item__text">
+    @if (item.view.lead) {
+      <span class="item__lead">{{ item.view.lead }}</span>
+    }
+    @if (item.view.opponent; as opponent) {
+      <pdz-team-logo
+        class="item__logo"
+        decorative
+        size="xs"
+        [src]="opponentLogo(opponent.logo)"
+        [name]="opponent.name"
+      />
+    }
+    <span class="item__label">{{ item.view.label }}</span>
+    @if (item.view.detail) {
+      <span class="item__detail">{{ item.view.detail }}</span>
+    }
+    @if (item.time.countdown) {
+      <pdz-countdown class="item__detail" [target]="item.time.countdown" />
+    } @else if (item.time.text) {
+      <span class="item__detail">{{ item.time.text }}</span>
+    }
+  </p>
+  @if (item.view.action; as action) {
+    <a
+      pdz-button
+      size="sm"
+      [variant]="item.view.loud ? 'filled' : 'tonal'"
+      [color]="item.view.loud ? 'primary' : 'neutral'"
+      [routerLink]="action.link.route"
+      [fragment]="action.link.fragment"
+      >{{ action.label }}</a
+    >
+  }
+</ng-template>

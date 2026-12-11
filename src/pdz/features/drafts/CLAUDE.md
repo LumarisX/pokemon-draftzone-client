@@ -2,8 +2,10 @@
 
 ## Where external drafts live
 
-External drafts live under `/dashboard/external-tournaments/:team`; the dashboard and Your
-Leagues list them, and Your Leagues' Track a League creates one. The old My Drafts pages were deleted 12-05; `/drafts` redirects to `/dashboard` and
+External drafts live under `/dashboard/external-tournaments/:team` (the URL outlived the
+Dashboard page, which is now `/leagues`); the Leagues home lists them as tournament cards,
+and Add a League → Track a League creates one. The old My Drafts pages were deleted 12-05; `/drafts`
+redirects to `/leagues` and
 `/drafts/...` to the same path under `/dashboard/external-tournaments/`, query string
 included, so old links keep working. Build draft links with `draftLinks(teamId)`
 (`@pdz/features/drafts/draft-area`), never a literal path.

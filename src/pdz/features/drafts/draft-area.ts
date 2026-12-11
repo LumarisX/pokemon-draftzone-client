@@ -1,5 +1,9 @@
 import { InjectionToken } from '@angular/core';
-import { DASHBOARD_PATH, EXTERNAL_TOURNAMENTS_PATH } from '@pdz/core/route-paths';
+import {
+  DASHBOARD_PATH,
+  EXTERNAL_TOURNAMENTS_PATH,
+  LEAGUE_ZONE_PATH,
+} from '@pdz/core/route-paths';
 
 export type DraftArea = {
   home: string[];
@@ -7,7 +11,7 @@ export type DraftArea = {
 };
 
 export const EXTERNAL_DRAFTS_AREA: DraftArea = {
-  home: ['/', DASHBOARD_PATH],
+  home: ['/', LEAGUE_ZONE_PATH],
   root: ['/', DASHBOARD_PATH, EXTERNAL_TOURNAMENTS_PATH],
 };
 

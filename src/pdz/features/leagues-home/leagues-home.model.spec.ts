@@ -1,15 +1,17 @@
 import {
-  DashboardItem,
-  DashboardRow,
-  DashboardTeam,
+  HomeItem,
+  HomeRow,
+  HomeTeam,
   describeItem,
+  hasPlayed,
+  headlineIndex,
   itemTeamIndex,
   rowLink,
-} from './dashboard.model';
+} from './leagues-home.model';
 
 const base = ['/', 'leagues', 'pdbl', 'tournaments', 's5'];
 
-function team(overrides: Partial<DashboardTeam> = {}): DashboardTeam {
+function team(overrides: Partial<HomeTeam> = {}): HomeTeam {
   return {
     slug: 'kq',
     poolSlug: 'a',
@@ -25,7 +27,7 @@ function team(overrides: Partial<DashboardTeam> = {}): DashboardTeam {
   };
 }
 
-function row(overrides: Partial<DashboardRow> = {}): DashboardRow {
+function row(overrides: Partial<HomeRow> = {}): HomeRow {
   return {
     id: 'hosted:1',
     kind: 'hosted',
@@ -58,7 +60,9 @@ describe('rowLink', () => {
       rowLink(row({ roles: { coach: false, organizer: true }, teams: [] })),
     ).toEqual([...base, 'manage']);
     expect(
-      rowLink(row({ kind: 'external', hosted: null, external: { slug: 'ext' } })).length,
+      rowLink(
+        row({ kind: 'external', hosted: null, external: { slug: 'ext' } }),
+      ).length,
     ).toBeGreaterThan(0);
   });
 
@@ -68,7 +72,7 @@ describe('rowLink', () => {
 });
 
 describe('describeItem', () => {
-  const item = (overrides: Partial<DashboardItem>): DashboardItem => ({
+  const item = (overrides: Partial<HomeItem>): HomeItem => ({
     kind: 'noMatch',
     tier: 'waiting',
     when: null,
@@ -98,8 +102,11 @@ describe('describeItem', () => {
   });
 
   it('counts organizer work and links the manage page', () => {
-    const view = describeItem(item({ kind: 'approveSignUps', tier: 'now', count: 1 }), row());
-    expect(view.label).toBe('1 sign-up to review');
+    const view = describeItem(
+      item({ kind: 'approveSignUps', tier: 'now', count: 1 }),
+      row(),
+    );
+    expect(view.label).toBe('1 new sign-up');
     expect(view.action?.link.route).toEqual([...base, 'manage', 'sign-ups']);
   });
 
@@ -108,7 +115,7 @@ describe('describeItem', () => {
       item({ kind: 'setup', tier: 'soon', step: 'unassigned', count: 2 }),
       row(),
     );
-    expect(view.label).toBe('Place 2 teams in a pool');
+    expect(view.label).toBe('2 teams without a pool');
     expect(view.action?.link).toEqual({
       route: [...base, 'manage', 'settings'],
       fragment: 'pools',
@@ -125,8 +132,42 @@ describe('describeItem', () => {
       }),
       row(),
     );
-    expect(view.label).toBe('Week 8 vs Rivals');
+    expect(view.lead).toBe('Next');
+    expect(view.label).toBe('vs Rivals');
+    expect(view.detail).toBe('Week 8');
+    expect(view.opponent).toBe(opponent);
     expect(view.action?.link.route).toEqual([...base, 'matchups', 'm2']);
+  });
+
+  it('headlines the most urgent item that is not a match', () => {
+    const items = [
+      item({ kind: 'match', tier: 'soon' }),
+      item({ kind: 'reportScore', tier: 'now' }),
+    ];
+    expect(headlineIndex(row({ items }))).toBe(1);
+    expect(headlineIndex(row({ items: [item({ kind: 'noMatch' })] }))).toBe(-1);
+    expect(
+      headlineIndex(row({ items: [item({ kind: 'reviewScores', count: 2 })] })),
+    ).toBe(-1);
+  });
+
+  it('gives a review the count and noun for its button', () => {
+    const view = describeItem(
+      item({ kind: 'approveTrades', count: 2 }),
+      row({ roles: { organizer: true, coach: false } }),
+    );
+    expect(view.review).toEqual({
+      count: 2,
+      noun: 'Trades',
+      what: 'trades requested',
+    });
+    expect(view.action?.label).toBe('Review');
+  });
+
+  it('counts a record as played only once a game is in', () => {
+    expect(hasPlayed({ wins: 0, draws: 0, losses: 0 })).toBe(false);
+    expect(hasPlayed({ wins: 0, draws: 0, losses: 1 })).toBe(true);
+    expect(hasPlayed(null)).toBe(false);
   });
 
   it('gives a status with nowhere to go no button', () => {
@@ -138,9 +179,14 @@ describe('describeItem', () => {
   });
 
   it('keeps the one loud button for your pick', () => {
-    expect(describeItem(item({ kind: 'pick', tier: 'now' }), row()).loud).toBe(true);
+    expect(describeItem(item({ kind: 'pick', tier: 'now' }), row()).loud).toBe(
+      true,
+    );
     expect(
-      describeItem(item({ kind: 'approveSignUps', tier: 'now', count: 2 }), row()).loud,
+      describeItem(
+        item({ kind: 'approveSignUps', tier: 'now', count: 2 }),
+        row(),
+      ).loud,
     ).toBe(false);
   });
 
@@ -155,18 +201,21 @@ describe('describeItem', () => {
       }),
       row({ kind: 'external', hosted: null, external: { slug: 'ext' } }),
     );
-    expect(view.label).toBe('Week 3 vs Rivals');
+    expect(view.label).toBe('vs Rivals');
     expect(view.action?.link.route.join('/')).toContain('mm');
   });
 
   it("uses the item's own team pool when you have two teams in one tournament", () => {
-    const view = describeItem(item({ kind: 'pick', tier: 'now', team: 'owls' }), twoTeams);
+    const view = describeItem(
+      item({ kind: 'pick', tier: 'now', team: 'owls' }),
+      twoTeams,
+    );
     expect(view.action?.link.route).toEqual([...base, 'pools', 'b', 'draft']);
   });
 });
 
 describe('itemTeamIndex', () => {
-  const item = (overrides: Partial<DashboardItem>): DashboardItem => ({
+  const item = (overrides: Partial<HomeItem>): HomeItem => ({
     kind: 'noMatch',
     tier: 'waiting',
     when: null,
@@ -174,12 +223,21 @@ describe('itemTeamIndex', () => {
   });
 
   it('puts organizer work on the tournament and coach work under its team', () => {
-    expect(itemTeamIndex(item({ kind: 'approveSignUps', tier: 'now' }), twoTeams)).toBe(-1);
-    expect(itemTeamIndex(item({ kind: 'pick', tier: 'now', team: 'owls' }), twoTeams)).toBe(1);
+    expect(
+      itemTeamIndex(item({ kind: 'approveSignUps', tier: 'now' }), twoTeams),
+    ).toBe(-1);
+    expect(
+      itemTeamIndex(
+        item({ kind: 'pick', tier: 'now', team: 'owls' }),
+        twoTeams,
+      ),
+    ).toBe(1);
   });
 
   it('gives untagged coach items and statuses to the first team, or the tournament without one', () => {
-    expect(itemTeamIndex(item({ kind: 'grade', tier: 'soon' }), twoTeams)).toBe(0);
+    expect(itemTeamIndex(item({ kind: 'grade', tier: 'soon' }), twoTeams)).toBe(
+      0,
+    );
     expect(itemTeamIndex(item({}), twoTeams)).toBe(0);
     expect(itemTeamIndex(item({}), row({ teams: [] }))).toBe(-1);
   });

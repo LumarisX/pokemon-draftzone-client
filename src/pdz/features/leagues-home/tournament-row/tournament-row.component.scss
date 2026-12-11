@@ -3,7 +3,7 @@
 :host {
   display: block;
   min-width: 0;
-  container: dashboard-row / inline-size;
+  container: tournament-row / inline-size;
 }
 
 .row {
@@ -11,50 +11,6 @@
   flex-direction: column;
   gap: pdz.space(sm);
   padding: pdz.space(sm) pdz.layout(card-pad);
-}
-
-.row__head {
-  display: flex;
-  align-items: center;
-  gap: pdz.space(sm);
-  min-width: 0;
-}
-
-.row__logo {
-  flex: none;
-}
-
-.row__title {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(3xs);
-  min-width: 0;
-}
-
-.row__name {
-  @include pdz.text(card-title);
-  margin: 0;
-  color: pdz.color(on-surface);
-  overflow-wrap: anywhere;
-}
-
-.row__link {
-  color: inherit;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-
-  &:focus-visible {
-    @include pdz.focus-ring;
-  }
-}
-
-.row__meta {
-  @include pdz.text(meta);
-  margin: 0;
-  color: pdz.color(on-surface-muted);
 }
 
 .row__section {
@@ -68,26 +24,29 @@
 .team {
   display: grid;
   grid-template-areas:
-    "name score"
-    "roster roster";
-  grid-template-columns: minmax(0, 1fr) auto;
+    "id"
+    "roster";
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: pdz.space(xs) pdz.space(md);
 }
 
 .team--solo {
-  grid-template-areas: "name score";
+  grid-template-areas: "id";
 }
 
-@container dashboard-row (min-width: 40rem) {
+@container tournament-row (min-width: 40rem) {
   .team:not(.team--solo) {
-    grid-template-areas: "name roster score";
-    grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr) auto;
+    grid-template-areas: "id roster";
+    grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr);
   }
 }
 
-.team__name {
-  grid-area: name;
+.team__id {
+  display: flex;
+  grid-area: id;
+  flex-direction: column;
+  gap: pdz.space(2xs);
   min-width: 0;
 }
 
@@ -99,10 +58,8 @@
 
 .team__score {
   display: flex;
-  grid-area: score;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: pdz.space(3xs);
+  align-items: center;
+  gap: pdz.space(xs);
 }
 
 .team__standing {
@@ -132,13 +89,26 @@
   min-height: pdz.control-height(md);
 }
 
+.item--headline {
+  gap: pdz.space(md);
+}
+
 .item__text {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 0 pdz.space(xs);
   margin: 0;
   min-width: 0;
+}
+
+.item__lead {
+  @include pdz.text(label-caps);
+  color: pdz.color(on-surface-muted);
+}
+
+.item__logo {
+  flex: none;
 }
 
 .item__label {
@@ -161,11 +131,28 @@
   }
 }
 
+.reviews {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(xs) pdz.space(sm);
+  min-height: pdz.control-height(md);
+}
+
+.reviews__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .item a {
   flex: none;
 }
 
-@container dashboard-row (max-width: 32rem) {
+@container tournament-row (max-width: 32rem) {
   .item__text {
     flex-direction: column;
     align-items: flex-start;

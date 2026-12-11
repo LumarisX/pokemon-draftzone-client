@@ -69,7 +69,7 @@ describe('AccountDeletionComponent', () => {
     await settle();
     expect(api.delete).toHaveBeenCalledWith('users/me/deletion');
     expect(roleService.reload).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith(['/', 'dashboard']);
+    expect(navigate).toHaveBeenCalledWith(['/', 'leagues']);
   });
 
   it('shows a failure and stays on the page', async () => {

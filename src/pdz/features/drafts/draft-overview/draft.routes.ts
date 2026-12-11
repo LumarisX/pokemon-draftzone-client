@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from '@auth0/auth0-angular';
-import { DASHBOARD_PATH } from '@pdz/core/route-paths';
+import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
 import { DraftFormEditComponent } from './draft-form/draft-form-edit/draft-form-edit.component';
 import { DraftFormNewComponent } from './draft-form/draft-form-new/draft-form-new.component';
 import { DraftStatsComponent } from './draft-stats/draft-stats.component';
@@ -8,7 +8,7 @@ import { DraftStatsComponent } from './draft-stats/draft-stats.component';
 export const externalRoutes: Routes = [
   {
     path: '',
-    redirectTo: `/${DASHBOARD_PATH}`,
+    redirectTo: `/${LEAGUE_ZONE_PATH}`,
     pathMatch: 'full',
   },
   {

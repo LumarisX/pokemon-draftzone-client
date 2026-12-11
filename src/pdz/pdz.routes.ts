@@ -54,7 +54,7 @@ export const routes: Routes = [
       {
         path: DRAFT_OVERVIEW_PATH,
         children: [
-          { path: '', pathMatch: 'full', redirectTo: `/${DASHBOARD_PATH}` },
+          { path: '', pathMatch: 'full', redirectTo: `/${LEAGUE_ZONE_PATH}` },
           {
             path: '**',
             redirectTo: ({ url, queryParams, fragment }) =>
@@ -73,8 +73,8 @@ export const routes: Routes = [
       {
         path: DASHBOARD_PATH,
         loadChildren: () =>
-          import('@pdz/features/dashboard/dashboard.routes').then(
-            (m) => m.routes,
+          import('@pdz/features/leagues-home/leagues-home.routes').then(
+            (m) => m.dashboardRoutes,
           ),
       },
       {

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   signal,
@@ -11,48 +12,48 @@ import {
   FIND_PATH,
   LEAGUE_ZONE_PATH,
   PROFILE_PATH,
-  TIER_LIST_PATH,
 } from '@pdz/core/route-paths';
-import { draftLinks } from '@pdz/features/drafts/draft-area';
-import { injectCanCreateLeague } from '@pdz/features/league-zone/hosting-access';
+import { injectAddLeague } from '@pdz/features/league-zone/dialogs/add-league-dialog/add-league-dialog.component';
+import { LeagueCardComponent } from '@pdz/features/league-zone/league-card/league-card.component';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
-import { Dashboard } from './dashboard.model';
-import { DashboardService } from './dashboard.service';
-import { DashboardTournamentRowComponent } from './tournament-row/dashboard-tournament-row.component';
+import { LeaguesHome } from './leagues-home.model';
+import { LeaguesHomeService } from './leagues-home.service';
+import { HubSectionComponent } from './section/hub-section.component';
+import { TournamentRowComponent } from './tournament-row/tournament-row.component';
 
 @Component({
-  selector: 'pdz-dashboard',
+  selector: 'pdz-leagues-home',
   imports: [
     RouterLink,
     ButtonComponent,
-    DashboardTournamentRowComponent,
     EmptyStateComponent,
+    HubSectionComponent,
+    LeagueCardComponent,
     PageComponent,
     PageHeaderComponent,
     SkeletonLayoutComponent,
+    TournamentRowComponent,
   ],
-  templateUrl: './dashboard.component.html',
-  styleUrl: './dashboard.component.scss',
+  templateUrl: './leagues-home.component.html',
+  styleUrl: './leagues-home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DashboardComponent {
-  private readonly dashboardService = inject(DashboardService);
+export class LeaguesHomeComponent {
+  private readonly homeService = inject(LeaguesHomeService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly canCreateLeague = injectCanCreateLeague();
+  protected readonly addLeague = injectAddLeague();
   protected readonly findLink = ['/', LEAGUE_ZONE_PATH, FIND_PATH];
-  protected readonly leaguesLink = ['/', LEAGUE_ZONE_PATH];
-  protected readonly startLink = ['/', LEAGUE_ZONE_PATH, 'new'];
-  protected readonly trackLink = draftLinks('').create;
-  protected readonly tierListsLink = ['/', TIER_LIST_PATH];
   protected readonly profileLink = ['/', PROFILE_PATH];
 
-  protected readonly dashboard = signal<Dashboard | null>(null);
+  protected readonly home = signal<LeaguesHome | null>(null);
   protected readonly failed = signal(false);
+
+  protected readonly leagues = computed(() => this.home()?.leagues ?? []);
 
   constructor() {
     this.load();
@@ -60,12 +61,12 @@ export class DashboardComponent {
 
   protected load(): void {
     this.failed.set(false);
-    this.dashboard.set(null);
-    this.dashboardService
+    this.home.set(null);
+    this.homeService
       .get()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (dashboard) => this.dashboard.set(dashboard),
+        next: (home) => this.home.set(home),
         error: () => this.failed.set(true),
       });
   }

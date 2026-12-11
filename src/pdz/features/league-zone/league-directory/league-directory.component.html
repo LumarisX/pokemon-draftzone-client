@@ -1,41 +1,18 @@
 <pdz-page type="hub">
   <pdz-page-header
-    [title]="scope === 'mine' ? 'Your Leagues' : 'Find a League'"
-    [subtitle]="
-      scope === 'mine'
-        ? 'Leagues you run, coach in or track.'
-        : 'Draft leagues hosted on Pokémon DraftZone.'
-    "
+    title="Find a League"
+    subtitle="Draft leagues hosted on Pokémon DraftZone."
   >
     <div pdz-page-header-actions class="actions">
-      @if (scope === "mine") {
-        <a
-          pdz-button
-          variant="ghost"
-          color="neutral"
-          icon="travel_explore"
-          [routerLink]="findLink"
-          >Find a League</a
-        >
-        <a
-          pdz-button
-          variant="outlined"
-          color="neutral"
-          icon="add_link"
-          [routerLink]="trackLink"
-          >Track a League</a
-        >
-      }
-      @if (canCreateLeague()) {
-        <a
-          pdz-button
-          variant="outlined"
-          color="neutral"
-          icon="add"
-          [routerLink]="newLeagueLink"
-          >Start a League</a
-        >
-      }
+      <button
+        pdz-button
+        variant="outlined"
+        color="neutral"
+        icon="add"
+        (click)="addLeague()"
+      >
+        Add a League
+      </button>
     </div>
   </pdz-page-header>
 
@@ -44,17 +21,13 @@
       bordered
       kind="error"
       heading="Could not load the leagues"
-      [message]="
-        scope === 'mine'
-          ? 'Your leagues did not come back from the server.'
-          : 'The league directory did not come back from the server.'
-      "
+      message="The league directory did not come back from the server."
       retry="event"
       (retried)="load()"
     />
   } @else if (all(); as everything) {
     <div class="directory">
-      @if (scope === "all" && everything.length) {
+      @if (everything.length) {
         <div class="controls">
           <div pdz-field class="controls__search">
             <input
@@ -81,137 +54,11 @@
         </div>
       }
 
-      @if (everything.length || externalLeagues().length) {
-        @if (leagues().length || externalLeagues().length) {
+      @if (everything.length) {
+        @if (leagues().length) {
           <ul class="rows">
             @for (league of leagues(); track league.leagueSlug) {
-              <li>
-                <pdz-card
-                  interactive
-                  padding="none"
-                  (click)="open($event, league.link)"
-                >
-                  <div class="row">
-                    <pdz-team
-                      size="row"
-                      [name]="league.name"
-                      [logo]="league.logoSrc"
-                      [link]="league.link"
-                      [headingLevel]="2"
-                    >
-                      @if (league.description) {
-                        <span pdz-team-meta class="row__description">{{
-                          league.description
-                        }}</span>
-                      }
-                    </pdz-team>
-
-                    <ul class="row__items">
-                      @for (
-                        tournament of league.tournaments;
-                        track tournament.tournamentSlug
-                      ) {
-                        <li class="item">
-                          <p class="item__text">
-                            <a
-                              class="item__name"
-                              [routerLink]="tournament.link"
-                              >{{ tournament.name }}</a
-                            >
-                            @if (tournament.details) {
-                              <span class="item__detail">{{
-                                tournament.details
-                              }}</span>
-                            }
-                          </p>
-                          <div class="item__actions">
-                            @if (
-                              tournament.applied &&
-                              tournament.status === "signups"
-                            ) {
-                              <span class="item__note">Applied</span>
-                            }
-                            @if (tournament.manageLink; as manageLink) {
-                              <a
-                                pdz-button
-                                size="sm"
-                                variant="tonal"
-                                color="neutral"
-                                [routerLink]="manageLink"
-                                >Manage</a
-                              >
-                            }
-                            @if (tournament.teamLink; as teamLink) {
-                              <a
-                                pdz-button
-                                size="sm"
-                                variant="tonal"
-                                color="neutral"
-                                [routerLink]="teamLink"
-                                >Your Team</a
-                              >
-                            }
-                            @if (tournament.signUpLink; as signUpLink) {
-                              <a pdz-button size="sm" [routerLink]="signUpLink"
-                                >Sign Up</a
-                              >
-                            }
-                          </div>
-                        </li>
-                      } @empty {
-                        <li class="item item--status">
-                          <p class="item__text">No active tournament</p>
-                        </li>
-                      }
-                    </ul>
-                  </div>
-                </pdz-card>
-              </li>
-            }
-            @for (league of externalLeagues(); track league.slug) {
-              <li>
-                <pdz-card
-                  interactive
-                  padding="none"
-                  (click)="open($event, league.link)"
-                >
-                  <div class="row">
-                    <pdz-team
-                      size="row"
-                      [name]="league.leagueName"
-                      [link]="league.link"
-                      [headingLevel]="2"
-                    >
-                      <span pdz-team-meta class="row__description"
-                        >Played elsewhere</span
-                      >
-                    </pdz-team>
-
-                    <ul class="row__items">
-                      <li class="item">
-                        <p class="item__text">
-                          <span class="item__name">{{ league.teamName }}</span>
-                          @if (league.details) {
-                            <span class="item__detail">{{
-                              league.details
-                            }}</span>
-                          }
-                        </p>
-                        <div class="item__actions">
-                          <a
-                            pdz-button
-                            size="sm"
-                            variant="tonal"
-                            color="neutral"
-                            [routerLink]="league.link"
-                            >Your Team</a
-                          >
-                        </div>
-                      </li>
-                    </ul>
-                  </div>
-                </pdz-card>
-              </li>
+              <li><pdz-league-card [league]="league" /></li>
             }
           </ul>
         } @else {
@@ -222,31 +69,6 @@
             message="Try a different search or status."
           />
         }
-      } @else if (scope === "mine") {
-        <pdz-empty-state
-          bordered
-          kind="empty"
-          heading="You aren't in a league yet"
-          [message]="
-            canCreateLeague()
-              ? 'Join one, track one you play elsewhere, or start your own.'
-              : 'Join one or track one you play elsewhere.'
-          "
-        >
-          <div pdz-empty-state-actions class="actions">
-            <a pdz-button icon="travel_explore" [routerLink]="findLink"
-              >Find a League</a
-            >
-            <a
-              pdz-button
-              variant="outlined"
-              color="neutral"
-              icon="add_link"
-              [routerLink]="trackLink"
-              >Track a League</a
-            >
-          </div>
-        </pdz-empty-state>
       } @else {
         <pdz-empty-state
           bordered

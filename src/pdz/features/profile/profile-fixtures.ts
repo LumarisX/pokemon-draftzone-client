@@ -47,7 +47,13 @@ export const FULL_PROFILE: Profile = {
     },
   ],
   achievements: [
-    { id: 'champ', name: 'Champion', icon: 'trophy', rarity: 'gold', seasons: 1 },
+    {
+      id: 'champ',
+      name: 'Champion',
+      icon: 'trophy',
+      rarity: 'gold',
+      seasons: 1,
+    },
   ],
   rankings: [
     {

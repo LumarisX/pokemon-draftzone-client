@@ -1,0 +1,96 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+  container: league-card / inline-size;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  padding: pdz.space(sm) pdz.layout(card-pad);
+}
+
+.row__items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border-top: 1px solid pdz.color(border-subtle);
+  padding: pdz.space(xs) 0 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  min-height: pdz.control-height(md);
+}
+
+.item__text {
+  @include pdz.text(body-sm);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 pdz.space(xs);
+  margin: 0;
+  min-width: 0;
+  color: pdz.color(on-surface);
+}
+
+.item--status .item__text {
+  color: pdz.color(on-surface-muted);
+}
+
+.item__name {
+  @include pdz.text(body-sm-strong);
+  color: pdz.color(on-surface);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.item__detail {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+
+  &::before {
+    margin-inline-end: pdz.space(xs);
+    content: "·";
+  }
+}
+
+.item__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: pdz.space(xs);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.item__note {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}
+
+@container league-card (max-width: 32rem) {
+  .item__name {
+    flex-basis: 100%;
+  }
+
+  .item__detail::before {
+    content: none;
+  }
+}
