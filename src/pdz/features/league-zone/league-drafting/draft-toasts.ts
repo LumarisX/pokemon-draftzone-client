@@ -2,9 +2,7 @@ import { formatCountdown } from '@pdz/features/league-zone/league.util';
 
 export const DRAFT_FAILED_TOAST = 'Could not draft that Pokémon.';
 export const REMOVE_FAILED_TOAST = 'Could not remove that Pokémon.';
-export const LOCK_IN_FAILED_TOAST = 'Could not lock in your auto-picks.';
-export const UNLOCK_FAILED_TOAST = 'Could not unlock that round.';
-export const CLEAR_ROUND_FAILED_TOAST = 'Could not clear that round.';
+export const SAVE_QUEUE_FAILED_TOAST = 'Could not save your auto-picks.';
 export const CATCH_UP_FAILED_TOAST =
   'Could not catch up on the draft after reconnecting.';
 

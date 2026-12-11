@@ -111,7 +111,7 @@ import {
 import {
   CATCH_UP_FAILED_TOAST,
   DRAFT_FAILED_TOAST,
-  LOCK_IN_FAILED_TOAST,
+  SAVE_QUEUE_FAILED_TOAST,
   halfwayToast,
   organizerChangeToast,
 } from '@pdz/features/league-zone/league-drafting/draft-toasts';
@@ -882,7 +882,7 @@ export class DebugComponentsComponent {
         }),
       },
       { label: 'Draft Failed', tone: 'error', message: DRAFT_FAILED_TOAST },
-      { label: 'Lock In Failed', tone: 'error', message: LOCK_IN_FAILED_TOAST },
+      { label: 'Save Queue Failed', tone: 'error', message: SAVE_QUEUE_FAILED_TOAST },
       {
         label: 'Catch-Up Failed',
         tone: 'error',

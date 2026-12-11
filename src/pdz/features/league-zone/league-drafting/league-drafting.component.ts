@@ -44,14 +44,13 @@ import {
 } from '@pdz/features/league-zone/league-drafting/turn-clock';
 import {
   CATCH_UP_FAILED_TOAST,
-  CLEAR_ROUND_FAILED_TOAST,
   DRAFT_FAILED_TOAST,
-  LOCK_IN_FAILED_TOAST,
   REMOVE_FAILED_TOAST,
-  UNLOCK_FAILED_TOAST,
+  SAVE_QUEUE_FAILED_TOAST,
   halfwayToast,
   organizerChangeToast,
 } from '@pdz/features/league-zone/league-drafting/draft-toasts';
+import { DraftOrderDialogComponent } from '@pdz/features/league-zone/league-drafting/draft-order-dialog/draft-order-dialog.component';
 import { DraftPickPanelComponent } from '@pdz/features/league-zone/league-drafting/draft-pick-panel/draft-pick-panel.component';
 import {
   DRAFT_PICKER,
@@ -179,7 +178,6 @@ type UpcomingRow = {
   now: boolean;
   optional: boolean;
   choices: League.LeaguePokemon[];
-  changed: boolean;
 };
 
 type RosterView = { done: DoneRow[]; upcoming: UpcomingRow[] };
@@ -258,6 +256,8 @@ const EMPTY_SETTINGS: BoardSettings = {
 };
 
 const COUNTDOWN_TICK_MS = 1000;
+const AUTOSAVE_DELAY_MS = 30_000;
+const SAVE_RETRY_MS = 1000;
 
 const DRAFT_PANEL: TierPickPanel = {
   label: 'Draft',
@@ -370,6 +370,7 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
   private eventStream = inject(EventStreamService);
   private leagueService = inject(LeagueZoneService);
   private destroyRef = inject(DestroyRef);
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private route = inject(ActivatedRoute);
   private dialog = inject(DialogService);
   private zone = inject(NgZone);
@@ -438,11 +439,6 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
   });
 
   readonly hasPendingChanges = computed(() => this.changedSlots().size > 0);
-
-  readonly turnIsClose = computed(() => {
-    const until = this.picksUntilMine();
-    return this.onTheClock() || (until !== null && until <= 2);
-  });
 
   readonly drafted = computed<DraftedPick[]>(() => {
     const picksOf = (team: League.LeagueTeam): DraftedPick[] =>
@@ -657,7 +653,7 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
     const team = this.savedTeam();
     if (!team?.isCoach) return null;
     if (this.canDraft()) return 'draft';
-    if (!this.isInProgress()) return null;
+    if (!this.queueOpen()) return null;
     return this.settings().sequentialTurns && team.picks.length
       ? 'queue'
       : null;
@@ -665,11 +661,14 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
 
   readonly pickPanel = computed(() => (this.pickMode() ? DRAFT_PANEL : null));
 
+  readonly queueOpen = computed(
+    () =>
+      this.isInProgress() || (this.isPreDraft() && !this.settings().orderHidden),
+  );
+
   readonly queueEditable = computed(() => {
     const team = this.selectedTeam();
-    return (
-      this.isInProgress() && this.settings().sequentialTurns && !!team?.isCoach
-    );
+    return this.queueOpen() && this.settings().sequentialTurns && !!team?.isCoach;
   });
 
   readonly roster = computed<RosterView>(() => {
@@ -677,7 +676,6 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
     if (!team) return { done: [], upcoming: [] };
     const { roundCount, minPicks, sequentialTurns } = this.settings();
     const editable = this.queueEditable();
-    const changed = this.changedSlots();
     const rounds = this.pickRounds();
     const now = this.pickSlots().find((slot) => slot.state === 'picking');
     const doneCount = team.picksHidden
@@ -709,7 +707,6 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
         now: pick?.state === 'picking',
         optional: round >= minPicks,
         choices: slot === null ? [] : team.picks[slot],
-        changed: slot !== null && changed.has(slot),
       };
     });
     return { done, upcoming };
@@ -775,6 +772,7 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
   );
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.clearSaveTimer());
     effect((onCleanup) => {
       if (!this.clockRunning()) return;
       this.now.set(Date.now());
@@ -951,17 +949,18 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
   }
 
   selectTeam(team: League.LeagueTeam): void {
+    this.clearSaveTimer();
     this.selectedTeamId.set(team.id);
     this.working.set(null);
   }
 
   async viewTeam(team: League.LeagueTeam): Promise<void> {
     if (this.teamSwitchLocked() || team.id === this.savedTeam()?.id) return;
-    if (await this.settlePending()) this.selectTeam(team);
+    if (await this.saveNow()) this.selectTeam(team);
   }
 
   canDeactivate(): boolean | Promise<boolean> {
-    return this.hasPendingChanges() ? this.settlePending() : true;
+    return this.hasPendingChanges() ? this.saveNow() : true;
   }
 
   pickLabel(slot: PickSlot): string {
@@ -975,6 +974,17 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
     const label = `Round ${slot.round + 1}, pick ${slot.number}: ${slot.team.name}, ${detail}`;
     const snipes = slot.state === 'drafted' ? snipeLabel(slot.pokemon) : null;
     return snipes ? `${label}, ${snipes}` : label;
+  }
+
+  expandOrder(): void {
+    this.dialog.open(DraftOrderDialogComponent, {
+      heading: 'Draft Order',
+      size: 'full',
+      data: {
+        rounds: this.pickRounds,
+        viewedTeamId: computed(() => this.selectedTeam()?.id),
+      },
+    });
   }
 
   jumpToNow(): void {
@@ -1149,22 +1159,7 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
         ? null
         : { teamId: team.id, drafted: team.draft.length, picks },
     );
-    this.saveEmptiedRounds();
-  }
-
-  private saveEmptiedRounds(): void {
-    const saved = this.savedTeam();
-    const team = this.selectedTeam();
-    if (!saved || !team || this.isSubmitting()) return;
-    const emptied = saved.picks.map(
-      (choices, slot) => choices.length > 0 && !team.picks[slot]?.length,
-    );
-    if (!emptied.includes(true)) return;
-    void this.saveQueue(
-      team.id,
-      saved.picks.map((choices, slot) => (emptied[slot] ? [] : choices)),
-      CLEAR_ROUND_FAILED_TOAST,
-    );
+    this.scheduleSave();
   }
 
   private on<T>(event: string): Observable<T> {
@@ -1345,38 +1340,30 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
       this.submit(team.id, { remove: [pokemon.id] }, REMOVE_FAILED_TOAST);
   }
 
-  lockIn(slot?: number): Promise<boolean> {
-    const saved = this.savedTeam();
+  saveNow(): Promise<boolean> {
+    this.clearSaveTimer();
     const team = this.selectedTeam();
-    if (!saved || !team || !this.hasPendingChanges() || this.isSubmitting())
+    if (!team || !this.hasPendingChanges()) return Promise.resolve(true);
+    if (this.isSubmitting()) {
+      this.scheduleSave(SAVE_RETRY_MS);
       return Promise.resolve(false);
-    if (slot === undefined)
-      return this.saveQueue(team.id, team.picks, LOCK_IN_FAILED_TOAST, true);
-    return this.saveQueue(
-      team.id,
-      saved.picks.map((choices, index) =>
-        index === slot ? (team.picks[index] ?? []) : choices,
-      ),
-      LOCK_IN_FAILED_TOAST,
-    );
+    }
+    return this.saveQueue(team.id, team.picks, SAVE_QUEUE_FAILED_TOAST, true);
   }
 
-  unlock(slot: number): Promise<boolean> {
-    const saved = this.savedTeam();
-    const team = this.selectedTeam();
-    if (!saved?.picks[slot]?.length || !team || this.isSubmitting())
-      return Promise.resolve(false);
-    if (this.working()?.teamId !== team.id)
-      this.working.set({
-        teamId: team.id,
-        drafted: team.draft.length,
-        picks: team.picks,
-      });
-    return this.saveQueue(
-      team.id,
-      saved.picks.map((choices, index) => (index === slot ? [] : choices)),
-      UNLOCK_FAILED_TOAST,
-    );
+  private scheduleSave(delay = AUTOSAVE_DELAY_MS): void {
+    this.clearSaveTimer();
+    if (!this.hasPendingChanges()) return;
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      void this.saveNow();
+    }, delay);
+  }
+
+  private clearSaveTimer(): void {
+    if (this.saveTimer === null) return;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = null;
   }
 
   private saveQueue(
@@ -1389,33 +1376,6 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
       choices.map((pick) => ({ pokemonId: pick.id, addons: pick.addons })),
     );
     return this.submit(teamId, { picks }, failure, replacesQueue);
-  }
-
-  discardChanges(): void {
-    this.working.set(null);
-  }
-
-  private async settlePending(): Promise<boolean> {
-    if (!this.hasPendingChanges()) return true;
-    const choice = await this.dialog.choose('Lock in your auto-picks?', {
-      message: "Auto-pick only uses picks you've locked in.",
-      choices: [
-        { value: 'stay', label: 'Keep Editing' },
-        { value: 'discard', label: 'Discard', color: 'danger' },
-        {
-          value: 'lock',
-          label: 'Lock In',
-          color: 'primary',
-          variant: 'filled',
-        },
-      ],
-    });
-    if (choice === 'lock') return this.lockIn();
-    if (choice === 'discard') {
-      this.discardChanges();
-      return true;
-    }
-    return false;
   }
 
   private submit(

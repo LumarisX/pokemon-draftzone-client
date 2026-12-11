@@ -1,0 +1,90 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.order {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(section-gap);
+}
+
+.order__label {
+  @include pdz.text(label-caps);
+  margin: 0 0 pdz.space(sm);
+  color: pdz.color(on-surface-muted);
+}
+
+.order__picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: pdz.space(sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: pdz.space(xs);
+  row-gap: pdz.space(xs);
+  padding: pdz.space(sm);
+  border-radius: pdz.shape(corner-md);
+  background: pdz.color(state-hover);
+}
+
+.pick--mine {
+  background: pdz.color(team1-subtle);
+}
+
+.pick--viewed {
+  outline: 1px solid pdz.color(border-control);
+}
+
+.pick__number {
+  @include pdz.text(meta);
+  @include pdz.numeric;
+  color: pdz.color(on-surface-muted);
+}
+
+.pick__team {
+  @include pdz.text(body-sm-strong);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick__body {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: pdz.space(2xs);
+  min-height: pdz.sprite-size(lg);
+}
+
+.pick[data-state="upcoming"] .pick__body {
+  min-height: 0;
+}
+
+.pick[data-state="picking"] {
+  background: pdz.color(state-strong);
+}
+
+.pick[data-state="hidden"],
+.pick[data-state="skipped"] {
+  color: pdz.color(on-surface-muted);
+}
+
+.pick__name {
+  @include pdz.text(label);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -185,35 +185,6 @@
                         } @else if (row.picksAway) {
                           <span>In {{ row.picksAway }} picks</span>
                         }
-                        @if (row.changed) {
-                          <button
-                            pdz-button
-                            class="line__lock"
-                            iconOnly
-                            icon="lock_open"
-                            size="xs"
-                            color="primary"
-                            [variant]="turnIsClose() ? 'filled' : 'tonal'"
-                            [disabled]="isSubmitting()"
-                            [pdzTooltip]="'Lock in round ' + (row.round + 1)"
-                            [attr.aria-label]="'Lock in round ' + (row.round + 1)"
-                            (click)="lockIn(row.slot ?? undefined)"
-                          ></button>
-                        } @else if (row.slot !== null && row.choices.length) {
-                          <button
-                            pdz-button
-                            class="line__lock"
-                            iconOnly
-                            icon="lock"
-                            size="xs"
-                            color="neutral"
-                            variant="ghost"
-                            [disabled]="isSubmitting()"
-                            [pdzTooltip]="'Unlock round ' + (row.round + 1)"
-                            [attr.aria-label]="'Unlock round ' + (row.round + 1)"
-                            (click)="unlock(row.slot)"
-                          ></button>
-                        }
                       </span>
                       @if (row.slot !== null) {
                         <div
@@ -403,6 +374,20 @@
               <pdz-chip pdz-section-trailing size="sm" tone="neutral">{{
                 badge
               }}</pdz-chip>
+            }
+            @if (!board.orderHidden) {
+              <button
+                pdz-section-trailing
+                pdz-button
+                iconOnly
+                icon="open_in_full"
+                size="sm"
+                variant="ghost"
+                color="neutral"
+                aria-label="Expand Draft Order"
+                pdzTooltip="Expand Draft Order"
+                (click)="expandOrder()"
+              ></button>
             }
             <pdz-card class="order__card" padding="none">
               @if (!board.orderHidden && nowOffscreen(); as side) {
