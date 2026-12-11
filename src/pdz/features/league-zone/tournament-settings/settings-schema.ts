@@ -710,8 +710,20 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     title: 'Roster Size & Budget',
     help: "With a budget, each Pokémon costs its tier's points.",
     controls: [
-      { kind: 'number', key: 'draftCountMin', label: 'Minimum Roster', min: 1 },
-      { kind: 'number', key: 'draftCountMax', label: 'Maximum Roster', min: 1 },
+      {
+        kind: 'number',
+        key: 'draftCountMin',
+        label: 'Minimum Roster',
+        min: 1,
+        inline: true,
+      },
+      {
+        kind: 'number',
+        key: 'draftCountMax',
+        label: 'Maximum Roster',
+        min: 1,
+        inline: true,
+      },
       {
         kind: 'toggle',
         key: 'pointTotalEnabled',
@@ -858,6 +870,7 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         label: 'Points for a Win',
         min: 0,
         max: 10,
+        inline: true,
       },
       {
         kind: 'number',
@@ -865,6 +878,7 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         label: 'Points for a Draw',
         min: 0,
         max: 10,
+        inline: true,
       },
       {
         kind: 'number',
@@ -872,6 +886,7 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         label: 'Points for a Loss',
         min: 0,
         max: 10,
+        inline: true,
       },
     ],
     validate: (v) =>
@@ -912,12 +927,14 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         key: 'forfeitGameDiff',
         label: 'Game Differential',
         min: 0,
+        inline: true,
       },
       {
         kind: 'number',
         key: 'forfeitPokemonDiff',
         label: 'Pokémon Differential',
         min: 0,
+        inline: true,
       },
     ],
   },

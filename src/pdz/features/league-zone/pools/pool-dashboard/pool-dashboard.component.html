@@ -15,7 +15,7 @@
     />
   </pdz-page-header>
 
-  @if (stageSlug(); as slug) {
+  @if (stageSlug()) {
     <div class="pool-body">
       <pdz-card padding="lg">
         <section class="section" aria-labelledby="pool-matchups">
@@ -26,7 +26,7 @@
       <pdz-card padding="lg">
         <section class="section" aria-labelledby="pool-trades">
           <h2 class="section__title" id="pool-trades">Active Trades</h2>
-          <pdz-league-trade-widget [stageSlug]="slug" />
+          <pdz-league-trade-widget />
         </section>
       </pdz-card>
     </div>

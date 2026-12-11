@@ -399,6 +399,30 @@
   color: pdz.color(on-surface-muted);
 }
 
+.order__card {
+  position: relative;
+}
+
+.order__now {
+  position: absolute;
+  inset-block-start: 50%;
+  z-index: calc(#{pdz.z(sticky)} + 1);
+  display: flex;
+  border: 1px solid pdz.color(border-control);
+  border-radius: pdz.shape(corner-sm);
+  background: pdz.color(floating);
+  box-shadow: var(--pdz-elevation-2);
+  transform: translateY(-50%);
+
+  &[data-side="before"] {
+    inset-inline-start: pdz.space(xl);
+  }
+
+  &[data-side="after"] {
+    inset-inline-end: pdz.space(sm);
+  }
+}
+
 .ticker {
   display: flex;
   gap: pdz.space(sm);

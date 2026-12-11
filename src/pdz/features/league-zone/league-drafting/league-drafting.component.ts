@@ -380,7 +380,7 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
   private remindedTurn: string | null = null;
 
   private readonly ticker = viewChild<ElementRef<HTMLOListElement>>('ticker');
-  readonly nowInView = signal(true);
+  readonly nowOffscreen = signal<'before' | 'after' | null>(null);
 
   private readonly tournamentLink = [
     '/',
@@ -834,15 +834,28 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
         !target ||
         typeof IntersectionObserver === 'undefined'
       ) {
-        this.nowInView.set(true);
+        this.nowOffscreen.set(null);
         return;
       }
+      const side = () =>
+        target.getBoundingClientRect().left <
+        container.getBoundingClientRect().left
+          ? 'before'
+          : 'after';
       const observer = new IntersectionObserver(
-        ([entry]) => this.nowInView.set(entry.isIntersecting),
+        ([entry]) =>
+          this.nowOffscreen.set(entry.isIntersecting ? null : side()),
         { root: container, threshold: 0.6 },
       );
+      const onScroll = () => {
+        if (this.nowOffscreen()) this.nowOffscreen.set(side());
+      };
       observer.observe(target);
-      onCleanup(() => observer.disconnect());
+      container.addEventListener('scroll', onScroll, { passive: true });
+      onCleanup(() => {
+        observer.disconnect();
+        container.removeEventListener('scroll', onScroll);
+      });
     });
 
     afterRenderEffect((onCleanup) => {

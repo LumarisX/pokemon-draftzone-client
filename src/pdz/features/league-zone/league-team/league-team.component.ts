@@ -50,6 +50,7 @@ import {
 } from '@pdz/shared/data/team-roster/team-roster.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
+import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { TeamAchievementsComponent } from './team-achievements/team-achievements.component';
@@ -121,12 +122,12 @@ export class LeagueTeamComponent implements OnInit {
   private readonly leagueService = inject(LeagueZoneService);
   private readonly route = inject(ActivatedRoute);
   private readonly dialogs = inject(DialogService);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly tradeWidget = viewChild(LeagueTradeWidgetComponent);
 
   readonly teamData = signal<League.LeagueTeam | null>(null);
-  readonly stageSlug = signal<string | null>(null);
   readonly saving = signal(false);
   readonly saveError = signal('');
   readonly teamLoadFailed = signal(false);
@@ -243,14 +244,6 @@ export class LeagueTeamComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    this.leagueService
-      .listStages()
-      .pipe(
-        catchError(() => of([])),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((stages) => this.stageSlug.set(stages[0]?.slug ?? null));
-
     this.route.paramMap
       .pipe(
         map((params) => params.get('teamSlug')),
@@ -437,9 +430,12 @@ export class LeagueTeamComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => this.tradeWidget()?.reload(),
+        next: () => {
+          this.toast.success('Trade submitted for approval.');
+          this.tradeWidget()?.reload();
+        },
         error: (error) =>
-          this.saveError.set(error?.message || 'Could not submit the trade.'),
+          this.toast.error(apiErrorMessage(error, 'Could not submit the trade.')),
       });
   }
 

@@ -33,7 +33,6 @@ export class LeagueTradeWidgetComponent implements OnInit {
   private readonly leagueService = inject(LeagueZoneService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly stageSlug = input<string>();
   readonly withdrawableTeamId = input<string>();
   readonly teamId = input<string>();
   readonly summaryChange = output<TradeSummary>();
@@ -84,18 +83,16 @@ export class LeagueTradeWidgetComponent implements OnInit {
         const currentRoundIndex = data.currentRoundIndex ?? -1;
         const teamId = this.teamId();
         const rounds = [...data.rounds]
-          .map((round) =>
-            teamId
-              ? {
-                  ...round,
-                  trades: round.trades.filter((trade) =>
-                    [trade.side1, trade.side2].some(
-                      (side) => side.team?.id === teamId,
-                    ),
-                  ),
-                }
-              : round,
-          )
+          .map((round) => ({
+            ...round,
+            trades: round.trades.filter((trade) =>
+              teamId
+                ? [trade.side1, trade.side2].some(
+                    (side) => side.team?.id === teamId,
+                  )
+                : trade.status !== 'REJECTED',
+            ),
+          }))
           .filter((round) => round.trades.length)
           .reverse();
         this.currentRoundIndex.set(currentRoundIndex);

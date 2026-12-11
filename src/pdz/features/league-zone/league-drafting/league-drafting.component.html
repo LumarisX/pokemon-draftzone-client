@@ -404,20 +404,24 @@
                 badge
               }}</pdz-chip>
             }
-            @if (!board.orderHidden && !nowInView()) {
-              <button
-                pdz-section-trailing
-                pdz-button
-                size="sm"
-                variant="ghost"
-                color="neutral"
-                icon="my_location"
-                (click)="jumpToNow()"
-              >
-                Jump to Now
-              </button>
-            }
-            <pdz-card padding="none">
+            <pdz-card class="order__card" padding="none">
+              @if (!board.orderHidden && nowOffscreen(); as side) {
+                <div class="order__now" [attr.data-side]="side">
+                  <button
+                    pdz-button
+                    size="sm"
+                    variant="ghost"
+                    color="neutral"
+                    [icon]="side === 'before' ? 'arrow_back' : undefined"
+                    (click)="jumpToNow()"
+                  >
+                    Current Pick
+                    @if (side === "after") {
+                      <pdz-icon name="arrow_forward" [size]="16" />
+                    }
+                  </button>
+                </div>
+              }
               <ol class="ticker" #ticker>
                 @for (
                   round of pickRounds();

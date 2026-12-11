@@ -219,16 +219,11 @@
           </button>
         }
         <pdz-card>
-          @if (stageSlug(); as slug) {
-            <pdz-league-trade-widget
-              [stageSlug]="slug"
-              [teamId]="team.id"
-              [withdrawableTeamId]="team.isCoach ? team.id : undefined"
-              (summaryChange)="tradeCount.set($event.total)"
-            />
-          } @else {
-            <pdz-empty-state size="sm" icon="swap_horiz" message="No trades yet." />
-          }
+          <pdz-league-trade-widget
+            [teamId]="team.id"
+            [withdrawableTeamId]="team.isCoach ? team.id : undefined"
+            (summaryChange)="tradeCount.set($event.total)"
+          />
         </pdz-card>
       </pdz-section>
     </div>
