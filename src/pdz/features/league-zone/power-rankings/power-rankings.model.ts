@@ -15,7 +15,7 @@ import {
 
 export const RANKING_FACTORS = [
   { key: 'speed', label: 'Speed Control' },
-  { key: 'hazards', label: 'Hazards & Removal' },
+  { key: 'utility', label: 'Utility' },
   { key: 'defense', label: 'Defensive Typing' },
   { key: 'coverage', label: 'Coverage' },
   { key: 'wincons', label: 'Win Conditions' },
