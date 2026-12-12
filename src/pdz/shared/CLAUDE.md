@@ -37,7 +37,8 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   `team1-subtle` fade (`tone="team2"` for another team), split in half (odd count puts the
   extra below), first picks 1.2× bigger (`TIER_STEP`), sized to fit; as a card banner put it
   in `pdz-card`'s `[pdz-card-media]`. Pass `spots` only when the pick count is known.
-  `[states]` lines up a `SpriteState` per Pokémon; `[fade]="false"` drops the tier fade.
+  `[states]` lines up a `SpriteState` per Pokémon; `[fade]="false"` drops the tier fade;
+  `flipped` turns every sprite to face right (the left side of a face-off).
   Sprites never take a ground shadow.
 - **`pdz-season-mvp`** `[pokemon] [knockouts] [detail] [types] [stats]`: most KOs, ties to
   fewer faints then fewer games; the page picks the Pokémon and builds `SeasonMvpStat[]`
@@ -57,7 +58,7 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
 - **`pdz-team`** `[name] [logo] [coach] [link] size="inline|row|card|hero" align`: extra
   lines in `[pdz-team-meta]`; `align="end"` for the far side of a versus layout;
   `[headingLevel]` when the name is the heading; `[showLogo]="false"` where teams never have
-  logos (external draft opponents).
+  logos (external draft opponents). `card` and `hero` names wrap to two lines, then clip.
 - **`pdz-matchup`** `[team1] [team2] size="hero|card|row" [label]` with `MatchupTeam` sides
   (name, logo, coach, link, you, score, result, pending, selectable, pokemon), ordered with
   `orderForViewer()`. `hero` is the scoreboard (versus wash, display-font numerals in team

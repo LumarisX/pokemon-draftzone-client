@@ -2482,6 +2482,13 @@
       />
       <pdz-roster-sprites
         layout="tiers"
+        flipped
+        [fade]="false"
+        [pokemon]="photoTeam"
+        name="The left side of a face-off"
+      />
+      <pdz-roster-sprites
+        layout="tiers"
         tone="team2"
         [pokemon]="photoTeam.slice(0, 10)"
         [states]="rosterStatesSample"

@@ -44,6 +44,8 @@ const LOUD_MOMENTS = {
     "exception: the wheel's pick is the tool's whole payoff",
   "src/pdz/core/debug/components/debug-components.component.scss":
     "exception: the gallery shows every role",
+  "src/pdz/features/league-zone/league-matchup/league-matchup.component.scss":
+    "the matchup scoreboard numerals",
 };
 
 const DISPLAY_FONT_MOMENTS = Object.keys(LOUD_MOMENTS);

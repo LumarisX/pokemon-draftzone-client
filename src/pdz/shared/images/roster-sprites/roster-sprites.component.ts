@@ -45,6 +45,7 @@ export function tierSplit(count: number): number {
                 <pdz-sprite
                   [pokemon]="pokemon"
                   [state]="slot.state"
+                  [flipped]="flipped()"
                   size="fill"
                   tooltipPosition="above"
                   [showFormes]="false"
@@ -62,6 +63,7 @@ export function tierSplit(count: number): number {
           <pdz-sprite
             [pokemon]="pokemon"
             [state]="slot.state"
+            [flipped]="flipped()"
             [showFormes]="false"
           />
         } @else {
@@ -89,6 +91,7 @@ export class RosterSpritesComponent {
   readonly name = input('');
   readonly tone = input<RosterSpritesTone>('team1');
   readonly fade = input(true, { transform: booleanAttribute });
+  readonly flipped = input(false, { transform: booleanAttribute });
   readonly states = input<readonly (SpriteState | null)[]>([]);
 
   protected readonly slots = computed<RosterSlot[]>(() => {

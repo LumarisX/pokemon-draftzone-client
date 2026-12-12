@@ -1,338 +1,402 @@
 <pdz-page type="detail">
-<ng-template #contactTpl let-side>
-  @if (discordFor(side); as discord) {
-    <button
-      pdz-button
-      size="xs"
-      [variant]="copiedDiscord() === discord ? 'tonal' : 'ghost'"
-      [color]="copiedDiscord() === discord ? 'success' : 'neutral'"
-      [attr.aria-label]="'Copy Discord name ' + discord"
-      (click)="copyDiscord(side)"
-    >
-      <pdz-icon name="discord" [size]="14" />
-      <span class="scoreboard__discord">{{ discord }}</span>
-      <pdz-icon
-        class="scoreboard__copy"
-        [name]="copiedDiscord() === discord ? 'check' : 'content_copy'"
-        [size]="14"
-      />
-    </button>
-  }
+  @if (loading()) {
+    <pdz-skeleton-layout layout="board" label="Loading matchup" />
+  } @else if (loadError()) {
+    <pdz-empty-state
+      bordered
+      kind="error"
+      heading="Could not load this matchup"
+      [message]="loadError() ?? ''"
+      retry="event"
+      (retried)="load()"
+    />
+  } @else if (matchup(); as m) {
+    <div class="matchup">
+      <pdz-page-header [title]="headline(m)" [eyebrow]="eyebrow(m)" />
 
-  @if (localTime(side); as time) {
-    <span class="scoreboard__time">
-      <pdz-icon name="schedule" [size]="14" />
-      <span>{{ time }}</span>
-    </span>
-  }
-</ng-template>
-
-@if (loading()) {
-  <div class="matchup" role="status" aria-label="Loading matchup">
-    <div class="matchup__header-skeleton">
-      <pdz-skeleton variant="block" width="5.5rem" height="1rem" />
-      <pdz-skeleton
-        class="matchup-skeleton__title"
-        variant="block"
-        height="1.5rem"
-      />
-      <pdz-skeleton
-        variant="block"
-        width="5rem"
-        height="1.25rem"
-        radius="var(--pdz-shape-corner-full)"
-      />
-    </div>
-
-    <section class="scoreboard">
-      @for (side of skeletonSides; track $index) {
-        <div class="scoreboard__side">
-          <div class="matchup-skeleton__identity">
-            <pdz-skeleton variant="circle" width="3rem" />
-            <div class="matchup-skeleton__names">
-              <pdz-skeleton variant="block" width="70%" height="1rem" />
-              <pdz-skeleton variant="block" width="45%" height="0.75rem" />
-            </div>
+      <pdz-card class="matchup__wide" padding="none">
+        <section class="face" aria-label="Scoreboard">
+          <div class="face__action">
+            <a
+              class="breakdown"
+              [class.breakdown--quiet]="phase() === 'final'"
+              [routerLink]="['breakdown']"
+            >
+              <span class="breakdown__label">View Breakdown</span>
+              <span class="breakdown__hint">Types, speed and coverage</span>
+            </a>
           </div>
-          <pdz-skeleton variant="block" width="60%" height="0.75rem" />
-        </div>
 
-        @if ($first) {
-          <div class="scoreboard__center">
-            <pdz-skeleton variant="block" width="4.5rem" height="1.75rem" />
-            <pdz-skeleton variant="block" width="6rem" height="0.75rem" />
-          </div>
-        }
-      }
-    </section>
-  </div>
-} @else if (loadError()) {
-  <pdz-empty-state
-    bordered
-    kind="error"
-    heading="Could not load this matchup"
-    [message]="loadError() ?? ''"
-    retry="event"
-    (retried)="load()"
-  />
-} @else if (matchup(); as m) {
-  @let v = versus()!;
-  <div class="matchup">
-    <pdz-page-header [title]="headline(m)">
-      @if (status(); as s) {
-        <pdz-chip pdz-page-header-meta size="sm" [tone]="s.tone">{{
-          s.label
-        }}</pdz-chip>
-      }
-    </pdz-page-header>
+          @for (side of sides(); track side.slot) {
+            <div class="face__side face__side--{{ side.slot }}">
+              <pdz-team
+                class="face__team"
+                size="hero"
+                [align]="side.slot === 'team2' ? 'end' : 'start'"
+                [name]="side.detail.name"
+                [logo]="side.logo"
+                [coach]="side.detail.coach"
+                [link]="side.link"
+                [headingLevel]="2"
+              />
 
-    @let hero = heroTeams()!;
-    <pdz-matchup
-      size="hero"
-      role="region"
-      aria-label="Scoreboard"
-      [team1]="hero.team1"
-      [team2]="hero.team2"
-    >
-      <div pdz-matchup-team1 class="scoreboard__contact">
-        <ng-container
-          [ngTemplateOutlet]="contactTpl"
-          [ngTemplateOutletContext]="{ $implicit: v.team1.value }"
-        ></ng-container>
-      </div>
+              <div class="face__meta">
+                @if (side.record; as record) {
+                  <pdz-record
+                    size="sm"
+                    [wins]="record.wins"
+                    [losses]="record.losses"
+                    [draws]="record.draws"
+                  />
+                }
+                @if (localTime(side.detail); as time) {
+                  <span class="face__local">
+                    <pdz-icon name="schedule" [size]="14" aria-hidden="true" />
+                    {{ time }}
+                  </span>
+                }
+                @if (side.discord; as discord) {
+                  <button
+                    pdz-button
+                    size="xs"
+                    [variant]="copiedDiscord() === discord ? 'tonal' : 'ghost'"
+                    [color]="copiedDiscord() === discord ? 'success' : 'neutral'"
+                    [attr.aria-label]="'Copy Discord name ' + discord"
+                    (click)="copyDiscord(discord)"
+                  >
+                    <pdz-icon name="discord" [size]="14" aria-hidden="true" />
+                    {{ discord }}
+                    <pdz-icon
+                      [name]="copiedDiscord() === discord ? 'check' : 'content_copy'"
+                      [size]="14"
+                      aria-hidden="true"
+                    />
+                  </button>
+                }
+              </div>
 
-      <div pdz-matchup-center class="scoreboard__center">
-        <div class="scoreboard__schedule">
-          @if (m.scheduledDate) {
-            <span
-              class="scoreboard__when"
-              tabindex="0"
-              [pdzTooltip]="scheduledExact(m)"
-            >
-              <pdz-icon name="schedule" [size]="14" />
-              <pdz-countdown [target]="m.scheduledDate" [showTitle]="false" />
-            </span>
-          } @else if (scheduledLabel(m); as when) {
-            <span
-              class="scoreboard__when"
-              tabindex="0"
-              [pdzTooltip]="scheduledExact(m)"
-            >
-              <pdz-icon name="event" [size]="14" />
-              <span>Due {{ when }}</span>
-            </span>
-          }
+              @if (side.roster.length) {
+                <pdz-roster-sprites
+                  class="face__roster"
+                  layout="tiers"
+                  [pokemon]="side.roster"
+                  [tone]="side.slot"
+                  [fade]="false"
+                  [flipped]="side.slot === 'team1'"
+                  [name]="side.detail.name"
+                />
+              }
 
-          @if (m.viewer.canSchedule) {
-            <button
-              pdz-button
-              size="xs"
-              variant="ghost"
-              (click)="editMatchTime(m)"
-            >
-              {{ m.scheduledDate ? "Change Time" : "Set Match Time" }}
-            </button>
-          }
-        </div>
-
-        @if (schedulingError(); as error) {
-          <p class="scoreboard__schedule-error" role="alert">{{ error }}</p>
-        }
-      </div>
-
-      <div pdz-matchup-team2 class="scoreboard__contact">
-        <ng-container
-          [ngTemplateOutlet]="contactTpl"
-          [ngTemplateOutletContext]="{ $implicit: v.team2.value }"
-        ></ng-container>
-      </div>
-    </pdz-matchup>
-
-    <a pdz-card class="breakdown-cta" padding="sm" [routerLink]="['breakdown']">
-      <span class="breakdown-cta__inner">
-        <span class="breakdown-cta__icon" aria-hidden="true">
-          <pdz-icon name="compare_arrows" [size]="22" />
-        </span>
-        <span class="breakdown-cta__text">
-          <span class="breakdown-cta__title">View breakdown</span>
-          <span class="breakdown-cta__subtitle"
-            >Team comparisons, type coverage &amp; speed tiers</span
-          >
-        </span>
-        <pdz-icon
-          class="breakdown-cta__arrow"
-          name="arrow_forward"
-          [size]="20"
-        />
-      </span>
-    </a>
-
-    @if (m.notes) {
-      <p class="matchup__notes">{{ m.notes }}</p>
-    }
-
-    @if (m.report && m.viewer.canReview) {
-      <pdz-card color="info" padding="sm" class="review">
-        <div class="review__inner">
-          <div class="review__body">
-            <pdz-icon name="pending_actions" [size]="18" />
-            <div class="review__text">
-              <span class="review__title">Result awaiting review</span>
-              <span class="review__summary">{{ reportSummary(m) }}</span>
-              @if (m.report.notes) {
-                <span class="review__note">“{{ m.report.notes }}”</span>
+              @if (side.crowd; as crowd) {
+                <div class="crowd">
+                  <button
+                    type="button"
+                    class="crowd__summary"
+                    [attr.aria-expanded]="factorsOpen()"
+                    [attr.aria-controls]="'factors-' + side.slot"
+                    [disabled]="!crowd.factors.length"
+                    (click)="toggleFactors()"
+                  >
+                    <pdz-grade size="lg" [value]="crowd.grade" />
+                    <span class="crowd__standing">
+                      <span class="crowd__rank"
+                        >{{ ordinal(crowd.rank) }}
+                        <span class="crowd__muted"
+                          >of {{ crowd.of }} in Power Rankings</span
+                        ></span
+                      >
+                      <span class="crowd__spread">
+                        <span class="crowd__bar" aria-hidden="true">
+                          @for (segment of crowd.spread; track segment.letter) {
+                            <span
+                              class="crowd__segment"
+                              [style.flex-grow]="segment.share"
+                              [style.background-color]="segment.fill"
+                            ></span>
+                          }
+                        </span>
+                        <span class="crowd__muted"
+                          >{{ crowd.ballots }}
+                          {{ crowd.ballots === 1 ? "grade" : "grades" }}</span
+                        >
+                      </span>
+                    </span>
+                    @if (crowd.factors.length) {
+                      <pdz-icon
+                        class="crowd__chevron"
+                        [class.crowd__chevron--open]="factorsOpen()"
+                        name="expand_more"
+                        [size]="20"
+                        aria-hidden="true"
+                      />
+                    }
+                  </button>
+                  @if (crowd.factors.length) {
+                    <ul
+                      class="crowd__factors"
+                      [id]="'factors-' + side.slot"
+                      [hidden]="!factorsOpen()"
+                    >
+                      @for (factor of crowd.factors; track factor.key) {
+                        <li class="crowd__factor">
+                          <span class="crowd__label">{{ factor.label }}</span>
+                          <pdz-meter
+                            size="sm"
+                            tone="neutral"
+                            [value]="factor.value"
+                            [max]="5"
+                            [label]="factor.label"
+                          />
+                          <span class="crowd__value">{{
+                            factor.value.toFixed(1)
+                          }}</span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
               }
             </div>
-          </div>
-          <div class="review__actions">
-            <button
-              pdz-button
-              size="sm"
-              [disabled]="reviewing()"
-              (click)="review('approve')"
-            >
-              Approve
-            </button>
-            <button
-              pdz-button
-              size="sm"
-              color="neutral"
-              variant="outlined"
-              [disabled]="reviewing()"
-              (click)="review('reject')"
-            >
-              Reject
-            </button>
-          </div>
-          @if (reviewError()) {
-            <p class="review__error" role="alert">{{ reviewError() }}</p>
           }
-        </div>
-      </pdz-card>
-    } @else if (m.report && m.viewer.side) {
-      <pdz-card padding="sm" class="review">
-        <div class="review__inner">
-          <div class="review__body">
-            <pdz-icon name="hourglass_top" [size]="18" />
-            <div class="review__text">
-              <span class="review__title">Submitted for review</span>
-              <span class="review__summary">{{ reportSummary(m) }}</span>
-            </div>
-          </div>
-        </div>
-      </pdz-card>
-    }
 
-    <section class="games">
-      <div class="games__header">
-        <h2 class="games__title">Games</h2>
-        @if (m.viewer.canReport) {
-          <button
-            pdz-button
-            size="sm"
-            [variant]="reportOpen() ? 'outlined' : 'filled'"
-            [color]="reportOpen() ? 'neutral' : 'primary'"
-            [icon]="reportOpen() ? 'close' : 'edit_note'"
-            [attr.aria-expanded]="reportOpen()"
-            (click)="toggleReport()"
-          >
-            {{ reportOpen() ? "Cancel" : "Report result" }}
-          </button>
-        }
-      </div>
-
-      @if (reportOpen()) {
-        <pdz-matchup-report
-          [matchup]="m"
-          [matchupSlug]="matchupKey"
-          (submitted)="onReported()"
-        ></pdz-matchup-report>
-      }
-
-      @if (m.matches.length) {
-        <pdz-segmented
-          class="games__tabs"
-          size="sm"
-          aria-label="Game"
-          [value]="selectedGame()"
-          (valueChange)="selectGame($any($event))"
-        >
-          @for (game of m.matches; track $index) {
-            <pdz-segmented-option
-              [value]="$index"
-              [label]="gameLabel(game, $index, v)"
-            />
-          }
-        </pdz-segmented>
-
-        @if (m.matches[selectedGame()]; as game) {
-          <div class="games__body">
-            @for (side of [v.team1, v.team2]; track side.slot) {
-              @let team = gameTeam(game, side);
-              <div
-                class="games__team"
-                [class.games__team--end]="side.slot === 'team2'"
-              >
-                <div class="games__team-header">
-                  <span class="games__team-name">{{ side.value.name }}</span>
-                  @if (team.winner) {
-                    <pdz-chip tone="success" size="xs">Won</pdz-chip>
+          <div class="face__center">
+            @switch (phase()) {
+              @case ("unscheduled") {
+                <span class="face__vs">VS</span>
+                @if (dayLabel(m.round?.matchDeadline); as due) {
+                  <span class="face__date">Due {{ due }}</span>
+                }
+                @if (m.viewer.canSchedule) {
+                  <button
+                    pdz-button
+                    size="sm"
+                    variant="tonal"
+                    icon="event"
+                    (click)="editMatchTime(m)"
+                  >
+                    Set Match Time
+                  </button>
+                } @else {
+                  <span class="face__status">Not Scheduled</span>
+                }
+              }
+              @case ("scheduled") {
+                <span class="face__vs">VS</span>
+                @if (m.viewer.canSchedule) {
+                  <button
+                    type="button"
+                    class="face__when face__when--action"
+                    [attr.aria-label]="
+                      'Change match time, ' +
+                      dayLabel(m.scheduledDate) +
+                      ', ' +
+                      timeLabel(m.scheduledDate)
+                    "
+                    (click)="editMatchTime(m)"
+                  >
+                    <ng-container [ngTemplateOutlet]="whenTpl" />
+                  </button>
+                } @else {
+                  <span class="face__when">
+                    <ng-container [ngTemplateOutlet]="whenTpl" />
+                  </span>
+                }
+              }
+              @case ("review") {
+                @if (canAct() && score()) {
+                  <ng-container [ngTemplateOutlet]="scoreTpl" />
+                } @else {
+                  <span class="face__vs">VS</span>
+                }
+                <span class="face__status">{{
+                  canAct() ? "Awaiting Review" : "Awaiting Result"
+                }}</span>
+                @if (m.report; as report) {
+                  <span class="face__date"
+                    >Reported by {{ report.submittedByName }}</span
+                  >
+                  @if (m.viewer.canReview && report.notes) {
+                    <span class="face__note">“{{ report.notes }}”</span>
                   }
-                </div>
-                <div class="games__roster">
-                  @for (slot of gameSlots(team.team); track slot.id) {
-                    <div
-                      class="games__slot"
-                      [class.games__slot--survived]="slot.status === 'survived'"
-                      [class.games__slot--fainted]="slot.status === 'fainted'"
+                }
+                @if (m.viewer.canReview) {
+                  <div class="face__review">
+                    <button
+                      pdz-button
+                      size="sm"
+                      [disabled]="reviewing()"
+                      (click)="review('approve')"
                     >
-                      <pdz-sprite
-                        [pokemon]="slot"
-                        [flipped]="side.slot === 'team1'"
-                        [state]="slot.status === 'fainted' ? 'fainted' : null"
-                      ></pdz-sprite>
-                      <span class="games__kills">
-                        {{ slot.kills }}
-                        <span class="games__kills-label">KO</span>
-                      </span>
-                    </div>
-                  }
-                </div>
-              </div>
+                      Approve
+                    </button>
+                    <button
+                      pdz-button
+                      size="sm"
+                      variant="outlined"
+                      color="neutral"
+                      [disabled]="reviewing()"
+                      (click)="review('reject')"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                } @else if (m.viewer.side) {
+                  <span class="face__date">Waiting on an organizer</span>
+                }
+              }
+              @case ("final") {
+                @if (score()) {
+                  <ng-container [ngTemplateOutlet]="scoreTpl" />
+                }
+                <span class="face__status">{{ finalLabel() }}</span>
+              }
+            }
+            @if (schedulingError(); as error) {
+              <p class="face__error" role="alert">{{ error }}</p>
+            }
+            @if (reviewError(); as error) {
+              <p class="face__error" role="alert">{{ error }}</p>
             }
           </div>
+        </section>
 
-          @if (replayOf(game); as replay) {
-            <a
+        @if (footer(); as action) {
+          <div class="face-footer">
+            <span class="face-footer__text">{{ action.text }}</span>
+            <button
               pdz-button
               size="sm"
-              variant="outlined"
-              color="neutral"
-              icon="play_circle"
-              class="games__replay"
-              target="_blank"
-              rel="noopener"
-              [href]="replay"
+              [icon]="reportOpen() ? 'close' : 'edit_note'"
+              [variant]="reportOpen() ? 'outlined' : 'filled'"
+              [color]="reportOpen() ? 'neutral' : 'primary'"
+              [attr.aria-expanded]="reportOpen()"
+              (click)="toggleReport()"
             >
-              Watch Game {{ selectedGame() + 1 }}
-            </a>
-          }
+              {{ reportOpen() ? "Cancel" : action.label }}
+            </button>
+          </div>
         }
-      } @else {
-        <p class="games__empty">No games have been recorded yet.</p>
-      }
-    </section>
+      </pdz-card>
 
-    @if (m.viewer.canChat) {
-      <pdz-league-chat
-        class="matchup__chat"
-        channel="matchup"
-        [target]="m.id"
-        heading="Match chat"
-        placeholder="Message the other team…"
-        [ownTeamIds]="ownTeamIds(m)"
-      ></pdz-league-chat>
-    }
-  </div>
-}
+      <ng-template #whenTpl>
+        <span class="face__date">{{ dayLabel(m.scheduledDate) }}</span>
+        <span class="face__time">{{ timeLabel(m.scheduledDate) }}</span>
+        <pdz-countdown
+          class="face__countdown"
+          [target]="m.scheduledDate ?? null"
+          [showTitle]="false"
+        />
+      </ng-template>
+
+      <ng-template #scoreTpl>
+        @let s = score()!;
+        <span
+          class="face__score"
+          [class.face__score--pending]="phase() !== 'final'"
+        >
+          <span class="face__points face__points--team1">{{ s.team1 }}</span>
+          <span class="face__dash" aria-hidden="true">–</span>
+          <span class="face__points face__points--team2">{{ s.team2 }}</span>
+        </span>
+      </ng-template>
+
+      @if (m.notes) {
+        <p class="matchup__notes">{{ m.notes }}</p>
+      }
+
+      @if (reportOpen()) {
+        <section #reportSection class="matchup__report">
+          <pdz-section heading="Report Score">
+            <pdz-matchup-report
+              [matchup]="m"
+              [matchupSlug]="matchupKey"
+              (submitted)="onReported()"
+            />
+          </pdz-section>
+        </section>
+      }
+
+      @if (games().length) {
+        @let ordered = sides();
+        <pdz-section
+          [heading]="phase() === 'final' ? 'Games' : 'Reported Games'"
+        >
+          <pdz-card class="matchup__wide" padding="none">
+            <ol class="games">
+              @for (game of games(); track $index; let g = $index) {
+                <li class="games__row">
+                  @for (side of ordered; track side.slot) {
+                    @let team = game[side.slot];
+                    <div
+                      class="games__side"
+                      [class.games__side--end]="side.slot === 'team2'"
+                    >
+                      <div class="games__sprites">
+                        @for (slot of team.slots; track slot.id) {
+                          <pdz-sprite
+                            size="sm"
+                            [pokemon]="slot"
+                            [flipped]="side.slot === 'team1'"
+                            [state]="slot.fainted ? 'fainted' : null"
+                          />
+                        }
+                      </div>
+                      <span class="games__kos"
+                        >{{ team.kos }}
+                        <span class="games__unit">KOs</span></span
+                      >
+                    </div>
+                    @if ($first) {
+                      <div class="games__center">
+                        <span class="games__label">Game {{ g + 1 }}</span>
+                        @if (game.winner; as winner) {
+                          <pdz-result-box
+                            size="sm"
+                            [side]="winner"
+                            [attr.aria-label]="
+                              ordered[winner === 'team1' ? 0 : 1].detail.name +
+                              ' won'
+                            "
+                            >W</pdz-result-box
+                          >
+                        } @else {
+                          <pdz-result-box size="sm" result="draw"
+                            >D</pdz-result-box
+                          >
+                        }
+                        @if (game.link; as replay) {
+                          <a
+                            pdz-button
+                            size="xs"
+                            variant="ghost"
+                            color="neutral"
+                            icon="play_circle"
+                            iconOnly
+                            target="_blank"
+                            rel="noopener"
+                            [href]="replay"
+                            [attr.aria-label]="'Watch Game ' + (g + 1)"
+                          ></a>
+                        }
+                      </div>
+                    }
+                  }
+                </li>
+              }
+            </ol>
+          </pdz-card>
+        </pdz-section>
+      }
+
+      @if (m.viewer.canChat) {
+        <pdz-league-chat
+          channel="matchup"
+          [target]="m.id"
+          heading="Match Chat"
+          [placeholder]="chatPlaceholder(m)"
+          [ownTeamIds]="ownTeamIds(m)"
+        />
+      }
+    </div>
+  }
 </pdz-page>

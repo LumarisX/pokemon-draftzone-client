@@ -46,6 +46,7 @@
   align-items: center;
   gap: pdz.space(xs);
   min-width: 0;
+  max-width: 100%;
 }
 
 .pdz-team__name {
@@ -61,6 +62,16 @@
 
   :host([data-size="hero"]) & {
     @include pdz.text(title);
+  }
+
+  :host([data-size="card"]) &,
+  :host([data-size="hero"]) & {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }
 
