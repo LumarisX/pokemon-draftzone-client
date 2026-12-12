@@ -13,6 +13,7 @@ import { ChoiceDirective } from '@pdz/shared/inputs/choice/choice.directive';
 import { HelpComponent } from '@pdz/shared/help/help.component';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
+import { DurationInputComponent } from '@pdz/shared/inputs/duration/duration-input.component';
 import { CustomSlotComponent } from './custom-slot.component';
 import { AnyControlSpec } from './settings-schema';
 import { TournamentSettingsStore } from './tournament-settings.store';
@@ -27,6 +28,7 @@ import { TournamentSettingsStore } from './tournament-settings.store';
     FieldComponent,
     HelpComponent,
     InputDirective,
+    DurationInputComponent,
     SelectComponent,
     SelectOptionComponent,
     CustomSlotComponent,
@@ -159,6 +161,15 @@ import { TournamentSettingsStore } from './tournament-settings.store';
             [ngModelOptions]="{ standalone: true }"
           />
         </label>
+      }
+      @case ('duration') {
+        <pdz-duration-input
+          [label]="control.label"
+          [min]="control.min ?? 0"
+          [disabled]="disabled()"
+          [value]="number()"
+          (valueChange)="set($event)"
+        />
       }
       @case ('custom') {
         <pdz-custom-slot

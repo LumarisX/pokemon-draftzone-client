@@ -1,0 +1,27 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.duration {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(sm);
+}
+
+.duration__part {
+  display: inline-flex;
+  align-items: center;
+  gap: pdz.space(xs);
+}
+
+.duration__number {
+  width: 5rem;
+  @include pdz.numeric;
+}
+
+.duration__unit {
+  @include pdz.text(body-sm);
+  color: pdz.color(on-surface-muted);
+}

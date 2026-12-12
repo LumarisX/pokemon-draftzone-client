@@ -77,6 +77,18 @@
       pdzTooltip="Skip turn"
       (click)="skipNext()"
     ></button>
+    @if ((status() === "IN_PROGRESS" || status() === "PAUSED") && turnNow && !noTimer()) {
+      <button
+        pdz-button
+        iconOnly
+        icon="timer"
+        variant="outlined"
+        color="neutral"
+        aria-label="Set time left"
+        pdzTooltip="Set time left on this turn"
+        (click)="adjustTimeLeft()"
+      ></button>
+    }
     <button
       pdz-button
       iconOnly
@@ -155,7 +167,23 @@
               <span class="order__team">{{ team.name }}</span>
               <span class="order__coach">{{ team.coach }}</span>
             </span>
-            @if (skipNote(team); as note) {
+            @if (bankNote(team); as bank) {
+              <span class="order__skips">{{ bank }}</span>
+            }
+            @if (clockMode() === "bank" && status() !== "COMPLETED") {
+              <button
+                pdz-button
+                iconOnly
+                icon="timer"
+                size="xs"
+                variant="ghost"
+                color="neutral"
+                [attr.aria-label]="'Set ' + team.name + ' bank'"
+                pdzTooltip="Set bank"
+                (click)="adjustBank(team)"
+              ></button>
+            }
+            @if (clockMode() === "turn" && skipNote(team); as note) {
               <span class="order__skips">{{ note }}</span>
               <button
                 pdz-button

@@ -34,8 +34,13 @@ import {
 import { PoolSwitcherComponent } from '@pdz/features/league-zone/league-widgets/pool-switcher/pool-switcher.component';
 import {
   activeMsLeft,
+  liveBankSeconds,
   pausedUntil,
 } from '@pdz/features/league-zone/league-drafting/turn-clock';
+import {
+  ClockAdjustDialogComponent,
+  ClockAdjustDialogData,
+} from './clock-adjust-dialog.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
@@ -74,6 +79,7 @@ type CurrentPick = {
   round: number;
   position: number;
   skipTime?: Date;
+  turnLength?: number;
   pauses?: League.ClockInterval[];
 };
 
@@ -89,7 +95,12 @@ interface DraftCounterEvent {
 
 interface DraftTeamEvent {
   poolSlug: string;
-  team: { id: string; name: string; draft: League.LeaguePokemon[] };
+  team: {
+    id: string;
+    name: string;
+    draft: League.LeaguePokemon[];
+    bankSeconds?: number;
+  };
   canDraftCounts?: Record<string, number>;
   stuckTeams?: League.StuckTeam[];
 }
@@ -244,6 +255,8 @@ export class LeagueManageDraftComponent implements OnInit {
   readonly settings = signal<DraftSettings>(EMPTY_SETTINGS);
 
   readonly pauseMode = signal<League.PauseMode>('off');
+  readonly clockMode = signal<League.ClockMode>('turn');
+  private readonly clockNow = signal(Date.now());
   readonly timezones = TIMEZONES;
   readonly zoningTeam = signal<string | null>(null);
 
@@ -614,6 +627,69 @@ export class LeagueManageDraftComponent implements OnInit {
       : label;
   }
 
+  private bankLeft(team: League.LeagueTeam): number | null {
+    if (this.clockMode() !== 'bank' || team.bankSeconds == null) return null;
+    const onClock =
+      this.status() === 'IN_PROGRESS' &&
+      this.currentTurn()?.team.id === team.id;
+    return onClock
+      ? liveBankSeconds(team.bankSeconds, this.currentPick(), this.clockNow())
+      : team.bankSeconds;
+  }
+
+  bankNote(team: League.LeagueTeam): string | null {
+    const seconds = this.bankLeft(team);
+    if (seconds === null) return null;
+    return seconds > 0 ? `${formatCountdown(seconds * 1000)} bank` : 'Bank empty';
+  }
+
+  async adjustBank(team: League.LeagueTeam): Promise<void> {
+    await this.openClockAdjust('Set Bank', team.name, {
+      kind: 'bank',
+      teamId: team.id,
+      seconds: this.bankLeft(team) ?? team.bankSeconds ?? 0,
+    });
+  }
+
+  async adjustTimeLeft(): Promise<void> {
+    const turn = this.currentTurn();
+    const pick = this.currentPick();
+    if (!turn || !pick) return;
+    const seconds = pick.skipTime
+      ? Math.round(
+          activeMsLeft(
+            Date.now(),
+            new Date(pick.skipTime).getTime(),
+            pick.pauses,
+          ) / 1000,
+        )
+      : (pick.turnLength ?? 60);
+    await this.openClockAdjust('Set Time Left', turn.team.name, {
+      kind: 'time-left',
+      seconds: Math.max(60, seconds),
+    });
+  }
+
+  private async openClockAdjust(
+    heading: string,
+    subheading: string,
+    data: ClockAdjustDialogData,
+  ): Promise<void> {
+    const details = await this.dialogs.open<
+      ClockAdjustDialogComponent,
+      PoolDetails,
+      ClockAdjustDialogData
+    >(ClockAdjustDialogComponent, {
+      heading,
+      subheading,
+      size: 'sm',
+      data,
+    }).closed;
+    if (!details) return;
+    this.applyPoolDetails(details);
+    this.startCountdown();
+  }
+
   forgiveSkip(team: League.LeagueTeam): void {
     const skips = team.skipCount ?? 0;
     if (!skips || this.forgivingTeam()) return;
@@ -739,7 +815,13 @@ export class LeagueManageDraftComponent implements OnInit {
   private replaceDraft(team: DraftTeamEvent['team']): void {
     this.teams.update((teams) =>
       teams.map((entry) =>
-        entry.id === team.id ? { ...entry, draft: team.draft } : entry,
+        entry.id === team.id
+          ? {
+              ...entry,
+              draft: team.draft,
+              bankSeconds: team.bankSeconds ?? entry.bankSeconds,
+            }
+          : entry,
       ),
     );
   }
@@ -780,6 +862,7 @@ export class LeagueManageDraftComponent implements OnInit {
   }
 
   private updatePickTimeDisplay(): void {
+    this.clockNow.set(Date.now());
     const pick = this.currentPick();
     if (!pick?.skipTime) {
       this.pickTimeDisplay.set(null);
@@ -818,6 +901,7 @@ export class LeagueManageDraftComponent implements OnInit {
     this.orderDrawnAt.set(data.orderDrawnAt ?? null);
     this.orderRevealAt.set(data.orderRevealAt ?? null);
     this.pauseMode.set(data.pauseMode ?? 'off');
+    this.clockMode.set(data.clockMode ?? 'turn');
     this.settings.set({
       name: data.poolName,
       channelId: data.channelId ?? '',

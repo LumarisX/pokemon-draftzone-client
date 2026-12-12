@@ -170,6 +170,8 @@ export class LeagueZoneService {
       noTimer: boolean;
       timerLength?: number;
       pauseMode?: League.PauseMode;
+      clockMode?: League.ClockMode;
+      turnLimit?: number | null;
       skipTime: Date;
       currentPick: {
         round: number;

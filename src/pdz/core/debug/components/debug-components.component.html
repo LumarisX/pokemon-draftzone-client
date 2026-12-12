@@ -1571,6 +1571,26 @@
 </section>
 
 <section class="section">
+  <h2 class="section__title">Duration Input</h2>
+  <p class="section__note">
+    <code>pdz-duration-input</code>: hours and minutes, bound in seconds through
+    <code>[(value)]</code>; <code>min</code>, <code>max</code>,
+    <code>error</code>, <code>size</code>.
+  </p>
+  <div class="row">
+    <pdz-duration-input label="Starting Bank" [(value)]="durationValue" />
+    <pdz-duration-input
+      label="Turn Limit"
+      [min]="60"
+      error="The turn limit needs at least a minute."
+      [value]="0"
+    />
+    <pdz-duration-input label="Disabled" disabled [value]="3600" />
+  </div>
+  <p class="section__note">Value: {{ durationValue() }} seconds</p>
+</section>
+
+<section class="section">
   <h2 class="section__title">Slider</h2>
   <p class="section__note">
     Native <code>input[type=range]</code> behind a

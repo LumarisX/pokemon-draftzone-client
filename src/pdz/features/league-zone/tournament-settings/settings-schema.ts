@@ -191,8 +191,15 @@ export interface SettingsValue {
   tradePointLimitEnabled: boolean;
   tradePointLimit: number;
 
+  clockMode: League.ClockMode;
   skipPenalty: League.SkipPenalty;
   penaltyWearsOff: boolean;
+  bankStart: number;
+  bankPerPick: number;
+  bankMaxEnabled: boolean;
+  bankMax: number;
+  turnLimitEnabled: boolean;
+  turnLimit: number;
   pauseMode: League.PauseMode;
   pauseStart: string;
   pauseEnd: string;
@@ -355,7 +362,7 @@ export type CustomSlot =
   | 'pool-channels';
 
 export type ControlSpecFor<V> = {
-  showWhen?: (value: V) => boolean;
+  showWhen?: (value: V, tournament: SettingsValue) => boolean;
   fixed?: boolean;
   inline?: boolean;
 } & (
@@ -402,6 +409,12 @@ export type ControlSpecFor<V> = {
       label: string;
     }
   | {
+      kind: 'duration';
+      key: KeysOfType<V, number>;
+      label: string;
+      min?: number;
+    }
+  | {
       kind: 'custom';
       slot: CustomSlot;
       label?: string;
@@ -414,9 +427,10 @@ export type AnyControlSpec = ControlSpecFor<SettingsValue & DraftPoolValue>;
 export function controlVisible(
   control: AnyControlSpec,
   bag: ValueBag,
+  tournament: SettingsValue,
 ): boolean {
   if (!control.showWhen) return true;
-  return control.showWhen(bag as SettingsValue & DraftPoolValue);
+  return control.showWhen(bag as SettingsValue & DraftPoolValue, tournament);
 }
 
 export function controlKeys(control: AnyControlSpec): readonly string[] {
@@ -529,6 +543,19 @@ const DRAFT_ORDERS: readonly ChoiceOption[] = [
 const PICK_VISIBILITIES: readonly ChoiceOption[] = [
   { value: 'everyone', label: 'Everyone' },
   { value: 'ownTeam', label: 'Own team only' },
+];
+
+const CLOCK_MODES: readonly ChoiceOption[] = [
+  {
+    value: 'turn',
+    label: 'Turn Timer',
+    help: 'Every turn gets the same time. Skips shorten it.',
+  },
+  {
+    value: 'bank',
+    label: 'Time Bank',
+    help: 'Each team spends from one pool of time all draft.',
+  },
 ];
 
 const SKIP_PENALTIES: readonly ChoiceOption[] = [
@@ -745,10 +772,82 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
   },
 
   {
+    id: 'clock.mode',
+    section: 'clock',
+    title: 'Clock',
+    help: 'How long each team gets to pick.',
+    controls: [
+      {
+        kind: 'choice',
+        key: 'clockMode',
+        label: 'Clock Type',
+        options: CLOCK_MODES,
+        as: 'radio',
+        fixed: true,
+      },
+    ],
+  },
+  {
+    id: 'clock.bank',
+    section: 'clock',
+    title: 'Time Bank',
+    help: 'Picking fast saves time for later turns.',
+    showWhen: (v) => v.clockMode === 'bank',
+    controls: [
+      {
+        kind: 'duration',
+        key: 'bankStart',
+        label: 'Starting Bank',
+        min: 60,
+        fixed: true,
+        inline: true,
+      },
+      {
+        kind: 'duration',
+        key: 'bankPerPick',
+        label: 'Added Per Pick',
+        inline: true,
+      },
+      {
+        kind: 'toggle',
+        key: 'bankMaxEnabled',
+        label: 'Limit how big a bank can grow',
+      },
+      {
+        kind: 'duration',
+        key: 'bankMax',
+        label: 'Largest Bank',
+        min: 60,
+        showWhen: (v) => v.bankMaxEnabled,
+      },
+      {
+        kind: 'toggle',
+        key: 'turnLimitEnabled',
+        label: 'Skip a turn that runs too long',
+      },
+      {
+        kind: 'duration',
+        key: 'turnLimit',
+        label: 'Turn Limit',
+        min: 60,
+        showWhen: (v) => v.turnLimitEnabled,
+      },
+    ],
+    validate: (v) => {
+      if (v.bankStart < 60) return 'The starting bank needs at least a minute.';
+      if (v.bankMaxEnabled && v.bankMax < v.bankStart)
+        return "The largest bank can't be smaller than the starting bank.";
+      if (v.turnLimitEnabled && v.turnLimit < 60)
+        return 'The turn limit needs at least a minute.';
+      return null;
+    },
+  },
+  {
     id: 'clock.penalty',
     section: 'clock',
     title: 'Skip Penalty',
     help: 'Shortens turns for teams the clock skips, never under a minute.',
+    showWhen: (v) => v.clockMode === 'turn',
     controls: [
       {
         kind: 'choice',
@@ -1061,7 +1160,8 @@ export const POOL_NODES: readonly PoolNode[] = [
         min: 1,
         unit: 'min',
         fixed: true,
-        showWhen: (pool) => pool.pickTimerEnabled,
+        showWhen: (pool, tournament) =>
+          pool.pickTimerEnabled && tournament.clockMode === 'turn',
       },
     ],
   },

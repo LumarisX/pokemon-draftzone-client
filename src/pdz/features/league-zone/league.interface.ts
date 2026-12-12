@@ -36,6 +36,7 @@ export namespace League {
     pickCount?: number;
     skipCount?: number;
     turnLength?: number;
+    bankSeconds?: number;
     tournamentCompleted?: boolean;
     completedForMe?: boolean;
     pool?: { poolSlug: string; name: string };
@@ -456,10 +457,32 @@ export namespace League {
     timezone?: string;
   };
 
+  export type ClockMode = 'turn' | 'bank';
+
+  export type BankRules = {
+    start: number;
+    perPick: number;
+    max?: number;
+    turnLimit?: number;
+  };
+
+  export type BankRulesChange = {
+    start?: number;
+    perPick?: number;
+    max?: number | null;
+    turnLimit?: number | null;
+  };
+
   export type DraftClock = {
+    mode?: ClockMode;
     skipPenalty: SkipPenalty;
     penaltyWearsOff: boolean;
     pauseHours?: PauseHours;
+    bank?: BankRules;
+  };
+
+  export type DraftClockChange = Partial<Omit<DraftClock, 'bank'>> & {
+    bank?: BankRulesChange;
   };
 
   export type ClockInterval = { start: string; end: string };

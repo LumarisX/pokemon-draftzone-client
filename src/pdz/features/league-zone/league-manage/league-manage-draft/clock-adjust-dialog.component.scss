@@ -1,0 +1,7 @@
+@use "pdz-theming" as pdz;
+
+.clock-adjust {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(md);
+}

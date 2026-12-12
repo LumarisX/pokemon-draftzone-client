@@ -29,6 +29,8 @@
         >
       } @else if (myShortenedTurns(); as shortened) {
         <span pdz-page-header-detail>{{ shortened }}.</span>
+      } @else if (myBank(); as bank) {
+        <span pdz-page-header-detail>{{ bank }}.</span>
       }
       @if (myStuckReason()) {
         <pdz-chip pdz-page-header-meta size="sm" tone="warning" icon="block"

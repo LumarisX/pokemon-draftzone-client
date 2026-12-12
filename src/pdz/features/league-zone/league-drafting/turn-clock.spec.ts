@@ -1,4 +1,9 @@
-import { activeMsLeft, pausedUntil, wallTimeBefore } from './turn-clock';
+import {
+  activeMsLeft,
+  liveBankSeconds,
+  pausedUntil,
+  wallTimeBefore,
+} from './turn-clock';
 
 const HOUR = 3_600_000;
 const at = (hours: number) => new Date(hours * HOUR).toISOString();
@@ -24,5 +29,26 @@ describe('turn clock', () => {
 
   it('steps back over a pause', () => {
     expect(wallTimeBefore(12.5 * HOUR, HOUR, night)).toBe(3.5 * HOUR);
+  });
+});
+
+describe('live bank', () => {
+  it('takes the time used this turn off the bank', () => {
+    const pick = { skipTime: new Date(HOUR), turnLength: 7200 };
+    expect(liveBankSeconds(10_800, pick, 0)).toBe(7200);
+  });
+
+  it('does not charge pause hours', () => {
+    const pick = { skipTime: at(13), turnLength: 7200, pauses: night };
+    expect(liveBankSeconds(7200, pick, 3 * HOUR)).toBe(7200);
+  });
+
+  it('never goes below zero on a one-minute turn', () => {
+    const pick = { skipTime: new Date(30_000), turnLength: 60 };
+    expect(liveBankSeconds(0, pick, 0)).toBe(0);
+  });
+
+  it('shows the stored bank with no clock running', () => {
+    expect(liveBankSeconds(3600, undefined, 0)).toBe(3600);
   });
 });

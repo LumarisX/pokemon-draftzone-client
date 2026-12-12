@@ -26,6 +26,23 @@ export function activeMsLeft(
   return Math.max(0, deadline - now - paused);
 }
 
+export function liveBankSeconds(
+  bankSeconds: number,
+  pick:
+    | {
+        skipTime?: Date | string;
+        turnLength?: number;
+        pauses?: readonly League.ClockInterval[];
+      }
+    | undefined,
+  now: number,
+): number {
+  if (!pick?.skipTime || !pick.turnLength) return bankSeconds;
+  const left =
+    activeMsLeft(now, new Date(pick.skipTime).getTime(), pick.pauses) / 1000;
+  return Math.max(0, Math.round(bankSeconds - (pick.turnLength - left)));
+}
+
 export function pausedUntil(
   now: number,
   pauses: readonly League.ClockInterval[] | undefined,

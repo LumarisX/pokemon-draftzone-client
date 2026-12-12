@@ -39,6 +39,7 @@ import {
 } from '@pdz/features/league-zone/league.util';
 import {
   activeMsLeft,
+  liveBankSeconds,
   pausedUntil,
   wallTimeBefore,
 } from '@pdz/features/league-zone/league-drafting/turn-clock';
@@ -110,6 +111,7 @@ interface DraftAddedEvent {
     draft: League.LeaguePokemon[];
     skipCount?: number;
     turnLength?: number;
+    bankSeconds?: number;
   };
   canDraftCounts?: Record<string, number>;
   stuckTeams?: League.StuckTeam[];
@@ -400,6 +402,7 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
   readonly settings = signal<BoardSettings>(EMPTY_SETTINGS);
   readonly status = signal<DraftStatus>('IN_PROGRESS');
   readonly noTimer = signal(false);
+  readonly clockMode = signal<League.ClockMode>('turn');
   readonly currentPick = signal<CurrentPick | undefined>(undefined);
   readonly teams = signal<League.LeagueTeam[]>([]);
   readonly canDraftCounts = signal<Record<string, number>>({});
@@ -608,6 +611,19 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
     if (!team?.turnLength) return null;
     const skips = team.skipCount ?? 0;
     return `${skips} ${skips === 1 ? 'skip' : 'skips'}, so your turns are ${formatTurnLength(team.turnLength)}`;
+  });
+
+  readonly myBank = computed(() => {
+    if (this.clockMode() !== 'bank' || this.noTimer() || this.isCompleted())
+      return null;
+    const team = this.teams().find((entry) => entry.isCoach);
+    if (team?.bankSeconds == null) return null;
+    const seconds = this.onTheClock()
+      ? liveBankSeconds(team.bankSeconds, this.currentPick(), this.now())
+      : team.bankSeconds;
+    return seconds > 0
+      ? `${formatCountdown(seconds * 1000)} in your bank`
+      : 'Your bank is empty, so your turns are 1 minute';
   });
 
   readonly myOwedPicks = computed(() => {
@@ -1054,6 +1070,7 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
     this.canDraftCounts.set(data.canDraftCounts ?? {});
     this.stuckTeams.set(data.stuckTeams ?? []);
     this.noTimer.set(data.noTimer);
+    this.clockMode.set(data.clockMode ?? 'turn');
     this.status.set(data.status);
     const selected = this.selectedTeamId();
     if (!selected || !this.teamsById().has(selected))
@@ -1191,6 +1208,7 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
                 picks: withoutPokemon(team.picks.slice(1), pokemon?.id),
                 skipCount: data.team.skipCount ?? team.skipCount,
                 turnLength: data.team.turnLength ?? team.turnLength,
+                bankSeconds: data.team.bankSeconds ?? team.bankSeconds,
               }
             : team,
         ),

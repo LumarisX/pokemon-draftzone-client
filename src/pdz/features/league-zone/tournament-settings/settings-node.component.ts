@@ -41,7 +41,7 @@ export class SettingsNodeComponent {
   protected readonly controls = computed(() => {
     const bag = this.bag();
     return this.node().controls.filter((control) =>
-      controlVisible(control as AnyControlSpec, bag),
+      controlVisible(control as AnyControlSpec, bag, this.store.draft()),
     );
   });
 
@@ -57,20 +57,23 @@ export class SettingsNodeComponent {
     return rows;
   });
 
-  private readonly poolStarted = computed(() => {
+  private readonly started = computed(() => {
     const id = this.poolId();
-    const pool = id ? this.store.pools().find((entry) => entry.id === id) : null;
+    if (!id) return this.store.lockFacts().draftStarted;
+    const pool = this.store.pools().find((entry) => entry.id === id);
     return pool ? !draftNotStarted(pool.status) : false;
   });
 
-  protected readonly fixedNote = computed(() =>
-    this.poolStarted() && this.controls().some((control) => control.fixed)
+  protected readonly fixedNote = computed(() => {
+    if (!this.started() || !this.controls().some((control) => control.fixed))
+      return null;
+    return this.poolId()
       ? "The grayed-out options locked when this pool's draft started."
-      : null,
-  );
+      : 'The grayed-out options locked when the draft started.';
+  });
 
   protected controlDisabled(control: AnyControlSpec): boolean {
-    return this.disabled() || (!!control.fixed && this.poolStarted());
+    return this.disabled() || (!!control.fixed && this.started());
   }
 
   protected readonly error = computed(() =>

@@ -66,8 +66,15 @@ export const EMPTY_SETTINGS: SettingsValue = {
   tierRequirements: [],
   tradePointLimitEnabled: false,
   tradePointLimit: 0,
+  clockMode: 'turn',
   skipPenalty: 'half',
   penaltyWearsOff: false,
+  bankStart: 3600,
+  bankPerPick: 0,
+  bankMaxEnabled: false,
+  bankMax: 3600,
+  turnLimitEnabled: false,
+  turnLimit: 3600,
   pauseMode: 'off',
   pauseStart: '00:00',
   pauseEnd: '08:00',
@@ -456,8 +463,18 @@ export class TournamentSettingsStore {
       })),
       tradePointLimitEnabled: settings.tradePointLimit != null,
       tradePointLimit: settings.tradePointLimit ?? 0,
+      clockMode: settings.draftClock?.mode ?? 'turn',
       skipPenalty: settings.draftClock?.skipPenalty ?? 'half',
       penaltyWearsOff: settings.draftClock?.penaltyWearsOff === true,
+      bankStart: settings.draftClock?.bank?.start ?? 3600,
+      bankPerPick: settings.draftClock?.bank?.perPick ?? 0,
+      bankMaxEnabled: settings.draftClock?.bank?.max != null,
+      bankMax:
+        settings.draftClock?.bank?.max ??
+        settings.draftClock?.bank?.start ??
+        3600,
+      turnLimitEnabled: settings.draftClock?.bank?.turnLimit != null,
+      turnLimit: settings.draftClock?.bank?.turnLimit ?? 3600,
       pauseMode: settings.draftClock?.pauseHours?.mode ?? 'off',
       pauseStart: settings.draftClock?.pauseHours?.start ?? '00:00',
       pauseEnd: settings.draftClock?.pauseHours?.end ?? '08:00',
@@ -1026,6 +1043,13 @@ export class TournamentSettingsStore {
           }
         : {}),
       ...(touched(
+        'clockMode',
+        'bankStart',
+        'bankPerPick',
+        'bankMaxEnabled',
+        'bankMax',
+        'turnLimitEnabled',
+        'turnLimit',
         'skipPenalty',
         'penaltyWearsOff',
         'pauseMode',
@@ -1035,6 +1059,13 @@ export class TournamentSettingsStore {
       )
         ? {
             draftClock: {
+              mode: v.clockMode,
+              bank: {
+                start: v.bankStart,
+                perPick: v.bankPerPick,
+                max: v.bankMaxEnabled ? v.bankMax : null,
+                turnLimit: v.turnLimitEnabled ? v.turnLimit : null,
+              },
               skipPenalty: v.skipPenalty,
               penaltyWearsOff: v.penaltyWearsOff,
               pauseHours: {

@@ -99,6 +99,7 @@ import {
 import { WidgetComponent } from '@pdz/shared/layout/widget/widget.component';
 import { SectionComponent } from '@pdz/shared/layout/section/section.component';
 import { SlideToggleComponent } from '@pdz/shared/inputs/slide-toggle/slide-toggle.component';
+import { DurationInputComponent } from '@pdz/shared/inputs/duration/duration-input.component';
 import {
   SliderComponent,
   SliderTickTone,
@@ -258,6 +259,7 @@ const MODE_ATTR = 'pdz-theme-mode';
     PageSectionsComponent,
     SlideToggleComponent,
     SliderComponent,
+    DurationInputComponent,
     SortDirective,
     SortHeaderComponent,
     SelectComponent,
@@ -588,6 +590,7 @@ export class DebugComponentsComponent {
   };
   protected readonly spriteUnknown = { id: 'notapokemon', name: 'Unknown' };
   protected readonly sliderPlain = signal(48);
+  protected readonly durationValue = signal(5400);
   protected readonly sliderTicked = signal(6);
   protected readonly sliderDense = signal(32);
   protected readonly sliderToned = signal(4);

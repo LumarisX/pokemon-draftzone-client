@@ -98,6 +98,20 @@ export class LeagueManageService {
     );
   }
 
+  setBank(teamId: string, bankSeconds: number, reason?: string) {
+    return this.apiService.post<PoolDetails>(
+      `${this.poolPath()}/teams/${teamId}/bank`,
+      { bankSeconds, ...(reason ? { reason } : {}) },
+    );
+  }
+
+  setTimeLeft(seconds: number, reason?: string) {
+    return this.apiService.post<PoolDetails>(
+      `${this.poolPath()}/clock/time-left`,
+      { seconds, ...(reason ? { reason } : {}) },
+    );
+  }
+
   setClockTimezone(teamId: string, timezone: string) {
     return this.apiService.post<PoolDetails>(
       `${this.poolPath()}/teams/${teamId}/clock-timezone`,
@@ -370,7 +384,7 @@ export class LeagueManageService {
     tierRequirements?: { tierId: string; required: number; max?: number }[];
     prizeSplit?: { place: number; percent: number }[];
     matchSettings?: { chat: boolean; coachReporting: boolean };
-    draftClock?: Partial<League.DraftClock>;
+    draftClock?: League.DraftClockChange;
     unlocked?: ('draft' | 'standings')[];
     reason?: string;
   }) {

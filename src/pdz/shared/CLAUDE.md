@@ -8,7 +8,7 @@ Inventory: buttons, data (badge, card, chip, meter, record, result-box, diff, gr
 team-roster, skeleton, sort, stat-table, stat-strip, pokemon-type, pokemon, team, matchup),
 dialogs, dropdowns (select, pokemon-search, format, ruleset), feedback (empty-state,
 save-bar, toast), images (icon, sprite, team-logo, roster-sprites, roster-pattern, loading),
-inputs (field, choice, choice-cards, segmented, slide-toggle, slider), layout (page,
+inputs (field, choice, choice-cards, segmented, slide-toggle, slider, duration), layout (page,
 page-header, page-sections, section, tab-nav, widget, disclosure, masonry), help, menu, pipes,
 time, tooltip, widgets.
 
