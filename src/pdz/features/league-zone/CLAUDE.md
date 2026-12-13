@@ -64,6 +64,17 @@ Results, Trades, Reports, Settings.
 - Organizers swap, start or pull a tournament's tier list from the settings Tier List
   panel, never by editing `tierListId`.
 
+## League page
+
+`/leagues/:league` (`league-landing/`, a `hub`) has two sections: **Current Tournaments**,
+one row card each (sign-ups open first, newest first), sharing `pdz-league-card-head` and
+`tournament-status.ts` (status words and Manage / Your Team / Sign Up) with Find a League,
+and **Past Seasons**, one card of rows, newest first, with the stored champion. A
+tournament in `setup` isn't announced (`isAnnounced` in the server's `league-directory.ts`):
+only organizers see it, with a lock "Private" chip by the name (the Log's restricted
+look; status reads "Setup"), and it stays off Find, public
+tier lists and other people's Leagues home. Its direct URL still loads.
+
 ## League Directory
 
 `league-directory/` is **Find a League** (`/leagues/find`), the only way to discover a
@@ -74,7 +85,7 @@ when `injectCanCreateLeague()` (`GET leagues/capabilities`) allows it, which dur
 means the `tournament-creator` role or site staff. The navbar's Leagues tab goes to `/leagues`
 when signed in, Find otherwise. Listing is the owner's opt-in ("List on Find a
 League" on Edit League, off by default); a listed league shows only its live tournaments
-(sign-ups not `closed`, or approved teams; `isListed` in the server's
+(announced, and sign-ups not `closed` or approved teams; `isListed` in the server's
 `league-directory.ts`, the same rule as public tier lists), and "No active tournament" when it
 has none. Off-site ads (Open
 Leagues, `/league-list`) are retired and redirect to Find. Find is a `hub` page of rows: one `pdz-league-card` (`league-card/`, shared with

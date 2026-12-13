@@ -30,6 +30,7 @@ export type LeagueCardTitlePart = {
             <span>{{ part.label }}</span>
           }
         }
+        <ng-content select="[pdz-league-card-head-badge]" />
       </div>
       @if (meta()) {
         <p class="head__meta">{{ meta() }}</p>

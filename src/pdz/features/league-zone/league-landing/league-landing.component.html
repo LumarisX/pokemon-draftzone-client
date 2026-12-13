@@ -1,184 +1,197 @@
 @if (league(); as league) {
   <pdz-page type="hub">
-    <div class="landing">
-      <pdz-page-header
-        eyebrow="League"
-        [title]="league.name"
-        [subtitle]="league.description"
-        [logo]="league.logo ? getLogoUrl(league.logo) : undefined"
-      >
-        @if (showHallOfFame()) {
+    <pdz-page-header
+      eyebrow="League"
+      [title]="league.name"
+      [subtitle]="league.description"
+      [logo]="league.logo ? getLogoUrl(league.logo) : undefined"
+    >
+      @if (showHallOfFame()) {
+        <a
+          pdz-page-header-actions
+          pdz-button
+          icon="emoji_events"
+          color="neutral"
+          variant="tonal"
+          [routerLink]="hallOfFamePath"
+          >Hall of Fame</a
+        >
+      }
+      @if (league.role) {
+        <ng-container pdz-page-header-actions>
           <a
-            pdz-page-header-actions
             pdz-button
-            icon="emoji_events"
+            icon="shield_person"
             color="neutral"
             variant="tonal"
-            [routerLink]="hallOfFamePath"
-            >Hall of Fame</a
+            [routerLink]="organizersPath"
+            >Organizers</a
           >
-        }
-        @if (league.role) {
-          <ng-container pdz-page-header-actions>
-            <a
-              pdz-button
-              icon="shield_person"
-              color="neutral"
-              variant="tonal"
-              [routerLink]="organizersPath"
-              >Organizers</a
-            >
-            <a
-              pdz-button
-              icon="edit"
-              color="neutral"
-              variant="tonal"
-              routerLink="edit"
-              >Edit League</a
-            >
-          </ng-container>
-        }
+          <a
+            pdz-button
+            icon="edit"
+            color="neutral"
+            variant="tonal"
+            routerLink="edit"
+            >Edit League</a
+          >
+        </ng-container>
+      }
+      @if (league.hosting?.canHost) {
+        <a
+          pdz-page-header-actions
+          pdz-button
+          icon="add"
+          [routerLink]="['tournaments', 'new']"
+          >New Tournament</a
+        >
+      }
+    </pdz-page-header>
+
+    @if (current().length === 0 && past().length === 0) {
+      <pdz-empty-state
+        bordered
+        kind="empty"
+        heading="No tournaments yet"
+        [message]="
+          league.hosting?.canHost
+            ? 'Create the first season to start taking sign-ups.'
+            : 'Check back once the organizers announce a season.'
+        "
+      >
         @if (league.hosting?.canHost) {
           <a
-            pdz-page-header-actions
+            pdz-empty-state-actions
             pdz-button
-            icon="add"
             [routerLink]="['tournaments', 'new']"
             >New Tournament</a
           >
         }
-      </pdz-page-header>
+      </pdz-empty-state>
+    }
 
-      <section class="tournaments" aria-labelledby="tournaments-heading">
-        <h2 class="tournaments__heading" id="tournaments-heading">
-          Tournaments
-        </h2>
-        @if (tournaments().length === 0) {
-          <pdz-empty-state
-            bordered
-            kind="empty"
-            heading="No tournaments yet"
-            [message]="
-              league.hosting?.canHost
-                ? 'Create the first season to start taking sign-ups.'
-                : 'Check back once the organizers announce a season.'
-            "
-          >
-            @if (league.hosting?.canHost) {
-              <a
-                pdz-empty-state-actions
-                pdz-button
-                [routerLink]="['tournaments', 'new']"
-                >New Tournament</a
-              >
-            }
-          </pdz-empty-state>
-        } @else {
-          <div class="tournaments__list">
-            @for (row of tournaments(); track row.tournament.tournamentSlug) {
-              @let tournament = row.tournament;
-              <pdz-card
-                class="tournament"
-                padding="lg"
-                interactive
-                [class.tournament--over]="row.over"
-              >
-                <div class="tournament__header">
-                  @if (tournament.logo) {
-                    <pdz-team-logo
-                      size="xl"
-                      decorative
-                      [src]="getLogoUrl(tournament.logo)"
-                      [name]="tournament.name"
-                    />
+    @if (current().length) {
+      <pdz-section heading="Current Tournaments">
+        <div class="current">
+          @for (row of current(); track row.tournament.tournamentSlug) {
+            <pdz-card
+              interactive
+              padding="none"
+              (click)="open($event, row.link)"
+            >
+              <div class="current__row">
+                <pdz-league-card-head
+                  [logo]="row.logo"
+                  [parts]="row.title"
+                  [meta]="row.details"
+                  [headingLevel]="3"
+                >
+                  @if (!row.tournament.announced) {
+                    <pdz-chip
+                      pdz-league-card-head-badge
+                      class="current__badge"
+                      size="xs"
+                      variant="outline"
+                      icon="lock"
+                      >Private</pdz-chip
+                    >
                   }
-                  <div class="tournament__title-group">
-                    <h3 class="tournament__name">
+                  <div pdz-league-card-head-end class="current__actions">
+                    @if (row.applied) {
+                      <span class="current__note">Applied</span>
+                    }
+                    @if (row.tournament.discord) {
                       <a
-                        class="tournament__link"
-                        [routerLink]="['tournaments', tournament.tournamentSlug]"
+                        pdz-button
+                        size="sm"
+                        variant="ghost"
+                        color="neutral"
+                        icon="discord"
+                        iconOnly
+                        aria-label="Join the Discord"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        [href]="'https://discord.gg/' + row.tournament.discord"
+                      ></a>
+                    }
+                    @if (row.manageLink; as manageLink) {
+                      <a
+                        pdz-button
+                        size="sm"
+                        variant="tonal"
+                        color="neutral"
+                        [routerLink]="manageLink"
+                        >Manage</a
                       >
-                        {{ tournament.name }}
-                      </a>
-                    </h3>
-                    <span class="tournament__chips">
-                      <pdz-chip size="xs" [tone]="row.status.tone">{{
-                        row.status.label
-                      }}</pdz-chip>
-                      @if (row.signUpOpen) {
-                        <pdz-chip size="xs" tone="primary" icon="how_to_reg"
-                          >Sign-ups open</pdz-chip
-                        >
-                      }
-                    </span>
+                    }
+                    @if (row.teamLink; as teamLink) {
+                      <a
+                        pdz-button
+                        size="sm"
+                        variant="tonal"
+                        color="neutral"
+                        [routerLink]="teamLink"
+                        >Your Team</a
+                      >
+                    }
+                    @if (row.signUpLink; as signUpLink) {
+                      <a pdz-button size="sm" [routerLink]="signUpLink"
+                        >Sign Up</a
+                      >
+                    }
                   </div>
-                </div>
-
-                @if (tournament.description) {
-                  <p class="tournament__description">
-                    {{ tournament.description }}
+                </pdz-league-card-head>
+                @if (row.tournament.description) {
+                  <p class="current__description">
+                    {{ row.tournament.description }}
                   </p>
                 }
+              </div>
+            </pdz-card>
+          }
+        </div>
+      </pdz-section>
+    }
 
-                <dl class="tournament__details">
-                  @if (tournament.format) {
-                    <div class="tournament__detail">
-                      <dt class="tournament__label">Format</dt>
-                      <dd class="tournament__value">{{ tournament.format }}</dd>
-                    </div>
+    @if (past().length) {
+      <pdz-section heading="Past Seasons">
+        <pdz-card padding="none">
+          <ul class="past">
+            @for (row of past(); track row.tournament.tournamentSlug) {
+              <li class="past__row">
+                <pdz-team-logo
+                  class="past__logo"
+                  size="md"
+                  decorative
+                  [src]="row.logo"
+                  [name]="row.tournament.name"
+                />
+                <div class="past__text">
+                  <h3 class="past__name">
+                    <a class="past__link" [routerLink]="row.link">{{
+                      row.tournament.name
+                    }}</a>
+                  </h3>
+                  @if (row.details) {
+                    <p class="past__meta">{{ row.details }}</p>
                   }
-                  @if (tournament.ruleset) {
-                    <div class="tournament__detail">
-                      <dt class="tournament__label">Ruleset</dt>
-                      <dd class="tournament__value">
-                        {{ tournament.ruleset }}
-                      </dd>
-                    </div>
-                  }
-                  @if (tournament.seasonStart) {
-                    <div class="tournament__detail">
-                      <dt class="tournament__label">Season</dt>
-                      <dd class="tournament__value">
-                        {{ tournament.seasonStart | date: "MMM d, y" }}
-                        @if (tournament.seasonEnd) {
-                          &ndash; {{ tournament.seasonEnd | date: "MMM d, y" }}
-                        }
-                      </dd>
-                    </div>
-                  }
-                  @if (!row.over) {
-                    <div class="tournament__detail">
-                      <dt class="tournament__label">Sign-up deadline</dt>
-                      <dd class="tournament__value">
-                        {{ tournament.signUpDeadline | date: "MMM d, y" }}
-                      </dd>
-                    </div>
-                  }
-                </dl>
-
-                @if (tournament.discord) {
-                  <div class="tournament__actions">
-                    <a
-                      pdz-button
-                      size="sm"
-                      variant="outlined"
-                      color="neutral"
-                      class="tournament__discord"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      [href]="'https://discord.gg/' + tournament.discord"
-                    >
-                      <pdz-icon name="discord" [size]="16" />
-                      Discord
-                    </a>
+                </div>
+                @if (row.champion; as champion) {
+                  <div class="past__champion">
+                    <span class="past__label">Champion</span>
+                    <pdz-team
+                      size="inline"
+                      [name]="champion.name"
+                      [logo]="champion.logo"
+                    />
                   </div>
                 }
-              </pdz-card>
+              </li>
             }
-          </div>
-        }
-      </section>
-    </div>
+          </ul>
+        </pdz-card>
+      </pdz-section>
+    }
   </pdz-page>
 } @else if (league() === null) {
   <pdz-page type="hub">
@@ -192,6 +205,6 @@
   </pdz-page>
 } @else {
   <pdz-page type="hub">
-    <pdz-skeleton-layout layout="cards" count="4" />
+    <pdz-skeleton-layout layout="list" count="4" />
   </pdz-page>
 }

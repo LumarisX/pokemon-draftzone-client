@@ -1,4 +1,3 @@
-import { formatDate } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,13 +7,13 @@ import {
   LOCALE_ID,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import {
-  LEAGUE_ZONE_MANAGE_PATH,
-  LEAGUE_ZONE_PATH,
-  TOURNAMENTS_PATH,
-} from '@pdz/core/route-paths';
+import { LEAGUE_ZONE_PATH, TOURNAMENTS_PATH } from '@pdz/core/route-paths';
 import { League } from '@pdz/features/league-zone/league.interface';
 import { getLeagueLogoUrl } from '@pdz/features/league-zone/league.util';
+import {
+  tournamentLinks,
+  tournamentStatusText,
+} from '@pdz/features/league-zone/tournament-status';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { LeagueCardHeadComponent } from './league-card-head.component';
@@ -55,18 +54,13 @@ export class LeagueCardComponent {
       const base = [...this.link(), TOURNAMENTS_PATH, tournament.tournamentSlug];
       return {
         ...tournament,
+        ...tournamentLinks(base, tournament, league.role),
         link: base,
-        teamLink: tournament.teamSlug
-          ? [...base, 'teams', tournament.teamSlug]
-          : null,
-        manageLink: league.role ? [...base, LEAGUE_ZONE_MANAGE_PATH] : null,
-        signUpLink:
-          tournament.status === 'signups' &&
-          !tournament.teamSlug &&
-          !tournament.applied
-            ? [...base, 'sign-up']
-            : null,
-        details: [tournament.format, tournament.ruleset, this.statusText(tournament)]
+        details: [
+          tournament.format,
+          tournament.ruleset,
+          tournamentStatusText(tournament, this.locale),
+        ]
           .filter((part) => !!part)
           .join(SEPARATOR),
       };
@@ -76,29 +70,5 @@ export class LeagueCardComponent {
   protected open(event: MouseEvent): void {
     if ((event.target as HTMLElement).closest('a, button')) return;
     void this.router.navigate(this.link());
-  }
-
-  private statusText(tournament: League.DirectoryTournament): string {
-    switch (tournament.status) {
-      case 'signups':
-        return tournament.signUpDeadline
-          ? `Sign-ups close ${this.day(tournament.signUpDeadline)}`
-          : 'Signing up';
-      case 'drafting':
-        return 'Drafting';
-      case 'season':
-        return 'In season';
-      case 'upcoming':
-        return tournament.draftStart &&
-          new Date(tournament.draftStart).getTime() > Date.now()
-          ? `Draft starts ${this.day(tournament.draftStart)}`
-          : 'Upcoming';
-      case 'between':
-        return 'No active tournament';
-    }
-  }
-
-  private day(value: string): string {
-    return formatDate(value, 'MMM d', this.locale);
   }
 }

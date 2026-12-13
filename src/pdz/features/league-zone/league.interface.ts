@@ -428,7 +428,11 @@ export namespace League {
 
   export type TournamentSummary = {
     phase: 'upcoming' | 'drafting' | 'season' | 'completed';
-    signUpOpen: boolean;
+    status: DirectoryStatus;
+    announced: boolean;
+    teamSlug: string | null;
+    applied: boolean;
+    champion: SeasonTeam | null;
     name: string;
     tournamentSlug: string;
     description?: string;
@@ -581,12 +585,14 @@ export namespace League {
     tournamentSlug: string;
     tournamentName: string;
     completed: boolean;
-    team: {
-      teamSlug: string;
-      name: string;
-      logo: string | null;
-      coach: string | null;
-    };
+    team: SeasonTeam;
+  };
+
+  export type SeasonTeam = {
+    teamSlug: string;
+    name: string;
+    logo: string | null;
+    coach: string | null;
   };
 
   export type HallOfFame = {
