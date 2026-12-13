@@ -3,6 +3,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -18,6 +20,10 @@ import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
+import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
+import { MenuComponent } from '@pdz/shared/menu/menu.component';
+import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
+import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import {
   KO_SIDES,
@@ -27,7 +33,7 @@ import {
   KoSide,
   cycleKoState,
   emptyKoGraph,
-  koCountBy,
+  incomingKo,
   koIsPlaying,
   koKey,
   koSideOf,
@@ -43,6 +49,8 @@ import {
 export type KoGraphPokemon = Pokemon<DraftOptions>;
 
 export type KoGraphRosters = Record<KoSide, readonly KoGraphPokemon[]>;
+
+export type KoGraphMode = 'drag' | 'attacker' | 'victim';
 
 type Point = { x: number; y: number };
 
@@ -65,6 +73,7 @@ type Wire = {
   note: string;
   d: string;
   label: Point;
+  edge: 'center' | KoSide;
 };
 
 type NodeView = {
@@ -76,21 +85,28 @@ type NodeView = {
 };
 
 const DIRECTION: Readonly<Record<KoSide, number>> = { side1: 1, side2: -1 };
+const UNHOVER_DELAY = 200;
+const LONG_PRESS = 500;
+
+type MenuTarget = { kind: 'card' | 'wire'; key: string };
 
 const DRAG_THRESHOLD = 5;
 
 const LABEL_STEPS = 40;
 
+const LANE_OFFSET = 6;
+
 let instances = 0;
 
-function innerPoint(anchor: Anchor): Point {
+function innerPoint(anchor: Anchor, lane: 'out' | 'in' | 'mid' = 'mid'): Point {
   const edge = anchor.side === 'side1' ? anchor.right : anchor.left;
-  return { x: edge + 4 * DIRECTION[anchor.side], y: anchor.cy };
+  const shift = lane === 'out' ? -LANE_OFFSET : lane === 'in' ? LANE_OFFSET : 0;
+  return { x: edge + 4 * DIRECTION[anchor.side], y: anchor.cy + shift };
 }
 
-function outerPoint(anchor: Anchor): Point {
-  const edge = anchor.side === 'side1' ? anchor.left : anchor.right;
-  return { x: edge - 6 * DIRECTION[anchor.side], y: anchor.cy };
+function loopPoint(anchor: Anchor): Point {
+  const edge = anchor.side === 'side1' ? anchor.right : anchor.left;
+  return { x: edge + 6 * DIRECTION[anchor.side], y: anchor.cy };
 }
 
 function curve(p0: Point, p1: Point, p2: Point, p3: Point): string {
@@ -133,11 +149,16 @@ function labelPoint(
     ButtonComponent,
     IconComponent,
     InputDirective,
+    MenuComponent,
+    MenuItemComponent,
+    SegmentedComponent,
+    SegmentedOptionComponent,
     SpriteComponent,
     TooltipDirective,
   ],
 })
 export class KoGraphComponent {
+  readonly mode = input<KoGraphMode>('drag');
   readonly sheets = input.required<KoGraphRosters>();
   readonly sideNames = input<Record<KoSide, string>>({
     side1: 'Team A',
@@ -148,6 +169,8 @@ export class KoGraphComponent {
   private readonly board = viewChild.required<ElementRef<HTMLElement>>('board');
   private readonly cards = viewChildren<ElementRef<HTMLElement>>('monCard');
   private readonly noteInput = viewChild<ElementRef<HTMLInputElement>>('note');
+  private readonly menu = viewChild.required(MenuComponent);
+  private readonly injector = inject(Injector);
 
   private readonly anchors = signal<Record<string, Anchor>>({});
   private readonly boardWidth = signal(0);
@@ -172,6 +195,62 @@ export class KoGraphComponent {
 
   protected readonly hovered = signal<string | null>(null);
   protected readonly editing = signal<string | null>(null);
+  protected readonly selected = signal<string | null>(null);
+  protected readonly menuTarget = signal<MenuTarget | null>(null);
+  protected readonly stateActions: Readonly<Record<KoNodeState, string>> = {
+    back: 'Move to Bench',
+    played: 'Mark Survived',
+    fainted: 'Mark Fainted',
+  };
+  protected readonly stateIcons: Readonly<Record<KoNodeState, string>> = {
+    back: 'event_seat',
+    played: 'favorite',
+    fainted: 'heart_broken',
+  };
+
+  protected readonly menuView = computed(() => {
+    const target = this.menuTarget();
+    if (!target) return null;
+    const graph = this.graph();
+    const incoming = incomingKo(graph, target.key) ?? null;
+    return {
+      kind: target.kind,
+      key: target.key,
+      state: koState(graph, target.key),
+      incoming,
+      self: incoming?.from === target.key,
+    };
+  });
+
+  private press: {
+    timer: ReturnType<typeof setTimeout>;
+    pointerId: number;
+    x: number;
+    y: number;
+  } | null = null;
+  private suppressClick = false;
+
+  protected readonly states: readonly KoNodeState[] = ['back', 'played', 'fainted'];
+
+  protected readonly selectedNode = computed(() => {
+    const key = this.selected();
+    if (!key) return null;
+    const side = koSideOf(key);
+    const node = this.nodes()[side].find((entry) => entry.key === key);
+    if (!node) return null;
+    const incoming = incomingKo(this.graph(), key) ?? null;
+    const other: KoSide = side === 'side1' ? 'side2' : 'side1';
+    const attackers = [...this.lineup()[other], ...this.lineup()[side]].filter(
+      (entry) => entry.key !== key,
+    );
+    return {
+      node,
+      side,
+      incoming,
+      attackers,
+      victims: outgoingKos(this.graph(), key).map((edge) => edge.to),
+    };
+  });
 
   protected readonly keys = computed<Record<KoSide, string[]>>(() => {
     const rosters = this.sheets();
@@ -202,12 +281,12 @@ export class KoGraphComponent {
     const anchors = this.anchors();
     const width = this.boardWidth();
 
-    const roomOutside = (...cards: Anchor[]): number =>
+    const roomInside = (...cards: Anchor[]): number =>
       cards[0].side === 'side1'
-        ? Math.min(...cards.map((card) => card.left))
-        : width - Math.max(...cards.map((card) => card.right));
+        ? width / 2 - Math.max(...cards.map((card) => card.right))
+        : Math.min(...cards.map((card) => card.left)) - width / 2;
 
-    const outwardBow = (room: number, cap: number): number =>
+    const inwardBow = (room: number, cap: number): number =>
       Math.max(12, Math.min(cap, (room - 10) / 0.75));
 
     return this.graph()
@@ -225,29 +304,27 @@ export class KoGraphComponent {
 
         if (edge.from === edge.to) {
           kind = 'self';
-          const base = outerPoint(from);
-          const bow = -DIRECTION[from.side] * outwardBow(roomOutside(from), 34);
-          p0 = { x: base.x, y: base.y - 13 };
-          p3 = { x: base.x, y: base.y + 13 };
+          const base = loopPoint(from);
+          const bow = DIRECTION[from.side] * inwardBow(roomInside(from), 34);
+          p0 = { x: base.x, y: base.y - LANE_OFFSET * 2 };
+          p3 = { x: base.x, y: base.y + LANE_OFFSET * 2 };
           p1 = { x: base.x + bow, y: p0.y };
           p2 = { x: base.x + bow, y: p3.y };
-          reach = 24;
         } else if (from.side === to.side) {
           kind = 'team';
-          p0 = outerPoint(from);
-          p3 = outerPoint(to);
+          p0 = { ...loopPoint(from), y: from.cy - LANE_OFFSET };
+          p3 = { ...loopPoint(to), y: to.cy + LANE_OFFSET };
           const bow =
-            -DIRECTION[from.side] *
-            outwardBow(
-              roomOutside(from, to),
-              Math.min(48, 16 + Math.abs(p3.y - p0.y) * 0.12),
+            DIRECTION[from.side] *
+            inwardBow(
+              roomInside(from, to),
+              Math.min(56, 20 + Math.abs(p3.y - p0.y) * 0.15),
             );
           p1 = { x: p0.x + bow, y: p0.y };
           p2 = { x: p3.x + bow, y: p3.y };
-          reach = 44;
         } else {
-          p0 = innerPoint(from);
-          p3 = innerPoint(to);
+          p0 = innerPoint(from, 'out');
+          p3 = innerPoint(to, 'in');
           const dx = p3.x - p0.x;
           const turn = p0.x + dx * 0.3;
           p1 = { x: turn, y: p0.y };
@@ -268,7 +345,11 @@ export class KoGraphComponent {
           indirect: edge.indirect,
           note: edge.note,
           d: curve(p0, p1, p2, p3),
-          label: labelPoint(p0, p1, p2, p3, reach),
+          label:
+            kind === 'cross'
+              ? labelPoint(p0, p1, p2, p3, reach)
+              : curveAt(0.5, p0, p1, p2, p3),
+          edge: kind === 'cross' ? 'center' : from.side,
         } satisfies Wire;
       })
       .filter((wire): wire is Wire => wire !== null);
@@ -295,26 +376,13 @@ export class KoGraphComponent {
     if (!drag) return null;
     const anchor = this.anchors()[drag.from];
     if (!anchor) return null;
-    const outward =
-      anchor.side === 'side1'
-        ? drag.point.x < anchor.cx
-        : drag.point.x > anchor.cx;
-    const start = outward ? outerPoint(anchor) : innerPoint(anchor);
+    const start = innerPoint(anchor, 'out');
     return `M ${start.x} ${start.y} L ${drag.point.x} ${drag.point.y}`;
   });
 
   protected readonly dragSource = computed(() => this.drag()?.from ?? null);
   protected readonly dragTarget = computed(() => this.drag()?.target ?? null);
 
-  protected readonly tally = computed(() => {
-    const graph = this.graph();
-    const keys = this.keys();
-    const of = (side: KoSide) => ({
-      played: koCountBy(graph, keys[side], 'played'),
-      fainted: koCountBy(graph, keys[side], 'fainted'),
-    });
-    return { side1: of('side1'), side2: of('side2') };
-  });
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -329,17 +397,195 @@ export class KoGraphComponent {
     });
 
     effect(() => {
+      this.mode();
+      this.selected.set(null);
+    });
+
+    effect(() => {
       const input = this.noteInput();
       if (!input) return;
       input.nativeElement.focus();
       input.nativeElement.select();
     });
 
-    destroyRef.onDestroy(() => observer.disconnect());
+    destroyRef.onDestroy(() => {
+      observer.disconnect();
+      clearTimeout(this.unhoverTimer);
+      this.cancelPress();
+    });
+  }
+
+  protected onContextMenu(event: MouseEvent, target: MenuTarget): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const element = event.currentTarget as Element;
+    let { clientX: x, clientY: y } = event;
+    if (!x && !y) {
+      const rect = element.getBoundingClientRect();
+      x = rect.left + rect.width / 2;
+      y = rect.top + rect.height / 2;
+    }
+    this.openMenu(target, x, y, element);
+  }
+
+  protected startPress(event: PointerEvent, target: MenuTarget): void {
+    this.suppressClick = false;
+    if (event.pointerType === 'mouse') return;
+    this.cancelPress();
+    const element = event.currentTarget as Element;
+    const { clientX: x, clientY: y, pointerId } = event;
+    this.press = {
+      pointerId,
+      x,
+      y,
+      timer: setTimeout(() => {
+        this.press = null;
+        this.suppressClick = true;
+        this.onPointerCancel();
+        this.openMenu(target, x, y, element);
+      }, LONG_PRESS),
+    };
+  }
+
+  private takeSuppressedClick(): boolean {
+    const suppressed = this.suppressClick;
+    this.suppressClick = false;
+    return suppressed;
+  }
+
+  private cancelPress(): void {
+    if (!this.press) return;
+    clearTimeout(this.press.timer);
+    this.press = null;
+  }
+
+  private openMenu(target: MenuTarget, x: number, y: number, element: Element): void {
+    this.cancelPress();
+    this.commitOpenNote();
+    this.editing.set(null);
+    clearTimeout(this.unhoverTimer);
+    this.hovered.set(target.kind === 'wire' ? target.key : null);
+    this.menuTarget.set(target);
+    const focus = element instanceof HTMLElement ? element : undefined;
+    afterNextRender(() => this.menu().openAt(x, y, focus), {
+      injector: this.injector,
+    });
+  }
+
+  protected menuSetState(key: string, state: KoNodeState): void {
+    this.graph.update((graph) => setKoState(graph, key, state));
+    if (this.selected() === key && !koIsPlaying(state)) this.selected.set(null);
+  }
+
+  protected menuSelfKo(key: string): void {
+    this.graph.update((graph) => linkKo(graph, key, key));
+  }
+
+  protected menuToggleIndirect(key: string): void {
+    this.graph.update((graph) => toggleKoIndirect(graph, key));
+  }
+
+  protected menuEditNote(key: string): void {
+    this.hovered.set(key);
+    this.editing.set(key);
+  }
+
+  protected menuRemove(key: string): void {
+    this.hovered.set(null);
+    this.onWireRemove(key);
+  }
+
+  private unhoverTimer: ReturnType<typeof setTimeout> | undefined;
+
+  protected hover(key: string): void {
+    clearTimeout(this.unhoverTimer);
+    this.hovered.set(key);
+  }
+
+  protected unhover(): void {
+    clearTimeout(this.unhoverTimer);
+    this.unhoverTimer = setTimeout(() => this.hovered.set(null), UNHOVER_DELAY);
+  }
+
+  protected onCardClick(key: string): void {
+    if (this.takeSuppressedClick()) return;
+    const mode = this.mode();
+    if (mode === 'drag') return;
+    const selected = this.selected();
+
+    if (selected === key) {
+      this.selected.set(null);
+      return;
+    }
+
+    if (mode === 'attacker' && selected) {
+      this.link(selected, key);
+      this.selected.set(null);
+      return;
+    }
+
+    if (!koIsPlaying(koState(this.graph(), key))) {
+      this.graph.update((graph) =>
+        setKoState(graph, key, mode === 'victim' ? 'fainted' : 'played'),
+      );
+    }
+    this.editing.set(null);
+    this.selected.set(key);
+  }
+
+  protected setSelectedState(state: KoNodeState | undefined): void {
+    const key = this.selected();
+    if (!key || !state) return;
+    this.graph.update((graph) => setKoState(graph, key, state));
+    if (!koIsPlaying(state)) this.selected.set(null);
+  }
+
+  protected pickAttacker(attacker: string | null): void {
+    const key = this.selected();
+    if (!key) return;
+    if (attacker === null) {
+      this.graph.update((graph) => unlinkKo(graph, key));
+      return;
+    }
+    this.graph.update((graph) => linkKo(graph, attacker, key));
+  }
+
+  protected selfKo(): void {
+    const key = this.selected();
+    if (!key) return;
+    this.link(key, key);
+    this.selected.set(null);
+  }
+
+  protected setSelectedIndirect(value: string | undefined): void {
+    const key = this.selected();
+    const incoming = key ? incomingKo(this.graph(), key) : null;
+    if (!key || !incoming || !value) return;
+    if (incoming.indirect !== (value === 'indirect'))
+      this.graph.update((graph) => toggleKoIndirect(graph, key));
+  }
+
+  protected setSelectedNote(value: string): void {
+    const key = this.selected();
+    if (key) this.graph.update((graph) => setKoNote(graph, key, value));
+  }
+
+  protected closePanel(): void {
+    this.selected.set(null);
+  }
+
+  private link(from: string, to: string): void {
+    const graph = this.commitOpenNote();
+    const linked = linkKo(graph, from, to);
+    if (linked === graph) return;
+    this.graph.set(linked);
+    this.editing.set(to);
   }
 
   protected onPointerDown(event: PointerEvent, key: string): void {
     if (event.button !== 0) return;
+    this.startPress(event, { kind: 'card', key });
+    if (this.mode() !== 'drag') return;
     event.preventDefault();
     this.pending = {
       key,
@@ -351,6 +597,15 @@ export class KoGraphComponent {
   }
 
   protected onPointerMove(event: PointerEvent): void {
+    const press = this.press;
+    if (
+      press &&
+      press.pointerId === event.pointerId &&
+      Math.hypot(event.clientX - press.x, event.clientY - press.y) >= DRAG_THRESHOLD
+    ) {
+      this.cancelPress();
+    }
+
     const pending = this.pending;
     if (!pending || pending.pointerId !== event.pointerId) return;
 
@@ -372,6 +627,7 @@ export class KoGraphComponent {
   }
 
   protected onPointerUp(event: PointerEvent): void {
+    this.cancelPress();
     const pending = this.pending;
     if (!pending || pending.pointerId !== event.pointerId) return;
     this.pending = null;
@@ -398,14 +654,21 @@ export class KoGraphComponent {
   }
 
   protected onPointerCancel(): void {
+    this.cancelPress();
+    const pending = this.pending;
     this.pending = null;
     this.drag.set(null);
+    const board = this.board().nativeElement;
+    if (pending && board.hasPointerCapture(pending.pointerId)) {
+      board.releasePointerCapture(pending.pointerId);
+    }
   }
 
   protected onCardKey(event: KeyboardEvent, key: string): void {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
-    this.cycle(key);
+    if (this.mode() === 'drag') this.cycle(key);
+    else this.onCardClick(key);
   }
 
   protected markerFor(wire: Wire): string {
@@ -413,6 +676,7 @@ export class KoGraphComponent {
   }
 
   protected onWireClick(to: string): void {
+    if (this.takeSuppressedClick()) return;
     this.editing.set(null);
     this.graph.update((graph) => toggleKoIndirect(graph, to));
   }

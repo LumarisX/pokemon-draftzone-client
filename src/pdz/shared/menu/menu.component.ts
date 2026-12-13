@@ -70,6 +70,8 @@ export class MenuComponent {
 
   private readonly document = inject(DOCUMENT);
   private trigger?: HTMLElement;
+  private point?: { x: number; y: number };
+  private returnFocus?: HTMLElement;
   private typeahead = '';
   private typeaheadTimer?: ReturnType<typeof setTimeout>;
 
@@ -78,7 +80,7 @@ export class MenuComponent {
       if (!this.isOpen()) return;
       const target = event.target as Node;
       if (
-        this.trigger?.contains(target) ||
+        (!this.point && this.trigger?.contains(target)) ||
         this.panel().nativeElement.contains(target)
       ) {
         return;
@@ -136,11 +138,24 @@ export class MenuComponent {
     });
   }
 
+  openAt(x: number, y: number, returnFocus?: HTMLElement) {
+    this.point = { x, y };
+    this.returnFocus = returnFocus;
+    if (this.isOpen()) {
+      this.position();
+      return;
+    }
+    this.open('first');
+  }
+
   close(restoreFocus = true) {
     if (!this.isOpen()) return;
     this.isOpen.set(false);
     this.panel().nativeElement.hidePopover();
-    if (restoreFocus) this.trigger?.focus();
+    const target = this.point ? this.returnFocus : this.trigger;
+    this.point = undefined;
+    this.returnFocus = undefined;
+    if (restoreFocus) target?.focus();
   }
 
   protected onPanelKeydown(event: Event) {
@@ -213,7 +228,9 @@ export class MenuComponent {
   }
 
   private position() {
-    const trigger = this.trigger?.getBoundingClientRect();
+    const trigger = this.point
+      ? { top: this.point.y, left: this.point.x, width: 0, height: 0 }
+      : this.trigger?.getBoundingClientRect();
     if (!trigger) return;
 
     const panel = this.panel().nativeElement;

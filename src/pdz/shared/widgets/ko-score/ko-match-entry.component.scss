@@ -1,0 +1,137 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+}
+
+.entry--flat {
+  gap: 0;
+}
+
+.entry__part {
+  padding-block: pdz.space(md);
+
+  @include pdz.row-divider;
+
+  &:first-child {
+    padding-top: 0;
+  }
+}
+
+.entry__body {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+}
+
+.entry__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+}
+
+.entry__game-tools {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  margin-inline-start: auto;
+}
+
+.entry__link {
+  width: 14rem;
+}
+
+.entry__error,
+.entry__note {
+  margin: 0;
+  @include pdz.text(body-sm);
+}
+
+.entry__error {
+  color: pdz.color(danger);
+}
+
+.entry__note {
+  color: pdz.color(on-surface-muted);
+}
+
+.games {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(2xs);
+}
+
+.games__tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  min-height: pdz.control-height(sm);
+  padding: pdz.space(2xs) pdz.space(sm);
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: none;
+  color: pdz.color(on-surface-muted);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color pdz.duration(fast) pdz.easing(standard);
+
+  &:hover {
+    background-color: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+
+  &[data-winner="side1"] {
+    background-color: pdz.color(team1-container-low);
+    color: pdz.color(on-team1-container);
+  }
+
+  &[data-winner="side2"] {
+    background-color: pdz.color(team2-container-low);
+    color: pdz.color(on-team2-container);
+  }
+
+  &--active {
+    @include pdz.nav-current($fill: false);
+
+    &[data-winner="side1"] {
+      background-color: pdz.color(team1-container);
+      color: pdz.color(on-team1-container);
+    }
+
+    &[data-winner="side2"] {
+      background-color: pdz.color(team2-container);
+      color: pdz.color(on-team2-container);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto pdz.space(xs) 0;
+      height: 2px;
+      border-radius: pdz.shape(corner-full);
+      background-color: pdz.nav-indicator();
+    }
+  }
+}
+
+.games__label {
+  @include pdz.text(label-strong);
+}
+
+.games__score {
+  @include pdz.text(label);
+  @include pdz.numeric;
+}

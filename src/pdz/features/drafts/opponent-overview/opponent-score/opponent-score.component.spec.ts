@@ -1,56 +1,67 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
-import { of } from 'rxjs';
-import {
-  rosterEntries,
-  setGameWinner,
-  setKills,
-  setPokemonStatus,
-} from '@pdz/shared/widgets/score-entry/score-entry.form';
-import { ScoreEntrySide } from '@pdz/shared/widgets/score-entry/score-entry.model';
+import { of, throwError } from 'rxjs';
 import { ReplayService } from '@pdz/features/tools/replay_analyzer/replay.service';
 import { DraftService } from '@pdz/features/drafts/draft-overview/draft.service';
-import { Matchup } from '@pdz/features/drafts/matchup-overview/matchup.model';
+import {
+  Match,
+  Matchup,
+} from '@pdz/features/drafts/matchup-overview/matchup.model';
 import { OpponentScoreComponent } from './opponent-score.component';
+import {
+  KoGraph,
+  KoSheets,
+  keepSheet,
+  koKey,
+  linkKo,
+} from '@pdz/shared/widgets/ko-score/ko-graph.model';
+import { KoMatchState, addKoGame } from '@pdz/shared/widgets/ko-score/ko-match';
 
-const baseMatchup = {
-  _id: 'matchup-1',
-  leagueName: 'Spring Cup',
-  stage: 'Round 1',
-  matches: [],
-  score: null,
-  aTeam: {
-    teamName: 'Team A',
-    paste: '',
-    team: [
-      { id: 'pikachu', name: 'Pikachu' },
-      { id: 'charizard', name: 'Charizard' },
-    ],
-  },
-  bTeam: {
-    teamName: 'Team B',
-    paste: '',
-    team: [
-      { id: 'gengar', name: 'Gengar' },
-      { id: 'snorlax', name: 'Snorlax' },
-    ],
-  },
-} as unknown as Matchup;
+const a = (id: string) => koKey('side1', id);
+const b = (id: string) => koKey('side2', id);
+
+function roster(...ids: string[]) {
+  return ids.map((id) => ({ id, name: id }));
+}
+
+function matchupWith(
+  matches: Match[] = [],
+  extra: Partial<Matchup> = {},
+): Matchup {
+  return {
+    _id: 'matchup-1',
+    leagueName: 'Spring Cup',
+    stage: 'Round 1',
+    matches,
+    score: null,
+    aTeam: {
+      teamName: 'Team A',
+      paste: '',
+      team: roster('pikachu', 'charizard', 'garchomp', 'rotomwash', 'toxapex'),
+    },
+    bTeam: {
+      teamName: 'Team B',
+      paste: '',
+      team: roster('gengar', 'snorlax', 'dragapult'),
+    },
+    ...extra,
+  } as unknown as Matchup;
+}
 
 describe('OpponentScoreComponent', () => {
-  let component: OpponentScoreComponent;
+  let component: any;
 
-  function setup(matchup: Matchup = baseMatchup) {
+  function setup(
+    matchup: Matchup = matchupWith(),
+    getMatchup = () => of(matchup),
+  ) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [OpponentScoreComponent],
       providers: [
         {
           provide: DraftService,
-          useValue: {
-            getMatchup: () => of(matchup),
-            scoreMatchup: () => of(null),
-          },
+          useValue: { getMatchup, scoreMatchup: () => of(null) },
         },
         {
           provide: ReplayService,
@@ -70,288 +81,282 @@ describe('OpponentScoreComponent', () => {
       ],
     });
 
-    const fixture = TestBed.createComponent(OpponentScoreComponent);
-    component = fixture.componentInstance;
+    component = TestBed.createComponent(OpponentScoreComponent)
+      .componentInstance;
     component.ngOnInit();
-    return component;
   }
 
-  function mon(side: ScoreEntrySide, index: number, gameIndex = 0) {
-    return rosterEntries(component.gameControls[gameIndex], side)[index];
+  function state(): KoMatchState {
+    return component.state();
+  }
+
+  function update(change: (current: KoMatchState) => KoMatchState) {
+    component.state.set(change(state()));
+  }
+
+  function setSheets(sheets: KoSheets) {
+    update((current) => ({
+      ...current,
+      sheets,
+      games: current.games.map((graph) => keepSheet(graph, sheets)),
+    }));
+  }
+
+  function setGraph(index: number, graph: KoGraph) {
+    update((current) => ({
+      ...current,
+      games: current.games.map((entry, i) => (i === index ? graph : entry)),
+    }));
   }
 
   function payload() {
-    return (component as any).buildPayload();
+    return component.buildPayload(component.matchup());
   }
 
-  function typeMatchScore(value: string) {
-    component.onMatchScoreInput({
-      target: { value },
-    } as unknown as Event);
-  }
+  it('starts with one empty game for a matchup with nothing entered', () => {
+    setup();
 
-  beforeEach(() => setup());
-
-  it('starts with one empty game covering both drafted teams', () => {
-    expect(component.gameControls.length).toBe(1);
-    expect(
-      rosterEntries(component.gameControls[0], 'side1').map(
-        (entry) => entry.controls.id.value,
-      ),
-    ).toEqual(['pikachu', 'charizard']);
+    expect(state().sheets).toEqual({ side1: [], side2: [] });
+    expect(state().games).toHaveLength(1);
+    expect(payload().matches[0].aTeam.stats).toEqual([]);
   });
 
-  it('sends a status and all three kill buckets per Pokemon, skipping benched ones', () => {
-    const game = component.gameControls[0];
-    setPokemonStatus(mon('side1', 0), 'survived', game, 'side1');
-    setKills(mon('side1', 0), 'direct', 2, game, 'side1');
-    setKills(mon('side1', 0), 'indirect', 1, game, 'side1');
-    setPokemonStatus(mon('side2', 0), 'fainted', game, 'side2');
-    setPokemonStatus(mon('side2', 1), 'brought', game, 'side2');
+  it('shows an error state when the matchup does not load', () => {
+    setup(matchupWith(), () => throwError(() => new Error('down')));
 
-    const match = payload().matches[0];
+    expect(component.loadFailed()).toBe(true);
+    expect(component.matchup()).toBeNull();
+  });
 
-    expect(match.aTeam.stats).toEqual([
-      ['pikachu', { kills: 2, indirect: 1, teammate: 0, status: 'survived' }],
+  it('stores every sheet Pokémon in every game and leaves the rest of the roster out', () => {
+    setup();
+    setSheets({
+      side1: [a('pikachu'), a('garchomp')],
+      side2: [b('gengar')],
+    });
+    update(addKoGame);
+    setGraph(0, linkKo(state().games[0], a('pikachu'), b('gengar')));
+
+    const [first, second] = payload().matches;
+
+    expect(first.aTeam.stats).toEqual([
+      ['pikachu', { kills: 1, indirect: 0, teammate: 0, status: 'survived' }],
+      ['garchomp', { kills: 0, indirect: 0, teammate: 0, status: 'brought' }],
     ]);
-    expect(match.bTeam.stats).toEqual([
+    expect(first.bTeam.stats).toEqual([
       ['gengar', { kills: 0, indirect: 0, teammate: 0, status: 'fainted' }],
-      ['snorlax', { kills: 0, indirect: 0, teammate: 0, status: 'brought' }],
     ]);
+    expect(first.kos).toEqual([
+      {
+        victim: { team: 'b', pokemon: 'gengar' },
+        attacker: { team: 'a', pokemon: 'pikachu' },
+        indirect: false,
+      },
+    ]);
+    expect(first.winner).toBe('a');
+    expect(
+      second.aTeam.stats.map(([id, stat]: any) => [id, stat.status]),
+    ).toEqual([
+      ['pikachu', 'brought'],
+      ['garchomp', 'brought'],
+    ]);
+    expect(second.kos).toEqual([]);
   });
 
-  it('scores each game by survivors unless the score is typed in', () => {
-    const game = component.gameControls[0];
-    setPokemonStatus(mon('side1', 0), 'survived', game, 'side1');
-    setPokemonStatus(mon('side1', 1), 'fainted', game, 'side1');
-
-    expect(payload().matches[0].aTeam.score).toBe(1);
-
-    game.controls.side1ScoreLocked.setValue(true);
-    game.controls.side1Score.setValue(4);
-
-    expect(payload().matches[0].aTeam.score).toBe(4);
-  });
-
-  it('omits a blank replay and an undecided winner', () => {
-    const match = payload().matches[0];
-
-    expect('replay' in match).toBe(false);
-    expect('winner' in match).toBe(false);
-  });
-
-  it('trims the replay link and maps side keys back to a/b', () => {
-    component.gameControls[0].controls.link.setValue(
-      '  replay.pokemonshowdown.com/gen9-1  ',
-    );
-    setGameWinner(component.gameControls[0], 'side2');
-
-    const match = payload().matches[0];
-
-    expect(match.replay).toBe('replay.pokemonshowdown.com/gen9-1');
-    expect(match.winner).toBe('b');
-  });
-
-  it('carries the previous game roster into a new game as brought', () => {
-    const game = component.gameControls[0];
-    setPokemonStatus(mon('side1', 0), 'survived', game, 'side1');
-    setKills(mon('side1', 0), 'direct', 2, game, 'side1');
-    setPokemonStatus(mon('side2', 0), 'fainted', game, 'side2');
-
-    component.addGame();
-
-    expect(mon('side1', 0, 1).controls.status.value).toBe('brought');
-    expect(mon('side1', 0, 1).controls.direct.value).toBe(0);
-    expect(mon('side2', 0, 1).controls.status.value).toBe('brought');
-    expect(mon('side1', 1, 1).controls.status.value).toBeNull();
-  });
-
-  it('infers a single-game match score from that game, and a match from wins', () => {
-    const game = component.gameControls[0];
-    setPokemonStatus(mon('side1', 0), 'survived', game, 'side1');
-    setPokemonStatus(mon('side1', 1), 'survived', game, 'side1');
-
-    expect(component.inferredMatchScore()).toEqual([2, 0]);
-
-    component.addGame();
-    setGameWinner(component.gameControls[0], 'side1');
-    setGameWinner(component.gameControls[1], 'side2');
-
-    expect(component.inferredMatchScore()).toEqual([1, 1]);
-  });
-
-  it('sends no match override until the score or winner is set by hand', () => {
-    const game = component.gameControls[0];
-    setPokemonStatus(mon('side1', 0), 'survived', game, 'side1');
-
-    expect(payload().scoreOverride).toBeNull();
-    expect(payload().winnerOverride).toBeNull();
-  });
-
-  it('sends the match score override once typed in, and drops it on reset', () => {
-    typeMatchScore('3');
-    component.matchScoreControl('side1').setValue(3);
-    component.matchScoreControl('side2').setValue(2);
-
-    expect(payload().scoreOverride).toEqual([3, 2]);
-
-    component.resetMatchScore();
-    expect(payload().scoreOverride).toBeNull();
-  });
-
-  it('goes back to the inferred score when a match score is cleared', () => {
-    const game = component.gameControls[0];
-    setPokemonStatus(mon('side1', 0), 'survived', game, 'side1');
-
-    typeMatchScore('9');
-    component.matchScoreControl('side1').setValue(9);
-    expect(payload().scoreOverride).toEqual([9, 0]);
-
-    typeMatchScore('');
-    component.matchScoreControl('side1').setValue(null as never);
-    component.onMatchScoreBlur('side1');
-
-    expect(payload().scoreOverride).toBeNull();
-    expect(component.matchScore('side1')).toBe(1);
-  });
-
-  it('sends the match winner override and reports it back as the winner', () => {
-    const game = component.gameControls[0];
-    setPokemonStatus(mon('side1', 0), 'survived', game, 'side1');
-    expect(component.inferredMatchWinner()).toBe('side1');
-
-    component.setMatchWinner('side2');
-
-    expect(component.matchWinner()).toBe('side2');
-    expect(payload().winnerOverride).toBe('b');
-
-    component.clearMatchWinner();
-    expect(component.matchWinner()).toBe('side1');
-    expect(payload().winnerOverride).toBeNull();
-  });
-
-  it('does not block a set winner that contradicts the score', () => {
-    const game = component.gameControls[0];
-    setPokemonStatus(mon('side1', 0), 'survived', game, 'side1');
-    setGameWinner(game, 'side1');
-    component.setMatchWinner('side2');
-
-    expect(component.matchWinner()).toBe('side2');
-    expect(() => payload()).not.toThrow();
-  });
-
-  it('treats a regular match as no forfeit', () => {
-    expect(component.isForfeit()).toBe(false);
-    expect(payload().forfeitedBy).toBeNull();
-  });
-
-  it('toggles a side on and back off through the forfeit button', () => {
-    component.toggleForfeit('side1');
-    expect(component.hasForfeited('side1')).toBe(true);
-    expect(payload().forfeitedBy).toBe('a');
-
-    component.toggleForfeit('side1');
-    expect(component.hasForfeited('side1')).toBe(false);
-    expect(payload().forfeitedBy).toBeNull();
-  });
-
-  it('awards the win to the other team when one side forfeits', () => {
-    component.toggleForfeit('side1');
-
-    expect(payload().forfeitedBy).toBe('a');
-    expect(component.matchWinner()).toBe('side2');
-
-    component.toggleForfeit('side1');
-    component.toggleForfeit('side2');
-
-    expect(payload().forfeitedBy).toBe('b');
-    expect(component.matchWinner()).toBe('side1');
-  });
-
-  it('leaves a double forfeit with no winner and calls it a loss for both', () => {
-    component.toggleForfeit('side1');
-    component.toggleForfeit('side2');
-
-    expect(payload().forfeitedBy).toBe('both');
-    expect(component.isDoubleForfeit()).toBe(true);
-    expect(component.matchWinner()).toBeNull();
-  });
-
-  it('will not let a manual winner override a forfeit', () => {
-    component.toggleForfeit('side1');
-
-    component.setMatchWinner('side1');
-
-    expect(component.matchWinner()).toBe('side2');
-  });
-
-  it('restores both checkboxes from a saved double forfeit', () => {
-    setup({ ...baseMatchup, forfeitedBy: 'both' } as unknown as Matchup);
-
-    expect(component.hasForfeited('side1')).toBe(true);
-    expect(component.hasForfeited('side2')).toBe(true);
-  });
-
-  it('rehydrates saved statuses, kills, and overrides', () => {
-    setup({
-      ...baseMatchup,
-      scoreOverride: [2, 1],
-      winnerOverride: 'b',
-      matches: [
+  it('builds the sheet from every game a classic save recorded, in roster order', () => {
+    setup(
+      matchupWith([
         {
-          replay: 'replay.pokemonshowdown.com/gen9-1',
+          aTeam: {
+            score: 1,
+            stats: [['garchomp', { kills: 2, status: 'survived' }]],
+          },
+          bTeam: { score: 0, stats: [['gengar', { status: 'fainted' }]] },
+        },
+        {
+          aTeam: {
+            score: 1,
+            stats: [['pikachu', { kills: 1, status: 'survived' }]],
+          },
+          bTeam: { score: 0, stats: [['snorlax', { status: 'fainted' }]] },
+        },
+      ]),
+    );
+
+    expect(state().sheets).toEqual({
+      side1: [a('pikachu'), a('garchomp')],
+      side2: [b('gengar'), b('snorlax')],
+    });
+  });
+
+  it('keeps classic KO counts until an arrow is drawn, then counts only the arrows', () => {
+    setup(
+      matchupWith([
+        {
+          aTeam: {
+            score: 1,
+            stats: [['pikachu', { kills: 2, indirect: 1, status: 'survived' }]],
+          },
+          bTeam: { score: 0, stats: [['gengar', { status: 'fainted' }]] },
+        },
+      ]),
+    );
+
+    let match = payload().matches[0];
+    expect(match.kos).toBeUndefined();
+    expect(match.aTeam.stats[0][1]).toMatchObject({ kills: 2, indirect: 1 });
+
+    setGraph(0, linkKo(state().games[0], a('pikachu'), b('gengar')));
+
+    match = payload().matches[0];
+    expect(match.kos).toHaveLength(1);
+    expect(match.aTeam.stats[0][1]).toMatchObject({ kills: 1, indirect: 0 });
+  });
+
+  it('brings back the arrows a KO map saved', () => {
+    const kos = [
+      {
+        victim: { team: 'b' as const, pokemon: 'gengar' },
+        attacker: { team: 'a' as const, pokemon: 'pikachu' },
+        indirect: true,
+        note: 'Toxic',
+      },
+    ];
+    setup(
+      matchupWith([
+        {
+          aTeam: {
+            score: 1,
+            stats: [['pikachu', { indirect: 1, status: 'survived' }]],
+          },
+          bTeam: { score: 0, stats: [['gengar', { status: 'fainted' }]] },
+          kos,
+        },
+      ]),
+    );
+
+    expect(state().games[0].edges).toEqual([
+      { from: a('pikachu'), to: b('gengar'), indirect: true, note: 'Toxic' },
+    ]);
+    expect(state().gameOverrides[0]).toBeNull();
+    expect(payload().matches[0].kos).toEqual(kos);
+  });
+
+  it('reads a saved score or winner that disagrees with the survivors as an override', () => {
+    setup(
+      matchupWith([
+        {
+          aTeam: { score: 3, stats: [['pikachu', { status: 'survived' }]] },
+          bTeam: { score: 0, stats: [['gengar', { status: 'fainted' }]] },
           winner: 'a',
-          aTeam: {
-            score: 1,
-            stats: [
-              [
-                'pikachu',
-                {
-                  kills: 2,
-                  indirect: 1,
-                  teammate: 0,
-                  status: 'survived' as const,
-                },
-              ],
-            ],
-          },
-          bTeam: {
-            score: 0,
-            stats: [['gengar', { kills: 0, status: 'fainted' as const }]],
-          },
         },
-      ],
-    } as unknown as Matchup);
-
-    expect(component.gameControls[0].controls.link.value).toBe(
-      'replay.pokemonshowdown.com/gen9-1',
+        {
+          aTeam: { score: 1, stats: [['pikachu', { status: 'survived' }]] },
+          bTeam: { score: 0, stats: [['gengar', { status: 'fainted' }]] },
+          winner: 'b',
+        },
+      ]),
     );
-    expect(component.gameControls[0].controls.winner.value).toBe('side1');
-    expect(mon('side1', 0).controls.direct.value).toBe(2);
-    expect(mon('side1', 0).controls.status.value).toBe('survived');
-    expect(mon('side1', 1).controls.status.value).toBeNull();
-    expect(component.matchScore('side1')).toBe(2);
-    expect(component.matchWinner()).toBe('side2');
+
+    expect(state().gameOverrides).toEqual([
+      { score: { side1: 3, side2: 0 }, winner: null },
+      { score: null, winner: 'side2' },
+    ]);
+
+    const [first, second] = payload().matches;
+    expect([first.aTeam.score, first.bTeam.score, first.winner]).toEqual([
+      3,
+      0,
+      'a',
+    ]);
+    expect(second.winner).toBe('b');
   });
 
-  it('reads legacy brought/deaths flags as statuses', () => {
-    setup({
-      ...baseMatchup,
-      matches: [
-        {
-          aTeam: {
-            score: 1,
-            stats: [
-              ['pikachu', { kills: 1, brought: 1, deaths: 0 }],
-              ['charizard', { brought: 1, deaths: 1 }],
-            ],
+  it('round-trips a match override across several games', () => {
+    setup(
+      matchupWith(
+        [
+          {
+            aTeam: { score: 1, stats: [['pikachu', { status: 'survived' }]] },
+            bTeam: { score: 0, stats: [['gengar', { status: 'fainted' }]] },
           },
-          bTeam: { score: 0, stats: [] },
-        },
-      ],
-    } as unknown as Matchup);
+          {
+            aTeam: { score: 1, stats: [['pikachu', { status: 'survived' }]] },
+            bTeam: { score: 0, stats: [['gengar', { status: 'fainted' }]] },
+          },
+        ],
+        { scoreOverride: [1, 2], winnerOverride: 'b' },
+      ),
+    );
 
-    expect(mon('side1', 0).controls.status.value).toBe('survived');
-    expect(mon('side1', 1).controls.status.value).toBe('fainted');
+    expect(state().matchOverride).toEqual({
+      score: { side1: 1, side2: 2 },
+      winner: 'side2',
+    });
+    expect(payload()).toMatchObject({
+      scoreOverride: [1, 2],
+      winnerOverride: 'b',
+    });
+  });
+
+  it('sends a single game winner that the score cannot show as the winner override', () => {
+    setup();
+    setSheets({ side1: [a('pikachu')], side2: [b('gengar')] });
+    update((current) => ({
+      ...current,
+      gameOverrides: [{ score: null, winner: 'side2' }],
+    }));
+
+    expect(payload()).toMatchObject({
+      scoreOverride: null,
+      winnerOverride: 'b',
+    });
+  });
+
+  it('round-trips a forfeit and keeps the games it hides', () => {
+    setup(
+      matchupWith(
+        [
+          {
+            aTeam: { score: 1, stats: [['pikachu', { status: 'survived' }]] },
+            bTeam: { score: 0, stats: [['gengar', { status: 'fainted' }]] },
+          },
+        ],
+        { forfeitedBy: 'b' },
+      ),
+    );
+
+    expect(state().forfeit).toBe('side2');
+    expect(payload().forfeitedBy).toBe('b');
+    expect(payload().matches).toHaveLength(1);
+
+    update((current) => ({ ...current, forfeit: 'both' }));
+    expect(payload().forfeitedBy).toBe('both');
+
+    update((current) => ({ ...current, forfeit: null }));
+    expect(payload().forfeitedBy).toBeNull();
+  });
+
+  it('saves the edited team links', () => {
+    setup(matchupWith([], { aTeam: { ...matchupWith().aTeam, paste: 'old' } }));
+
+    expect(component.pastes()).toEqual({ side1: 'old', side2: '' });
+    component.setPastes({ side1: 'old', side2: ' https://pokepast.es/abc ' });
+
+    expect(payload()).toMatchObject({
+      aTeamPaste: 'old',
+      bTeamPaste: 'https://pokepast.es/abc',
+    });
+  });
+
+  it('drops a Pokémon taken off the sheet from every game, arrows included', () => {
+    setup();
+    setSheets({ side1: [a('pikachu')], side2: [b('gengar')] });
+    setGraph(0, linkKo(state().games[0], a('pikachu'), b('gengar')));
+
+    setSheets({ side1: [a('pikachu')], side2: [] });
+
+    expect(state().games[0].edges).toEqual([]);
+    expect(payload().matches[0].bTeam.stats).toEqual([]);
   });
 });

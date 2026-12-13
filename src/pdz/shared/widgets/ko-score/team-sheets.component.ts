@@ -6,6 +6,7 @@ import {
   input,
   model,
 } from '@angular/core';
+import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { RosterSpritesComponent } from '@pdz/shared/images/roster-sprites/roster-sprites.component';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
@@ -31,13 +32,19 @@ type SheetPick = {
   templateUrl: './team-sheets.component.html',
   styleUrl: './team-sheets.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RosterSpritesComponent, SpriteComponent, TooltipDirective],
+  imports: [
+    InputDirective,
+    RosterSpritesComponent,
+    SpriteComponent,
+    TooltipDirective,
+  ],
 })
 export class TeamSheetsComponent {
   readonly rosters = input.required<KoGraphRosters>();
   readonly sideNames = input.required<Record<KoSide, string>>();
   readonly editing = input(false, { transform: booleanAttribute });
   readonly sheets = model.required<KoSheets>();
+  readonly links = model<Record<KoSide, string> | null>(null);
 
   protected readonly sides = KO_SIDES;
   protected readonly max = KO_SHEET_MAX;
@@ -77,6 +84,10 @@ export class TeamSheetsComponent {
 
   protected isFull(side: KoSide): boolean {
     return this.sheets()[side].length >= KO_SHEET_MAX;
+  }
+
+  protected setLink(side: KoSide, value: string): void {
+    this.links.update((links) => (links ? { ...links, [side]: value } : links));
   }
 
   protected toggle(side: KoSide, key: string): void {

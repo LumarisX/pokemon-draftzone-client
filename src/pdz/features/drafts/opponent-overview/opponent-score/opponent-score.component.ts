@@ -1,408 +1,169 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import {
-  FormArray,
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-} from '@angular/forms';
-import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { DRAFT_AREA, draftLinks } from '@pdz/features/drafts/draft-area';
-import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { IconComponent } from '@pdz/shared/images/icon/icon.component';
-import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
-import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
-import { ScoreEntryGameComponent } from '@pdz/shared/widgets/score-entry/score-entry-game.component';
-import { ScoreEntryMatchComponent } from '@pdz/shared/widgets/score-entry/score-entry-match.component';
-import { confirmScoreEntry } from '@pdz/shared/widgets/score-entry/score-entry-warnings-dialog.component';
-import {
-  applyReplayToGame,
-  buildGameEntry,
-  buildMatchEntry,
-  carriedRosterSeed,
-  gameWinner,
-  inferredMatchScore,
-  inferredMatchWinner,
-  matchForfeitControl,
-  matchForfeitedBy,
-  matchScoreControl,
-  matchScoreOf,
-  resetMatchScore,
-  resolvedMatchWinner,
-  rosterPayload,
-  scoreEntryWarnings,
-  setMatchWinner,
-  syncMatchScore,
-  toggleMatchForfeit,
-} from '@pdz/shared/widgets/score-entry/score-entry.form';
-import {
-  ScoreEntryGameForm,
-  ScoreEntryGameSeed,
-  ScoreEntryMatchForm,
-  ScoreEntryPokemon,
-  ScoreEntryRoster,
-  ScoreEntrySide,
-  ScoreEntryWarningGroup,
-} from '@pdz/shared/widgets/score-entry/score-entry.model';
-import {
-  ScoreEntryReplayRosters,
-  toRosterEntries,
-} from '@pdz/shared/widgets/score-entry/score-entry.replay';
-import { Subject, takeUntil } from 'rxjs';
-import { ReplayService } from '@pdz/features/tools/replay_analyzer/replay.service';
 import { DraftService } from '@pdz/features/drafts/draft-overview/draft.service';
-import { DraftPokemon } from '@pdz/features/drafts/draft.model';
+import {
+  Match,
+  MatchSide,
+  MatchStatTuple,
+  MatchTeam,
+  Matchup,
+  ScorePatch,
+} from '@pdz/features/drafts/matchup-overview/matchup.model';
+import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
+import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
+import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import { KoGraphRosters } from '@pdz/shared/widgets/ko-score/ko-graph.component';
 import {
-  ForfeitSide,
-  MatchSide,
-  Matchup,
-  Match,
-  MatchTeam,
-  ScorePatch,
-  MatchStatTuple,
-} from '@pdz/features/drafts/matchup-overview/matchup.model';
+  KoGraph,
+  KoKills,
+  KoSheets,
+  KoSide,
+  keepSheet,
+  koGraphFromStatuses,
+  koIdOf,
+  koKey,
+  koKills,
+  koStatus,
+  koSurvivors,
+  kosFromKoGraph,
+  orderedSheet,
+} from '@pdz/shared/widgets/ko-score/ko-graph.model';
+import {
+  KoMatchState,
+  KoSeries,
+  classicKillsFor,
+  koMatchState,
+  koMatchWarnings,
+  koSeries,
+  scoreWinner,
+  storedOverride,
+} from '@pdz/shared/widgets/ko-score/ko-match';
+import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
+import { confirmScoreEntry } from '@pdz/shared/widgets/score-entry/score-entry-warnings-dialog.component';
+import { KoMatchEntryComponent } from '@pdz/shared/widgets/ko-score/ko-match-entry.component';
+import { KoSeriesBarComponent } from '@pdz/shared/widgets/ko-score/ko-series-bar.component';
+import {
+  ResultOverride,
+  resolveResult,
+} from '@pdz/shared/widgets/ko-score/result-override.component';
 
-const SIDE_OF: Record<ScoreEntrySide, MatchSide> = { side1: 'a', side2: 'b' };
+const SIDE_OF: Record<KoSide, MatchSide> = { side1: 'a', side2: 'b' };
+
+const NO_KILLS: KoKills = { direct: 0, indirect: 0, teammate: 0 };
+
+function sideOf(side: MatchSide | null | undefined): KoSide | null {
+  return side === 'a' ? 'side1' : side === 'b' ? 'side2' : null;
+}
 
 @Component({
   selector: 'pdz-opponent-score',
   templateUrl: './opponent-score.component.html',
   styleUrl: './opponent-score.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterModule,
-    ReactiveFormsModule,
     ButtonComponent,
-    IconComponent,
-    SkeletonLayoutComponent,
-    ScoreEntryGameComponent,
-    ScoreEntryMatchComponent,
+    EmptyStateComponent,
+    KoMatchEntryComponent,
+    KoSeriesBarComponent,
     PageComponent,
     PageHeaderComponent,
+    SkeletonLayoutComponent,
   ],
 })
-export class OpponentScoreComponent implements OnInit, OnDestroy {
-  private fb = inject(FormBuilder);
-  private draftService = inject(DraftService);
-  private replayService = inject(ReplayService);
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private dialogs = inject(DialogService);
-  private readonly destroy$ = new Subject<void>();
-
+export class OpponentScoreComponent implements OnInit {
+  private readonly draftService = inject(DraftService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly area = inject(DRAFT_AREA);
+  private readonly dialogs = inject(DialogService);
 
-  teamId = '';
-  draftPage: string[] = [];
-  matchupId = '';
-  matchup?: Matchup;
-  pokedex: Record<string, ScoreEntryPokemon> = {};
+  protected teamId = '';
+  protected draftPage: string[] = [];
+  protected matchupId = '';
 
-  form?: FormGroup<{
-    match: ScoreEntryMatchForm;
-    games: FormArray<ScoreEntryGameForm>;
-  }>;
+  protected readonly matchup = signal<Matchup | null>(null);
+  protected readonly state = signal<KoMatchState>(
+    koMatchState({ side1: [], side2: [] }, []),
+  );
+  protected readonly pastes = signal<Record<KoSide, string>>({
+    side1: '',
+    side2: '',
+  });
+  protected readonly loadFailed = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly saveError = signal<string | null>(null);
 
-  saving = signal(false);
-  saveError = signal<string | null>(null);
-  analyzingIndex = signal<number | null>(null);
-  analysisError = signal<string | null>(null);
-  openGames = signal<number[]>([0]);
+  protected readonly rosters = computed<KoGraphRosters>(() => {
+    const matchup = this.matchup();
+    return {
+      side1: matchup?.aTeam.team ?? [],
+      side2: matchup?.bTeam.team ?? [],
+    };
+  });
 
-  private rosterIds: Record<ScoreEntrySide, string[]> = {
-    side1: [],
-    side2: [],
-  };
-  private rosters: ScoreEntryReplayRosters = { side1: [], side2: [] };
+  protected readonly sideNames = computed<Record<KoSide, string>>(() => {
+    const matchup = this.matchup();
+    return {
+      side1: matchup?.aTeam.teamName ?? 'Team A',
+      side2: matchup?.bTeam.teamName ?? 'Team B',
+    };
+  });
 
   ngOnInit(): void {
-    this.teamId = this.route.parent!.snapshot.paramMap.get('teamId') || '';
+    this.teamId = this.route.parent!.snapshot.paramMap.get('teamId') ?? '';
     this.draftPage = draftLinks(this.teamId, this.area).page;
     this.route.queryParams
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
         if (!('matchup' in params)) return;
         this.matchupId = params['matchup'];
-        this.draftService
-          .getMatchup(this.matchupId, this.teamId)
-          .pipe(takeUntil(this.destroy$))
-          .subscribe((data) => {
-            this.matchup = data;
-            this.initForm(data);
-          });
+        this.fetch();
       });
   }
 
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
-
-  private initForm(matchup: Matchup): void {
-    this.indexTeams(matchup);
-
-    const games = matchup.matches.length
-      ? matchup.matches.map((match) => this.buildGame(this.seedFrom(match)))
-      : [this.buildGame()];
-
-    const override = matchup.scoreOverride ?? null;
-
-    this.form = this.fb.group({
-      match: buildMatchEntry(this.fb, {
-        side1Paste: matchup.aTeam.paste ?? '',
-        side2Paste: matchup.bTeam.paste ?? '',
-        score: override,
-        winner:
-          matchup.winnerOverride === 'a'
-            ? 'side1'
-            : matchup.winnerOverride === 'b'
-              ? 'side2'
-              : null,
-        forfeit:
-          matchup.forfeitedBy === 'a'
-            ? 'side1'
-            : matchup.forfeitedBy === 'b'
-              ? 'side2'
-              : matchup.forfeitedBy === 'both'
-                ? 'both'
-                : null,
-      }),
-      games: this.fb.array(games),
-    });
-
-    this.syncMatchScore();
-  }
-
-  private indexTeams(matchup: Matchup): void {
-    this.pokedex = {};
-    const index = (team: DraftPokemon[]) => {
-      team.forEach((pokemon) => {
-        this.pokedex[pokemon.id] = pokemon;
-      });
-      return toRosterEntries(team);
-    };
-    this.rosters = {
-      side1: index(matchup.aTeam.team),
-      side2: index(matchup.bTeam.team),
-    };
-    this.rosterIds = {
-      side1: this.rosters.side1.map((entry) => entry.key),
-      side2: this.rosters.side2.map((entry) => entry.key),
-    };
-  }
-
-  private buildGame(seed?: ScoreEntryGameSeed): ScoreEntryGameForm {
-    return buildGameEntry(this.fb, this.rosterIds, seed);
-  }
-
-  private seedFrom(match: Match): ScoreEntryGameSeed {
-    return {
-      link: match.replay ?? '',
-      winner:
-        match.winner === 'a' ? 'side1' : match.winner === 'b' ? 'side2' : null,
-      side1Score: match.aTeam?.score,
-      side2Score: match.bTeam?.score,
-      side1: this.rosterFrom(match.aTeam),
-      side2: this.rosterFrom(match.bTeam),
-    };
-  }
-
-  private rosterFrom(team?: MatchTeam): ScoreEntryRoster {
-    return (team?.stats ?? []).reduce<ScoreEntryRoster>((acc, [id, stat]) => {
-      acc[id] = {
-        kills: {
-          direct: stat.kills ?? 0,
-          indirect: stat.indirect ?? 0,
-          teammate: stat.teammate ?? 0,
-        },
-        status:
-          stat.status ??
-          (stat.deaths ? 'fainted' : stat.brought ? 'survived' : 'brought'),
-      };
-      return acc;
-    }, {});
-  }
-
-  get hasKoMap(): boolean {
-    return !!this.matchup?.matches.some((match) => match.kos);
-  }
-
-  get match(): ScoreEntryMatchForm {
-    return this.form!.controls.match;
-  }
-
-  get games(): FormArray<ScoreEntryGameForm> {
-    return this.form!.controls.games;
-  }
-
-  get gameControls(): ScoreEntryGameForm[] {
-    return this.games.controls;
-  }
-
-  teamName(side: ScoreEntrySide): string {
-    const matchup = this.matchup;
-    if (!matchup) return '';
-    return side === 'side1' ? matchup.aTeam.teamName : matchup.bTeam.teamName;
-  }
-
-  get sideNames(): Record<ScoreEntrySide, string> {
-    return { side1: this.teamName('side1'), side2: this.teamName('side2') };
-  }
-
-  addGame(): void {
-    const previous = this.gameControls[this.gameControls.length - 1];
-    this.games.push(
-      this.buildGame(previous ? carriedRosterSeed(previous) : undefined),
-    );
-    this.openGames.set([this.games.length - 1]);
-    this.syncMatchScore();
-  }
-
-  removeGame(index: number): void {
-    this.games.removeAt(index);
-    if (!this.games.length) this.games.push(this.buildGame());
-    this.openGames.update((open) =>
-      open.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i)),
-    );
-    this.syncMatchScore();
-  }
-
-  isGameOpen(index: number): boolean {
-    return this.openGames().includes(index);
-  }
-
-  setGameOpen(index: number, open: boolean): void {
-    this.openGames.update((current) =>
-      open
-        ? [...new Set([...current, index])]
-        : current.filter((i) => i !== index),
-    );
-  }
-
-  inferredMatchScore(): [number, number] {
-    return inferredMatchScore(this.gameControls);
-  }
-
-  matchScore(side: ScoreEntrySide): number {
-    if (!this.form) return 0;
-    return matchScoreOf(this.match, this.gameControls, side);
-  }
-
-  matchScoreControl(side: ScoreEntrySide): FormControl<number> {
-    return matchScoreControl(this.match, side);
-  }
-
-  onMatchScoreInput(event: Event): void {
-    if ((event.target as HTMLInputElement).value.trim() === '') return;
-    this.match.controls.scoreLocked.setValue(true);
-  }
-
-  onMatchScoreBlur(side: ScoreEntrySide): void {
-    const value = this.matchScoreControl(side).value;
-    if (value === null || value === undefined || Number.isNaN(Number(value))) {
-      this.resetMatchScore();
-    }
-  }
-
-  resetMatchScore(): void {
-    resetMatchScore(this.match, this.gameControls);
-  }
-
-  syncMatchScore(): void {
-    if (!this.form) return;
-    syncMatchScore(this.match, this.gameControls);
-  }
-
-  inferredMatchWinner(): ScoreEntrySide | null {
-    return inferredMatchWinner(this.match, this.gameControls);
-  }
-
-  matchWinner(): ScoreEntrySide | null {
-    if (!this.form) return null;
-    return resolvedMatchWinner(this.match, this.gameControls);
-  }
-
-  setMatchWinner(side: ScoreEntrySide | null): void {
-    setMatchWinner(this.match, side);
-  }
-
-  clearMatchWinner(): void {
-    this.match.controls.winner.setValue(null);
-  }
-
-  hasForfeited(side: ScoreEntrySide): boolean {
-    return !!this.form && matchForfeitControl(this.match, side).value;
-  }
-
-  toggleForfeit(side: ScoreEntrySide): void {
-    toggleMatchForfeit(this.match, side);
-  }
-
-  forfeitedBy(): ForfeitSide | null {
-    const forfeited = matchForfeitedBy(this.match);
-    if (forfeited === null) return null;
-    return forfeited === 'both' ? 'both' : SIDE_OF[forfeited];
-  }
-
-  isForfeit(): boolean {
-    return this.forfeitedBy() !== null;
-  }
-
-  isDoubleForfeit(): boolean {
-    return this.forfeitedBy() === 'both';
-  }
-
-  analyze(index: number): void {
-    if (this.analyzingIndex() !== null) return;
-    const game = this.gameControls[index];
-
-    this.analyzingIndex.set(index);
-    this.analysisError.set(null);
-
-    this.replayService
-      .analyzeReplayV2(game.controls.link.value.trim())
-      .pipe(takeUntil(this.destroy$))
+  protected fetch(): void {
+    this.loadFailed.set(false);
+    this.matchup.set(null);
+    this.draftService
+      .getMatchup(this.matchupId, this.teamId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (data) => {
-          const applied = applyReplayToGame(
-            game,
-            data.analysis.players,
-            this.rosters,
-          );
-          if (!applied) {
-            this.analysisError.set('That replay does not have two players.');
-          }
-          this.syncMatchScore();
-          this.analyzingIndex.set(null);
-        },
-        error: (error) => {
-          this.analyzingIndex.set(null);
-          this.analysisError.set(
-            error?.message || 'Could not read that replay.',
-          );
-        },
+        next: (data) => this.load(data),
+        error: () => this.loadFailed.set(true),
       });
   }
 
-  warnings(): ScoreEntryWarningGroup[] {
-    if (!this.form) return [];
-    return scoreEntryWarnings(this.match, this.gameControls, {
-      sideNames: this.sideNames,
-    });
+  protected setPastes(pastes: Record<KoSide, string> | null): void {
+    if (pastes) this.pastes.set(pastes);
   }
 
-  async submit(): Promise<void> {
-    if (!this.form || this.saving()) return;
-    if (!(await confirmScoreEntry(this.dialogs, this.warnings(), 'Save anyway')))
+  protected async submit(): Promise<void> {
+    const matchup = this.matchup();
+    if (!matchup || this.saving()) return;
+    const warnings = koMatchWarnings(this.state(), this.sideNames());
+    if (!(await confirmScoreEntry(this.dialogs, warnings, 'Save anyway')))
       return;
 
     this.saving.set(true);
     this.saveError.set(null);
 
     this.draftService
-      .scoreMatchup(this.matchupId, this.teamId, this.buildPayload())
-      .pipe(takeUntil(this.destroy$))
+      .scoreMatchup(this.matchupId, this.teamId, this.buildPayload(matchup))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.saving.set(false);
@@ -410,58 +171,215 @@ export class OpponentScoreComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           this.saving.set(false);
-          this.saveError.set(error?.message || 'Could not save the score.');
+          this.saveError.set(apiErrorMessage(error, 'Could not save the score.'));
         },
       });
   }
 
-  private buildPayload(): ScorePatch {
-    const match = this.match;
-    const winner = match.controls.winner.value;
-
+  private rosterKeys(matchup: Matchup): Record<KoSide, string[]> {
     return {
-      aTeamPaste: match.controls.side1Paste.value,
-      bTeamPaste: match.controls.side2Paste.value,
-      matches: this.gameControls.map((game) => {
-        const replay = game.controls.link.value.trim();
-        const winner = gameWinner(game);
+      side1: matchup.aTeam.team.map((pokemon) => koKey('side1', pokemon.id)),
+      side2: matchup.bTeam.team.map((pokemon) => koKey('side2', pokemon.id)),
+    };
+  }
+
+  private load(matchup: Matchup): void {
+    this.matchup.set(matchup);
+    this.pastes.set({
+      side1: matchup.aTeam.paste ?? '',
+      side2: matchup.bTeam.paste ?? '',
+    });
+
+    const keys = this.rosterKeys(matchup);
+    const brought = (side: KoSide, team: (match: Match) => MatchTeam) =>
+      orderedSheet(
+        keys[side],
+        matchup.matches.flatMap((match) =>
+          (team(match)?.stats ?? []).map(([id]) => koKey(side, id)),
+        ),
+      );
+    const sheets: KoSheets = {
+      side1: brought('side1', (match) => match.aTeam),
+      side2: brought('side2', (match) => match.bTeam),
+    };
+
+    const graphs = matchup.matches.map((match) => this.graphOf(match, sheets));
+    const state = koMatchState(sheets, graphs);
+    const single = matchup.matches.length === 1;
+
+    this.state.set({
+      ...state,
+      links: matchup.matches.length
+        ? matchup.matches.map((match) => match.replay ?? '')
+        : state.links,
+      gameOverrides: matchup.matches.length
+        ? matchup.matches.map((match, index) =>
+            this.storedGameOverride(
+              match,
+              graphs[index],
+              sheets,
+              single ? matchup : null,
+            ),
+          )
+        : state.gameOverrides,
+      classicKills: matchup.matches.length
+        ? matchup.matches.map((match) =>
+            match.kos ? null : this.classicKills(match),
+          )
+        : state.classicKills,
+      matchOverride: single ? null : this.storedMatchOverride(matchup),
+      forfeit:
+        matchup.forfeitedBy === 'both'
+          ? 'both'
+          : sideOf(matchup.forfeitedBy ?? null),
+    });
+  }
+
+  private graphOf(match: Match, sheets: KoSheets): KoGraph {
+    const entries = [
+      ...this.statusEntries('side1', match.aTeam),
+      ...this.statusEntries('side2', match.bTeam),
+    ];
+    return keepSheet(koGraphFromStatuses(entries, match.kos), sheets);
+  }
+
+  private storedGameOverride(
+    match: Match,
+    graph: KoGraph,
+    sheets: KoSheets,
+    single: Matchup | null,
+  ): ResultOverride | null {
+    const auto = {
+      side1: koSurvivors(graph, sheets.side1),
+      side2: koSurvivors(graph, sheets.side2),
+    };
+    const storedScore = single?.scoreOverride
+      ? { side1: single.scoreOverride[0], side2: single.scoreOverride[1] }
+      : {
+          side1: match.aTeam?.score ?? auto.side1,
+          side2: match.bTeam?.score ?? auto.side2,
+        };
+    return storedOverride(
+      { score: auto, winner: scoreWinner(auto) },
+      {
+        score: storedScore,
+        winner:
+          sideOf(single ? single.winnerOverride : match.winner) ??
+          scoreWinner(storedScore),
+      },
+    );
+  }
+
+  private storedMatchOverride(matchup: Matchup): ResultOverride | null {
+    const score = matchup.scoreOverride
+      ? { side1: matchup.scoreOverride[0], side2: matchup.scoreOverride[1] }
+      : null;
+    const winner = sideOf(matchup.winnerOverride);
+    return score || winner ? { score, winner } : null;
+  }
+
+  private statusEntries(side: KoSide, team?: MatchTeam) {
+    return (team?.stats ?? []).map(([id, stat]) => ({
+      key: koKey(side, id),
+      status:
+        stat.status ??
+        (stat.deaths ? 'fainted' : stat.brought ? 'survived' : 'brought'),
+    }));
+  }
+
+  private classicKills(match: Match): Record<string, KoKills> | null {
+    const kills: Record<string, KoKills> = {};
+    let any = false;
+    for (const [side, team] of [
+      ['side1', match.aTeam],
+      ['side2', match.bTeam],
+    ] as const) {
+      for (const [id, stat] of team?.stats ?? []) {
+        const entry = {
+          direct: stat.kills ?? 0,
+          indirect: stat.indirect ?? 0,
+          teammate: stat.teammate ?? 0,
+        };
+        if (entry.direct || entry.indirect || entry.teammate) any = true;
+        kills[koKey(side, id)] = entry;
+      }
+    }
+    return any ? kills : null;
+  }
+
+  private buildPayload(matchup: Matchup): ScorePatch {
+    const state = this.state();
+    const series = koSeries(state, null);
+    const pastes = this.pastes();
+    return {
+      aTeamPaste: pastes.side1.trim(),
+      bTeamPaste: pastes.side2.trim(),
+      matches: state.games.map((graph, index) => {
+        const link = state.links[index]?.trim() ?? '';
+        const view = series.games[index];
+        const classic = classicKillsFor(state, index);
         return {
-          aTeam: this.teamPayload(game, 'side1'),
-          bTeam: this.teamPayload(game, 'side2'),
-          ...(replay ? { replay } : {}),
-          ...(winner ? { winner: SIDE_OF[winner] } : {}),
+          aTeam: this.teamPayload(state, graph, classic, 'side1', view.score),
+          bTeam: this.teamPayload(state, graph, classic, 'side2', view.score),
+          ...(link ? { replay: link } : {}),
+          ...(view.winner ? { winner: SIDE_OF[view.winner] } : {}),
+          ...(classic ? {} : { kos: kosFromKoGraph(graph) }),
         };
       }),
-      scoreOverride: match.controls.scoreLocked.value
-        ? [match.controls.side1Score.value, match.controls.side2Score.value]
+      ...this.matchResult(state, series),
+      forfeitedBy:
+        state.forfeit === 'both'
+          ? 'both'
+          : state.forfeit
+            ? SIDE_OF[state.forfeit]
+            : null,
+    };
+  }
+
+  private matchResult(
+    state: KoMatchState,
+    series: KoSeries,
+  ): Pick<ScorePatch, 'scoreOverride' | 'winnerOverride'> {
+    if (state.games.length === 1) {
+      const game = series.games[0];
+      const winner =
+        game.winner === scoreWinner(game.score) ? null : game.winner;
+      return {
+        scoreOverride: null,
+        winnerOverride: winner ? SIDE_OF[winner] : null,
+      };
+    }
+    const override = state.matchOverride;
+    const resolved = resolveResult(series.auto, override);
+    return {
+      scoreOverride: override?.score
+        ? [override.score.side1, override.score.side2]
         : null,
-      winnerOverride: winner ? SIDE_OF[winner] : null,
-      forfeitedBy: this.forfeitedBy(),
+      winnerOverride:
+        override?.winner && resolved.winner ? SIDE_OF[resolved.winner] : null,
     };
   }
 
   private teamPayload(
-    game: ScoreEntryGameForm,
-    side: ScoreEntrySide,
+    state: KoMatchState,
+    graph: KoGraph,
+    classic: Record<string, KoKills> | null,
+    side: KoSide,
+    score: Record<KoSide, number>,
   ): MatchTeam {
-    const roster = rosterPayload(game, side);
-    const stats: MatchStatTuple[] = Object.entries(roster).map(
-      ([id, entry]) => [
-        id,
+    const stats = state.sheets[side].map<MatchStatTuple>((key) => {
+      const kills = classic ? (classic[key] ?? NO_KILLS) : koKills(graph, key);
+      return [
+        koIdOf(key),
         {
-          kills: entry.kills?.direct ?? 0,
-          indirect: entry.kills?.indirect ?? 0,
-          teammate: entry.kills?.teammate ?? 0,
-          status: entry.status,
+          kills: kills.direct,
+          indirect: kills.indirect,
+          teammate: kills.teammate,
+          status: koStatus(graph, key),
         },
-      ],
-    );
-    return {
-      stats,
-      score:
-        side === 'side1'
-          ? game.controls.side1Score.value
-          : game.controls.side2Score.value,
-    };
+      ];
+    });
+
+    return { stats, score: score[side] };
   }
 }

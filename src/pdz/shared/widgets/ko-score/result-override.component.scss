@@ -1,0 +1,46 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: inline-flex;
+}
+
+.override {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: pdz.layout(stack);
+  width: 16rem;
+  padding: pdz.space(sm);
+  box-sizing: border-box;
+}
+
+.override__title {
+  @include pdz.text(label-strong);
+}
+
+.override__scores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: pdz.space(sm);
+  width: 100%;
+}
+
+.override__winner {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(2xs);
+  min-width: 0;
+  width: 100%;
+}
+
+.override__label {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(field-label);
+}
+
+.override__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -7,33 +7,22 @@
 .score {
   display: flex;
   flex-direction: column;
-  gap: pdz.space(md);
-}
-
-.score__games {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(md);
-}
-
-.score__note {
-  @include pdz.text(body-sm);
-  margin: 0;
-  color: pdz.color(on-surface-muted);
-}
-
-.score__error {
-  @include pdz.text(label, $family: false);
-  margin: 0;
-  color: pdz.color(danger);
+  gap: pdz.layout(stack);
 }
 
 .score__footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: pdz.space(sm);
-  padding-top: pdz.space(md);
-  border-top: 1px solid pdz.color(border-subtle);
+}
+
+.score__spacer {
+  flex: 1;
+}
+
+.score__error {
+  margin: 0;
+  color: pdz.color(danger);
+  @include pdz.text(body-sm);
 }

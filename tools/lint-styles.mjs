@@ -55,16 +55,13 @@ const DRAG_OBJECTS_AND_SLOTS = [
   "src/pdz/features/tier-lists/tier-list/tier-list-form/tier-list-form.component.scss",
   "src/pdz/features/tier-lists/tier-list/tier-list.component.scss",
   "src/pdz/features/league-zone/league-drafting/league-drafting.component.scss",
-];
-
-const OWNER_TEST_PAGES = [
-  "src/pdz/features/drafts/opponent-overview/opponent-score-v2/ko-graph.component.scss",
+  "src/pdz/shared/widgets/ko-score/ko-graph.component.scss",
 ];
 
 const GALLERY = ["src/pdz/core/debug/components/debug-components.component.scss"];
 
 const ALLOW_BY_RULE = {
-  "nested-box": new Set([...DRAG_OBJECTS_AND_SLOTS, ...OWNER_TEST_PAGES, ...GALLERY]),
+  "nested-box": new Set([...DRAG_OBJECTS_AND_SLOTS, ...GALLERY]),
   "raw-font-size": new Set([
     ...BESPOKE_DISPLAY,
     ...COORDINATED_BADGE,

@@ -30,12 +30,7 @@ const IMAGE_EDITORS = [
   "src/pdz/features/league-zone/dialogs/team-edit-dialog/",
 ];
 
-const OWNER_TEST_PAGES = [
-  "src/pdz/features/drafts/opponent-overview/opponent-score-v2/",
-];
-
 const ALLOW_BY_RULE = {
-  "secondary-button": [...OWNER_TEST_PAGES],
   "click-non-interactive": [...PRIMITIVE_SOURCES, ...POINTER_ENHANCEMENTS],
   "text-input-primitive": [...PRIMITIVE_SOURCES, ...INLINE_EDITORS],
   "logo-img": [...PRIMITIVE_SOURCES, ...IMAGE_EDITORS],

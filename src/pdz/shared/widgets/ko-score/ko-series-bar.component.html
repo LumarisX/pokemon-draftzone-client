@@ -1,0 +1,40 @@
+<div class="series">
+  <div class="series__row">
+    @for (side of sides; track side; let first = $first) {
+      @if (!first) {
+        <span class="series__tally" [attr.data-winner]="series().match.winner"
+          >{{ series().match.score.side1 }} –
+          {{ series().match.score.side2 }}</span
+        >
+      }
+      <span class="series__side" [attr.data-side]="side">
+        <span class="series__team">{{ sideNames()[side] }}</span>
+        <button
+          pdz-button
+          size="sm"
+          type="button"
+          icon="flag"
+          [color]="forfeited(side) ? 'danger' : 'neutral'"
+          [variant]="forfeited(side) ? 'filled' : 'outlined'"
+          [attr.aria-pressed]="forfeited(side)"
+          [attr.aria-label]="sideNames()[side] + ' forfeited'"
+          (click)="toggleForfeit(side)"
+        >
+          Forfeit
+        </button>
+      </span>
+    }
+    @if (showOverride()) {
+      <pdz-result-override
+        label="Match Result"
+        [sideNames]="sideNames()"
+        [auto]="series().auto"
+        [override]="state().matchOverride"
+        (overrideChange)="setOverride($event)"
+      />
+    }
+  </div>
+  @if (forfeitCaption(); as caption) {
+    <p class="series__caption">{{ caption }}</p>
+  }
+</div>

@@ -1,0 +1,69 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.series {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(2xs);
+}
+
+.series__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: pdz.space(xs) pdz.space(md);
+  min-width: 0;
+
+  pdz-result-override {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
+
+.series__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: pdz.space(2xs);
+  min-width: 0;
+  max-width: 100%;
+
+  &[data-side="side2"] {
+    align-items: flex-end;
+  }
+
+  @include pdz.respond-above(medium) {
+    flex-direction: row;
+    align-items: center;
+    gap: pdz.space(sm);
+
+    &[data-side="side2"] {
+      flex-direction: row-reverse;
+      align-items: center;
+    }
+  }
+}
+
+.series__team {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  @include pdz.text(card-title);
+}
+
+.series__tally {
+  @include pdz.text(title);
+  @include pdz.numeric;
+}
+
+.series__caption {
+  margin: 0;
+  text-align: center;
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}

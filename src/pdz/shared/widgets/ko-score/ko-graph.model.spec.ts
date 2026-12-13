@@ -158,7 +158,7 @@ describe('ko-graph model', () => {
     ]);
   });
 
-  it('turns arrows into stored KOs, leaving a self-KO without an attacker', () => {
+  it('turns arrows into stored KOs, a self KO naming the victim as attacker', () => {
     let graph = linkKo(emptyKoGraph(), a1, b1);
     graph = setKoNote(graph, b1, 'Earthquake');
     graph = linkKo(graph, a1, a2);
@@ -179,9 +179,20 @@ describe('ko-graph model', () => {
       },
       {
         victim: { team: 'b', pokemon: 'ironvaliant' },
+        attacker: { team: 'b', pokemon: 'ironvaliant' },
         indirect: true,
       },
     ]);
+  });
+
+  it('reads a stored KO with no attacker as unknown, not a self KO', () => {
+    const graph = koGraphFromStatuses(
+      [{ key: b1, status: 'fainted' }],
+      [{ victim: { team: 'b', pokemon: 'dragapult' }, indirect: false }],
+    );
+
+    expect(koState(graph, b1)).toBe('fainted');
+    expect(graph.edges).toEqual([]);
   });
 
   it('rebuilds the same arrows from stored KOs', () => {

@@ -1,110 +1,52 @@
-<form class="report" [formGroup]="form" (ngSubmit)="submit()">
-  <pdz-score-entry-match
-    [match]="match"
-    [games]="games"
-    [sideNames]="sideNames"
-    [viewerSide]="matchup().viewer.side"
-    [notes]="reportNotes"
-    notesLabel="Notes for the organizers (optional)"
-    notesPlaceholder="Anything the organizers should know…"
+<div class="report">
+  <pdz-ko-series-bar
+    [sideNames]="sideNames()"
+    [state]="state()"
+    (stateChange)="state.set($event)"
   />
 
-  @if (!isForfeit()) {
-    <div class="report__games">
-      @for (game of gameControls; track $index) {
-        <pdz-score-entry-game
-          [game]="game"
-          [sideNames]="sideNames"
-          [viewerSide]="matchup().viewer.side"
-          [label]="'Game ' + ($index + 1)"
-          [analyzing]="analyzingIndex() === $index"
-          [expectedRoster]="rosterSize"
-          [removable]="gameControls.length > 1"
-          [open]="isGameOpen($index)"
-          (openChange)="setGameOpen($index, $event)"
-          (analyze)="analyze($index)"
-          (remove)="removeGame($index)"
-        />
-      }
-    </div>
-
-    @if (analysisError()) {
-      <p class="report__error" role="alert">{{ analysisError() }}</p>
-    }
-
-    <pdz-disclosure
-      heading="Pokémon totals"
-      [open]="summaryOpen()"
-      (openChange)="toggleSummary()"
-    >
-      @if (summaryOpen()) {
-        <div class="report__summary-content">
-          @for (side of order(); track side) {
-            <div class="report__summary-team">
-              <span class="report__summary-team-title">{{
-                teamName(side)
-              }}</span>
-              @if (getPokemonSummary(side); as rows) {
-                @if (rows.length) {
-                  <table class="pdz-table" data-density="compact">
-                    <thead>
-                      <tr>
-                        <th>Pokémon</th>
-                        <th class="pdz-table__num">Kills</th>
-                        <th class="pdz-table__num">Deaths</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (summary of rows; track summary.key) {
-                        <tr>
-                          <td>{{ summary.name }}</td>
-                          <td class="pdz-table__num">{{ summary.kills }}</td>
-                          <td class="pdz-table__num">{{ summary.deaths }}</td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                } @else {
-                  <p class="report__summary-empty">No Pokémon reported yet.</p>
-                }
-              }
-            </div>
-          }
-        </div>
-      }
-    </pdz-disclosure>
+  @if (!state().forfeit) {
+    <pdz-ko-match-entry
+      [rosters]="rosters()"
+      [sideNames]="sideNames()"
+      [framed]="framed()"
+      [state]="state()"
+      [teamLinks]="pastes()"
+      (stateChange)="state.set($event)"
+      (teamLinksChange)="setPastes($event)"
+    />
   }
 
-  @if (saveError()) {
-    <p class="report__error" role="alert">{{ saveError() }}</p>
+  @if (showNotes()) {
+    <label pdz-field [label]="notesLabel()">
+      <textarea
+        pdz-input
+        rows="2"
+        maxlength="500"
+        [placeholder]="notesPlaceholder()"
+        [value]="notes()"
+        [attr.aria-invalid]="needsForfeitReason()"
+        (input)="notes.set($any($event.target).value)"
+      ></textarea>
+    </label>
+    @if (needsForfeitReason()) {
+      <p class="report__error">A forfeit needs an explanation before it can be sent.</p>
+    }
   }
 
   <div class="report__footer">
-    @if (!isForfeit()) {
-      <button
-        pdz-button
-        size="sm"
-        color="neutral"
-        variant="outlined"
-        icon="add"
-        (click)="addGame()"
-      >
-        Add Game
-      </button>
-
-      <span class="report__series">
-        {{ teamName(order()[0]) }} {{ seriesScore(order()[0]) }} –
-        {{ seriesScore(order()[1]) }} {{ teamName(order()[1]) }}
-      </span>
+    @if (saveError()) {
+      <p class="report__error" role="alert">{{ saveError() }}</p>
     }
-
+    <span class="report__spacer"></span>
     <button
       pdz-button
-      type="submit"
+      type="button"
       [loading]="saving()"
-      [disabled]="!canSubmit"
+      [disabled]="saving() || needsForfeitReason()"
+      (click)="submit()"
     >
       {{ saving() ? savingLabel() : submitLabel() }}
     </button>
   </div>
-</form>
+</div>

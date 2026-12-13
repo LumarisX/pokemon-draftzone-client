@@ -249,6 +249,9 @@
                   <ng-container [ngTemplateOutlet]="scoreTpl" />
                 }
                 <span class="face__status">{{ finalLabel() }}</span>
+                @if (m.forfeitReason) {
+                  <span class="face__note">“{{ m.forfeitReason }}”</span>
+                }
               }
             }
             @if (schedulingError(); as error) {

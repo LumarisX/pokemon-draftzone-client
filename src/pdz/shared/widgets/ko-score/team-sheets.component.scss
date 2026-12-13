@@ -22,9 +22,12 @@
 
 .sheet__head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: pdz.space(sm);
+  flex-direction: column;
+  gap: pdz.space(2xs);
+
+  &:empty {
+    display: none;
+  }
 }
 
 .sheet__name {
@@ -35,13 +38,22 @@
   white-space: nowrap;
   color: pdz.color(on-surface);
   @include pdz.text(card-title);
+
+  @include pdz.respond-above(medium) {
+    display: none;
+  }
 }
 
 .sheet__count {
-  flex: 0 0 auto;
   color: pdz.color(on-surface-muted);
   @include pdz.text(meta);
   @include pdz.numeric;
+}
+
+.sheet[data-side="side2"] .sheet__count {
+  @include pdz.respond-above(medium) {
+    text-align: end;
+  }
 }
 
 .sheet__picker {

@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import {
-  FormBuilder,
   FormControl,
   FormsModule,
   ReactiveFormsModule,
@@ -149,14 +148,16 @@ import {
   TeamLogoComponent,
   TeamLogoSize,
 } from '@pdz/shared/images/team-logo/team-logo.component';
-import { ScoreEntryGameComponent } from '@pdz/shared/widgets/score-entry/score-entry-game.component';
-import { ScoreEntryMatchComponent } from '@pdz/shared/widgets/score-entry/score-entry-match.component';
+import { KoSide } from '@pdz/shared/widgets/ko-score/ko-graph.model';
+import { KoMatchState, koMatchState } from '@pdz/shared/widgets/ko-score/ko-match';
+import { KoMatchEntryComponent } from '@pdz/shared/widgets/ko-score/ko-match-entry.component';
+import { KoSeriesBarComponent } from '@pdz/shared/widgets/ko-score/ko-series-bar.component';
 import { confirmScoreEntry } from '@pdz/shared/widgets/score-entry/score-entry-warnings-dialog.component';
 import {
-  buildGameEntry,
-  buildMatchEntry,
-} from '@pdz/shared/widgets/score-entry/score-entry.form';
-import { ScoreEntrySide } from '@pdz/shared/widgets/score-entry/score-entry.model';
+  LAB_ROSTERS,
+  LAB_SIDE_NAMES,
+  singlesSample,
+} from '../ko-lab/ko-lab.fixtures';
 import { CountdownComponent } from '@pdz/shared/time/countdown/countdown.component';
 import { DiscordTimestampComponent } from '@pdz/shared/time/discord-timestamp/discord-timestamp.component';
 import { TimeConverterComponent } from '@pdz/shared/time/time-converter/time-converter.component';
@@ -277,8 +278,8 @@ const MODE_ATTR = 'pdz-theme-mode';
     TeamComponent,
     PokemonComponent,
     MatchupComponent,
-    ScoreEntryGameComponent,
-    ScoreEntryMatchComponent,
+    KoMatchEntryComponent,
+    KoSeriesBarComponent,
     CountdownComponent,
     DiscordTimestampComponent,
     TimeConverterComponent,
@@ -1075,47 +1076,25 @@ export class DebugComponentsComponent {
 
   readonly tooltipDialogOpen = signal(false);
 
-  readonly scoreEntrySideNames: Record<ScoreEntrySide, string> = {
-    side1: 'Alolan Exiles',
-    side2: 'Rocket Grunts',
-  };
+  readonly koSideNames = LAB_SIDE_NAMES;
 
-  readonly scoreEntryGame = buildGameEntry(
-    inject(FormBuilder),
-    {
-      side1: ['charizard', 'greninja', 'garchomp'],
-      side2: ['gengar', 'snorlax', 'dragapult'],
-    },
-    {
-      link: 'replay.pokemonshowdown.com/gen9draft-2200000001',
-      winner: 'side1',
-      side1: {
-        charizard: { kills: { direct: 2 }, status: 'survived' },
-        greninja: { kills: { indirect: 1 }, status: 'fainted' },
-        garchomp: { status: 'brought' },
-      },
-      side2: {
-        gengar: { kills: { direct: 1 }, status: 'fainted' },
-        snorlax: { status: 'fainted' },
-      },
-    },
-  );
+  readonly koRosters = LAB_ROSTERS;
 
-  readonly scoreEntryMatch = buildMatchEntry(inject(FormBuilder), {
-    side1Paste: 'pokepast.es/alolan-exiles',
-    winner: 'side1',
+  readonly koTeamLinks = signal<Record<KoSide, string> | null>({
+    side1: '',
+    side2: '',
   });
-
-  readonly scoreEntryNotes = new FormControl('', { nonNullable: true });
+  readonly koState = signal<KoMatchState>(
+    koMatchState(singlesSample().sheets, singlesSample().games),
+  );
 
   openScoreEntryChecks(): void {
     confirmScoreEntry(this.dialogs, [
       {
         where: 'Game 2',
         messages: [
-          'No winner is picked.',
-          'Alolan Exiles brought 5 of 6 Pokemon.',
-          'Alolan Exiles is credited with 2 KOs but Rocket Grunts lost 4 Pokemon.',
+          'Alolan Exiles played 4 Pokémon, Rocket Grunts played 3.',
+          '2 fainted Pokémon have no KO arrow.',
         ],
       },
       {

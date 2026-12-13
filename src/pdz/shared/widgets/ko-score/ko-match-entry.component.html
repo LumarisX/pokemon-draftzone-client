@@ -1,0 +1,140 @@
+<div class="entry" [class.entry--flat]="!framed()">
+  @if (framed()) {
+    <pdz-card>
+      <ng-container *ngTemplateOutlet="sheetsPart" />
+    </pdz-card>
+    <pdz-card>
+      <ng-container *ngTemplateOutlet="gamesPart" />
+    </pdz-card>
+  } @else {
+    <div class="entry__part">
+      <ng-container *ngTemplateOutlet="sheetsPart" />
+    </div>
+    <div class="entry__part">
+      <ng-container *ngTemplateOutlet="gamesPart" />
+    </div>
+  }
+</div>
+
+<ng-template #sheetsPart>
+  <pdz-team-sheets
+    editing
+    [rosters]="rosters()"
+    [sideNames]="sideNames()"
+    [sheets]="state().sheets"
+    [links]="teamLinks()"
+    (sheetsChange)="setSheets($event)"
+    (linksChange)="teamLinks.set($event)"
+  />
+</ng-template>
+
+<ng-template #gamesPart>
+    <div class="entry__body">
+      <div class="entry__bar">
+        @if (bestOf() !== 1) {
+          <div class="games" role="tablist" aria-label="Games">
+            @for (entry of series().games; track entry.index) {
+              <button
+                type="button"
+                class="games__tab"
+                role="tab"
+                [attr.data-winner]="entry.winner"
+                [class.games__tab--active]="entry.index === active()"
+                [attr.aria-selected]="entry.index === active()"
+                (click)="pick(entry.index)"
+              >
+                <span class="games__label">Game {{ entry.index + 1 }}</span>
+                @if (entry.winner || entry.overridden) {
+                  <span class="games__score"
+                    >{{ entry.score.side1 }} – {{ entry.score.side2 }}</span
+                  >
+                }
+                @if (entry.overridden) {
+                  <pdz-icon name="tune" [size]="12" aria-label="Overridden" />
+                }
+              </button>
+            }
+            @if (bestOf() === null) {
+              <button
+                pdz-button
+                size="sm"
+                variant="ghost"
+                color="neutral"
+                icon="add"
+                type="button"
+                (click)="addGame()"
+              >
+                Add Game
+              </button>
+            }
+          </div>
+        }
+
+        <div class="entry__game-tools">
+          <input
+            pdz-input
+            size="sm"
+            class="entry__link"
+            type="url"
+            spellcheck="false"
+            placeholder="Replay link"
+            aria-label="Replay link"
+            [value]="state().links[active()]"
+            (input)="setLink($any($event.target).value)"
+          />
+          <button
+            pdz-button
+            size="sm"
+            variant="tonal"
+            color="neutral"
+            icon="auto_fix_high"
+            type="button"
+            [loading]="analyzing() !== null"
+            [disabled]="analyzing() !== null"
+            (click)="analyze()"
+          >
+            Analyze
+          </button>
+          <pdz-result-override
+            [label]="gameLabel()"
+            [sideNames]="sideNames()"
+            [auto]="game().auto"
+            [override]="state().gameOverrides[active()]"
+            (overrideChange)="setGameOverride($event)"
+          />
+          @if (bestOf() === null && series().games.length > 1) {
+            <button
+              pdz-button
+              iconOnly
+              size="xs"
+              variant="ghost"
+              color="danger"
+              type="button"
+              [attr.aria-label]="'Remove Game ' + (active() + 1)"
+              (click)="removeGame()"
+            >
+              <pdz-icon name="delete" [size]="16" />
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (analysisError()) {
+        <p class="entry__error" role="alert">{{ analysisError() }}</p>
+      } @else if (analysisNote()) {
+        <p class="entry__note">{{ analysisNote() }}</p>
+      } @else if (usesClassicKills()) {
+        <p class="entry__note">Old KO counts stay until you draw an arrow.</p>
+      }
+
+      @for (current of [game()]; track current.index) {
+        <pdz-ko-graph
+          [mode]="mode()"
+          [sheets]="sheetRosters()"
+          [sideNames]="sideNames()"
+          [graph]="graph()"
+          (graphChange)="setGraph($event)"
+        />
+      }
+    </div>
+</ng-template>

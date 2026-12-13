@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   OnInit,
@@ -9,329 +10,145 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  FormArray,
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-} from '@angular/forms';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
-import { ReplayService } from '@pdz/features/tools/replay_analyzer/replay.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { getNameByPid } from '@pdz/shared/data/namedex';
-import { DisclosureComponent } from '@pdz/shared/layout/disclosure/disclosure.component';
-import {
-  MatchupDetail,
-  MatchupReportPayload,
-  MatchupSideKey,
-} from '../league-matchup.model';
-import { ScoreEntryGameComponent } from '@pdz/shared/widgets/score-entry/score-entry-game.component';
-import { ScoreEntryMatchComponent } from '@pdz/shared/widgets/score-entry/score-entry-match.component';
-import { confirmScoreEntry } from '@pdz/shared/widgets/score-entry/score-entry-warnings-dialog.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
+import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
+import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
+import { KoSide } from '@pdz/shared/widgets/ko-score/ko-graph.model';
 import {
-  applyReplayToGame,
-  buildGameEntry,
-  buildMatchEntry,
-  carriedRosterSeed,
-  forfeitNeedsReason,
-  gameWinner,
-  isGameEmpty,
-  isMatchForfeit,
-  matchForfeitedBy,
-  matchScoreOf,
-  resolvedMatchWinner,
-  rosterEntries,
-  rosterPayload,
-  scoreEntryWarnings,
-} from '@pdz/shared/widgets/score-entry/score-entry.form';
+  KoMatchState,
+  koMatchState,
+  koMatchWarnings,
+} from '@pdz/shared/widgets/ko-score/ko-match';
+import { KoMatchEntryComponent } from '@pdz/shared/widgets/ko-score/ko-match-entry.component';
+import { KoSeriesBarComponent } from '@pdz/shared/widgets/ko-score/ko-series-bar.component';
+import { confirmScoreEntry } from '@pdz/shared/widgets/score-entry/score-entry-warnings-dialog.component';
+import { MatchupDetail } from '../league-matchup.model';
 import {
-  ScoreEntryGameForm,
-  ScoreEntryMatchForm,
-  ScoreEntrySide,
-  ScoreEntryWarningGroup,
-  scoreEntryOrder,
-  toReplayLink,
-} from '@pdz/shared/widgets/score-entry/score-entry.model';
-import { toRosterEntries } from '@pdz/shared/widgets/score-entry/score-entry.replay';
+  koReportPayload,
+  koReportSeed,
+  koRosters,
+  koSideMap,
+  koSideNames,
+} from './matchup-report.ko';
 
-type MatchupPokemonSummary = {
-  key: string;
-  name: string;
-  kills: number;
-  deaths: number;
-};
-
-const ROSTER_SIZE = 6;
+const SHEET_SIZE = 6;
 
 @Component({
   selector: 'pdz-matchup-report',
   imports: [
-    ReactiveFormsModule,
     ButtonComponent,
-    DisclosureComponent,
-    ScoreEntryGameComponent,
-    ScoreEntryMatchComponent,
+    FieldComponent,
+    InputDirective,
+    KoMatchEntryComponent,
+    KoSeriesBarComponent,
   ],
   templateUrl: './matchup-report.component.html',
   styleUrl: './matchup-report.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MatchupReportComponent implements OnInit {
   readonly matchup = input.required<MatchupDetail>();
   readonly matchupSlug = input.required<string>();
+  readonly framed = input(true);
 
   readonly submitted = output<void>();
 
-  private fb = inject(FormBuilder);
-  private leagueService = inject(LeagueZoneService);
-  private replayService = inject(ReplayService);
-  private dialogs = inject(DialogService);
-  private destroyRef = inject(DestroyRef);
+  private readonly leagueService = inject(LeagueZoneService);
+  private readonly dialogs = inject(DialogService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  form!: FormGroup<{
-    match: ScoreEntryMatchForm;
-    games: FormArray<ScoreEntryGameForm>;
-    notes: FormControl<string>;
-  }>;
-
-  saving = signal(false);
-  saveError = signal<string | null>(null);
-  analyzingIndex = signal<number | null>(null);
-  analysisError = signal<string | null>(null);
-  summaryOpen = signal(false);
-  openGames = signal<number[]>([0]);
-
-  readonly order = computed(() =>
-    scoreEntryOrder(this.matchup().viewer.side),
+  protected readonly state = signal<KoMatchState>(
+    koMatchState({ side1: [], side2: [] }, []),
   );
-  readonly rosterSize = ROSTER_SIZE;
+  protected readonly pastes = signal<Record<KoSide, string>>({
+    side1: '',
+    side2: '',
+  });
+  protected readonly notes = signal('');
+  protected readonly saving = signal(false);
+  protected readonly saveError = signal<string | null>(null);
 
-  readonly recordsDirectly = computed(() => this.matchup().viewer.isOrganizer);
-
-  readonly submitLabel = computed(() =>
-    this.recordsDirectly() ? 'Record result' : 'Submit for review',
+  private readonly sideMap = computed(() =>
+    koSideMap(this.matchup().viewer.side),
   );
 
-  readonly savingLabel = computed(() =>
+  protected readonly rosters = computed(() =>
+    koRosters(this.matchup(), this.sideMap()),
+  );
+
+  protected readonly sideNames = computed(() =>
+    koSideNames(this.matchup(), this.sideMap()),
+  );
+
+  protected readonly recordsDirectly = computed(
+    () => this.matchup().viewer.isOrganizer,
+  );
+
+  protected readonly submitLabel = computed(() =>
+    this.recordsDirectly() ? 'Record Result' : 'Submit for Review',
+  );
+
+  protected readonly savingLabel = computed(() =>
     this.recordsDirectly() ? 'Saving…' : 'Sending…',
   );
 
-  toggleSummary(): void {
-    this.summaryOpen.update((open) => !open);
-  }
+  protected readonly showNotes = computed(
+    () => !this.recordsDirectly() || !!this.state().forfeit,
+  );
+
+  protected readonly notesLabel = computed(() =>
+    !this.state().forfeit
+      ? 'Notes for the organizers (optional)'
+      : this.recordsDirectly()
+        ? 'Why did this end in a forfeit? (optional)'
+        : 'Why did this end in a forfeit? (required)',
+  );
+
+  protected readonly notesPlaceholder = computed(() =>
+    this.state().forfeit
+      ? 'Both coaches and the organizers see this.'
+      : 'Anything the organizers should know…',
+  );
+
+  protected readonly needsForfeitReason = computed(
+    () =>
+      !this.recordsDirectly() &&
+      !!this.state().forfeit &&
+      !this.notes().trim(),
+  );
 
   ngOnInit(): void {
-    const matchup = this.matchup();
-    const report = matchup.report;
-    const seed = report?.matches.length ? report.matches : matchup.matches;
+    const seed = koReportSeed(this.matchup(), this.sideMap());
+    this.state.set(seed.state);
+    this.pastes.set(seed.pastes);
+    this.notes.set(seed.notes);
+  }
 
-    this.form = this.fb.group({
-      match: buildMatchEntry(this.fb, {
-        side1Paste: report?.side1Paste ?? matchup.team1.paste ?? '',
-        side2Paste: report?.side2Paste ?? matchup.team2.paste ?? '',
-        score: report ? [report.score.team1, report.score.team2] : null,
-        winner:
-          report?.winner === 'side1' || report?.winner === 'side2'
-            ? report.winner
-            : null,
-        forfeit: this.seedForfeit(),
-      }),
-      games: this.fb.array(
-        seed.length
-          ? seed.map((game) =>
-              this.buildGame({
-                link: game.link,
-                winner: game.team1.winner
-                  ? 'side1'
-                  : game.team2.winner
-                    ? 'side2'
-                    : null,
-                side1Score: game.team1.score,
-                side2Score: game.team2.score,
-                side1: game.team1.team,
-                side2: game.team2.team,
-              }),
-            )
-          : [this.buildGame()],
-      ),
-      notes: this.fb.control(report?.notes ?? '', { nonNullable: true }),
+  protected setPastes(pastes: Record<KoSide, string> | null): void {
+    if (pastes) this.pastes.set(pastes);
+  }
+
+  protected async submit(): Promise<void> {
+    if (this.saving() || this.needsForfeitReason()) return;
+    const warnings = koMatchWarnings(this.state(), this.sideNames(), {
+      expectedSheet: SHEET_SIZE,
     });
-  }
-
-  private seedForfeit(): 'side1' | 'side2' | 'both' | null {
-    const report = this.matchup().report;
-    if (!report?.forfeit) return null;
-    if (report.winner === 'side1') return 'side2';
-    if (report.winner === 'side2') return 'side1';
-    return 'both';
-  }
-
-  get match(): ScoreEntryMatchForm {
-    return this.form.controls.match;
-  }
-
-  get games(): FormArray<ScoreEntryGameForm> {
-    return this.form.controls.games;
-  }
-
-  get gameControls(): ScoreEntryGameForm[] {
-    return this.games.controls;
-  }
-
-  get notesControl(): FormControl<string> {
-    return this.form.controls.notes;
-  }
-
-  get reportNotes(): FormControl<string> | null {
-    return this.recordsDirectly() ? null : this.notesControl;
-  }
-
-  nameOf(id: string): string {
-    return getNameByPid(id);
-  }
-
-  teamName(side: ScoreEntrySide): string {
-    return side === 'side1'
-      ? this.matchup().team1.name
-      : this.matchup().team2.name;
-  }
-
-  get sideNames(): Record<ScoreEntrySide, string> {
-    return { side1: this.teamName('side1'), side2: this.teamName('side2') };
-  }
-
-  isForfeit(): boolean {
-    return isMatchForfeit(this.match);
-  }
-
-  addGame(): void {
-    const previous = this.gameControls[this.gameControls.length - 1];
-    this.games.push(
-      this.buildGame(previous ? carriedRosterSeed(previous) : undefined),
-    );
-    this.openGames.set([this.games.length - 1]);
-  }
-
-  removeGame(index: number): void {
-    this.games.removeAt(index);
-    if (!this.games.length) this.games.push(this.buildGame());
-    this.openGames.update((open) =>
-      open.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i)),
-    );
-  }
-
-  isGameOpen(index: number): boolean {
-    return this.openGames().includes(index);
-  }
-
-  setGameOpen(index: number, open: boolean): void {
-    this.openGames.update((current) =>
-      open
-        ? [...new Set([...current, index])]
-        : current.filter((i) => i !== index),
-    );
-  }
-
-  seriesScore(side: ScoreEntrySide): number {
-    return matchScoreOf(this.match, this.gameControls, side);
-  }
-
-  getPokemonSummary(side: ScoreEntrySide): MatchupPokemonSummary[] {
-    const totals = new Map<string, MatchupPokemonSummary>();
-
-    this.gameControls.forEach((game) => {
-      rosterEntries(game, side).forEach((entry) => {
-        const { id, status, direct, indirect } = entry.getRawValue();
-        if (!status) return;
-        const existing = totals.get(id) ?? {
-          key: id,
-          name: this.nameOf(id),
-          kills: 0,
-          deaths: 0,
-        };
-        existing.kills += direct + indirect;
-        existing.deaths += status === 'fainted' ? 1 : 0;
-        totals.set(id, existing);
-      });
-    });
-
-    return [...totals.values()].sort((a, b) => {
-      if (b.kills !== a.kills) return b.kills - a.kills;
-      if (a.deaths !== b.deaths) return a.deaths - b.deaths;
-      return a.name.localeCompare(b.name);
-    });
-  }
-
-  get playedGames(): ScoreEntryGameForm[] {
-    if (this.isForfeit()) return [];
-    return this.gameControls.filter((game) => !isGameEmpty(game));
-  }
-
-  get needsForfeitReason(): boolean {
-    return forfeitNeedsReason(this.match, this.reportNotes);
-  }
-
-  get canSubmit(): boolean {
-    if (this.saving()) return false;
-    return !this.needsForfeitReason;
-  }
-
-  analyze(index: number): void {
-    const game = this.gameControls[index];
-    const url = game.controls.link.value.trim();
-    if (this.analyzingIndex() !== null) return;
-
-    this.analyzingIndex.set(index);
-    this.analysisError.set(null);
-
-    this.replayService
-      .analyzeReplayV2(url)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => {
-          const applied = applyReplayToGame(game, data.analysis.players, {
-            side1: toRosterEntries(this.matchup().team1.draft),
-            side2: toRosterEntries(this.matchup().team2.draft),
-          });
-          if (!applied) {
-            this.analysisError.set('That replay does not have two players.');
-          }
-          this.analyzingIndex.set(null);
-        },
-        error: (error) => {
-          this.analyzingIndex.set(null);
-          this.analysisError.set(
-            error?.message || 'Could not read that replay.',
-          );
-        },
-      });
-  }
-
-  warnings(): ScoreEntryWarningGroup[] {
-    return scoreEntryWarnings(this.match, this.gameControls, {
-      sideNames: this.sideNames,
-      expectedRoster: this.rosterSize,
-    });
-  }
-
-  async submit(): Promise<void> {
-    if (!this.canSubmit) return;
-    if (
-      !(await confirmScoreEntry(
-        this.dialogs,
-        this.warnings(),
-        'Submit anyway',
-      ))
-    )
+    if (!(await confirmScoreEntry(this.dialogs, warnings, 'Submit anyway')))
       return;
 
     this.saving.set(true);
     this.saveError.set(null);
 
+    const payload = koReportPayload(this.state(), this.sideMap(), {
+      pastes: this.pastes(),
+      notes: this.showNotes() ? this.notes() : undefined,
+    });
+
     this.leagueService
-      .submitMatchupReport(this.matchupSlug(), this.buildPayload())
+      .submitMatchupReport(this.matchupSlug(), payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
@@ -345,47 +162,5 @@ export class MatchupReportComponent implements OnInit {
           );
         },
       });
-  }
-
-  private buildPayload(): MatchupReportPayload {
-    const forfeit = matchForfeitedBy(this.match);
-    const winner = resolvedMatchWinner(this.match, this.gameControls);
-
-    const matches = this.playedGames.map((game) => ({
-      link: toReplayLink(game.controls.link.value),
-      winner: (gameWinner(game) ?? 'draw') as MatchupSideKey | 'draw',
-      team1: {
-        score: game.controls.side1Score.value,
-        pokemon: rosterPayload(game, 'side1'),
-      },
-      team2: {
-        score: game.controls.side2Score.value,
-        pokemon: rosterPayload(game, 'side2'),
-      },
-    }));
-
-    return {
-      score: {
-        team1: this.seriesScore('side1'),
-        team2: this.seriesScore('side2'),
-      },
-      winner: winner ?? 'draw',
-      ...(forfeit ? { forfeit: true } : {}),
-      matches,
-      notes: this.reportNotes?.value.trim() || undefined,
-      side1Paste: this.match.controls.side1Paste.value.trim() || undefined,
-      side2Paste: this.match.controls.side2Paste.value.trim() || undefined,
-    };
-  }
-
-  private buildGame(seed?: Parameters<typeof buildGameEntry>[2]) {
-    return buildGameEntry(
-      this.fb,
-      {
-        side1: this.matchup().team1.draft.map((pokemon) => pokemon.id),
-        side2: this.matchup().team2.draft.map((pokemon) => pokemon.id),
-      },
-      seed,
-    );
   }
 }

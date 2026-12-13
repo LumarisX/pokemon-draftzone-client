@@ -1,81 +1,50 @@
 <pdz-page type="detail">
-@if (form && matchup) {
-  <form class="score" [formGroup]="form" (ngSubmit)="submit()">
-    <pdz-page-header
-      compact
-      backLabel="Back to Draft"
-      [title]="teamName('side1') + ' vs ' + teamName('side2')"
-      [backLink]="draftPage"
-    >
-      <button
-        pdz-page-header-actions
-        pdz-button
-        type="submit"
-        [loading]="saving()"
-      >
-        Save Result
-      </button>
-    </pdz-page-header>
+  @if (matchup()) {
+    <div class="score">
+      <pdz-page-header
+        compact
+        backLabel="Back to Draft"
+        [title]="sideNames().side1 + ' vs ' + sideNames().side2"
+        [backLink]="draftPage"
+      />
 
-    <pdz-score-entry-match
-      [match]="match"
-      [games]="games"
-      [sideNames]="sideNames"
-    />
+      <pdz-ko-series-bar
+        [sideNames]="sideNames()"
+        [state]="state()"
+        (stateChange)="state.set($event)"
+      />
 
-    @if (!isForfeit()) {
-      @if (hasKoMap) {
-        <p class="score__note">
-          Some games were entered on the KO map. Their arrows are kept if you
-          save without changing who was brought, who fainted or the KO counts.
-        </p>
+      @if (!state().forfeit) {
+        <pdz-ko-match-entry
+          [rosters]="rosters()"
+          [sideNames]="sideNames()"
+          [state]="state()"
+          [teamLinks]="pastes()"
+          (stateChange)="state.set($event)"
+          (teamLinksChange)="setPastes($event)"
+        />
       }
-      <div class="score__games">
-        @for (game of gameControls; track $index) {
-          <pdz-score-entry-game
-            [game]="game"
-            [sideNames]="sideNames"
-            [pokedex]="pokedex"
-            [label]="'Game ' + ($index + 1)"
-            [analyzing]="analyzingIndex() === $index"
-            [removable]="gameControls.length > 1"
-            [open]="isGameOpen($index)"
-            (openChange)="setGameOpen($index, $event)"
-            (analyze)="analyze($index)"
-            (remove)="removeGame($index)"
-          />
+
+      <div class="score__footer">
+        @if (saveError()) {
+          <p class="score__error" role="alert">{{ saveError() }}</p>
         }
-      </div>
-
-      @if (analysisError()) {
-        <p class="score__error">{{ analysisError() }}</p>
-      }
-    }
-    @if (saveError()) {
-      <p class="score__error">{{ saveError() }}</p>
-    }
-
-    <div class="score__footer">
-      @if (!isForfeit()) {
-        <button
-          pdz-button
-          size="sm"
-          color="neutral"
-          variant="outlined"
-          type="button"
-          (click)="addGame()"
-        >
-          <pdz-icon name="add" [size]="16"></pdz-icon>
-          <span>Add game</span>
+        <span class="score__spacer"></span>
+        <button pdz-button [loading]="saving()" (click)="submit()">
+          {{ saving() ? "Saving…" : "Save Result" }}
         </button>
-      }
-
-      <button pdz-button type="submit" [loading]="saving()">
-        {{ saving() ? "Saving…" : "Submit" }}
-      </button>
+      </div>
     </div>
-  </form>
-} @else {
-  <pdz-skeleton-layout layout="form" />
-}
+  } @else if (loadFailed()) {
+    <pdz-empty-state
+      bordered
+      kind="error"
+      heading="Could not load this match"
+      message="The match did not come back from the server."
+      retry="event"
+      (retried)="fetch()"
+    />
+  } @else {
+    <pdz-skeleton-layout layout="form" />
+  }
 </pdz-page>

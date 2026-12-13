@@ -81,7 +81,8 @@ export function koGraphFromReplay(
         ? lookup.get(`${attackerSide}:${ko.attacker.id}`)
         : undefined;
 
-    const from = ko.self || !attacker ? victim : attacker;
+    const from = ko.self ? victim : attacker;
+    if (!from) continue;
     if (from !== victim && !koIsPlaying(states[from] ?? 'back')) {
       states[from] = 'played';
     }
@@ -104,7 +105,7 @@ export function koGraphFromReplay(
       : players[order.side2 - 1].win
         ? 'side2'
         : null,
-    attributed: wires.filter((edge) => edge.from !== edge.to).length,
+    attributed: wires.length,
     total: kos.length,
   };
 }

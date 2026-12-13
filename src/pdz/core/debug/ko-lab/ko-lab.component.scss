@@ -1,0 +1,48 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.lab {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(section-gap);
+}
+
+.lab__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(sm) pdz.space(md);
+}
+
+.lab__report {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+}
+
+.lab__links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: pdz.space(sm) pdz.space(md);
+}
+
+.lab__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+}
+
+.lab__error {
+  margin: 0;
+  color: pdz.color(danger);
+  @include pdz.text(body-sm);
+}
+
+.lab__spacer {
+  flex: 1;
+}

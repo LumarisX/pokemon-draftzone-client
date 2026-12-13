@@ -1,12 +1,31 @@
 <div class="sheets">
   @for (side of sides; track side) {
-    <section class="sheet" [attr.data-side]="side">
-      <header class="sheet__head">
-        <h3 class="sheet__name">{{ sideNames()[side] }}</h3>
-        <span class="sheet__count"
-          >{{ sheets()[side].length }} of {{ max }}</span
-        >
-      </header>
+    <section
+      class="sheet"
+      [attr.data-side]="side"
+      [attr.aria-label]="sideNames()[side]"
+    >
+      <h3 class="sheet__name">{{ sideNames()[side] }}</h3>
+
+      <div class="sheet__head">
+        @if (links(); as current) {
+          <input
+            pdz-input
+            size="sm"
+            type="url"
+            spellcheck="false"
+            placeholder="Team link"
+            [attr.aria-label]="sideNames()[side] + ' team link'"
+            [value]="current[side]"
+            (input)="setLink(side, $any($event.target).value)"
+          />
+        }
+        @if (editing()) {
+          <span class="sheet__count"
+            >{{ sheets()[side].length }} of {{ max }} selected</span
+          >
+        }
+      </div>
 
       @if (editing()) {
         <ul class="sheet__picker">

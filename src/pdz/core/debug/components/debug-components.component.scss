@@ -370,6 +370,18 @@
   flex-wrap: wrap;
 }
 
+.menus__context {
+  position: absolute;
+}
+
+.menus__target {
+  padding: pdz.space(md) pdz.space(lg);
+  border-radius: pdz.shape(corner-sm);
+  background-color: pdz.color(inset);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
 .skeletons {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));

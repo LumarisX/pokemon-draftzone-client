@@ -1,0 +1,460 @@
+<div class="graph">
+  <div class="graph__bar">
+    <p class="graph__hint">
+      @switch (mode()) {
+        @case ("attacker") {
+          Tap an attacker, then the Pokémon it knocked out.
+        }
+        @case ("victim") {
+          Tap a Pokémon that fainted to pick who knocked it out.
+        }
+        @default {
+          Drag the attacker onto the Pokémon it knocked out. Right-click for
+          more.
+        }
+      }
+    </p>
+    <button
+      pdz-button
+      size="xs"
+      variant="ghost"
+      color="neutral"
+      type="button"
+      (click)="clear()"
+    >
+      <pdz-icon name="restart_alt" [size]="14" />
+      <span>Reset</span>
+    </button>
+  </div>
+
+  <div
+    class="board"
+    #board
+    [class.board--dragging]="dragSource() !== null"
+    [class.board--tap]="mode() !== 'drag'"
+    [class.board--arming]="mode() === 'attacker' && selected() !== null"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerCancel()"
+  >
+    @for (side of sides; track side) {
+      <div
+        class="column"
+        role="group"
+        [attr.data-side]="side"
+        [attr.aria-label]="sideNames()[side]"
+      >
+        @if (!nodes()[side].length) {
+          <p class="column__empty">No Pokémon selected.</p>
+        }
+
+        @if (tray()[side].length) {
+          <div class="tray">
+            <div class="tray__head">
+              <span class="tray__label">On Bench</span>
+              <button
+                pdz-button
+                size="xs"
+                variant="ghost"
+                color="neutral"
+                type="button"
+                (click)="fill(side)"
+              >
+                All Played
+              </button>
+            </div>
+            <div class="tray__list">
+              @for (node of tray()[side]; track node.key) {
+                <div
+                  class="tray__mon"
+                  #monCard
+                  role="button"
+                  tabindex="0"
+                  [attr.data-ko-key]="node.key"
+                  [attr.data-ko-side]="side"
+                  [attr.aria-label]="node.label + ': ' + stateLabels[node.state]"
+                  [pdzTooltip]="node.label"
+                  [class.tray__mon--source]="dragSource() === node.key"
+                  [class.tray__mon--target]="dragTarget() === node.key"
+                  (pointerdown)="onPointerDown($event, node.key)"
+                  (contextmenu)="onContextMenu($event, { kind: 'card', key: node.key })"
+                  (click)="onCardClick(node.key)"
+                  (keydown)="onCardKey($event, node.key)"
+                >
+                  <pdz-sprite
+                    size="sm"
+                    [pokemon]="node.pokemon"
+                    [flipped]="side === 'side1'"
+                    [disabled]="true"
+                    [showFormes]="false"
+                  />
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="column__list">
+          @for (node of lineup()[side]; track node.key) {
+            <div
+              class="mon"
+              #monCard
+              role="button"
+              tabindex="0"
+              [attr.data-ko-key]="node.key"
+              [attr.data-ko-side]="side"
+              [attr.data-state]="node.state"
+              [attr.aria-label]="node.label + ': ' + stateLabels[node.state]"
+              [class.mon--source]="dragSource() === node.key"
+              [class.mon--target]="dragTarget() === node.key"
+              [class.mon--selected]="selected() === node.key"
+              [attr.aria-pressed]="mode() === 'drag' ? null : selected() === node.key"
+              (pointerdown)="onPointerDown($event, node.key)"
+              (contextmenu)="onContextMenu($event, { kind: 'card', key: node.key })"
+              (click)="onCardClick(node.key)"
+              (keydown)="onCardKey($event, node.key)"
+            >
+              <pdz-sprite
+                class="mon__sprite"
+                size="sm"
+                [pokemon]="node.pokemon"
+                [flipped]="side === 'side1'"
+                [state]="node.state === 'fainted' ? 'fainted' : null"
+                [showFormes]="false"
+              />
+
+              <div class="mon__body">
+                <span class="mon__name">{{ node.label }}</span>
+                <span class="mon__state">{{ stateLabels[node.state] }}</span>
+              </div>
+
+              @if (node.kos) {
+                <span class="mon__kos" [attr.aria-label]="node.kos + ' KOs'">{{
+                  node.kos
+                }}</span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <svg class="wires" aria-hidden="true">
+      <defs>
+        @for (tone of tones; track tone) {
+          <marker
+            [attr.id]="markerSuffix + '-' + tone"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto"
+          >
+            <path
+              class="wires__head"
+              [attr.data-tone]="tone"
+              d="M0,0 L10,5 L0,10 z"
+            />
+          </marker>
+        }
+      </defs>
+
+      @for (wire of wires(); track wire.to) {
+        <path
+          class="wires__hit"
+          [attr.d]="wire.d"
+          (pointerenter)="hover(wire.to)"
+          (pointerleave)="unhover()"
+          (pointerdown)="startPress($event, { kind: 'wire', key: wire.to })"
+          (contextmenu)="onContextMenu($event, { kind: 'wire', key: wire.to })"
+          (click)="onWireClick(wire.to)"
+        ></path>
+        <path
+          class="wires__line"
+          [attr.d]="wire.d"
+          [attr.data-tone]="wire.tone"
+          [attr.marker-end]="markerFor(wire)"
+          [class.wires__line--indirect]="wire.indirect"
+          [class.wires__line--active]="
+            hovered() === wire.to || editing() === wire.to
+          "
+        ></path>
+      }
+
+      @if (dragLine(); as line) {
+        <path
+          class="wires__drag"
+          [attr.d]="line"
+          [attr.marker-end]="'url(#' + markerSuffix + '-self)'"
+        ></path>
+      }
+    </svg>
+
+    <div class="chips">
+      @for (wire of wires(); track wire.to) {
+        <div
+          class="chip"
+          [class.chip--active]="hovered() === wire.to || editing() === wire.to"
+          [class.chip--empty]="!wire.note"
+          [attr.data-tone]="wire.tone"
+          [attr.data-edge]="wire.edge"
+          [style.--chip-x]="wire.label.x + 'px'"
+          [style.top.px]="wire.label.y"
+          (pointerenter)="hover(wire.to)"
+          (pointerleave)="unhover()"
+          (pointerdown)="startPress($event, { kind: 'wire', key: wire.to })"
+          (contextmenu)="onContextMenu($event, { kind: 'wire', key: wire.to })"
+        >
+          @if (editing() === wire.to) {
+            <input
+              pdz-input
+              #note
+              size="xs"
+              class="chip__input"
+              placeholder="Move or cause"
+              [maxLength]="noteMaxLength"
+              [value]="wire.note"
+              (keydown)="onNoteKey($event, wire.to, wire.note)"
+              (blur)="onNoteCommit(wire.to, $any($event.target).value)"
+            />
+          } @else {
+            <button
+              pdz-button
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              type="button"
+              class="chip__note"
+              [attr.aria-label]="wire.note ? 'Edit note' : 'Add a note'"
+              (click)="editing.set(wire.to)"
+            >
+              @if (wire.note) {
+                <span>{{ wire.note }}</span>
+              } @else {
+                <pdz-icon name="edit_note" [size]="14" />
+              }
+            </button>
+            <button
+              pdz-button
+              iconOnly
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              type="button"
+              class="chip__action"
+              [pdzTooltip]="wire.indirect ? 'Mark direct' : 'Mark indirect'"
+              [attr.aria-label]="
+                wire.indirect ? 'Mark direct' : 'Mark indirect'
+              "
+              (click)="onWireClick(wire.to)"
+            >
+              <pdz-icon
+                [name]="wire.indirect ? 'linear_scale' : 'horizontal_rule'"
+                [size]="14"
+              />
+            </button>
+            <button
+              pdz-button
+              iconOnly
+              size="xs"
+              variant="ghost"
+              color="danger"
+              type="button"
+              class="chip__action"
+              pdzTooltip="Remove KO"
+              aria-label="Remove KO"
+              (click)="onWireRemove(wire.to)"
+            >
+              <pdz-icon name="close" [size]="14" />
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (selectedNode(); as panel) {
+    <section class="panel" [attr.aria-label]="panel.node.label">
+      <div class="panel__head">
+        <pdz-sprite
+          size="sm"
+          [pokemon]="panel.node.pokemon"
+          [state]="panel.node.state === 'fainted' ? 'fainted' : null"
+          [showFormes]="false"
+        />
+        <span class="panel__name">{{ panel.node.label }}</span>
+        <pdz-segmented
+          size="sm"
+          aria-label="Status"
+          [value]="panel.node.state"
+          (valueChange)="setSelectedState($event)"
+        >
+          @for (state of states; track state) {
+            <pdz-segmented-option [value]="state" [label]="stateLabels[state]" />
+          }
+        </pdz-segmented>
+        <button
+          pdz-button
+          iconOnly
+          size="xs"
+          variant="ghost"
+          color="neutral"
+          type="button"
+          class="panel__close"
+          aria-label="Done"
+          (click)="closePanel()"
+        >
+          <pdz-icon name="close" [size]="16" />
+        </button>
+      </div>
+
+      @if (mode() === "attacker") {
+        <div class="panel__row">
+          <span class="panel__prompt"
+            >Tap who {{ panel.node.label }} knocked out</span
+          >
+          <button
+            pdz-button
+            size="xs"
+            variant="outlined"
+            color="neutral"
+            type="button"
+            (click)="selfKo()"
+          >
+            Fainted on Its Own
+          </button>
+        </div>
+      } @else if (panel.node.state === "fainted") {
+        <div class="panel__row panel__row--stack">
+          <span class="panel__label">Knocked Out By</span>
+          <div class="panel__attackers">
+            @for (attacker of panel.attackers; track attacker.key) {
+              <button
+                type="button"
+                class="panel__attacker"
+                [attr.data-side]="attacker.key.startsWith('side1') ? 'side1' : 'side2'"
+                [class.panel__attacker--on]="panel.incoming?.from === attacker.key"
+                [attr.aria-pressed]="panel.incoming?.from === attacker.key"
+                [attr.aria-label]="attacker.label"
+                [pdzTooltip]="attacker.label"
+                (click)="pickAttacker(attacker.key)"
+              >
+                <pdz-sprite
+                  size="sm"
+                  [pokemon]="attacker.pokemon"
+                  [showFormes]="false"
+                />
+              </button>
+            }
+            <button
+              type="button"
+              class="panel__attacker panel__attacker--text"
+              [class.panel__attacker--on]="panel.incoming?.from === panel.node.key"
+              [attr.aria-pressed]="panel.incoming?.from === panel.node.key"
+              (click)="pickAttacker(panel.node.key)"
+            >
+              Itself
+            </button>
+            <button
+              type="button"
+              class="panel__attacker panel__attacker--text"
+              [class.panel__attacker--on]="!panel.incoming"
+              [attr.aria-pressed]="!panel.incoming"
+              (click)="pickAttacker(null)"
+            >
+              Unknown
+            </button>
+          </div>
+        </div>
+        @if (panel.incoming; as ko) {
+          <div class="panel__row">
+            <pdz-segmented
+              size="sm"
+              aria-label="KO type"
+              [value]="ko.indirect ? 'indirect' : 'direct'"
+              (valueChange)="setSelectedIndirect($event)"
+            >
+              <pdz-segmented-option value="direct" label="Direct" />
+              <pdz-segmented-option value="indirect" label="Indirect" />
+            </pdz-segmented>
+            <input
+              pdz-input
+              size="sm"
+              class="panel__note"
+              placeholder="Move or cause"
+              aria-label="Move or cause"
+              [maxLength]="noteMaxLength"
+              [value]="ko.note"
+              (change)="setSelectedNote($any($event.target).value)"
+            />
+          </div>
+        }
+      }
+    </section>
+  }
+
+  <pdz-menu class="graph__menu" aria-label="KO actions">
+    @if (menuView(); as view) {
+      @if (view.kind === "card") {
+        @for (state of states; track state) {
+          @if (state !== view.state) {
+            <button
+              pdz-menu-item
+              [icon]="stateIcons[state]"
+              (click)="menuSetState(view.key, state)"
+            >
+              {{ stateActions[state] }}
+            </button>
+          }
+        }
+        @if (!view.self) {
+          <button pdz-menu-item icon="replay" (click)="menuSelfKo(view.key)">
+            Fainted on Its Own
+          </button>
+        }
+      } @else if (view.incoming) {
+        <button
+          pdz-menu-item
+          [icon]="view.incoming.indirect ? 'horizontal_rule' : 'linear_scale'"
+          (click)="menuToggleIndirect(view.key)"
+        >
+          {{ view.incoming.indirect ? "Mark Direct" : "Mark Indirect" }}
+        </button>
+        <button pdz-menu-item icon="edit_note" (click)="menuEditNote(view.key)">
+          {{ view.incoming.note ? "Edit Note" : "Add Note" }}
+        </button>
+      }
+      @if (view.incoming) {
+        <button
+          pdz-menu-item
+          icon="close"
+          tone="danger"
+          (click)="menuRemove(view.key)"
+        >
+          Remove KO
+        </button>
+      }
+    }
+  </pdz-menu>
+
+  <ul class="legend">
+    <li class="legend__item">
+      <span class="legend__key legend__key--side1"></span
+      >{{ sideNames().side1 }} KO
+    </li>
+    <li class="legend__item">
+      <span class="legend__key legend__key--side2"></span
+      >{{ sideNames().side2 }} KO
+    </li>
+    <li class="legend__item">
+      <span class="legend__key legend__key--team"></span>Teammate KO
+    </li>
+    <li class="legend__item">
+      <span class="legend__key legend__key--self"></span>Self KO
+    </li>
+    <li class="legend__item">
+      <span class="legend__key legend__key--indirect"></span>Dashed = indirect
+    </li>
+  </ul>
+</div>

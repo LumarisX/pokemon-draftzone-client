@@ -34,7 +34,7 @@ export const KO_SIDES: readonly KoSide[] = ['side1', 'side2'];
 export const KO_SHEET_MAX = 6;
 
 export const KO_STATE_LABELS: Readonly<Record<KoNodeState, string>> = {
-  back: 'In the back',
+  back: 'On Bench',
   played: 'Survived',
   fainted: 'Fainted',
 };
@@ -270,21 +270,27 @@ function refOfKey(key: string): MatchPokemonRef {
 }
 
 export function koEdgesFromKos(kos: readonly MatchKo[]): KoEdge[] {
-  return kos.map((ko) => {
-    const to = keyOfRef(ko.victim);
-    return {
-      from: ko.attacker ? keyOfRef(ko.attacker) : to,
-      to,
-      indirect: ko.indirect,
-      note: ko.note ?? '',
-    };
-  });
+  return kos.flatMap((ko) =>
+    ko.attacker
+      ? [
+          {
+            from: keyOfRef(ko.attacker),
+            to: keyOfRef(ko.victim),
+            indirect: ko.indirect,
+            note: ko.note ?? '',
+          },
+        ]
+      : [],
+  );
 }
 
 export function kosFromKoGraph(graph: KoGraph): MatchKo[] {
   return graph.edges.map((edge) => {
-    const ko: MatchKo = { victim: refOfKey(edge.to), indirect: edge.indirect };
-    if (edge.from !== edge.to) ko.attacker = refOfKey(edge.from);
+    const ko: MatchKo = {
+      victim: refOfKey(edge.to),
+      attacker: refOfKey(edge.from),
+      indirect: edge.indirect,
+    };
     if (edge.note) ko.note = edge.note;
     return ko;
   });

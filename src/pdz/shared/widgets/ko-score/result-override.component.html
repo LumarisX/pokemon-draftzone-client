@@ -1,0 +1,74 @@
+<pdz-menu role="dialog" [aria-label]="label()">
+  <button
+    pdz-button
+    pdz-menu-trigger
+    size="xs"
+    variant="ghost"
+    color="neutral"
+    type="button"
+  >
+    <pdz-icon name="tune" [size]="14" />
+    <span>{{ result().overridden ? "Overridden" : "Override" }}</span>
+  </button>
+
+  <div class="override">
+    <span class="override__title">{{ label() }}</span>
+
+    <div class="override__scores">
+      @for (side of sides; track side) {
+        <label pdz-field [label]="sideNames()[side]">
+          <input
+            pdz-input
+            size="sm"
+            type="number"
+            min="0"
+            inputmode="numeric"
+            [value]="result().score[side]"
+            (change)="setScore(side, $any($event.target).value)"
+          />
+        </label>
+      }
+    </div>
+
+    <div class="override__winner" role="radiogroup" aria-label="Winner">
+      <span class="override__label">Winner</span>
+      <label pdz-check>
+        <input
+          pdz-radio
+          type="radio"
+          [name]="name"
+          [checked]="winnerChoice() === 'auto'"
+          (change)="setWinner('auto')"
+        />
+        <span pdz-check-label>From the Score</span>
+      </label>
+      @for (side of sides; track side) {
+        <label pdz-check>
+          <input
+            pdz-radio
+            type="radio"
+            [name]="name"
+            [checked]="winnerChoice() === side"
+            (change)="setWinner(side)"
+          />
+          <span pdz-check-label class="override__name">{{
+            sideNames()[side]
+          }}</span>
+        </label>
+      }
+    </div>
+
+    @if (result().overridden) {
+      <button
+        pdz-button
+        size="xs"
+        variant="outlined"
+        color="neutral"
+        type="button"
+        (click)="clear()"
+      >
+        Clear Override
+      </button>
+    }
+  </div>
+</pdz-menu>

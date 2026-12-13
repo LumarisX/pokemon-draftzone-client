@@ -1,0 +1,130 @@
+<pdz-page type="tool">
+  <div class="lab">
+    <pdz-page-header title="KO Lab" subtitle="Ways to record who knocked out whom">
+      <div pdz-page-header-actions>
+        <button pdz-button size="sm" variant="outlined" color="neutral" (click)="singles()">
+          Singles Sample
+        </button>
+        <button pdz-button size="sm" variant="outlined" color="neutral" (click)="doubles()">
+          Doubles Sample
+        </button>
+        <button pdz-button size="sm" variant="outlined" color="neutral" (click)="clear()">
+          Start Empty
+        </button>
+        <button
+          pdz-button
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          [loading]="loadingTeams()"
+          [disabled]="!replayLink() || loadingTeams()"
+          (click)="useReplayTeams()"
+        >
+          Use Replay Teams
+        </button>
+      </div>
+      @if (teamsError()) {
+        <p class="lab__error" role="alert" pdz-page-header-detail>{{ teamsError() }}</p>
+      }
+      <div class="lab__controls">
+        <pdz-segmented
+          size="sm"
+          aria-label="Page"
+          [value]="context()"
+          (valueChange)="setContext($event)"
+        >
+          <pdz-segmented-option value="matchup" label="League Matchup" />
+          <pdz-segmented-option value="tracked" label="Tracked League" />
+        </pdz-segmented>
+        <pdz-segmented
+          size="sm"
+          aria-label="Format"
+          [value]="format()"
+          (valueChange)="setFormat($event)"
+        >
+          <pdz-segmented-option value="open" label="Open" />
+          <pdz-segmented-option value="1" label="Bo1" />
+          <pdz-segmented-option value="3" label="Bo3" />
+          <pdz-segmented-option value="5" label="Bo5" />
+        </pdz-segmented>
+        <pdz-segmented
+          size="sm"
+          aria-label="Idea"
+          [value]="mode()"
+          (valueChange)="setMode($event)"
+        >
+          <pdz-segmented-option value="drag" label="Drag" />
+          <pdz-segmented-option value="attacker" label="Attacker First" />
+          <pdz-segmented-option value="victim" label="Victim First" />
+        </pdz-segmented>
+      </div>
+    </pdz-page-header>
+
+    @if (context() === "matchup") {
+      <pdz-section heading="Report Score">
+        <div class="lab__report">
+          <pdz-ko-series-bar
+            [sideNames]="sideNames"
+            [bestOf]="bestOf()"
+            [state]="state()"
+            (stateChange)="state.set($event)"
+          />
+
+          <div class="lab__links">
+            <label pdz-field [label]="sideNames.side1 + ' Team Link'">
+              <input pdz-input size="sm" type="url" placeholder="Paste link" />
+            </label>
+            <label pdz-field [label]="sideNames.side2 + ' Team Link'">
+              <input pdz-input size="sm" type="url" placeholder="Paste link" />
+            </label>
+          </div>
+
+          <pdz-ko-match-entry
+            [rosters]="rosters()"
+            [sideNames]="sideNames"
+            [mode]="mode()"
+            [bestOf]="bestOf()"
+            [state]="state()"
+            (stateChange)="state.set($event)"
+          />
+
+          <label pdz-field label="Notes for the organizers (optional)">
+            <textarea
+              pdz-input
+              rows="2"
+              placeholder="Anything the organizers should know…"
+            ></textarea>
+          </label>
+
+          <div class="lab__footer">
+            <span class="lab__spacer"></span>
+            <button pdz-button type="button">Submit for Review</button>
+          </div>
+        </div>
+      </pdz-section>
+    } @else {
+      <div class="lab__report">
+        <pdz-ko-series-bar
+          [sideNames]="sideNames"
+          [bestOf]="bestOf()"
+          [state]="state()"
+          (stateChange)="state.set($event)"
+        />
+
+        <pdz-ko-match-entry
+          [rosters]="rosters()"
+          [sideNames]="sideNames"
+          [mode]="mode()"
+          [bestOf]="bestOf()"
+          [state]="state()"
+          (stateChange)="state.set($event)"
+        />
+
+        <div class="lab__footer">
+          <span class="lab__spacer"></span>
+          <button pdz-button type="button">Save Result</button>
+        </div>
+      </div>
+    }
+  </div>
+</pdz-page>

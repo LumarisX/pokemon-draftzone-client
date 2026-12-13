@@ -1175,6 +1175,21 @@
       <a pdz-menu-item icon="search_insights" routerLink="./">View Matchup</a>
       <a pdz-menu-item icon="scoreboard" routerLink="./">Add Score</a>
     </pdz-menu>
+
+    <pdz-menu #contextMenu class="menus__context" aria-label="KO actions">
+      <button pdz-menu-item icon="linear_scale">Mark Indirect</button>
+      <button pdz-menu-item icon="edit_note">Add Note</button>
+      <button pdz-menu-item icon="close" tone="danger">Remove KO</button>
+    </pdz-menu>
+    <div
+      class="menus__target"
+      (contextmenu)="
+        $event.preventDefault();
+        contextMenu.openAt($event.clientX, $event.clientY)
+      "
+    >
+      Right-click here (openAt)
+    </div>
   </div>
 
   <h3 class="section__sub">Inside a card, near the viewport edge</h3>
@@ -2807,47 +2822,33 @@
 <section class="section">
   <h2 class="section__title">Score Entry</h2>
   <p class="section__hint">
-    One game of a match report: a compact replay link plus analyze in the header,
-    an overridable winner and score, and a roster per side where each Pokémon
-    carries a status dropdown and three boxed kill steppers. The score tracks
-    survivors until someone types over it, then a reset button hands it back.
-    Nothing is flagged while you type — roster gaps, unaccounted KOs and missing
-    winners are collected by `scoreEntryWarnings` and raised once, in a dialog,
-    on submit. Shared by the league coach report and the draft opponent score
-    page.
+    `pdz-ko-series-bar` over `pdz-ko-match-entry`: the series score with a
+    Forfeit toggle and match override per team, then the team sheets and one
+    KO board per game. Drag an attacker onto the Pokémon it knocked out,
+    right-click for more. Analyze fills a game from a replay link. Scores come
+    from survivors unless overridden. `[framed]="false"` drops the cards when
+    the entry already sits in one. Shared by the league report, organizer
+    Results and the tracked-league score page. More ideas live in the KO Lab.
   </p>
 
-  <pdz-score-entry-game
-    [game]="scoreEntryGame"
-    [sideNames]="scoreEntrySideNames"
-    label="Game 1"
+  <pdz-ko-series-bar
+    [sideNames]="koSideNames"
+    [state]="koState()"
+    (stateChange)="koState.set($event)"
   />
-</section>
-
-<section class="section">
-  <h2 class="section__title">Score Entry — Match Header</h2>
-  <p class="section__hint">
-    The match-level row above the games: a team link and an overridable series
-    score per side, a forfeit toggle that hands the win to the other team and
-    takes the games out of play, and a winner select that follows the score
-    until it is set by hand. A forfeit captions the select to say why it locked.
-    Pass a notes control and it relabels itself to a required explanation the
-    moment a forfeit is toggled on. Shared by the league coach report and the
-    draft opponent score page.
-  </p>
-
-  <pdz-score-entry-match
-    [match]="scoreEntryMatch"
-    [sideNames]="scoreEntrySideNames"
-    [notes]="scoreEntryNotes"
-    notesLabel="Notes for the organizers (optional)"
+  <pdz-ko-match-entry
+    [rosters]="koRosters"
+    [sideNames]="koSideNames"
+    [state]="koState()"
+    [(teamLinks)]="koTeamLinks"
+    (stateChange)="koState.set($event)"
   />
 </section>
 
 <section class="section">
   <h2 class="section__title">Score Entry — Submit Checks</h2>
   <p class="section__hint">
-    What `scoreEntryWarnings` collects while you fill a report, raised once on
+    What `koMatchWarnings` collects while you fill a report, raised once on
     submit instead of nagging inline. Grouped by where each problem came from,
     and never blocking — "Submit anyway" is a real option, because a coach can
     be right and the reconciliation wrong.

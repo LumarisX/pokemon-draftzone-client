@@ -23,10 +23,20 @@ export type MatchupSideDetail = {
   paste?: string;
 };
 
+export type MatchupKoRef = { team: MatchupSideKey; pokemon: string };
+
+export type MatchupKo = {
+  victim: MatchupKoRef;
+  attacker?: MatchupKoRef;
+  indirect: boolean;
+  note?: string;
+};
+
 export type MatchupGame = {
   link?: string;
   team1: { team: League.MatchTeamStats; score: number; winner: boolean };
   team2: { team: League.MatchTeamStats; score: number; winner: boolean };
+  kos?: MatchupKo[];
 };
 
 export type MatchupViewer = {
@@ -62,6 +72,7 @@ export type MatchupDetail = {
   score: { team1: number; team2: number };
   winner?: MatchupOutcome;
   forfeit: boolean;
+  forfeitReason?: string;
   status?: 'pending' | 'approved';
   label?: string;
   notes?: string;
@@ -84,5 +95,6 @@ export type MatchupReportPayload = {
     winner: MatchupSideKey | 'draw';
     team1: { score: number; pokemon: Record<string, League.MatchPokemonStats> };
     team2: { score: number; pokemon: Record<string, League.MatchPokemonStats> };
+    kos?: MatchupKo[];
   }[];
 };

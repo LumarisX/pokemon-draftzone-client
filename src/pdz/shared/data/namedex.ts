@@ -695,7 +695,7 @@ const NamedexData = {
   raichumegax: {
     name: ['Raichu-Mega-X', 'Mega Raichu X'],
     sources: {
-      ps: { id: 'raichu-megax' },
+      ps: { id: 'raichu-megax', flip: true },
       serebii: { id: '026' },
       pmd: { id: '0026/0002' },
       pokeapi: { id: '10304' },
@@ -1919,7 +1919,7 @@ const NamedexData = {
   starmiemega: {
     name: ['Mega Starmie', 'Starmie-Mega'],
     sources: {
-      ps: { id: 'starmie-mega' },
+      ps: { id: 'starmie-mega', flip: true },
       serebii: { id: '121' },
       pmd: { id: '0121/0001' },
       pokeapi: { id: '10280' },
@@ -4587,7 +4587,7 @@ const NamedexData = {
   absolmegaz: {
     name: ['Absol-Mega-Z', 'Mega Absol Z'],
     sources: {
-      ps: { id: 'absol-megaz' },
+      ps: { id: 'absol-megaz', flip: true },
       serebii: { id: '359-mz' },
       pmd: { id: '0359/0002' },
       pokeapi: { id: '10307' },
@@ -5568,7 +5568,7 @@ const NamedexData = {
   lucariomegaz: {
     name: ['Lucario-Mega-Z', 'Mega Lucario Z'],
     sources: {
-      ps: { id: 'lucario-megaz', flip: true },
+      ps: { id: 'lucario-megaz' },
       serebii: { id: '448-m' },
       pmd: { id: '0448/0002' },
       pokeapi: { id: '10310' },
@@ -5865,7 +5865,7 @@ const NamedexData = {
   froslassmega: {
     name: ['Mega Froslass', 'Froslass-Mega'],
     sources: {
-      ps: { id: 'froslass-mega' },
+      ps: { id: 'froslass-mega', flip: true },
       serebii: { id: '478' },
       pmd: { id: '0478/0001' },
       pokeapi: { id: '10285' },
@@ -6081,7 +6081,7 @@ const NamedexData = {
   darkraimega: {
     name: ['Mega Darkrai', 'Darkrai-Mega'],
     sources: {
-      ps: { id: 'darkrai-mega' },
+      ps: { id: 'darkrai-mega', flip: true },
       serebii: { id: '491' },
       pmd: { id: '0491/0001' },
       pokeapi: { id: '10312' },
@@ -7645,7 +7645,7 @@ const NamedexData = {
   golurkmega: {
     name: ['Mega Golurk', 'Golurk-Mega'],
     sources: {
-      ps: { id: 'golurk-mega' },
+      ps: { id: 'golurk-mega', flip: true },
       serebii: { id: '623' },
       pmd: { id: '0623/0001' },
       pokeapi: { id: '10313' },
@@ -8302,7 +8302,7 @@ const NamedexData = {
   floettemega: {
     name: ['Mega Floette', 'Floette-Mega'],
     sources: {
-      ps: { id: 'floette-mega', flip: true },
+      ps: { id: 'floette-mega' },
       serebii: { id: '670' },
       pmd: { id: '0670/0006' },
       pokeapi: { id: '10296' },
@@ -8418,7 +8418,7 @@ const NamedexData = {
       'Meowstic-Mega',
     ],
     sources: {
-      ps: { id: 'meowstic-mega' },
+      ps: { id: 'meowstic-mega', flip: true },
       serebii: { id: '678' },
       pmd: { id: '0678/0001' },
       pokeapi: { id: '10314' },
@@ -8432,7 +8432,7 @@ const NamedexData = {
       'Meowstic-Female-Mega',
     ],
     sources: {
-      ps: { id: 'meowstic-f-mega' },
+      ps: { id: 'meowstic-f-mega', flip: true },
       serebii: { id: '678-f' },
       pmd: { id: '0678/0001' },
       pokeapi: { id: '10326' },
@@ -8585,7 +8585,7 @@ const NamedexData = {
   dragalgemega: {
     name: ['Mega Dragalge', 'Dragalge-Mega'],
     sources: {
-      ps: { id: 'dragalge-mega' },
+      ps: { id: 'dragalge-mega', flip: true },
       serebii: { id: '691' },
       pmd: { id: '0691/0001' },
       pokeapi: { id: '10299' },
@@ -9503,7 +9503,7 @@ const NamedexData = {
   golisopodmega: {
     name: ['Mega Golisopod', 'Golisopod-Mega'],
     sources: {
-      ps: { id: 'golisopod-mega' },
+      ps: { id: 'golisopod-mega', flip: true },
       serebii: { id: '768' },
       pmd: { id: '0768/0001' },
       pokeapi: { id: '10316' },
@@ -10106,7 +10106,7 @@ const NamedexData = {
   zeraoramega: {
     name: ['Mega Zeraora', 'Zeraora-Mega'],
     sources: {
-      ps: { id: 'zeraora-mega' },
+      ps: { id: 'zeraora-mega', flip: true },
       serebii: { id: '807' },
       pmd: { id: '0807/0001' },
       pokeapi: { id: '10319' },
@@ -12097,7 +12097,7 @@ const NamedexData = {
   glimmoramega: {
     name: ['Mega Glimmora', 'Glimmora-Mega'],
     sources: {
-      ps: { id: 'glimmora-mega', flip: true },
+      ps: { id: 'glimmora-mega' },
       serebii: { id: '970' },
       pmd: { id: '0970/0001' },
       pokeapi: { id: '10321' },
