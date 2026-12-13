@@ -10,7 +10,9 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { apiErrorMessage } from '@pdz/core/services/api.service';
+import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { GuardsUnsavedChanges } from '@pdz/core/guards/unsaved-changes/unsaved-changes.guard';
 import {
   LEAGUE_ORGANIZERS_PATH,
@@ -63,7 +65,8 @@ type Block =
   | { kind: 'nodes'; section: SettingsSectionId }
   | { kind: 'pools' }
   | { kind: 'organizers' }
-  | { kind: 'completion' };
+  | { kind: 'completion' }
+  | { kind: 'delete' };
 
 type NodeEntry = {
   node: SettingsNode;
@@ -87,6 +90,7 @@ const BLOCKS: readonly Block[] = [
   { kind: 'nodes', section: 'notifications' },
   { kind: 'organizers' },
   { kind: 'completion' },
+  { kind: 'delete' },
 ];
 
 @Component({
@@ -119,6 +123,9 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
   private readonly dialog = inject(DialogService);
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
   private readonly league = inject(LeagueZoneService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  private deleted = false;
 
   protected readonly organizersLink = computed(() => [
     '/',
@@ -127,11 +134,14 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
     LEAGUE_ORGANIZERS_PATH,
   ]);
 
-  protected readonly blocks = BLOCKS;
+  protected readonly blocks = computed(() =>
+    BLOCKS.filter((block) => block.kind !== 'delete' || this.store.deletion()),
+  );
   protected readonly gateReason = TIER_LIST_GATE_REASON;
+  protected readonly deleting = signal(false);
 
   protected readonly sections = computed<PageSection[]>(() =>
-    BLOCKS.map((block) => ({
+    this.blocks().map((block) => ({
       id: this.anchor(block),
       label: this.label(block),
     })),
@@ -257,6 +267,7 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
       return this.store.collapsed() ? 'Draft Pool' : 'Draft Pools';
     if (block.kind === 'organizers') return 'Organizers';
     if (block.kind === 'completion') return 'Completion';
+    if (block.kind === 'delete') return 'Delete Tournament';
     return sectionById(block.section).label;
   }
 
@@ -338,8 +349,36 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
     this.store.revertSettings();
   }
 
+  protected async deleteTournament(): Promise<void> {
+    const name = this.store.saved().name;
+    const confirmed = await this.dialog.confirm(`Delete ${name}?`, {
+      message: 'Its sign-ups, pools and settings are deleted for good.',
+      confirmLabel: 'Delete Tournament',
+      confirmColor: 'danger',
+      confirmPhrase: name,
+    });
+    const leagueSlug = this.league.leagueSlug();
+    const tournamentSlug = this.league.tournamentSlug();
+    if (!confirmed || !leagueSlug || !tournamentSlug) return;
+    this.deleting.set(true);
+    this.league
+      .deleteTournament(leagueSlug, tournamentSlug)
+      .subscribe({
+        next: () => {
+          this.deleted = true;
+          this.router.navigate(['/', LEAGUE_ZONE_PATH, leagueSlug]);
+        },
+        error: (err) => {
+          this.deleting.set(false);
+          this.toast.error(
+            apiErrorMessage(err, 'Could not delete the tournament.'),
+          );
+        },
+      });
+  }
+
   async canDeactivate(): Promise<boolean> {
-    if (!this.store.settingsDirtyCount()) return true;
+    if (this.deleted || !this.store.settingsDirtyCount()) return true;
     const leave = await this.dialog.confirm('Leave without saving?', {
       message: 'Your changes to these settings will be lost.',
       confirmLabel: 'Discard Changes',

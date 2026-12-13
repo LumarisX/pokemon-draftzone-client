@@ -72,6 +72,29 @@
             </div>
           </form>
         </pdz-card>
+
+        @if (league.deletion; as deletion) {
+          <pdz-card padding="lg">
+            <div class="edit__delete">
+              <p class="edit__delete-text">
+                Deletes the league and its tournaments for good.
+              </p>
+              <button
+                pdz-button
+                type="button"
+                size="sm"
+                variant="outlined"
+                color="danger"
+                icon="delete"
+                [disabledReason]="deletion.reason"
+                [loading]="deleting()"
+                (click)="deleteLeague(league.name)"
+              >
+                Delete League
+              </button>
+            </div>
+          </pdz-card>
+        }
       } @else {
         <pdz-empty-state
           bordered

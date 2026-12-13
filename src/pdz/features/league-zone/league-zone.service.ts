@@ -375,6 +375,22 @@ export class LeagueZoneService {
     return this.apiService.patch([ROOTPATH, leagueSlug], payload);
   }
 
+  deleteLeague(leagueSlug: string): Observable<{ message: string }> {
+    return this.apiService.delete([ROOTPATH, leagueSlug]);
+  }
+
+  deleteTournament(
+    leagueSlug: string,
+    tournamentSlug: string,
+  ): Observable<{ message: string }> {
+    return this.apiService.delete([
+      ROOTPATH,
+      leagueSlug,
+      'tournaments',
+      tournamentSlug,
+    ]);
+  }
+
   createTournament(
     leagueSlug: string,
     payload: League.CreateTournamentPayload,

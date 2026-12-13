@@ -23,6 +23,21 @@
     color: pdz.color(on-surface-muted);
   }
 
+  &__delete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: pdz.space(md);
+  }
+
+  &__delete-text {
+    flex: 1 1 20rem;
+    margin: 0;
+    color: pdz.color(on-surface-muted);
+    @include pdz.text(body-sm);
+  }
+
   &__actions {
     display: flex;
     flex-wrap: wrap;

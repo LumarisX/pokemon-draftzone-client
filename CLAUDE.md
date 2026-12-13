@@ -88,6 +88,7 @@ when.
 | a 2–5 way choice | `<pdz-segmented>` + `<pdz-segmented-option>` |
 | a 2–4 way choice a newcomer needs explained | `<pdz-choice-cards>` + `<pdz-choice-card>` |
 | explaining a setting or term | `<pdz-help [label] [text]>` beside the title; never a "More" toggle or hover-only tooltip |
+| a button that is blocked for a reason | `<button pdz-button [disabledReason]>`: grayed but focusable, the reason shows on hover, focus or tap (the one allowed tooltip-only explanation) |
 | icons | `<pdz-icon name>`, buttons take `icon="..."`; never a raw glyph or `<img>` |
 | a roster as a group | `<pdz-roster-sprites layout="wrap\|tiers">` |
 | a team's standout Pokémon | `<pdz-season-mvp>` |

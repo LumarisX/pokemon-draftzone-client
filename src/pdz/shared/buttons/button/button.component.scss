@@ -116,11 +116,11 @@ $sizes: (
   background-color: var(--pdz-btn-solid);
   color: var(--pdz-btn-on-solid);
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled, .pdz-btn--blocked) {
     background-image: -layer(var(--pdz-btn-on-solid), 10%);
   }
 
-  &:active:not(:disabled) {
+  &:active:not(:disabled, .pdz-btn--blocked) {
     background-image: -layer(var(--pdz-btn-on-solid), 18%);
   }
 }
@@ -129,11 +129,11 @@ $sizes: (
   background-color: var(--pdz-btn-container);
   color: var(--pdz-btn-on-container);
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled, .pdz-btn--blocked) {
     background-image: -layer(var(--pdz-btn-on-container), 8%);
   }
 
-  &:active:not(:disabled) {
+  &:active:not(:disabled, .pdz-btn--blocked) {
     background-image: -layer(var(--pdz-btn-on-container), 14%);
   }
 }
@@ -142,11 +142,11 @@ $sizes: (
   border-color: var(--pdz-btn-border);
   color: var(--pdz-btn-accent);
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled, .pdz-btn--blocked) {
     background-color: var(--pdz-btn-state);
   }
 
-  &:active:not(:disabled) {
+  &:active:not(:disabled, .pdz-btn--blocked) {
     background-color: var(--pdz-btn-state-strong);
   }
 }
@@ -154,11 +154,11 @@ $sizes: (
 :host([data-variant="ghost"]) {
   color: var(--pdz-btn-accent);
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled, .pdz-btn--blocked) {
     background-color: var(--pdz-btn-state);
   }
 
-  &:active:not(:disabled) {
+  &:active:not(:disabled, .pdz-btn--blocked) {
     background-color: var(--pdz-btn-state-strong);
   }
 }
@@ -169,7 +169,7 @@ $sizes: (
   padding-inline: 0;
   border-radius: pdz.shape(corner-xs);
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled, .pdz-btn--blocked) {
     text-decoration: underline;
     text-underline-offset: 0.15em;
   }
@@ -219,7 +219,7 @@ $sizes: (
   @include pdz.focus-ring;
 }
 
-:host(:active:not(:disabled)) {
+:host(:active:not(:disabled, .pdz-btn--blocked)) {
   transform: translateY(0.5px);
 }
 
@@ -228,6 +228,10 @@ $sizes: (
   opacity: 0.5;
   cursor: not-allowed;
   pointer-events: none;
+}
+
+:host(.pdz-btn--blocked) {
+  pointer-events: auto;
 }
 
 :host(.pdz-btn--loading) .pdz-btn__content {

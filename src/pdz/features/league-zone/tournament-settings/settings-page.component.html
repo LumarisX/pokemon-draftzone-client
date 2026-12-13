@@ -32,7 +32,7 @@
             </a>
           </pdz-settings-lock>
         }
-        @for (block of blocks; track anchor(block)) {
+        @for (block of blocks(); track anchor(block)) {
           <section
             class="settings__section"
             [id]="anchor(block)"
@@ -325,6 +325,29 @@
                           : "Review Final Results"
                       }}
                     </a>
+                  </div>
+                </pdz-card>
+              }
+
+              @case ("delete") {
+                <pdz-card padding="lg">
+                  <div class="settings__row">
+                    <p class="settings__row-text">
+                      Deletes the tournament for good.
+                    </p>
+                    <button
+                      pdz-button
+                      type="button"
+                      size="sm"
+                      variant="outlined"
+                      color="danger"
+                      icon="delete"
+                      [disabledReason]="store.deletion()?.reason"
+                      [loading]="deleting()"
+                      (click)="deleteTournament()"
+                    >
+                      Delete Tournament
+                    </button>
                   </div>
                 </pdz-card>
               }

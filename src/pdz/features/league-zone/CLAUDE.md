@@ -63,6 +63,13 @@ Results, Trades, Reports, Settings.
   (`/leagues/:league/hall-of-fame`) reads that snapshot.
 - Organizers swap, start or pull a tournament's tier list from the settings Tier List
   panel, never by editing `tierListId`.
+- Deleting (2026-12-13) is owner-only and hard: a tournament until any pool starts
+  drafting (`delete-tournament` in the server's `PHASE_RULES`), a league only while every
+  tournament in it still could be. The server sends `deletion` (`allowed`, `reason`). The
+  Settings page's last section and Edit League always show Delete to organizers, blocked
+  through `disabledReason` (the server's reason on hover, focus or tap) when not allowed,
+  and behind a typed-name confirm when it is. Nothing that
+  has been played can be deleted; an abandoned season gets completed instead.
 
 ## League page
 

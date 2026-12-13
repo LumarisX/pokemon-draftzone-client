@@ -340,6 +340,7 @@ export class LeagueManageService {
       draftClock?: League.DraftClock;
       phase: League.TournamentLifecyclePhase;
       completed?: boolean;
+      deletion?: League.Deletion;
     }>(
       `leagues/${this.leagueZoneService.leagueSlug()}/tournaments/${this.leagueZoneService.tournamentSlug()}/settings`,
     );

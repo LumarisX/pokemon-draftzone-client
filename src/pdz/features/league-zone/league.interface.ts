@@ -614,6 +614,7 @@ export namespace League {
     listed?: boolean;
     tournaments: TournamentSummary[];
     isOwner: boolean;
+    deletion?: Deletion | null;
     role: LeagueRole | null;
     newTournamentDefaults: NewTournamentDefaults | null;
     hosting: HostingAccess | null;
@@ -638,6 +639,8 @@ export namespace League {
   };
 
   export type LeagueRole = 'owner' | 'organizer';
+
+  export type Deletion = { allowed: boolean; reason: string | null };
 
   export type OwnedLeagues = {
     leagues: OwnedLeague[];

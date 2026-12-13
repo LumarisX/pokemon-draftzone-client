@@ -1022,12 +1022,12 @@ export class DebugComponentsComponent {
 
   async openDestructive() {
     const ok = await this.dialogs.confirm('Delete this tournament?', {
-      message: 'All teams, matchups and standings go with it.',
-      confirmLabel: 'Delete',
+      message: 'Its sign-ups, pools and settings go with it.',
+      confirmLabel: 'Delete Tournament',
       confirmColor: 'danger',
+      confirmPhrase: 'Spring Cup',
     });
     this.dialogResult.set(ok ? 'deleted' : 'cancelled');
-    if (ok) this.toast.success('Tournament deleted.');
   }
 
   async openChoice() {

@@ -113,5 +113,13 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   (Lock In / Discard / Keep Editing); each choice has `value`, `label`, `color`, `variant`
   (neutral outlined by default). Resolves the value, or null when dismissed. Two ways out
   stay `confirm`.
+- **`pdz-button [disabledReason]`**: a non-empty reason blocks the button without the
+  native `disabled` (`aria-disabled`, still focusable), skips its hover fill, swallows the
+  click and shows the reason as a tooltip on hover, keyboard focus or tap. Pass `null` when
+  allowed. Use it when the action exists but isn't available yet; plain `disabled` stays for
+  a control whose reason is already on screen.
+- **`DialogService.confirm(heading, { confirmPhrase })`**: the user types the phrase (a
+  league or tournament name) before confirming; for deletes that can't be undone. The
+  button stays enabled and a mismatch shows a field error.
 - **`pdz-empty-state`** `kind="empty|waiting|error|no-access"` stands Ditto, Slowpoke,
   Psyduck or Snorlax above the message (`md`/`lg`); `sm` keeps an inline icon.

@@ -1228,7 +1228,7 @@ export function sectionKeys(section: SettingsSectionId): string[] {
   return nodesForSection(section).flatMap((node) => nodeKeys(node as AnyNode));
 }
 export type SettingsAnchor =
-  SettingsSectionId | 'pools' | 'organizers' | 'completion';
+  SettingsSectionId | 'pools' | 'organizers' | 'completion' | 'delete';
 
 export type NextStepTarget =
   | { kind: 'settings'; anchor: SettingsAnchor }

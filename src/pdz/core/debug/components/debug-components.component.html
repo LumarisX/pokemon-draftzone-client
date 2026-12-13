@@ -572,6 +572,15 @@
     <button pdz-button>Default</button>
     <button pdz-button disabled>Disabled</button>
     <button pdz-button variant="outlined" disabled>Disabled Outlined</button>
+    <button
+      pdz-button
+      variant="outlined"
+      color="danger"
+      icon="delete"
+      disabledReason="Not after a pool starts drafting."
+    >
+      Blocked With Reason
+    </button>
     <button pdz-button [loading]="true">Saving</button>
     <button pdz-button variant="tonal" [loading]="true">Loading Tonal</button>
     <button pdz-button color="danger" (click)="toggleLoading()">
@@ -2393,7 +2402,8 @@
 <section class="section">
   <h2 class="section__title">Confirm and Choice Dialogs</h2>
   <p class="section__hint">
-    <code>DialogService.confirm(heading, data)</code> resolves true or false.
+    <code>DialogService.confirm(heading, data)</code> resolves true or false;
+    <code>confirmPhrase</code> makes the user type it first.
     <code>choose(heading, {{ "{" }} message, choices {{ "}" }})</code> resolves the
     picked <code>value</code>, or null when dismissed.
   </p>

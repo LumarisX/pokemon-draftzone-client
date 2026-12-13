@@ -14,6 +14,7 @@ import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
+import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
@@ -55,6 +56,7 @@ export class LeagueEditComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly leagueService = inject(LeagueZoneService);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(DialogService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly leagueSlug =
@@ -64,6 +66,7 @@ export class LeagueEditComponent implements OnInit {
   protected readonly league = signal<League.LeagueSummary | null>(null);
   protected readonly loadFailed = signal(false);
   protected readonly saving = signal(false);
+  protected readonly deleting = signal(false);
 
   protected readonly name = signal('');
   protected readonly description = signal('');
@@ -124,6 +127,29 @@ export class LeagueEditComponent implements OnInit {
         error: (err) => {
           this.saving.set(false);
           this.toast.error(apiErrorMessage(err, 'Could not save the league.'));
+        },
+      });
+  }
+
+  protected async deleteLeague(name: string): Promise<void> {
+    const confirmed = await this.dialog.confirm(`Delete ${name}?`, {
+      message: 'Its tournaments and sign-ups are deleted for good.',
+      confirmLabel: 'Delete League',
+      confirmColor: 'danger',
+      confirmPhrase: name,
+    });
+    if (!confirmed) return;
+    this.deleting.set(true);
+    this.leagueService
+      .deleteLeague(this.leagueSlug)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.router.navigate(['/', LEAGUE_ZONE_PATH]);
+        },
+        error: (err) => {
+          this.deleting.set(false);
+          this.toast.error(apiErrorMessage(err, 'Could not delete the league.'));
         },
       });
   }

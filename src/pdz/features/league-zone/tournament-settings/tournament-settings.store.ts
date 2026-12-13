@@ -252,6 +252,9 @@ export class TournamentSettingsStore {
   private readonly phaseValue = signal<Phase>('setup');
   readonly phase = this.phaseValue.asReadonly();
 
+  private readonly deletionValue = signal<League.Deletion | null>(null);
+  readonly deletion = this.deletionValue.asReadonly();
+
   private readonly phaseBlockersValue = signal<string[]>([]);
   readonly phaseBlockers = this.phaseBlockersValue.asReadonly();
 
@@ -509,6 +512,7 @@ export class TournamentSettingsStore {
     };
 
     this.phaseValue.set(settings.phase ?? 'setup');
+    this.deletionValue.set(settings.deletion ?? null);
     this.signUpTokenValue.set(settings.signUpToken ?? null);
     this.discordLinkValue.set(discordLinkFrom(settings.discordSettings));
     if (value.discordGuildId !== this.savedValue().discordGuildId)

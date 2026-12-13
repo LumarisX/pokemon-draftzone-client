@@ -8,6 +8,7 @@ import {
   input,
 } from '@angular/core';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
+import { TooltipService } from '@pdz/shared/tooltip/tooltip.service';
 
 export type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'ghost' | 'link';
 export type ButtonColor =
@@ -46,9 +47,14 @@ export type ButtonType = 'button' | 'submit' | 'reset';
     '[class.pdz-btn--pill]': 'pill()',
     '[attr.type]': 'isButton ? type() : null',
     '[attr.aria-busy]': 'loading() ? true : null',
+    '[class.pdz-btn--blocked]': 'blocked()',
     '[attr.disabled]': 'nativeDisabled()',
     '[attr.aria-disabled]': 'inert() ? true : null',
-    '[attr.tabindex]': 'inert() && !isButton ? -1 : null',
+    '[attr.tabindex]': 'inert() && !isButton && !blocked() ? -1 : null',
+    '(mouseenter)': 'showReason()',
+    '(mouseleave)': 'hideReason()',
+    '(focus)': 'onFocus()',
+    '(blur)': 'hideReason()',
   },
 })
 export class ButtonComponent {
@@ -62,16 +68,50 @@ export class ButtonComponent {
   pill = input(false, { transform: booleanAttribute });
   type = input<ButtonType>('button');
   icon = input<string>();
+  disabledReason = input<string | null | undefined>(null);
 
   protected iconSize = computed(
     () => ({ xs: 14, sm: 16, md: 18, lg: 20 })[this.size()],
   );
 
-  protected readonly isButton =
-    inject(ElementRef).nativeElement.tagName === 'BUTTON';
+  private readonly element: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly tooltip = inject(TooltipService);
+  protected readonly isButton = this.element.tagName === 'BUTTON';
 
-  protected inert = computed(() => this.disabled() || this.loading());
-  protected nativeDisabled = computed(() =>
-    this.isButton && this.inert() ? '' : null,
+  protected blocked = computed(
+    () => !this.loading() && !!this.disabledReason()?.trim(),
   );
+  protected inert = computed(
+    () => this.disabled() || this.loading() || this.blocked(),
+  );
+  protected nativeDisabled = computed(() =>
+    this.isButton && this.inert() && !this.blocked() ? '' : null,
+  );
+
+  constructor() {
+    this.element.addEventListener(
+      'click',
+      (event) => {
+        if (!this.blocked()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.showReason();
+      },
+      true,
+    );
+  }
+
+  protected showReason(): void {
+    const reason = this.disabledReason()?.trim();
+    if (!this.blocked() || !reason) return;
+    this.tooltip.show(this.element, reason, 'above');
+  }
+
+  protected hideReason(): void {
+    this.tooltip.hide(this.element);
+  }
+
+  protected onFocus(): void {
+    if (this.element.matches(':focus-visible')) this.showReason();
+  }
 }
