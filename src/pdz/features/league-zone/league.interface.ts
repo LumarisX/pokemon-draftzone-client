@@ -39,6 +39,8 @@ export namespace League {
     bankSeconds?: number;
     tournamentCompleted?: boolean;
     completedForMe?: boolean;
+    dropped?: boolean;
+    canLeave?: boolean;
     pool?: { poolSlug: string; name: string };
     record?: {
       wins: number;
@@ -222,6 +224,7 @@ export namespace League {
     experience: string;
     dropped?: string;
     status: SignUpStatus;
+    drop?: TeamDrop;
     departed?: boolean;
     teamName: string;
     logo?: string;
@@ -642,6 +645,11 @@ export namespace League {
 
   export type Deletion = { allowed: boolean; reason: string | null };
 
+  export type TeamDrop = {
+    source: 'coach' | 'organizer';
+    reason: string | null;
+  };
+
   export type OwnedLeagues = {
     leagues: OwnedLeague[];
   };
@@ -715,6 +723,7 @@ export namespace League {
     timezone: string;
     teamName: string;
     status: string;
+    canRejoin?: boolean;
     logo?: string;
     signedUpAt: Date;
     teamId?: string;

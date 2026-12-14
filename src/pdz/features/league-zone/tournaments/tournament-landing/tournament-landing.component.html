@@ -53,7 +53,38 @@
           </dl>
         }
 
-        @if (!profile() && signUpOpen()) {
+        @if (application(); as status) {
+          <div class="landing-header__application">
+            <span class="landing-header__status">{{ status }}</span>
+            <button
+              pdz-button
+              size="sm"
+              variant="outlined"
+              color="neutral"
+              [loading]="withdrawing()"
+              [disabledReason]="withdrawBlocked()"
+              (click)="withdraw()"
+            >
+              Withdraw
+            </button>
+          </div>
+        } @else if (dropped()) {
+          <div class="landing-header__application">
+            <span class="landing-header__status">Dropped</span>
+            @if (profile()?.canRejoin) {
+              <button
+                pdz-button
+                size="sm"
+                variant="outlined"
+                color="neutral"
+                [loading]="withdrawing()"
+                (click)="rejoin()"
+              >
+                Rejoin
+              </button>
+            }
+          </div>
+        } @else if (!profile() && signUpOpen()) {
           <a pdz-button [routerLink]="[...tournamentBase(), 'sign-up']">
             Sign Up
           </a>

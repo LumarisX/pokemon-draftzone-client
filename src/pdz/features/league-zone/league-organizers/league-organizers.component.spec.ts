@@ -76,6 +76,7 @@ describe('LeagueOrganizersComponent', () => {
         inviteName: { set(value: string): void };
         createInvite(): void;
         remove(organizer: League.LeagueOrganizer): Promise<void>;
+        makeOwner(organizer: League.LeagueOrganizer): Promise<void>;
       },
     };
   }
@@ -166,5 +167,41 @@ describe('LeagueOrganizersComponent', () => {
     await component.remove(me);
 
     expect(navigate).toHaveBeenCalledWith(['/', 'leagues', 'spring']);
+  });
+
+  it('offers Make Owner only to the owner, on organizer rows', () => {
+    const owner = setup();
+    expect(owner.fixture.nativeElement.textContent).toContain('Make Owner');
+
+    TestBed.resetTestingModule();
+    const organizer = setup(of(organizers({ canEdit: false })));
+    expect(organizer.fixture.nativeElement.textContent).not.toContain(
+      'Make Owner',
+    );
+  });
+
+  it('hands ownership over and shows the list from the new owner', async () => {
+    const { fixture, component } = setup();
+    service['transferLeagueOwnership'] = jest.fn().mockReturnValue(
+      of(
+        organizers({
+          canEdit: false,
+          organizers: [
+            { sub: 'auth0|brock', name: 'Brock', isOwner: true, isYou: false },
+            { ...OWNER, isOwner: false },
+          ],
+        }),
+      ),
+    );
+
+    await component.makeOwner(organizers().organizers[1]);
+    fixture.detectChanges();
+
+    expect(service['transferLeagueOwnership']).toHaveBeenCalledWith(
+      'spring',
+      'auth0|brock',
+    );
+    expect(fixture.nativeElement.textContent).not.toContain('Invite by Link');
+    expect(fixture.nativeElement.textContent).not.toContain('Make Owner');
   });
 });

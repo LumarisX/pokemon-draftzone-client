@@ -74,6 +74,20 @@
 
 @if (open()) {
   <dl class="signup-row__details">
+    @if (entry().drop; as drop) {
+      <div class="signup-row__wide">
+        <dt>
+          {{ drop.source === "coach" ? "Left on Their Own" : "Dropped by Organizers" }}
+        </dt>
+        <dd>
+          @if (drop.reason) {
+            {{ drop.reason }}
+          } @else {
+            <span class="signup-row__muted">No reason given</span>
+          }
+        </dd>
+      </div>
+    }
     <div>
       <dt>Discord</dt>
       <dd>

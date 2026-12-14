@@ -25,6 +25,9 @@
       @if (coachCurrentTime(); as time) {
         <span class="team-header__extra">{{ time }} local</span>
       }
+      @if (team.dropped) {
+        <span class="team-header__extra">Dropped</span>
+      }
     </span>
 
     <span pdz-page-header-meta>
@@ -92,6 +95,16 @@
               {{
                 team.completedForMe ? "Reopen Season" : "Mark Season Completed"
               }}
+            </button>
+          }
+          @if (team.canLeave) {
+            <button
+              pdz-menu-item
+              icon="logout"
+              [disabled]="saving()"
+              (click)="leaveTournament()"
+            >
+              Leave Tournament
             </button>
           }
         </pdz-menu>

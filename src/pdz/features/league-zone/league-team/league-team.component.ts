@@ -21,6 +21,11 @@ import {
   TeamEditDialogData,
   TeamEditDialogResult,
 } from '@pdz/features/league-zone/dialogs/team-edit-dialog/team-edit-dialog.component';
+import {
+  DropReasonDialogComponent,
+  DropReasonDialogData,
+  DropReasonDialogResult,
+} from '@pdz/features/league-zone/dialogs/drop-reason-dialog/drop-reason-dialog.component';
 import { LeagueTradeWidgetComponent } from '@pdz/features/league-zone/league-widgets/league-trade-widget/league-trade-widget.component';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
@@ -290,6 +295,39 @@ export class LeagueTeamComponent implements OnInit {
             : 'Could not reopen this season.',
         ),
     });
+  }
+
+  async leaveTournament(): Promise<void> {
+    if (!this.teamData()?.canLeave) return;
+    const result = await this.dialogs.open<
+      DropReasonDialogComponent,
+      DropReasonDialogResult,
+      DropReasonDialogData
+    >(DropReasonDialogComponent, {
+      heading: 'Leave This Tournament?',
+      size: 'sm',
+      data: {
+        message: 'To come back, ask to rejoin while sign-ups are open.',
+        confirmLabel: 'Leave Tournament',
+        cancelLabel: 'Stay',
+      },
+    }).closed;
+    if (!result) return;
+
+    this.saving.set(true);
+    this.leagueService
+      .leaveTournament(result.reason)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () =>
+          this.teamData.update((current) =>
+            current ? { ...current, dropped: true, canLeave: false } : current,
+          ),
+        error: (err) =>
+          this.toast.error(
+            apiErrorMessage(err, 'Could not leave the tournament.'),
+          ),
+      });
   }
 
   async openTeamEdit(): Promise<void> {

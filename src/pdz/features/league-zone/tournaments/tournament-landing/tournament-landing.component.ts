@@ -11,7 +11,10 @@ import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
+import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { AuthService } from '@pdz/core/services/auth0.service';
+import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
+import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import {
   LeagueScheduleWidgetComponent,
   ScheduleRoundView,
@@ -97,8 +100,11 @@ export class TournamentLandingComponent implements OnInit {
   private readonly leagueService = inject(LeagueZoneService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialogs = inject(DialogService);
+  private readonly toast = inject(ToastService);
 
   protected readonly info = signal<League.LeagueInfo | null>(null);
+  protected readonly withdrawing = signal(false);
   protected readonly leagueName = signal<string | null>(null);
   protected readonly profile = signal<League.CoachProfile | null>(null);
   protected readonly infoFailed = signal(false);
@@ -206,6 +212,73 @@ export class TournamentLandingComponent implements OnInit {
 
     return entries;
   });
+
+  protected readonly application = computed(() => {
+    const status = this.profile()?.status;
+    if (status === 'pending') return 'Applied';
+    if (status === 'waitlisted') return 'Waitlisted';
+    return null;
+  });
+
+  protected readonly dropped = computed(
+    () => this.profile()?.status === 'dropped',
+  );
+
+  protected rejoin(): void {
+    this.withdrawing.set(true);
+    this.leagueService
+      .rejoinTournament()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ status }) => {
+          this.withdrawing.set(false);
+          this.profile.update((current) =>
+            current ? { ...current, status, canRejoin: false } : current,
+          );
+        },
+        error: (err) => {
+          this.withdrawing.set(false);
+          this.toast.error(apiErrorMessage(err, 'Could not ask to rejoin.'));
+        },
+      });
+  }
+
+  protected readonly withdrawBlocked = computed(() => {
+    const phase = this.info()?.phase;
+    return phase === 'signups' || phase === 'roster-locked'
+      ? null
+      : 'Sign-ups are over, so ask an organizer.';
+  });
+
+  protected async withdraw(): Promise<void> {
+    const confirmed = await this.dialogs.confirm('Withdraw Your Sign-Up?', {
+      message: 'You can sign up again while sign-ups are open.',
+      confirmLabel: 'Withdraw',
+      confirmColor: 'danger',
+    });
+    if (!confirmed) return;
+
+    this.withdrawing.set(true);
+    this.leagueService
+      .withdrawSignUp()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.withdrawing.set(false);
+          this.profile.update((current) =>
+            current?.teamId
+              ? { ...current, status: 'dropped', canRejoin: true }
+              : null,
+          );
+        },
+        error: (err) => {
+          this.withdrawing.set(false);
+          this.toast.error(
+            apiErrorMessage(err, 'Could not withdraw your sign-up.'),
+          );
+        },
+      });
+  }
 
   protected readonly signUpOpen = computed(() => {
     const info = this.info();

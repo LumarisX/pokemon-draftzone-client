@@ -527,6 +527,21 @@ describe('TournamentSettingsStore sign-up decisions', () => {
     expect(store.savedSignUpsById().get('app-pending')?.status).toBe('pending');
   });
 
+  it('sends the reason with a dropped team', async () => {
+    store.setSignUpStatus('app-team', 'dropped', 'No-showed twice');
+
+    await firstValueFrom(store.saveApplicants());
+
+    expect(TestBed.inject(LeagueZoneService).updateSignUps).toHaveBeenCalledWith([
+      {
+        teamSlug: 'vipers',
+        pool: undefined,
+        status: 'dropped',
+        reason: 'No-showed twice',
+      },
+    ]);
+  });
+
   it('puts a dropped team back in its pool on undo', () => {
     store.setSignUpStatus('app-team', 'dropped');
     expect(store.pools()[0].teams).toEqual([]);

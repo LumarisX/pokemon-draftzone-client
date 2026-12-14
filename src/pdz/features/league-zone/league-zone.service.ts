@@ -317,6 +317,25 @@ export class LeagueZoneService {
     );
   }
 
+  withdrawSignUp(): Observable<{ message: string }> {
+    const path = `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/signup`;
+    return this.apiService.delete(path, { invalidateCache: [path] });
+  }
+
+  rejoinTournament(): Observable<{ message: string; status: string }> {
+    const base = `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/signup`;
+    return this.apiService.post(`${base}/rejoin`, {}, { invalidateCache: [base] });
+  }
+
+  leaveTournament(reason: string): Observable<{ message: string }> {
+    const base = `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}`;
+    return this.apiService.post(
+      `${base}/my-team/leave`,
+      { reason },
+      { invalidateCache: [`${base}/signup`, `${base}/teams`] },
+    );
+  }
+
   getDraftOverview(): Observable<{ pools: League.PoolOverview[] }> {
     return this.apiService.get(
       `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/draft-overview`,
@@ -445,6 +464,22 @@ export class LeagueZoneService {
     ]);
   }
 
+  transferLeagueOwnership(
+    leagueSlug: string,
+    organizerSub: string,
+  ): Observable<League.LeagueOrganizers> {
+    return this.apiService.post(
+      [
+        ROOTPATH,
+        leagueSlug,
+        'organizers',
+        encodeURIComponent(organizerSub),
+        'make-owner',
+      ],
+      {},
+    );
+  }
+
   previewOrganizerInvite(
     leagueSlug: string,
     token: string,
@@ -525,6 +560,7 @@ export class LeagueZoneService {
       teamSlug: string;
       pool?: string;
       status?: League.SignUpStatus;
+      reason?: string;
     }[],
   ): Observable<{ message: string }> {
     return this.apiService.patch(
@@ -534,6 +570,7 @@ export class LeagueZoneService {
           teamSlug: s.teamSlug,
           poolSlug: s.pool || undefined,
           status: s.status,
+          reason: s.reason,
         })),
       },
     );

@@ -1,7 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import {
+  DropReasonDialogComponent,
+  DropReasonDialogData,
+  DropReasonDialogResult,
+} from '@pdz/features/league-zone/dialogs/drop-reason-dialog/drop-reason-dialog.component';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
+import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
@@ -48,6 +54,7 @@ type Roster = {
 export class PoolRostersComponent {
   protected readonly store = inject(TournamentSettingsStore);
   protected readonly actions = inject(SignUpActionsService);
+  private readonly dialogs = inject(DialogService);
 
   private readonly seated = computed(() =>
     this.store
@@ -107,7 +114,21 @@ export class PoolRostersComponent {
     );
   });
 
-  protected drop(entry: SignUpValue): void {
-    this.store.setSignUpStatus(entry.applicationId, 'dropped');
+  protected async drop(entry: SignUpValue): Promise<void> {
+    const result = await this.dialogs.open<
+      DropReasonDialogComponent,
+      DropReasonDialogResult,
+      DropReasonDialogData
+    >(DropReasonDialogComponent, {
+      heading: `Drop ${entry.teamName}?`,
+      size: 'sm',
+      data: {
+        message: 'Their unplayed matches stay for you to settle.',
+        confirmLabel: 'Drop Team',
+        cancelLabel: 'Cancel',
+      },
+    }).closed;
+    if (!result) return;
+    this.store.setSignUpStatus(entry.applicationId, 'dropped', result.reason);
   }
 }

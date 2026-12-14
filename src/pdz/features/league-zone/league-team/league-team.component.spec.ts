@@ -1,9 +1,12 @@
+import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideAuthStub } from '@pdz/core/testing/auth-stub';
+import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
+import { League } from '@pdz/features/league-zone/league.interface';
+import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
+import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { NEVER, of } from 'rxjs';
-import { LeagueZoneService } from '../league-zone.service';
-import { League } from '../league.interface';
 import { LeagueTeamComponent } from './league-team.component';
 
 function team(overrides: Partial<League.LeagueTeam> = {}): League.LeagueTeam {
@@ -20,13 +23,18 @@ function team(overrides: Partial<League.LeagueTeam> = {}): League.LeagueTeam {
   };
 }
 
-function render(data: League.LeagueTeam) {
+function render(
+  data: League.LeagueTeam,
+  methods: Record<string, unknown> = {},
+  providers: Provider[] = [],
+) {
   const stub = new Proxy(
     {
       leagueSlug: () => 'spring',
       tournamentSlug: () => 'one',
       listStages: () => of([]),
       getTeam: () => of(data),
+      ...methods,
     } as Record<string, unknown>,
     { get: (target, key: string) => target[key] ?? (() => NEVER) },
   );
@@ -35,6 +43,7 @@ function render(data: League.LeagueTeam) {
     providers: [
       provideRouter([]),
       provideAuthStub(),
+      ...providers,
       { provide: LeagueZoneService, useValue: stub },
       {
         provide: ActivatedRoute,
@@ -81,5 +90,55 @@ describe('LeagueTeamComponent coach line', () => {
     expect(
       fixture.nativeElement.querySelector('.team-header__discord'),
     ).toBeNull();
+  });
+});
+
+describe('LeagueTeamComponent leaving', () => {
+  type View = {
+    leaveTournament(): Promise<void>;
+    teamData: () => League.LeagueTeam | null;
+  };
+
+  function setup(result: { reason: string } | undefined) {
+    const leaveTournament = jest
+      .fn()
+      .mockReturnValue(of({ message: 'ok' }));
+    const fixture = render(
+      team({ isCoach: true, canLeave: true }),
+      { leaveTournament },
+      [
+        {
+          provide: DialogService,
+          useValue: { open: () => ({ closed: Promise.resolve(result) }) },
+        },
+        { provide: ToastService, useValue: { error: jest.fn() } },
+      ],
+    );
+    return {
+      fixture,
+      leaveTournament,
+      view: fixture.componentInstance as unknown as View,
+    };
+  }
+
+  it('leaves with the reason and marks the team dropped', async () => {
+    const { fixture, leaveTournament, view } = setup({ reason: 'Moving' });
+
+    await view.leaveTournament();
+    fixture.detectChanges();
+
+    expect(leaveTournament).toHaveBeenCalledWith('Moving');
+    expect(view.teamData()?.dropped).toBe(true);
+    expect(view.teamData()?.canLeave).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Dropped');
+  });
+
+  it('stays when the dialog is dismissed', async () => {
+    const { leaveTournament, view } = setup(undefined);
+
+    await view.leaveTournament();
+
+    expect(leaveTournament).not.toHaveBeenCalled();
+    expect(view.teamData()?.dropped).toBeFalsy();
   });
 });

@@ -27,7 +27,10 @@ type needs no client change unless its details want a custom view.
 or removes them. One page, `/leagues/:league/organizers`, and one invite link
 (`/leagues/:league/organizer-invite`); the Settings page's Organizers row links there.
 Completing a tournament stores who organized it (`finalOrganizers`), and the Hall of Fame
-shows those names, so removing someone later keeps the record. Finer roles may come later;
+shows those names, so removing someone later keeps the record. The owner can hand the
+league to an existing organizer (Make Owner, typed-name confirm, 2026-12-13); the old owner
+stays an organizer. A tournament's owner is read from the league, so nothing else moves.
+Finer roles may come later;
 add them to the league entry, not a tournament.
 
 Public Rules and Tier List pages show organizers an Edit button (`injectIsOrganizer()` from
@@ -70,6 +73,30 @@ Results, Trades, Reports, Settings.
   through `disabledReason` (the server's reason on hover, focus or tap) when not allowed,
   and behind a typed-name confirm when it is. Nothing that
   has been played can be deleted; an abandoned season gets completed instead.
+
+## Withdrawing a sign-up (2026-12-13)
+
+A pending or waitlisted applicant sees their status ("Applied" or "Waitlisted") and
+Withdraw in the tournament landing header, where Sign Up was. Withdraw deletes the
+application (`DELETE .../signup`, `withdraw-application` in `PHASE_RULES`: Sign-Ups and
+Roster Locked) and logs `signup.withdrawn` for organizers; they can sign up again while
+sign-ups are open. Denied, approved or seated applications can't be withdrawn, so
+withdrawing never undoes a decision.
+
+## Leaving and rejoining (2026-12-13)
+
+Leaving is the coach's choice; organizers can't refuse it. The main coach leaves from the
+team page's actions menu (Leave Tournament, shown when the server sends `canLeave`), with
+a required reason (the server refuses a blank one), any phase from Sign-Ups through Matches. The team becomes `dropped`,
+exactly like an organizer drop; unplayed matches stay for the TOs to settle. A coach who
+left on their own sees Dropped plus Rejoin in the tournament landing header while sign-ups
+are open (`canRejoin` from the server); Rejoin sends their sign-up back to pending, and
+approving it restores the same team. Otherwise only an organizer can restore a team.
+An organizer's Drop Team also requires a reason (`drop-reason-dialog`, shared with
+leaving); it rides the staged drop and the server refuses a new drop without one. Drop
+reasons are private to organizers: they live only in `teamdrops` and show on the sign-up
+row ("Left on Their Own" or "Dropped by Organizers", from the server's `drop`), never in
+the Log, which other coaches read.
 
 ## League page
 

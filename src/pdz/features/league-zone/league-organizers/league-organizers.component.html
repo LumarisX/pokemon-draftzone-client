@@ -75,6 +75,16 @@
                   } @else if (!organizer.isOwner && canEdit()) {
                     <button
                       pdz-button
+                      size="sm"
+                      variant="outlined"
+                      color="neutral"
+                      [disabled]="busyId() === organizer.sub"
+                      (click)="makeOwner(organizer)"
+                    >
+                      Make Owner
+                    </button>
+                    <button
+                      pdz-button
                       iconOnly
                       icon="person_remove"
                       size="sm"

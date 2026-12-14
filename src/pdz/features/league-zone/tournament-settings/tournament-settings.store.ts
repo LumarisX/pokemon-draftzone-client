@@ -1135,6 +1135,7 @@ export class TournamentSettingsStore {
               teamSlug: entry.teamSlug,
               pool: pool.get(entry.id),
               status: entry.status,
+              ...(entry.dropReason && { reason: entry.dropReason }),
             },
           ]
         : [],
@@ -1356,13 +1357,23 @@ export class TournamentSettingsStore {
     );
   }
 
-  setSignUpStatus(applicationId: string, status: SignUpStatus): void {
+  setSignUpStatus(
+    applicationId: string,
+    status: SignUpStatus,
+    dropReason?: string,
+  ): void {
     const coachId = this.signUps().find(
       (entry) => entry.applicationId === applicationId,
     )?.id;
     this.draftSignUps.update((entries) =>
       entries.map((entry) =>
-        entry.applicationId === applicationId ? { ...entry, status } : entry,
+        entry.applicationId === applicationId
+          ? {
+              ...entry,
+              status,
+              dropReason: status === 'dropped' ? dropReason : undefined,
+            }
+          : entry,
       ),
     );
     if (status !== 'approved' && coachId) this.assignTeam(coachId, null);
@@ -1464,6 +1475,7 @@ type SignUpAssignment = {
   teamSlug: string;
   pool?: string;
   status: League.SignUpStatus;
+  reason?: string;
 };
 
 type TierListResponse = {
@@ -1527,6 +1539,7 @@ function buildRoster(
     logo: entry.logo ?? null,
     status: entry.status,
     departed: entry.departed ?? false,
+    drop: entry.drop ?? null,
     teamName: entry.teamName,
     coach: entry.name,
     profileId: entry.profileId,

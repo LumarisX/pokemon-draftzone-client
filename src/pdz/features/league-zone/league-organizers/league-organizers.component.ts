@@ -134,6 +134,32 @@ export class LeagueOrganizersComponent implements OnInit {
       });
   }
 
+  protected async makeOwner(organizer: League.LeagueOrganizer): Promise<void> {
+    const league = this.leagueName() ?? 'this league';
+    const confirmed = await this.dialogs.confirm(
+      `Make ${organizer.name} the Owner?`,
+      {
+        message: `You stay an organizer. They get full control of ${league}, including deleting it.`,
+        confirmLabel: 'Make Owner',
+        confirmColor: 'danger',
+        confirmPhrase: league,
+      },
+    );
+    if (!confirmed) return;
+
+    this.busyId.set(organizer.sub);
+    this.leagueService
+      .transferLeagueOwnership(this.leagueSlug, organizer.sub)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.createdLink.set(null);
+          this.applyResult(result);
+        },
+        error: (err) => this.fail(err, 'Could not transfer ownership.'),
+      });
+  }
+
   protected createInvite(): void {
     this.creatingInvite.set(true);
     this.leagueService

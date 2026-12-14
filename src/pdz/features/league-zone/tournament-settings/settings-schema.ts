@@ -298,6 +298,8 @@ export interface SignUpValue {
   logo: string | null;
   status: SignUpStatus;
   departed: boolean;
+  drop?: League.TeamDrop | null;
+  dropReason?: string;
   teamName: string;
   coach: string;
   profileId?: string;
