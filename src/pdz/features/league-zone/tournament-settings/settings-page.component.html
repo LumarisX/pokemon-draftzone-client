@@ -17,7 +17,7 @@
       <div class="settings">
         @if (store.readOnly()) {
           <pdz-settings-lock
-            text="Completed. Reopen it from Final Results to change settings."
+            text="Completed. Only visibility can change."
             [locked]="true"
             [unlockable]="false"
           >
@@ -98,7 +98,7 @@
                       }
                       <pdz-settings-node
                         [node]="entry.node"
-                        [disabled]="entry.gated || store.isLocked(block.section)"
+                        [disabled]="entry.gated || store.nodeLocked(entry.node.id, block.section)"
                         [gateReason]="entry.gated ? gateReason : null"
                       />
                     </ng-container>
@@ -124,7 +124,7 @@
                         @for (entry of advanced; track entry.node.id) {
                           <pdz-settings-node
                             [node]="entry.node"
-                            [disabled]="entry.gated || store.isLocked(block.section)"
+                            [disabled]="entry.gated || store.nodeLocked(entry.node.id, block.section)"
                             [gateReason]="entry.gated ? gateReason : null"
                           />
                         }
@@ -305,8 +305,8 @@
                   <div class="settings__row">
                     <p class="settings__row-text">
                       @if (store.saved().completed) {
-                        Completed. Results and settings are locked until you
-                        reopen it.
+                        Completed. Results and settings are locked, except
+                        visibility.
                       } @else {
                         Completing locks results and adds the top three to the
                         Hall of Fame.

@@ -320,6 +320,8 @@ export class LeagueManageService {
       pointTotal?: number;
       maxTeams?: number;
       signUpAccess?: 'open' | 'invite' | 'closed';
+      visibility?: 'public' | 'private';
+      advertised?: boolean;
       requireDiscord?: boolean;
       signUpToken?: string;
       signUpQuestions?: {
@@ -369,6 +371,8 @@ export class LeagueManageService {
     pointTotal?: number | null;
     maxTeams?: number | null;
     signUpAccess?: 'open' | 'invite' | 'closed';
+    visibility?: 'public' | 'private';
+    advertised?: boolean;
     requireDiscord?: boolean;
     signUpQuestions?: {
       id: string;
@@ -395,10 +399,18 @@ export class LeagueManageService {
     );
   }
 
-  transitionPhase(action: League.PhaseTransition, reason?: string) {
+  transitionPhase(
+    action: League.PhaseTransition,
+    reason?: string,
+    visibility?: 'public' | 'private',
+  ) {
     return this.apiService.post<{ phase: League.TournamentLifecyclePhase }>(
       `leagues/${this.leagueZoneService.leagueSlug()}/tournaments/${this.leagueZoneService.tournamentSlug()}/phase`,
-      { action, ...(reason ? { reason } : {}) },
+      {
+        action,
+        ...(reason ? { reason } : {}),
+        ...(visibility ? { visibility } : {}),
+      },
     );
   }
 

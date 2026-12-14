@@ -569,3 +569,124 @@ describe('TournamentSettingsStore sign-up decisions', () => {
     expect(store.applicantsDirtyCount()).toBe(0);
   });
 });
+
+describe('TournamentSettingsStore visibility', () => {
+  function setup(settings: Record<string, unknown>) {
+    const manage = {
+      getTournamentSettings: jest.fn(() => of({ ...settingsWith(), ...settings })),
+      getSchedule: jest.fn(() => throwError(() => new Error('none'))),
+      getTrades: jest.fn(() => throwError(() => new Error('none'))),
+      updateTournamentSettings: jest.fn(() => of({ message: 'Settings saved.' })),
+      transitionPhase: jest.fn(() => of({ phase: 'completed' })),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        TournamentSettingsStore,
+        { provide: LeagueManageService, useValue: manage },
+        {
+          provide: LeagueZoneService,
+          useValue: {
+            getSignUps: () => throwError(() => new Error('none')),
+            getRules: () => throwError(() => new Error('none')),
+          },
+        },
+        {
+          provide: TierListService,
+          useValue: { getTierList: () => throwError(() => new Error('none')) },
+        },
+      ],
+    });
+    const store = TestBed.inject(TournamentSettingsStore);
+    store.load();
+    return { store, manage };
+  }
+
+  it('defaults to public and not advertised', () => {
+    const { store } = setup({});
+
+    expect(store.read<string>('visibility')).toBe('public');
+    expect(store.read<boolean>('advertised')).toBe(false);
+  });
+
+  it('saves advertised when it is the only change', async () => {
+    const { store, manage } = setup({ signUpAccess: 'open' });
+
+    store.write('advertised', true);
+    await firstValueFrom(store.saveSettings());
+
+    expect(manage.updateTournamentSettings).toHaveBeenCalledWith({
+      advertised: true,
+    });
+  });
+
+  it('never saves private with open access and clears advertised', async () => {
+    const { store, manage } = setup({
+      signUpAccess: 'open',
+      advertised: true,
+    });
+
+    store.write('visibility', 'private');
+    expect(store.read<string>('signUpAccess')).toBe('invite');
+    expect(store.read<boolean>('advertised')).toBe(false);
+    await firstValueFrom(store.saveSettings());
+
+    expect(manage.updateTournamentSettings).toHaveBeenCalledWith({
+      visibility: 'private',
+      advertised: false,
+      signUpAccess: 'invite',
+    });
+  });
+
+  it('keeps advertised when access later closes', async () => {
+    const { store, manage } = setup({
+      signUpAccess: 'open',
+      advertised: true,
+    });
+
+    store.write('signUpAccess', 'closed');
+    await firstValueFrom(store.saveSettings());
+
+    expect(manage.updateTournamentSettings).toHaveBeenCalledWith({
+      signUpAccess: 'closed',
+    });
+    expect(store.read<boolean>('advertised')).toBe(true);
+  });
+
+  it('lets only the visibility node stay editable once completed', () => {
+    const { store } = setup({ completed: true });
+
+    expect(store.nodeLocked('general.visibility', 'general')).toBe(false);
+    expect(store.nodeLocked('signup.access', 'signup')).toBe(true);
+  });
+
+  it('saves only visibility and the note on a completed tournament', async () => {
+    const { store, manage } = setup({
+      completed: true,
+      signUpAccess: 'open',
+      advertised: true,
+    });
+
+    store.write('visibility', 'private');
+    store.write('name', 'Renamed');
+    store.logNote.set('Hiding the season');
+    await firstValueFrom(store.saveSettings());
+
+    expect(manage.updateTournamentSettings).toHaveBeenCalledWith({
+      visibility: 'private',
+      reason: 'Hiding the season',
+    });
+  });
+
+  it('sends the chosen visibility with the complete move', async () => {
+    const { store, manage } = setup({ visibility: 'private' });
+
+    await firstValueFrom(store.completeTournament('public'));
+
+    expect(manage.transitionPhase).toHaveBeenCalledWith(
+      'complete',
+      undefined,
+      'public',
+    );
+    expect(store.read<string>('visibility')).toBe('public');
+  });
+});

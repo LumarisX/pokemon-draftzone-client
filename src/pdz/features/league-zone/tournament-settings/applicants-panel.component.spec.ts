@@ -48,7 +48,7 @@ function pool(slug: string, name: string): DraftPoolValue {
 describe('ApplicantsPanelComponent', () => {
   function render(
     signUps: SignUpValue[],
-    options: { pools?: DraftPoolValue[]; guild?: string } = {},
+    options: { pools?: DraftPoolValue[]; guild?: string; phase?: string } = {},
   ) {
     const setSignUpChoice = jest.fn();
     TestBed.configureTestingModule({
@@ -61,6 +61,7 @@ describe('ApplicantsPanelComponent', () => {
           useValue: {
             signUps: signal(signUps),
             pools: signal(options.pools ?? []),
+            phase: signal(options.phase ?? 'signups'),
             saved: signal({
               discordGuildId: options.guild ?? '',
               discordCoachRoleId: '',
@@ -111,6 +112,18 @@ describe('ApplicantsPanelComponent', () => {
     );
     accept?.click();
     expect(setSignUpChoice).toHaveBeenCalledWith('a1', 'team:main');
+  });
+
+  it('offers only the sub pool once the roster is locked', () => {
+    const { fixture } = render([applicant({})], {
+      pools: [pool('main', 'Main')],
+      phase: 'roster-locked',
+    });
+    const labels = buttons(fixture.nativeElement).map((button) =>
+      button.textContent?.trim(),
+    );
+    expect(labels.some((label) => label?.endsWith('Accept'))).toBe(false);
+    expect(labels).toContain('Add to Sub Pool');
   });
 
   it('offers one button per pool when there are several', () => {

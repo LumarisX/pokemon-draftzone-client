@@ -69,7 +69,6 @@ export const LIFECYCLE_LABELS: Record<Lifecycle, string> = {
 export type SettingsSectionId =
   | 'general'
   | 'signup'
-  | 'listing'
   | 'draft'
   | 'clock'
   | 'season'
@@ -97,7 +96,6 @@ export interface SettingsSection {
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { id: 'general', label: 'General' },
   { id: 'signup', label: 'Sign-Ups' },
-  { id: 'listing', label: 'Prizes' },
   {
     id: 'draft',
     label: 'Draft Rules',
@@ -152,6 +150,23 @@ export const SIGNUP_QUESTION_TYPE_OPTIONS: readonly ChoiceOption[] = [
   { value: 'boolean', label: 'Yes / No' },
 ];
 
+export type TournamentVisibility = 'public' | 'private';
+
+export const VISIBILITY_NODE_ID = 'general.visibility';
+
+export function reconcileSettings(next: SettingsValue): SettingsValue {
+  if (next.completed || next.visibility !== 'private') return next;
+  return {
+    ...next,
+    signUpAccess: next.signUpAccess === 'open' ? 'invite' : next.signUpAccess,
+    advertised: false,
+  };
+}
+
+export function canAdvertise(value: SettingsValue): boolean {
+  return value.visibility === 'public' && value.signUpAccess === 'open';
+}
+
 export interface SignUpQuestionValue {
   id: string;
   label: string;
@@ -176,6 +191,8 @@ export interface SettingsValue {
   logo: string | null;
   discord: string;
 
+  visibility: TournamentVisibility;
+  advertised: boolean;
   signUpDeadline: string;
   signUpAccess: 'open' | 'invite' | 'closed';
   requireDiscord: boolean;
@@ -347,7 +364,12 @@ type KeysOfType<V, T> = {
   [K in keyof V]: V[K] extends T ? K : never;
 }[keyof V];
 
-export type ChoiceOption = { value: string; label: string; help?: string };
+export type ChoiceOption = {
+  value: string;
+  label: string;
+  help?: string;
+  unavailable?: (tournament: SettingsValue) => boolean;
+};
 
 export type CustomSlot =
   | 'logo'
@@ -635,6 +657,54 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     ],
   },
   {
+    id: VISIBILITY_NODE_ID,
+    section: 'general',
+    title: 'Visibility',
+    help: 'Private tournaments are visible only to people you invite.',
+    controls: [
+      {
+        kind: 'choice',
+        key: 'visibility',
+        label: 'Who Can See It',
+        as: 'radio',
+        options: [
+          { value: 'public', label: 'Public', help: 'Anyone can spectate.' },
+          {
+            value: 'private',
+            label: 'Private',
+            help: 'Only members and people with the link.',
+          },
+        ],
+      },
+      {
+        kind: 'toggle',
+        key: 'advertised',
+        label: 'Advertise on Find a League',
+        showWhen: (_, tournament) =>
+          !tournament.completed &&
+          (tournament.advertised || canAdvertise(tournament)),
+      },
+      {
+        kind: 'custom',
+        slot: 'invite-link',
+        keys: ['visibility'],
+        showWhen: (v) => v.visibility === 'private',
+      },
+    ],
+  },
+  {
+    id: 'general.prizes',
+    section: 'general',
+    title: 'Prize Split',
+    help: "Each place's share of the prize pool. Leave empty for none.",
+    controls: [{ kind: 'custom', slot: 'prize-split', keys: ['prizeSplit'] }],
+    validate: (v) => {
+      if (!v.prizeSplit.length) return null;
+      const total = v.prizeSplit.reduce((sum, share) => sum + share.percent, 0);
+      return total === 100 ? null : `Prize shares total ${total}%, not 100%.`;
+    },
+  },
+  {
     id: 'signup.access',
     section: 'signup',
     title: 'Who Can Sign Up',
@@ -646,7 +716,11 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         label: 'Access',
         as: 'radio',
         options: [
-          { value: 'open', label: 'Anyone can apply' },
+          {
+            value: 'open',
+            label: 'Anyone can apply',
+            unavailable: (v) => v.visibility === 'private',
+          },
           { value: 'invite', label: 'Invite link only' },
           { value: 'closed', label: 'Closed' },
         ],
@@ -655,6 +729,7 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         kind: 'custom',
         slot: 'invite-link',
         keys: ['signUpAccess'],
+        showWhen: (v) => v.visibility !== 'private',
       },
     ],
   },
@@ -711,19 +786,6 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
       { kind: 'custom', slot: 'signup-questions', keys: ['signUpQuestions'] },
     ],
   },
-  {
-    id: 'listing.prizes',
-    section: 'listing',
-    title: 'Prize Split',
-    help: "Each place's share of the prize pool. Leave empty for none.",
-    controls: [{ kind: 'custom', slot: 'prize-split', keys: ['prizeSplit'] }],
-    validate: (v) => {
-      if (!v.prizeSplit.length) return null;
-      const total = v.prizeSplit.reduce((sum, share) => sum + share.percent, 0);
-      return total === 100 ? null : `Prize shares total ${total}%, not 100%.`;
-    },
-  },
-
   {
     id: 'draft.tiers',
     section: 'draft',
@@ -1343,7 +1405,7 @@ export function nextSteps(context: SettingsContext): NextStep[] {
           id: 'lock-roster',
           icon: 'lock',
           label: 'Lock the roster',
-          detail: 'Closes sign-ups so pools can draw orders and draft.',
+          detail: 'Fixes the teams. Later sign-ups join as substitutes.',
           action: 'Lock Roster',
           target: { kind: 'phase', action: 'lock-roster' },
         });

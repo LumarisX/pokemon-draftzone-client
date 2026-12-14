@@ -1,5 +1,6 @@
 <ng-template #seatButtons let-entry let-isBulk="bulk">
-  @if (!multiPool()) {
+  @if (rosterLocked()) {
+  } @else if (!multiPool()) {
     <button
       pdz-button
       size="sm"
@@ -162,7 +163,7 @@
             color="neutral"
             (click)="decide(entry, 'waitlisted')"
           >
-            Waitlist
+            {{ rosterLocked() ? "Add to Sub Pool" : "Waitlist" }}
           </button>
           <pdz-menu [attr.aria-label]="entry.coach + ' actions'">
             <button

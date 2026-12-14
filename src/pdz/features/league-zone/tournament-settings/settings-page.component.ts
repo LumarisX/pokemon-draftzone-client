@@ -81,7 +81,6 @@ function differs(a: unknown, b: unknown): boolean {
 const BLOCKS: readonly Block[] = [
   { kind: 'nodes', section: 'general' },
   { kind: 'nodes', section: 'signup' },
-  { kind: 'nodes', section: 'listing' },
   { kind: 'nodes', section: 'draft' },
   { kind: 'nodes', section: 'clock' },
   { kind: 'pools' },

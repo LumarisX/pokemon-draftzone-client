@@ -69,6 +69,11 @@ export class ApplicantsPanelComponent {
     }));
   });
 
+  protected readonly rosterLocked = computed(() => {
+    const phase = this.store.phase();
+    return phase !== 'setup' && phase !== 'signups';
+  });
+
   protected readonly multiPool = computed(() => this.seats().length > 1);
   protected readonly seatsInline = computed(() => this.seats().length <= 3);
 

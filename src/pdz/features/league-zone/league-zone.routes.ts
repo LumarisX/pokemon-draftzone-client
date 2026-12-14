@@ -11,6 +11,7 @@ import {
   POWER_RANKINGS_PATH,
   STANDINGS_PATH,
   STANDINGS_POKEMON_PATH,
+  TOURNAMENT_ACCESS_PATH,
   TOURNAMENT_LOG_PATH,
 } from '@pdz/core/route-paths';
 import { LeaguesHomeComponent } from '@pdz/features/leagues-home/leagues-home.component';
@@ -45,6 +46,7 @@ import { LeagueTeamComponent } from './league-team/league-team.component';
 import { LeagueTeamsComponent } from './league-teams/league-teams.component';
 import { LeagueTradesComponent } from './league-trades/league-trades.component';
 import { OrganizerInviteComponent } from './organizer-invite/organizer-invite.component';
+import { TournamentAccessComponent } from './tournaments/tournament-access/tournament-access.component';
 import { TournamentCreateComponent } from './tournament-create/tournament-create.component';
 import { tournamentDraftRedirect } from './tournaments/tournament-draft/tournament-draft.guard';
 import { TournamentPoolsComponent } from './tournaments/tournament-pools/tournament-pools.component';
@@ -105,6 +107,11 @@ export const routes: Routes = [
   {
     path: `:leagueSlug/tournaments/:tournamentSlug/${ORGANIZER_INVITE_PATH}`,
     redirectTo: `:leagueSlug/${ORGANIZER_INVITE_PATH}`,
+  },
+  {
+    path: `:leagueSlug/tournaments/:tournamentSlug/${TOURNAMENT_ACCESS_PATH}`,
+    component: TournamentAccessComponent,
+    canActivate: [AuthGuard],
   },
   {
     path: ':leagueSlug/tournaments/:tournamentSlug',

@@ -130,9 +130,11 @@ export class LeagueSignUpComponent implements OnInit {
     return null;
   });
 
-  readonly closed = computed(() => {
-    const deadline = this.leagueInfo()?.signUpDeadline;
-    return !!deadline && Date.now() > new Date(deadline).getTime();
+  readonly closed = computed(() => this.leagueInfo()?.signUpMode === 'sub');
+
+  readonly rosterLocked = computed(() => {
+    const phase = this.leagueInfo()?.phase;
+    return !!phase && phase !== 'setup' && phase !== 'signups';
   });
 
   readonly logoUrl = computed(() => getLeagueLogoUrl(this.leagueInfo()?.logo));

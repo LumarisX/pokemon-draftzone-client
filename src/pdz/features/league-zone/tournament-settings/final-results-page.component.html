@@ -165,6 +165,22 @@
                     locks the tournament for good.
                   }
                 </p>
+                @if (isPrivate()) {
+                  <div
+                    pdz-field
+                    label="After Completing"
+                    hint="It becomes public when completed unless you keep it private."
+                  >
+                    <pdz-segmented
+                      aria-label="After Completing"
+                      [value]="afterComplete()"
+                      (valueChange)="afterComplete.set($event ?? 'public')"
+                    >
+                      <pdz-segmented-option value="public" label="Make Public" />
+                      <pdz-segmented-option value="private" label="Keep Private" />
+                    </pdz-segmented>
+                  </div>
+                }
                 <button
                   pdz-button
                   type="button"

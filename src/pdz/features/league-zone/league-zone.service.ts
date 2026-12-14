@@ -30,7 +30,7 @@ import {
   TournamentDetails,
 } from '@pdz/features/league-zone/league.model';
 import { Observable } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
+import { filter, map, tap } from 'rxjs/operators';
 import { ApiService } from '@pdz/core/services/api.service';
 import { EventStreamService } from '@pdz/core/services/event-stream.service';
 import { TeamIdentityPayload } from '@pdz/features/league-zone/team-identity/team-identity.model';
@@ -342,10 +342,30 @@ export class LeagueZoneService {
     );
   }
 
-  getLeagueInfo(): Observable<League.LeagueInfo> {
+  getLeagueInfo(options?: {
+    suppressStatuses?: number[];
+  }): Observable<League.LeagueInfo> {
     return this.apiService.get(
       `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/info`,
+      {
+        errorHandlingOptions: { suppressStatuses: options?.suppressStatuses },
+      },
     );
+  }
+
+  claimTournamentAccess(
+    leagueSlug: string,
+    tournamentSlug: string,
+    token: string,
+  ): Observable<{ leagueSlug: string; tournamentSlug: string }> {
+    const base = `${ROOTPATH}/${leagueSlug}/tournaments/${tournamentSlug}`;
+    return this.apiService
+      .post<{ leagueSlug: string; tournamentSlug: string }>(
+        `${base}/access`,
+        { token },
+        { invalidateCache: [base] },
+      )
+      .pipe(tap(() => this.eventStream.reconnect()));
   }
 
   getLeague(leagueSlug = this.leagueSlug()): Observable<League.LeagueSummary> {

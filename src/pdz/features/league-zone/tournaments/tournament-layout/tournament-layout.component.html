@@ -1,24 +1,47 @@
-<div class="layout" [class.layout--nav-open]="navOpen()">
-  <div
-    class="layout__backdrop"
-    aria-hidden="true"
-    (click)="closeNav()"
-  ></div>
+@if (checking()) {
+  <pdz-skeleton-layout layout="list" />
+} @else if (privateTournament(); as hidden) {
+  <pdz-page type="form">
+    <pdz-page-header [title]="hidden.tournamentName ?? 'Private Tournament'" />
+    <pdz-empty-state
+      bordered
+      kind="no-access"
+      heading="This tournament is private"
+      message="Ask an organizer for the invite link."
+    >
+      <a
+        pdz-empty-state-actions
+        pdz-button
+        variant="outlined"
+        [routerLink]="['/', leagueZonePath, hidden.leagueSlug]"
+      >
+        Go to the League
+      </a>
+    </pdz-empty-state>
+  </pdz-page>
+} @else {
+  <div class="layout" [class.layout--nav-open]="navOpen()">
+    <div
+      class="layout__backdrop"
+      aria-hidden="true"
+      (click)="closeNav()"
+    ></div>
 
-  <button
-    pdz-button
-    iconOnly
-    icon="chevron_left"
-    variant="ghost"
-    color="neutral"
-    class="layout__nav-close"
-    aria-label="Close navigation"
-    (click)="closeNav()"
-  ></button>
+    <button
+      pdz-button
+      iconOnly
+      icon="chevron_left"
+      variant="ghost"
+      color="neutral"
+      class="layout__nav-close"
+      aria-label="Close navigation"
+      (click)="closeNav()"
+    ></button>
 
-  <pdz-tournament-nav class="layout__nav"></pdz-tournament-nav>
+    <pdz-tournament-nav class="layout__nav"></pdz-tournament-nav>
 
-  <main class="layout__main">
-    <router-outlet pdzRouteEnter></router-outlet>
-  </main>
-</div>
+    <main class="layout__main">
+      <router-outlet pdzRouteEnter></router-outlet>
+    </main>
+  </div>
+}

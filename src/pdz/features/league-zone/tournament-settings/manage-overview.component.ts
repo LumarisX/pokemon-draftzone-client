@@ -279,7 +279,11 @@ export class ManageOverviewComponent {
       heading: 'Open Sign-Ups',
       subheading: 'Coaches can apply as soon as you open them.',
       size: 'sm',
-      data: { deadline: saved.signUpDeadline, access: saved.signUpAccess },
+      data: {
+        deadline: saved.signUpDeadline,
+        access: saved.signUpAccess,
+        private: saved.visibility === 'private',
+      },
     }).closed;
     if (!result) return;
 

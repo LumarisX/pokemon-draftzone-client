@@ -258,8 +258,13 @@ export class CustomSlotComponent {
     );
   }
 
+  protected readonly privateMode = computed(
+    () => this.store.read<string>('visibility') === 'private',
+  );
+
   protected readonly inviteMode = computed(
-    () => this.store.read<string>('signUpAccess') === 'invite',
+    () =>
+      this.privateMode() || this.store.read<string>('signUpAccess') === 'invite',
   );
 
   protected readonly inviteUrl = computed(() => {
@@ -267,7 +272,10 @@ export class CustomSlotComponent {
     if (!token) return null;
     const leagueSlug = this.league.leagueSlug();
     const tournamentSlug = this.league.tournamentSlug();
-    return `${window.location.origin}/leagues/${leagueSlug}/tournaments/${tournamentSlug}/sign-up?invite=${token}`;
+    const base = `${window.location.origin}/leagues/${leagueSlug}/tournaments/${tournamentSlug}`;
+    return this.privateMode()
+      ? `${base}/access?token=${token}`
+      : `${base}/sign-up?invite=${token}`;
   });
 
   protected async copyInvite(url: string): Promise<void> {

@@ -1,0 +1,32 @@
+<pdz-page type="form">
+  <pdz-page-header title="Tournament Invite" />
+
+  @if (failure() === "invalid") {
+    <pdz-empty-state
+      bordered
+      kind="no-access"
+      heading="This invite link can't be used"
+      message="It is invalid or has been replaced. Ask an organizer for a new one."
+    >
+      <a
+        pdz-empty-state-actions
+        pdz-button
+        variant="outlined"
+        [routerLink]="leagueLink"
+      >
+        Go to the League
+      </a>
+    </pdz-empty-state>
+  } @else if (failure() === "error") {
+    <pdz-empty-state
+      bordered
+      kind="error"
+      heading="The invite didn't go through"
+      message="Something went wrong opening this tournament."
+      retry="event"
+      (retried)="claim()"
+    />
+  } @else {
+    <pdz-skeleton-layout layout="text" count="1" />
+  }
+</pdz-page>

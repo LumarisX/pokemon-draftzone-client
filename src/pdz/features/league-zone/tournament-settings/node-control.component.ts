@@ -15,7 +15,7 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { DurationInputComponent } from '@pdz/shared/inputs/duration/duration-input.component';
 import { CustomSlotComponent } from './custom-slot.component';
-import { AnyControlSpec } from './settings-schema';
+import { AnyControlSpec, ChoiceOption } from './settings-schema';
 import { TournamentSettingsStore } from './tournament-settings.store';
 
 @Component({
@@ -107,7 +107,7 @@ import { TournamentSettingsStore } from './tournament-settings.store';
                       type="radio"
                       [name]="control.key"
                       [value]="option.value"
-                      [disabled]="disabled()"
+                      [disabled]="disabled() || unavailable(option)"
                       [ngModel]="text()"
                       (ngModelChange)="set($event)"
                       [ngModelOptions]="{ standalone: true }"
@@ -228,6 +228,10 @@ export class NodeControlComponent {
     const key = this.key();
     return key ? !!this.store.read<boolean>(key, this.poolId()) : false;
   });
+
+  protected unavailable(option: ChoiceOption): boolean {
+    return !!option.unavailable?.(this.store.draft());
+  }
 
   protected set(value: unknown): void {
     const key = this.key();

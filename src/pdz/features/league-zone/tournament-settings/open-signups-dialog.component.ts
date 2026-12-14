@@ -19,6 +19,7 @@ import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.compo
 export interface OpenSignUpsDialogData {
   deadline: string;
   access: 'open' | 'invite' | 'closed';
+  private?: boolean;
 }
 
 export interface OpenSignUpsDialogResult {
@@ -77,7 +78,9 @@ function defaultDeadline(current: string): string {
           [value]="access()"
           (valueChange)="access.set($event!)"
         >
-          <pdz-segmented-option value="open" label="Anyone" />
+          @if (!data.private) {
+            <pdz-segmented-option value="open" label="Anyone" />
+          }
           <pdz-segmented-option value="invite" label="Invite Link Only" />
         </pdz-segmented>
       </div>
@@ -102,11 +105,11 @@ export class OpenSignUpsDialogComponent {
   protected readonly ref = inject(
     DialogRef,
   ) as DialogRef<OpenSignUpsDialogResult>;
-  private readonly data = inject<OpenSignUpsDialogData>(DIALOG_DATA);
+  protected readonly data = inject<OpenSignUpsDialogData>(DIALOG_DATA);
 
   protected readonly deadline = signal(defaultDeadline(this.data.deadline));
   protected readonly access = signal<'open' | 'invite'>(
-    this.data.access === 'invite' ? 'invite' : 'open',
+    this.data.access === 'invite' || this.data.private ? 'invite' : 'open',
   );
   protected readonly touched = signal(false);
 

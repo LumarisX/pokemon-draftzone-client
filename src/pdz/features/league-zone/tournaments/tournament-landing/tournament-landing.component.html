@@ -88,6 +88,14 @@
           <a pdz-button [routerLink]="[...tournamentBase(), 'sign-up']">
             Sign Up
           </a>
+        } @else if (!profile() && tournament.subSignUpOpen) {
+          <a
+            pdz-button
+            variant="outlined"
+            [routerLink]="[...tournamentBase(), 'sign-up']"
+          >
+            Sign Up as a Sub
+          </a>
         }
       </div>
     </pdz-page-header>

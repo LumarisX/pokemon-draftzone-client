@@ -20,6 +20,13 @@ public with a lock chip and needs no change for a new type. The Log page
 filters by search plus tag chips, and tags come from the server (`TYPE_TAGS`), so a new log
 type needs no client change unless its details want a custom view.
 
+## Private tournaments (2026-12-14)
+
+`TournamentLayoutComponent` probes `getLeagueInfo` once; a `TRN-036` 403 swaps the whole
+shell for one `no-access` empty state (nav and child pages never mount, so nothing else
+shows that 403). The invite link is `/leagues/:l/tournaments/:t/access?token=`
+(`tournaments/tournament-access/`), a sibling route outside the shell behind `AuthGuard`.
+
 ## Organizers belong to the league (2026-11-29)
 
 `League.organizers` plus the owner run the league and every tournament in it with one role
@@ -64,6 +71,16 @@ Results, Trades, Reports, Settings.
   any paired match lacks a result; the page lists those matches as links. The server
   snapshots each team's placement, record and MVP, and the league's Hall of Fame
   (`/leagues/:league/hall-of-fame`) reads that snapshot.
+- Visibility (Public or Private) lives in General with Advertise on Find a League and,
+  when private, the `/access?token=` link (which also lets people sign up); Sign-Ups shows
+  its own invite link only for a public tournament. Private disables "Anyone can apply" and
+  `reconcileSettings` moves open access to invite and clears `advertised`, so private + open
+  is never saved. Advertise can only be turned on while public + open, but stays on (and
+  stays untickable) once set, even after sign-ups close; going private sends `false`.
+  Prize Split is in General too (there is no Prizes section).
+- A completed tournament keeps one editable setting: Visibility (`nodeLocked`,
+  `VISIBILITY_NODE_ID`). Its save sends only `visibility` (+ `reason`). Final Results offers
+  Make Public (default) or Keep Private for a private tournament, sent with `complete`.
 - Organizers swap, start or pull a tournament's tier list from the settings Tier List
   panel, never by editing `tierListId`.
 - Deleting (2026-12-13) is owner-only and hard: a tournament until any pool starts
@@ -82,6 +99,15 @@ application (`DELETE .../signup`, `withdraw-application` in `PHASE_RULES`: Sign-
 Roster Locked) and logs `signup.withdrawn` for organizers; they can sign up again while
 sign-ups are open. Denied, approved or seated applications can't be withdrawn, so
 withdrawing never undoes a decision.
+
+## Substitute sign-ups (2026-12-14)
+
+Locking the roster does not close sign-ups. Once the roster is locked, or the sign-up
+deadline passes, every new sign-up is a substitute (`signUpMode` from the server's
+`HostedTournament.signUpMode`, which forces `intent: "sub"`); the sign-up page says so and the
+landing page offers Sign Up as a Sub. Only Closed access stops them. After the lock, organizers
+can't accept anyone into a new team (`seat-team` in `PHASE_RULES`); Waitlist becomes Add to
+Sub Pool, the pool the replace-coach picker draws from.
 
 ## Leaving and rejoining (2026-12-13)
 
@@ -107,7 +133,9 @@ and **Past Seasons**, one card of rows, newest first, with the stored champion. 
 tournament in `setup` isn't announced (`isAnnounced` in the server's `league-directory.ts`):
 only organizers see it, with a lock "Private" chip by the name (the Log's restricted
 look; status reads "Setup"), and it stays off Find, public
-tier lists and other people's Leagues home. Its direct URL still loads.
+tier lists and other people's Leagues home. Its direct URL is refused too: the server's
+`TournamentSetupGuard` answers every `leagues/:l/tournaments/:t/...` route with
+`TRN-006` unless the caller is the owner or an organizer.
 
 ## League Directory
 
@@ -117,11 +145,12 @@ league, with search and a status filter. `/leagues` itself is the signed-in Leag
 dialog to host, join or track a league. Hosting is enabled only
 when `injectCanCreateLeague()` (`GET leagues/capabilities`) allows it, which during beta
 means the `tournament-creator` role or site staff. The navbar's Leagues tab goes to `/leagues`
-when signed in, Find otherwise. Listing is the owner's opt-in ("List on Find a
-League" on Edit League, off by default); a listed league shows only its live tournaments
-(announced, and sign-ups not `closed` or approved teams; `isListed` in the server's
-`league-directory.ts`, the same rule as public tier lists), and "No active tournament" when it
-has none. Off-site ads (Open
+when signed in, Find otherwise. Listing is per tournament (2026-12-14): Advertise on Find a
+League in its Settings, which can only be turned on while the tournament is Public with open
+sign-ups and stays on through the season. A league appears only while one of its tournaments is
+advertised and live (announced, and sign-ups not `closed` or approved teams; `isListed` in the
+server's `league-directory.ts`, the same rule as public tier lists). There is no league-level
+listing any more. Off-site ads (Open
 Leagues, `/league-list`) are retired and redirect to Find. Find is a `hub` page of rows: one `pdz-league-card` (`league-card/`, shared with
 the Leagues home) per league that opens the league page, its running
 tournaments below a divider, status as words in the line, then what the viewer can do from

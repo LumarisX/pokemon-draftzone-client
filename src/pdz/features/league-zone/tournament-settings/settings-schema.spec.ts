@@ -5,8 +5,10 @@ import {
   SettingsContext,
   SettingsValue,
   SignUpValue,
+  canAdvertise,
   nextSteps,
   poolErrors,
+  reconcileSettings,
 } from './settings-schema';
 
 function artifacts(overrides: Partial<ArtifactState> = {}): ArtifactState {
@@ -170,5 +172,33 @@ describe('poolErrors', () => {
         }),
       ),
     ).toEqual([]);
+  });
+});
+
+describe('visibility rules', () => {
+  const base = {
+    visibility: 'public',
+    advertised: true,
+    signUpAccess: 'open',
+    completed: false,
+  } as SettingsValue;
+
+  it('turns open access into invite and clears advertise when private', () => {
+    expect(reconcileSettings({ ...base, visibility: 'private' })).toMatchObject(
+      { signUpAccess: 'invite', advertised: false },
+    );
+  });
+
+  it('keeps closed access and leaves public settings alone', () => {
+    expect(
+      reconcileSettings({ ...base, visibility: 'private', signUpAccess: 'closed' }),
+    ).toMatchObject({ signUpAccess: 'closed' });
+    expect(reconcileSettings(base)).toBe(base);
+  });
+
+  it('only allows turning advertise on while public and open', () => {
+    expect(canAdvertise(base)).toBe(true);
+    expect(canAdvertise({ ...base, signUpAccess: 'closed' })).toBe(false);
+    expect(canAdvertise({ ...base, visibility: 'private' })).toBe(false);
   });
 });

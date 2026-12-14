@@ -11,6 +11,7 @@ export const TOOLS_PATH = 'tools';
 export const DEBUG_PATH = 'debug';
 export const LEAGUE_ZONE_MANAGE_PATH = 'manage';
 export const ORGANIZER_INVITE_PATH = 'organizer-invite';
+export const TOURNAMENT_ACCESS_PATH = 'access';
 export const LEAGUE_ORGANIZERS_PATH = 'organizers';
 export const LEAGUE_HALL_OF_FAME_PATH = 'hall-of-fame';
 export const TOURNAMENT_FINAL_RESULTS_PATH = 'final-results';

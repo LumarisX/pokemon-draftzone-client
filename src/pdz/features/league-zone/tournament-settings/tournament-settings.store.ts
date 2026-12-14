@@ -36,6 +36,9 @@ import {
   signUpChoiceKey,
   TierListState,
   TierRequirement,
+  TournamentVisibility,
+  VISIBILITY_NODE_ID,
+  reconcileSettings,
   defaultTiebreakers,
   draftNotStarted,
   nextSteps,
@@ -53,6 +56,8 @@ export const EMPTY_SETTINGS: SettingsValue = {
   description: '',
   logo: null,
   discord: '',
+  visibility: 'public',
+  advertised: false,
   signUpDeadline: '',
   signUpAccess: 'open',
   requireDiscord: false,
@@ -265,14 +270,6 @@ export class TournamentSettingsStore {
       tap({
         next: ({ phase }) => {
           this.phaseValue.set(phase);
-          if (action === 'lock-roster') {
-            const close = (value: SettingsValue): SettingsValue => ({
-              ...value,
-              signUpAccess: 'closed',
-            });
-            this.savedValue.update(close);
-            this.draftValue.update(close);
-          }
           this.saving.set(false);
         },
         error: (err) => {
@@ -438,6 +435,8 @@ export class TournamentSettingsStore {
       description: settings.description ?? '',
       logo: settings.logo ?? null,
       discord: settings.discord ?? '',
+      visibility: settings.visibility ?? 'public',
+      advertised: settings.advertised ?? false,
       signUpDeadline: toLocalInput(settings.signUpDeadline),
       signUpAccess: settings.signUpAccess ?? 'open',
       requireDiscord: settings.requireDiscord ?? false,
@@ -611,7 +610,9 @@ export class TournamentSettingsStore {
       this.patchPool(poolId, { [key]: value } as Partial<DraftPoolValue>);
       return;
     }
-    this.draftValue.update((current) => ({ ...current, [key]: value }));
+    this.draftValue.update((current) =>
+      reconcileSettings({ ...current, [key]: value }),
+    );
   }
 
   errorFor(nodeId: string, poolId: string | null = null): string | null {
@@ -648,6 +649,11 @@ export class TournamentSettingsStore {
   );
 
   readonly readOnly = computed(() => this.savedValue().completed);
+
+  nodeLocked(nodeId: string, section: SettingsSectionId): boolean {
+    if (this.readOnly()) return nodeId !== VISIBILITY_NODE_ID;
+    return this.isLocked(section);
+  }
 
   readonly lockFacts = computed<LockFacts>(() => ({
     draftStarted: this.savedPools().some(
@@ -839,15 +845,18 @@ export class TournamentSettingsStore {
     );
   }
 
-  completeTournament(): Observable<unknown> {
+  completeTournament(visibility?: TournamentVisibility): Observable<unknown> {
     this.saving.set(true);
     this.saveError.set(null);
-    return this.manage.transitionPhase('complete').pipe(
+    return this.manage
+      .transitionPhase('complete', undefined, visibility)
+      .pipe(
       tap({
         next: () => {
           const apply = (value: SettingsValue): SettingsValue => ({
             ...value,
             completed: true,
+            ...(visibility && { visibility }),
           });
           this.savedValue.update(apply);
           this.draftValue.update(apply);
@@ -946,7 +955,16 @@ export class TournamentSettingsStore {
     const touched = (...names: (keyof SettingsValue)[]) =>
       names.some((name) => dirty.includes(name));
 
+    if (this.savedValue().completed)
+      return touched('visibility') ? { visibility: v.visibility } : null;
+
+    const priv = v.visibility === 'private';
+
     return {
+      ...(touched('visibility') ? { visibility: v.visibility } : {}),
+      ...(touched('advertised', 'visibility')
+        ? { advertised: priv ? false : v.advertised }
+        : {}),
       ...(touched('name') ? { name: v.name } : {}),
       ...(touched('description')
         ? { description: v.description || undefined }
@@ -958,7 +976,12 @@ export class TournamentSettingsStore {
       ...(touched('maxTeamsEnabled', 'maxTeams')
         ? { maxTeams: v.maxTeamsEnabled ? v.maxTeams : null }
         : {}),
-      ...(touched('signUpAccess') ? { signUpAccess: v.signUpAccess } : {}),
+      ...(touched('signUpAccess', 'visibility')
+        ? {
+            signUpAccess:
+              priv && v.signUpAccess === 'open' ? 'invite' : v.signUpAccess,
+          }
+        : {}),
       ...(touched('requireDiscord')
         ? { requireDiscord: v.requireDiscord }
         : {}),

@@ -418,6 +418,8 @@ export namespace League {
     completedAt?: string | null;
     phase?: TournamentLifecyclePhase;
     signUpOpen?: boolean;
+    subSignUpOpen?: boolean;
+    signUpMode?: 'team' | 'sub' | 'closed';
     logo?: string;
     pools: { name: string; poolSlug: string }[];
     discord?: string;
@@ -614,7 +616,6 @@ export namespace League {
     leagueSlug: string;
     description?: string;
     logo?: string;
-    listed?: boolean;
     tournaments: TournamentSummary[];
     isOwner: boolean;
     deletion?: Deletion | null;
@@ -676,7 +677,6 @@ export namespace League {
     name?: string;
     description?: string;
     logo?: string | null;
-    listed?: boolean;
   };
 
   export type DirectoryStatus =

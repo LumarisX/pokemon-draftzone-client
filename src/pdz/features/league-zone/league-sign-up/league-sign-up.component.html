@@ -56,11 +56,14 @@
       <pdz-card color="info" padding="lg">
         <section class="closed" aria-labelledby="sign-up-closed">
           <h2 class="section__title" id="sign-up-closed">
-            The season has already started
+            {{
+              rosterLocked()
+                ? "The Roster Is Locked"
+                : "Team Sign-Ups Have Closed"
+            }}
           </h2>
           <p class="closed__text">
-            Would you like to sign up as a sub? Subs fill in for players who
-            drop from the league.
+            You can still sign up as a substitute for teams that lose a coach.
           </p>
           <div class="closed__actions">
             <button
@@ -84,7 +87,7 @@
                 [href]="'https://discord.gg/' + info.discord"
                 >{{ info.name }} Discord server</a
               >
-              to hear about the next season.
+              to keep up with the season.
             </p>
           }
         </section>

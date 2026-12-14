@@ -48,6 +48,11 @@ export class EventStreamService {
     this.restart();
   }
 
+  reconnect(): void {
+    this.failures = 0;
+    this.restart();
+  }
+
   close(): void {
     this.path = null;
     this.connectedBefore = false;

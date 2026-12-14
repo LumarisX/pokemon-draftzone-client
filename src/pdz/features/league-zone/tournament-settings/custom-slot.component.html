@@ -367,11 +367,15 @@
             </button>
           </div>
           <p class="slot-invite__note">
-            Rotating breaks every link you have already sent.
+            @if (privateMode()) {
+              This link lets people view and sign up. Rotating breaks old links.
+            } @else {
+              Rotating breaks every link you have already sent.
+            }
           </p>
         } @else {
           <p class="slot-invite__note">
-            Save to generate this tournament's invite link.
+            Save to generate this tournament's {{ privateMode() ? "private" : "invite" }} link.
           </p>
         }
       </div>

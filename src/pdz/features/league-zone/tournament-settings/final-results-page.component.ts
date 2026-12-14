@@ -25,6 +25,9 @@ import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
+import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
+import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
+import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { podiumPlaces } from '../hall-of-fame/final-placements';
@@ -33,6 +36,7 @@ import { LeagueZoneService } from '../league-zone.service';
 import { League } from '../league.interface';
 import { getTeamLogoSrc } from '../league.util';
 import { formatMilestoneTime } from '../tournament-milestones';
+import { TournamentVisibility } from './settings-schema';
 import { TournamentSettingsStore } from './tournament-settings.store';
 
 type State =
@@ -53,7 +57,10 @@ function plural(count: number, one: string, many: string): string {
     CardComponent,
     ChipComponent,
     EmptyStateComponent,
+    FieldComponent,
     IconComponent,
+    SegmentedComponent,
+    SegmentedOptionComponent,
     PageComponent,
     PageHeaderComponent,
     PodiumComponent,
@@ -151,6 +158,12 @@ export class FinalResultsPageComponent {
     return !!phase && phase !== 'matches' && phase !== 'completed';
   });
 
+  protected readonly isPrivate = computed(
+    () => this.store.saved().visibility === 'private',
+  );
+
+  protected readonly afterComplete = signal<TournamentVisibility>('public');
+
   protected readonly canComplete = computed(
     () => !this.stillDrafting() && this.unresolved().length === 0,
   );
@@ -180,7 +193,9 @@ export class FinalResultsPageComponent {
       confirmLabel: 'Complete Tournament',
     });
     if (!confirmed) return;
-    this.store.completeTournament().subscribe({
+    this.store
+      .completeTournament(this.isPrivate() ? this.afterComplete() : undefined)
+      .subscribe({
       next: () => this.load(),
       error: () => {
         this.toast.error(this.store.saveError() ?? 'Could not complete the tournament.');

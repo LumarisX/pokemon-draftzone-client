@@ -52,16 +52,6 @@
               (valueChange)="logo.set($event)"
             />
 
-            <div class="edit__listing">
-              <pdz-slide-toggle
-                label="List on Find a League"
-                [checked]="listed()"
-                [disabled]="saving()"
-                (checkedChange)="listed.set($event)"
-              />
-              <p class="edit__hint">Off, it's reachable only by its link.</p>
-            </div>
-
             <div class="edit__actions">
               <a pdz-button variant="outlined" [routerLink]="leagueLink"
                 >Cancel</a
