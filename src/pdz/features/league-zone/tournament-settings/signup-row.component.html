@@ -29,6 +29,23 @@
         <span>Wants to sub</span>
       }
     </span>
+    @if (background(); as background) {
+      <span pdz-team-meta class="signup-row__meta">
+        <span>{{ background.summary }}</span>
+        @if (background.drops) {
+          <span class="signup-row__dot" aria-hidden="true">·</span>
+          <span
+            class="signup-row__drop-count"
+            [class.signup-row__drop-count--flagged]="background.flagged"
+          >
+            @if (background.flagged) {
+              <pdz-icon name="warning" [size]="14" aria-hidden="true" />
+            }
+            {{ background.drops }}
+          </span>
+        }
+      </span>
+    }
     @if (discordIssue(); as issue) {
       <span
         pdz-team-meta
@@ -77,13 +94,62 @@
     @if (entry().drop; as drop) {
       <div class="signup-row__wide">
         <dt>
-          {{ drop.source === "coach" ? "Left on Their Own" : "Dropped by Organizers" }}
+          {{
+            drop.source === "coach"
+              ? "Left on Their Own"
+              : "Dropped by Organizers"
+          }}
         </dt>
         <dd>
           @if (drop.reason) {
             {{ drop.reason }}
           } @else {
             <span class="signup-row__muted">No reason given</span>
+          }
+        </dd>
+      </div>
+    }
+    @if (background(); as background) {
+      @if (background.returning) {
+        <div class="signup-row__wide">
+          <dt>In This League</dt>
+          <dd>
+            {{ background.seasonsHere }}
+            {{ background.seasonsHere === 1 ? "season" : "seasons" }}
+            @if (background.last; as last) {
+              <span class="signup-row__muted"> · last </span>
+              <a class="signup-row__link" [routerLink]="last.link">{{
+                last.tournamentName
+              }}</a>
+              <span class="signup-row__muted"> · {{ last.result }}</span>
+            }
+          </dd>
+        </div>
+      }
+      <div class="signup-row__wide">
+        <dt>Other Leagues</dt>
+        <dd>{{ background.elsewhere }}</dd>
+      </div>
+      <div class="signup-row__wide">
+        <dt>Drops</dt>
+        <dd>
+          @if (background.dropLines.length) {
+            <ul class="signup-row__drops">
+              @for (line of background.dropLines; track $index) {
+                <li>
+                  {{ line.what }}
+                  <span class="signup-row__muted">· {{ line.where }}</span>
+                  @if (line.reason) {
+                    <span class="signup-row__reason">“{{ line.reason }}”</span>
+                  }
+                </li>
+              }
+            </ul>
+          } @else if (background.counted) {
+            None in {{ background.counted }}
+            {{ background.counted === 1 ? "season" : "seasons" }}
+          } @else {
+            <span class="signup-row__muted">No past seasons</span>
           }
         </dd>
       </div>
@@ -98,7 +164,10 @@
         }
         @if (discordChecked() && entry().discordConnected) {
           <span class="signup-row__muted">
-            · {{ entry().inDiscordServer ? "In the server" : "Not in the server" }}
+            ·
+            {{
+              entry().inDiscordServer ? "In the server" : "Not in the server"
+            }}
           </span>
         }
       </dd>

@@ -1,42 +1,89 @@
-@if (profile().career.seasons) {
+@if (hasSeasons()) {
   <div class="profile">
-    <pdz-card padding="none">
-      <dl class="career">
-        <div class="career__stat">
-          <dt>Seasons</dt>
-          <dd>{{ profile().career.seasons }}</dd>
-        </div>
-        <div class="career__stat">
-          <dt>All-Time Record</dt>
-          <dd>
-            {{ profile().career.wins }}–{{ profile().career.losses }}
-            @if (profile().career.winRate !== null) {
-              <span class="career__unit">{{ profile().career.winRate }}%</span>
+    @if (profile().career.seasons) {
+      <pdz-card padding="none">
+        <dl class="career">
+          <div class="career__stat">
+            <dt>Seasons</dt>
+            <dd>{{ profile().career.seasons }}</dd>
+          </div>
+          <div class="career__stat">
+            <dt>All-Time Record</dt>
+            <dd>
+              {{ profile().career.wins }}–{{ profile().career.losses }}
+              @if (profile().career.winRate !== null) {
+                <span class="career__unit"
+                  >{{ profile().career.winRate }}%</span
+                >
+              }
+            </dd>
+          </div>
+          <div class="career__stat">
+            <dt>Titles</dt>
+            <dd [class.career__titles]="profile().career.titles">
+              @if (profile().career.titles) {
+                <pdz-icon name="trophy" size="sm" aria-hidden="true" />
+              }
+              {{ profile().career.titles }}
+            </dd>
+          </div>
+          <div class="career__stat">
+            <dt>Best Finish</dt>
+            <dd>
+              @if (profile().career.best; as best) {
+                {{ ordinal(best.placement) }}
+                <span class="career__unit">of {{ best.of }}</span>
+              } @else {
+                <span class="career__unit">—</span>
+              }
+            </dd>
+          </div>
+        </dl>
+      </pdz-card>
+    }
+
+    @if (current().length) {
+      <pdz-hub-section heading="Current Seasons" [count]="current().length">
+        <pdz-card padding="none">
+          <ol class="seasons">
+            @for (season of current(); track season.id) {
+              <li>
+                <a class="season" [routerLink]="season.link">
+                  <pdz-team
+                    size="row"
+                    class="season__team"
+                    [name]="season.teamName"
+                    [logo]="season.logoSrc"
+                  >
+                    <span pdz-team-meta class="season__league">{{
+                      season.league
+                    }}</span>
+                  </pdz-team>
+                  <span class="season__result">
+                    <span class="season__place">{{ season.phaseLabel }}</span>
+                  </span>
+                  @if (season.record; as record) {
+                    <pdz-record
+                      class="season__record"
+                      size="sm"
+                      [wins]="record.wins"
+                      [losses]="record.losses"
+                      [draws]="record.draws"
+                    />
+                  }
+                  <pdz-icon
+                    class="season__chevron"
+                    name="chevron_right"
+                    size="sm"
+                    aria-hidden="true"
+                  />
+                </a>
+              </li>
             }
-          </dd>
-        </div>
-        <div class="career__stat">
-          <dt>Titles</dt>
-          <dd [class.career__titles]="profile().career.titles">
-            @if (profile().career.titles) {
-              <pdz-icon name="trophy" size="sm" aria-hidden="true" />
-            }
-            {{ profile().career.titles }}
-          </dd>
-        </div>
-        <div class="career__stat">
-          <dt>Best Finish</dt>
-          <dd>
-            @if (profile().career.best; as best) {
-              {{ ordinal(best.placement) }}
-              <span class="career__unit">of {{ best.of }}</span>
-            } @else {
-              <span class="career__unit">—</span>
-            }
-          </dd>
-        </div>
-      </dl>
-    </pdz-card>
+          </ol>
+        </pdz-card>
+      </pdz-hub-section>
+    }
 
     @if (profile().achievements.length) {
       <pdz-hub-section

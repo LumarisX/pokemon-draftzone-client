@@ -35,6 +35,29 @@ describe('ProfileBodyComponent', () => {
     expect(fixture.nativeElement.querySelector('a.season')).not.toBeNull();
   });
 
+  it('lists current seasons with their phase and live record', () => {
+    fixture.componentRef.setInput('profile', FULL_PROFILE);
+    fixture.detectChanges();
+    expect(text()).toContain('Current Seasons');
+    expect(text()).toContain('Cerulean Gyarados');
+    expect(text()).toContain('In Season');
+    const link = fixture.nativeElement.querySelector('a.season');
+    expect(link.getAttribute('href')).toBe(
+      '/leagues/kanto/tournaments/two/teams/gyarados',
+    );
+  });
+
+  it('shows current seasons before any season is finished', () => {
+    fixture.componentRef.setInput('profile', {
+      ...EMPTY_PROFILE,
+      current: FULL_PROFILE.current,
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('pdz-empty-state')).toBeNull();
+    expect(text()).not.toContain('All-Time Record');
+    expect(text()).toContain('Cerulean Gyarados');
+  });
+
   it('links each graded tournament to the shared grades page', () => {
     fixture.componentRef.setInput('profile', FULL_PROFILE);
     fixture.componentRef.setInput('profileId', 'abc123');

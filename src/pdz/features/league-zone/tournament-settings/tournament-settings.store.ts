@@ -1563,6 +1563,7 @@ function buildRoster(
     status: entry.status,
     departed: entry.departed ?? false,
     drop: entry.drop ?? null,
+    background: entry.background ?? null,
     teamName: entry.teamName,
     coach: entry.name,
     profileId: entry.profileId,

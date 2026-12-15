@@ -225,6 +225,7 @@ export namespace League {
     dropped?: string;
     status: SignUpStatus;
     drop?: TeamDrop;
+    background?: CoachBackground | null;
     departed?: boolean;
     teamName: string;
     logo?: string;
@@ -649,6 +650,47 @@ export namespace League {
   export type TeamDrop = {
     source: 'coach' | 'organizer';
     reason: string | null;
+  };
+
+  export type CoachDropEntry = {
+    leagueName: string;
+    tournamentName: string | null;
+    phase: TournamentLifecyclePhase | null;
+    source: 'coach' | 'organizer' | null;
+    reason: string | null;
+    droppedAt: string | null;
+  };
+
+  export type CoachBackground = {
+    status: 'new' | 'new-here' | 'returning';
+    here: {
+      seasons: number;
+      last: {
+        tournamentName: string;
+        tournamentSlug: string;
+        leagueSlug: string;
+        teamName: string;
+        teamSlug: string;
+        inProgress: boolean;
+        dropped: boolean;
+        placement: { placement: number; of: number; champion: boolean } | null;
+        record: { wins: number; losses: number; draws: number } | null;
+      } | null;
+    };
+    elsewhere: {
+      seasons: number;
+      leagues: number;
+      wins: number;
+      losses: number;
+      titles: number;
+      best: { placement: number; of: number } | null;
+    };
+    drops: {
+      count: number;
+      of: number;
+      flagged: boolean;
+      entries: CoachDropEntry[];
+    };
   };
 
   export type OwnedLeagues = {

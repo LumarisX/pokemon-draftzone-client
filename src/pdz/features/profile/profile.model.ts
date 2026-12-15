@@ -33,6 +33,10 @@ export type ProfileSeason = {
   archive: { id: string } | null;
 };
 
+export type ProfileCurrentSeason = ProfileSeason & {
+  phase: 'upcoming' | 'drafting' | 'season';
+};
+
 export type ProfileAchievement = {
   id: string;
   name: string;
@@ -48,6 +52,7 @@ export type Profile = {
     titles: number;
     best: { placement: number; of: number } | null;
   };
+  current: ProfileCurrentSeason[];
   completed: ProfileSeason[];
   achievements: ProfileAchievement[];
   rankings: ProfileRanking[];

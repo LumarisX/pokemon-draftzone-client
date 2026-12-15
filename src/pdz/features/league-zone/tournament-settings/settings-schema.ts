@@ -316,6 +316,7 @@ export interface SignUpValue {
   status: SignUpStatus;
   departed: boolean;
   drop?: League.TeamDrop | null;
+  background?: League.CoachBackground | null;
   dropReason?: string;
   teamName: string;
   coach: string;

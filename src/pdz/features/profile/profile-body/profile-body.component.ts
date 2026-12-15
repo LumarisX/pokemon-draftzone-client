@@ -20,7 +20,12 @@ import { TeamComponent } from '@pdz/shared/data/team/team.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { DisclosureComponent } from '@pdz/shared/layout/disclosure/disclosure.component';
-import { Profile, ProfileSeason, seasonLink } from '../profile.model';
+import {
+  Profile,
+  ProfileCurrentSeason,
+  ProfileSeason,
+  seasonLink,
+} from '../profile.model';
 
 type SeasonRow = ProfileSeason & {
   link: unknown[];
@@ -28,7 +33,26 @@ type SeasonRow = ProfileSeason & {
   league: string;
 };
 
+type CurrentRow = SeasonRow & { phaseLabel: string };
+
 type YearGroup = { year: string; heading: string; seasons: SeasonRow[] };
+
+const PHASE_LABELS: Record<ProfileCurrentSeason['phase'], string> = {
+  upcoming: 'Upcoming',
+  drafting: 'Drafting',
+  season: 'In Season',
+};
+
+function seasonRow(season: ProfileSeason): SeasonRow {
+  return {
+    ...season,
+    link: seasonLink(season),
+    logoSrc: getTeamLogoSrc(season.logo),
+    league: season.tournamentName
+      ? `${season.leagueName} · ${season.tournamentName}`
+      : season.leagueName,
+  };
+}
 
 function yearOf(season: ProfileSeason): string {
   return season.completedAt
@@ -92,18 +116,22 @@ export class ProfileBodyComponent {
     }));
   });
 
+  protected readonly hasSeasons = computed(
+    () => !!this.profile().career.seasons || this.profile().current.length > 0,
+  );
+
+  protected readonly current = computed<CurrentRow[]>(() =>
+    this.profile().current.map((season) => ({
+      ...seasonRow(season),
+      phaseLabel: PHASE_LABELS[season.phase],
+    })),
+  );
+
   protected readonly years = computed<YearGroup[]>(() => {
     const groups = new Map<string, SeasonRow[]>();
     for (const season of this.profile().completed) {
       const year = yearOf(season);
-      const row: SeasonRow = {
-        ...season,
-        link: seasonLink(season),
-        logoSrc: getTeamLogoSrc(season.logo),
-        league: season.tournamentName
-          ? `${season.leagueName} · ${season.tournamentName}`
-          : season.leagueName,
-      };
+      const row = seasonRow(season);
       groups.set(year, [...(groups.get(year) ?? []), row]);
     }
     return [...groups].map(([year, seasons]) => ({

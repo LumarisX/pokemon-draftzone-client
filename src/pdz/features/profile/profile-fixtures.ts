@@ -10,6 +10,7 @@ export const EMPTY_PROFILE: Profile = {
     titles: 0,
     best: null,
   },
+  current: [],
   completed: [],
   achievements: [],
   rankings: [],
@@ -25,6 +26,28 @@ export const FULL_PROFILE: Profile = {
     titles: 1,
     best: { placement: 1, of: 8 },
   },
+  current: [
+    {
+      id: 'c1',
+      kind: 'hosted',
+      phase: 'season',
+      teamName: 'Cerulean Gyarados',
+      logo: null,
+      leagueName: 'Kanto League',
+      tournamentName: 'Season Two',
+      pokemon: [],
+      record: { wins: 3, draws: 0, losses: 2 },
+      outcome: null,
+      completedAt: null,
+      hosted: {
+        leagueSlug: 'kanto',
+        tournamentSlug: 'two',
+        teamSlug: 'gyarados',
+      },
+      external: null,
+      archive: null,
+    },
+  ],
   completed: [
     {
       id: 's1',

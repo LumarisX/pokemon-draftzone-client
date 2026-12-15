@@ -8,6 +8,10 @@
   @include pdz.row-divider;
 }
 
+:host(.signup-row--flagged) {
+  background: pdz.color(warning-container);
+}
+
 :host(.signup-row--selected) {
   background: pdz.color(state-selected);
 }
@@ -60,6 +64,17 @@ a.signup-row__coach {
   color: pdz.color(warning);
 }
 
+.signup-row__drop-count {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(2xs);
+}
+
+.signup-row__drop-count--flagged {
+  color: pdz.color(on-surface);
+  font-weight: pdz.font-weight(semibold);
+}
+
 .signup-row__actions {
   display: flex;
   flex-wrap: wrap;
@@ -88,6 +103,28 @@ a.signup-row__coach {
     color: pdz.color(on-surface);
     @include pdz.text(body-sm);
   }
+}
+
+.signup-row__link {
+  color: inherit;
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.signup-row__drops {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signup-row__reason {
+  display: block;
+  color: pdz.color(on-surface-variant);
 }
 
 .signup-row__wide {
