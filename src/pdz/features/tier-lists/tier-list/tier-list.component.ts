@@ -87,6 +87,8 @@ import {
   SortOption,
 } from './tier-list.utils';
 
+const PHONE_QUERY = '(max-width: 767.98px)';
+
 type ViewTier = LeagueTier & { banned?: boolean };
 
 export interface PickCandidate {
@@ -106,6 +108,9 @@ export interface TierPickPanel {
 
 @Component({
   selector: 'pdz-tier-list',
+  host: {
+    '[class.is-phone]': 'phone()',
+  },
   templateUrl: './tier-list.component.html',
   imports: [
     RouterModule,
@@ -144,6 +149,10 @@ export class TierListComponent implements OnInit {
   readonly header = input<string>();
   readonly showHeader = input(true, { transform: booleanAttribute });
   protected readonly isOrganizer = injectIsOrganizer();
+
+  private readonly phoneQuery = window.matchMedia?.(PHONE_QUERY);
+  private readonly narrow = signal(this.phoneQuery?.matches ?? false);
+  protected readonly phone = computed(() => this.showHeader() && this.narrow());
 
   localDrafted = input<DraftedPick[]>([]);
   drafted = signal<DraftedPools['pools']>({});
@@ -364,6 +373,10 @@ export class TierListComponent implements OnInit {
     () => this.types.length - this.filteredTypes().length,
   );
 
+  protected readonly filtering = computed(
+    () => this.hiddenTypeCount() > 0 || !this.showDrafted(),
+  );
+
   get poolNames() {
     return Object.keys(this.drafted());
   }
@@ -436,6 +449,12 @@ export class TierListComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    const onNarrowChange = (event: MediaQueryListEvent) =>
+      this.narrow.set(event.matches);
+    this.phoneQuery?.addEventListener('change', onNarrowChange);
+    this.destroyRef.onDestroy(() =>
+      this.phoneQuery?.removeEventListener('change', onNarrowChange),
+    );
     this.loadTierList();
     this.subscribeToLiveUpdates();
   }

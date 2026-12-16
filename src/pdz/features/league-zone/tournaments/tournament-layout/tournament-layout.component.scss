@@ -1,6 +1,8 @@
 @use "pdz-theming" as pdz;
 
 :host {
+  --tournament-layout-inset: calc(2 * #{pdz.space(md)});
+
   display: block;
   padding: pdz.space(md);
   min-height: 100%;

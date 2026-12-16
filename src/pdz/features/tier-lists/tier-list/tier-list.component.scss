@@ -11,6 +11,46 @@
   gap: pdz.space(md);
 }
 
+:host(.is-phone) {
+  @include tier-list-phone-page;
+
+  .toolbar {
+    @include tier-list-phone-bar;
+    flex-wrap: nowrap;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+
+    &__search {
+      flex: 1;
+      min-width: 0;
+
+      input {
+        width: 100%;
+        min-width: 0;
+      }
+    }
+  }
+
+  .filter-panel__list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    overflow: visible;
+  }
+}
+
+.phone-filters {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  padding: pdz.space(xs);
+
+  &__toggles {
+    display: flex;
+    gap: pdz.space(xs);
+  }
+}
+
 .header-detail {
   @include pdz.text(meta);
   margin: 0;

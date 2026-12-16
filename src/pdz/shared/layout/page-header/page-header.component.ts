@@ -83,6 +83,7 @@ export type PageHeaderTone = 'panel' | 'plain';
     '[attr.title]': 'null',
     '[attr.data-tone]': 'tone()',
     '[class.pdz-page-header--compact]': 'isCompact()',
+    '[class.pdz-page-header--inline-actions]': 'inlineActions()',
   },
 })
 export class PageHeaderComponent {
@@ -103,6 +104,8 @@ export class PageHeaderComponent {
     transform: (value: unknown) =>
       value === undefined ? undefined : booleanAttribute(value),
   });
+
+  readonly inlineActions = input(false, { transform: booleanAttribute });
 
   protected readonly isCompact = computed(
     () => this.compact() ?? this.page?.compactHeader() ?? false,

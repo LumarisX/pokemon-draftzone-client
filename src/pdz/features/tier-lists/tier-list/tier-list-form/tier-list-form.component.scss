@@ -9,6 +9,61 @@
   height: 100%;
 }
 
+:host(.is-touch) {
+  height: calc(
+    100dvh - var(--pdz-navbar-height) - var(--tournament-layout-inset, 0px)
+  );
+  overflow: visible;
+
+  .tier-main {
+    display: block;
+    min-height: 20rem;
+    margin: 0;
+    padding: 0;
+  }
+
+  @include pdz.respond-below(medium) {
+    @include tier-list-phone-page;
+
+    .tier-main {
+      overflow: visible;
+    }
+
+    .touch-bar {
+      @include tier-list-phone-bar;
+    }
+  }
+}
+
+.touch-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: pdz.space(xs);
+
+  .toolbar__search {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+
+    input {
+      width: 100%;
+      min-width: 0;
+      padding-left: calc(pdz.space(xs) * 2 + 1rem);
+      border-radius: pdz.shape(corner-full);
+    }
+  }
+
+  .toolbar__search-icon {
+    position: absolute;
+    left: pdz.space(xs);
+    color: pdz.color(on-surface-muted);
+    pointer-events: none;
+  }
+}
+
 .tier-main {
   flex-direction: column;
 
@@ -217,7 +272,6 @@
     box-shadow pdz.duration(base) pdz.easing(standard);
   position: relative;
   user-select: none;
-  touch-action: none;
   will-change: transform;
 
   &:active {

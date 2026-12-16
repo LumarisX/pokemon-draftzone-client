@@ -1,0 +1,258 @@
+<ng-template #list let-group let-empty="empty">
+  <div
+    class="tier__list"
+    role="group"
+    [attr.aria-label]="group.name"
+    (click)="onListTap($event, group)"
+  >
+    @if (group.pokemon.length) {
+      <span class="tier__count" aria-hidden="true">{{
+        visible(group).length
+      }}</span>
+    } @else {
+      <span class="tier__empty">{{ empty }}</span>
+    }
+    @for (pokemon of visible(group); track pokemon.id) {
+      <button
+        type="button"
+        class="mon"
+        [class.mon--selected]="selected().has(pokemon.id)"
+        [class.mon--flash]="flashed().has(pokemon.id)"
+        [attr.aria-label]="pokemon.name"
+        [attr.aria-pressed]="selected().has(pokemon.id)"
+        [attr.data-pokemon-id]="pokemon.id"
+        (pointerdown)="onPressStart($event, pokemon)"
+        (pointermove)="onPressMove($event)"
+        (pointerup)="cancelPress()"
+        (pointercancel)="cancelPress()"
+        (contextmenu)="$event.preventDefault()"
+        (click)="onTap(pokemon, group)"
+      >
+        <pdz-sprite size="md" [pokemon]="spriteFor()(pokemon)" />
+      </button>
+    }
+  </div>
+</ng-template>
+
+<ng-template #title let-group>
+  <span class="tier__name">{{ group.name }}</span>
+  @if (group.cost != null) {
+    <span class="tier__cost">
+      <pdz-icon name="currency_ruble" [size]="12" aria-hidden="true" />{{
+        group.cost
+      }}
+    </span>
+  }
+</ng-template>
+
+<ng-template #target let-group>
+  <button
+    type="button"
+    class="tier__header tier__header--target"
+    [attr.aria-label]="'Move to ' + group.name"
+    (click)="placed.emit(group)"
+  >
+    <ng-container
+      [ngTemplateOutlet]="title"
+      [ngTemplateOutletContext]="{ $implicit: group }"
+    />
+  </button>
+</ng-template>
+
+@let picked = selection();
+
+<div class="board">
+  <div class="rail">
+    @if (untiered(); as group) {
+      <section class="tier tier--untiered">
+        @if (canPlace(group, picked)) {
+          <ng-container
+            [ngTemplateOutlet]="target"
+            [ngTemplateOutletContext]="{ $implicit: group }"
+          />
+        } @else {
+          <div class="tier__header">
+            <span class="tier__name">{{ group.name }}</span>
+          </div>
+        }
+        <ng-container
+          [ngTemplateOutlet]="list"
+          [ngTemplateOutletContext]="{ $implicit: group, empty: 'None left' }"
+        />
+      </section>
+    }
+    @if (banned(); as group) {
+      <section class="tier tier--banned">
+        @if (canPlace(group, picked)) {
+          <ng-container
+            [ngTemplateOutlet]="target"
+            [ngTemplateOutletContext]="{ $implicit: group }"
+          />
+        } @else {
+          <div class="tier__header">
+            <span class="tier__name">{{ group.name }}</span>
+          </div>
+        }
+        <ng-container
+          [ngTemplateOutlet]="list"
+          [ngTemplateOutletContext]="{ $implicit: group, empty: 'None' }"
+        />
+      </section>
+    }
+  </div>
+
+  <div class="tiers">
+    @if (tiers().length) {
+      <button
+        pdz-button
+        iconOnly
+        size="xs"
+        class="tiers__add"
+        variant="outlined"
+        color="neutral"
+        icon="add"
+        aria-label="Add tier at the start"
+        (click)="addTier.emit('start')"
+      ></button>
+    }
+
+    @for (tier of tiers(); track tier; let index = $index) {
+      <section class="tier">
+        @if (canPlace(tier, picked)) {
+          <ng-container
+            [ngTemplateOutlet]="target"
+            [ngTemplateOutletContext]="{ $implicit: tier }"
+          />
+        } @else {
+          <pdz-menu [aria-label]="tier.name + ' actions'">
+            <button
+              type="button"
+              pdz-menu-trigger
+              class="tier__header"
+              [attr.aria-label]="tier.name + ' actions'"
+            >
+              <ng-container
+                [ngTemplateOutlet]="title"
+                [ngTemplateOutletContext]="{ $implicit: tier }"
+              />
+            </button>
+            <button
+              pdz-menu-item
+              icon="check"
+              [disabled]="!visible(tier).length"
+              (click)="selectAll(tier)"
+            >
+              Select All
+            </button>
+            <button pdz-menu-item icon="edit" (click)="editTier.emit(tier)">
+              Edit Tier
+            </button>
+            <button
+              pdz-menu-item
+              icon="arrow_back"
+              [disabled]="index === 0"
+              (click)="moveTier.emit({ from: index, to: index - 1 })"
+            >
+              Move Left
+            </button>
+            <button
+              pdz-menu-item
+              icon="arrow_forward"
+              [disabled]="index === tiers().length - 1"
+              (click)="moveTier.emit({ from: index, to: index + 1 })"
+            >
+              Move Right
+            </button>
+            <button
+              pdz-menu-item
+              icon="delete"
+              tone="danger"
+              (click)="deleteTier.emit(index)"
+            >
+              Delete Tier
+            </button>
+          </pdz-menu>
+        }
+        <ng-container
+          [ngTemplateOutlet]="list"
+          [ngTemplateOutletContext]="{ $implicit: tier, empty: 'Empty' }"
+        />
+      </section>
+    }
+
+    <button
+      pdz-button
+      iconOnly
+      size="xs"
+      class="tiers__add"
+      variant="outlined"
+      color="neutral"
+      icon="add"
+      aria-label="Add tier at the end"
+      (click)="addTier.emit('end')"
+    ></button>
+  </div>
+</div>
+
+<div class="bar">
+  @if (picked.length) {
+    @if (picked.length === 1) {
+      <pdz-sprite size="sm" [pokemon]="spriteFor()(picked[0])" />
+    }
+    <div class="bar__label">
+      <span class="bar__name">{{
+        picked.length === 1 ? picked[0].name : picked.length + " selected"
+      }}</span>
+      <span class="bar__hint">Tap a tier to move</span>
+    </div>
+    @if (picked.length === 1) {
+      <button
+        pdz-button
+        variant="ghost"
+        color="neutral"
+        (click)="details.emit(picked[0])"
+      >
+        Details
+      </button>
+    }
+    <button
+      pdz-button
+      iconOnly
+      pill
+      variant="ghost"
+      color="neutral"
+      icon="close"
+      aria-label="Clear selection"
+      (click)="cleared.emit()"
+    ></button>
+  } @else {
+    <button
+      pdz-button
+      iconOnly
+      pill
+      variant="ghost"
+      color="neutral"
+      icon="undo"
+      aria-label="Undo"
+      [disabled]="!canUndo()"
+      (click)="undo.emit()"
+    ></button>
+    <button
+      pdz-button
+      iconOnly
+      pill
+      variant="ghost"
+      color="neutral"
+      icon="redo"
+      aria-label="Redo"
+      [disabled]="!canRedo()"
+      (click)="redo.emit()"
+    ></button>
+    @if (noMatches()) {
+      <span class="bar__hint" role="status">No matches</span>
+    }
+  }
+  <div class="bar__tools" [hidden]="picked.length > 0">
+    <ng-content select="[pdz-tier-touch-tools]" />
+  </div>
+</div>

@@ -4,56 +4,45 @@
       [title]="header() ?? tierListName()"
       [backLink]="inTournament ? undefined : ['/', tierListPath]"
       backLabel="Tier Lists"
+      [inlineActions]="phone()"
     >
       @if (headerDetail()) {
         <p pdz-page-header-detail class="header-detail">{{ headerDetail() }}</p>
       }
-      @if (meta(); as info) {
+      @if (meta() && phone()) {
+        <div pdz-page-header-detail class="header-meta">
+          <ng-container [ngTemplateOutlet]="badges" />
+        </div>
+      }
+      @if (meta() && !phone()) {
         <div pdz-page-header-meta class="header-meta">
-          @if (info.official) {
-            <pdz-chip size="sm" tone="secondary" icon="verified">Official</pdz-chip>
-          }
-          @if (info.featured) {
-            <pdz-chip size="sm" tone="secondary" icon="star">Featured</pdz-chip>
-          }
-          @if (!info.tournament && info.access !== 'view') {
-            <pdz-chip size="sm" [icon]="info.visibility === 'private' ? 'lock' : info.visibility === 'unlisted' ? 'link' : 'public'">
-              {{ info.visibility === 'private' ? 'Private' : info.visibility === 'unlisted' ? 'Unlisted' : 'Public' }}
-            </pdz-chip>
-          }
-          @if (info.owner.kind === 'league' && !info.tournament) {
-            <a class="header-lineage" [routerLink]="['/', leagueZonePath, info.owner.slug]">
-              <pdz-icon name="groups" [size]="14" aria-hidden="true" />
-              Owned by {{ info.owner.name }}
-            </a>
-          }
-          @if (info.copiedFrom; as source) {
-            @if (source.slug) {
-              <a class="header-lineage" [routerLink]="['/', tierListPath, source.slug]">
-                <pdz-icon name="call_split" [size]="14" aria-hidden="true" />
-                Copied from {{ source.name }}
-              </a>
-            } @else if (!info.tournament) {
-              <span class="header-lineage">
-                <pdz-icon name="call_split" [size]="14" aria-hidden="true" />
-                Copied from a private list
-              </span>
-            }
-          }
+          <ng-container [ngTemplateOutlet]="badges" />
         </div>
       }
       <div pdz-page-header-actions class="header-actions">
         @if (canEdit() && (!inTournament || isOrganizer())) {
-          <a pdz-button variant="outlined" color="neutral" icon="edit" [routerLink]="links().edit">
-            Edit Tier List
-          </a>
+          @if (phone()) {
+            <a
+              pdz-button
+              iconOnly
+              variant="outlined"
+              color="neutral"
+              icon="edit"
+              aria-label="Edit tier list"
+              [routerLink]="links().edit"
+            ></a>
+          } @else {
+            <a pdz-button variant="outlined" color="neutral" icon="edit" [routerLink]="links().edit">
+              Edit Tier List
+            </a>
+          }
         }
-        @if (canShare()) {
+        @if (canShare() && !phone()) {
           <button pdz-button variant="outlined" color="neutral" icon="share" (click)="share()">
             Share
           </button>
         }
-        @if (!inTournament && isAuthenticated() && meta()) {
+        @if (!inTournament && isAuthenticated() && meta() && !phone()) {
           <button pdz-button variant="tonal" icon="call_split" [loading]="forking()" (click)="fork()">
             Make a Copy
           </button>
@@ -67,9 +56,15 @@
             iconOnly
             icon="more_vert"
             aria-label="More for this tier list"
-            [loading]="exporting()"
+            [loading]="exporting() || (phone() && forking())"
             [disabled]="!tiers()"
           ></button>
+          @if (phone() && canShare()) {
+            <button pdz-menu-item icon="share" (click)="share()">Share</button>
+          }
+          @if (phone() && !inTournament && isAuthenticated() && meta()) {
+            <button pdz-menu-item icon="call_split" (click)="fork()">Make a Copy</button>
+          }
           <button pdz-menu-item icon="table_view" (click)="exportCsv()">Export CSV</button>
           <button pdz-menu-item icon="data_object" [disabled]="!meta()" (click)="exportJson()">Export JSON</button>
           <button pdz-menu-item icon="image" (click)="exportImage()">Export Image</button>
@@ -132,35 +127,42 @@
   <ng-container [ngTemplateOutlet]="body" />
 }
 
-<ng-template #body>
-<div class="toolbar">
-  <div class="toolbar__search">
-    <pdz-icon name="search" size="xs" aria-hidden="true"></pdz-icon>
-    <input
-      pdz-input
-      size="sm"
-      type="text"
-      aria-label="Search Pokémon"
-      placeholder="Search Pokémon..."
-      [ngModel]="searchText()"
-      (ngModelChange)="searchText.set($event)"
-    />
-    @if (searchText()) {
-      <button
-        pdz-button
-        iconOnly
-        pill
-        size="xs"
-        variant="ghost"
-        color="neutral"
-        icon="close"
-        class="toolbar__search-clear"
-        aria-label="Clear search"
-        (click)="searchText.set('')"
-      ></button>
+<ng-template #badges>
+  @if (meta(); as info) {
+    @if (info.official) {
+      <pdz-chip size="sm" tone="secondary" icon="verified">Official</pdz-chip>
     }
-  </div>
+    @if (info.featured) {
+      <pdz-chip size="sm" tone="secondary" icon="star">Featured</pdz-chip>
+    }
+    @if (!info.tournament && info.access !== 'view') {
+      <pdz-chip size="sm" [icon]="info.visibility === 'private' ? 'lock' : info.visibility === 'unlisted' ? 'link' : 'public'">
+        {{ info.visibility === 'private' ? 'Private' : info.visibility === 'unlisted' ? 'Unlisted' : 'Public' }}
+      </pdz-chip>
+    }
+    @if (info.owner.kind === 'league' && !info.tournament) {
+      <a class="header-lineage" [routerLink]="['/', leagueZonePath, info.owner.slug]">
+        <pdz-icon name="groups" [size]="14" aria-hidden="true" />
+        Owned by {{ info.owner.name }}
+      </a>
+    }
+    @if (info.copiedFrom; as source) {
+      @if (source.slug) {
+        <a class="header-lineage" [routerLink]="['/', tierListPath, source.slug]">
+          <pdz-icon name="call_split" [size]="14" aria-hidden="true" />
+          Copied from {{ source.name }}
+        </a>
+      } @else if (!info.tournament) {
+        <span class="header-lineage">
+          <pdz-icon name="call_split" [size]="14" aria-hidden="true" />
+          Copied from a private list
+        </span>
+      }
+    }
+  }
+</ng-template>
 
+<ng-template #sortField>
   <div pdz-field inline label="Sort" class="toolbar__select">
     <pdz-select
       size="sm"
@@ -178,64 +180,9 @@
       }
     </pdz-select>
   </div>
+</ng-template>
 
-  <pdz-menu #filterMenu aria-label="Filter by type">
-    <button
-      pdz-button
-      pdz-menu-trigger
-      size="sm"
-      [color]="hiddenTypeCount() > 0 ? 'primary' : 'neutral'"
-      [variant]="hiddenTypeCount() > 0 ? 'tonal' : 'outlined'"
-      icon="filter_list"
-    >
-      @if (hiddenTypeCount() > 0) {
-        Filter · {{ hiddenTypeCount() }} Hidden
-      } @else {
-        Filter
-      }
-    </button>
-
-    <div class="filter-panel">
-      <div class="filter-panel__header">
-        <label pdz-check label="All Types" class="filter-type-option">
-          <input
-            pdz-checkbox
-            type="checkbox"
-            #allTypes
-            [checked]="selectedTypes().length === types.length"
-            [indeterminate]="
-              selectedTypes().length > 0 &&
-              selectedTypes().length < types.length
-            "
-            (change)="updateFilter(allTypes.checked)"
-          />
-        </label>
-        <button pdz-button size="sm" (click)="applyFilter()">Apply</button>
-      </div>
-      <div class="filter-panel__list">
-        @for (type of types; track $index; let i = $index) {
-          <label pdz-check class="filter-type-option">
-            <input
-              pdz-checkbox
-              type="checkbox"
-              #typeBox
-              [attr.aria-label]="type"
-              [checked]="selectedTypes().includes(type)"
-              (change)="updateFilter(typeBox.checked, i)"
-            />
-            <span pdz-check-label>
-              <pdz-pokemon-type
-                size="sm"
-                [type]="type"
-                [variant]="selectedTypes().includes(type) ? 'solid' : 'outline'"
-              />
-            </span>
-          </label>
-        }
-      </div>
-    </div>
-  </pdz-menu>
-
+<ng-template #poolField>
   @if (poolNames.length > 1) {
     <div pdz-field inline label="Pool" class="toolbar__select">
       <pdz-select
@@ -250,7 +197,9 @@
       </pdz-select>
     </div>
   }
+</ng-template>
 
+<ng-template #toggles>
   @if (poolNames.length > 0) {
     <button
       pdz-button
@@ -278,6 +227,125 @@
   >
     Compact
   </button>
+</ng-template>
+
+<ng-template #typeFilter>
+  <div class="filter-panel">
+    <div class="filter-panel__header">
+      <label pdz-check label="All Types" class="filter-type-option">
+        <input
+          pdz-checkbox
+          type="checkbox"
+          #allTypes
+          [checked]="selectedTypes().length === types.length"
+          [indeterminate]="
+            selectedTypes().length > 0 &&
+            selectedTypes().length < types.length
+          "
+          (change)="updateFilter(allTypes.checked)"
+        />
+      </label>
+      <button pdz-button size="sm" (click)="applyFilter()">Apply</button>
+    </div>
+    <div class="filter-panel__list">
+      @for (type of types; track $index; let i = $index) {
+        <label pdz-check class="filter-type-option">
+          <input
+            pdz-checkbox
+            type="checkbox"
+            #typeBox
+            [attr.aria-label]="type"
+            [checked]="selectedTypes().includes(type)"
+            (change)="updateFilter(typeBox.checked, i)"
+          />
+          <span pdz-check-label>
+            <pdz-pokemon-type
+              size="sm"
+              [type]="type"
+              [variant]="selectedTypes().includes(type) ? 'solid' : 'outline'"
+            />
+          </span>
+        </label>
+      }
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #body>
+<div class="toolbar">
+  <div class="toolbar__search">
+    <pdz-icon name="search" size="xs" aria-hidden="true"></pdz-icon>
+    <input
+      pdz-input
+      [size]="phone() ? 'md' : 'sm'"
+      type="text"
+      aria-label="Search Pokémon"
+      placeholder="Search Pokémon..."
+      [ngModel]="searchText()"
+      (ngModelChange)="searchText.set($event)"
+    />
+    @if (searchText()) {
+      <button
+        pdz-button
+        iconOnly
+        pill
+        size="xs"
+        variant="ghost"
+        color="neutral"
+        icon="close"
+        class="toolbar__search-clear"
+        aria-label="Clear search"
+        (click)="searchText.set('')"
+      ></button>
+    }
+  </div>
+
+  @if (phone()) {
+    <pdz-menu #filterMenu role="dialog" aria-label="Sort and filter">
+      <button
+        pdz-button
+        pdz-menu-trigger
+        [color]="filtering() ? 'primary' : 'neutral'"
+        [variant]="filtering() ? 'tonal' : 'outlined'"
+        icon="filter_list"
+      >
+        Filter
+      </button>
+
+      <div class="phone-filters">
+        <ng-container [ngTemplateOutlet]="sortField" />
+        <ng-container [ngTemplateOutlet]="poolField" />
+        <div class="phone-filters__toggles">
+          <ng-container [ngTemplateOutlet]="toggles" />
+        </div>
+        <ng-container [ngTemplateOutlet]="typeFilter" />
+      </div>
+    </pdz-menu>
+  } @else {
+    <ng-container [ngTemplateOutlet]="sortField" />
+
+    <pdz-menu #filterMenu aria-label="Filter by type">
+      <button
+        pdz-button
+        pdz-menu-trigger
+        size="sm"
+        [color]="hiddenTypeCount() > 0 ? 'primary' : 'neutral'"
+        [variant]="hiddenTypeCount() > 0 ? 'tonal' : 'outlined'"
+        icon="filter_list"
+      >
+        @if (hiddenTypeCount() > 0) {
+          Filter · {{ hiddenTypeCount() }} Hidden
+        } @else {
+          Filter
+        }
+      </button>
+
+      <ng-container [ngTemplateOutlet]="typeFilter" />
+    </pdz-menu>
+
+    <ng-container [ngTemplateOutlet]="poolField" />
+    <ng-container [ngTemplateOutlet]="toggles" />
+  }
 </div>
 
 <div class="tier-main">

@@ -1,6 +1,36 @@
 @use "pdz-theming" as pdz;
 @use "mixins" as *;
 
+@mixin tier-list-phone-page() {
+  --tier-list-inset: var(
+    --tournament-layout-inset,
+    calc(#{pdz.space(lg)} + #{pdz.space(xs)})
+  );
+
+  height: auto;
+  overflow: visible;
+
+  .tier-main {
+    flex: none;
+    height: calc(
+      100dvh - var(--pdz-navbar-height) -
+        var(--tier-list-inset) -
+        #{pdz.control-height(md)} - #{pdz.layout(section-gap)}
+    );
+    min-height: 12rem;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+@mixin tier-list-phone-bar() {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: pdz.z(sticky);
+  height: pdz.control-height(md);
+  background: pdz.color(ground);
+}
+
 @mixin tier-list-shared() {
   :host {
     display: block;

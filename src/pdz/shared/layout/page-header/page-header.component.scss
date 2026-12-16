@@ -68,6 +68,25 @@
   padding: pdz.space(sm) pdz.space(md);
 }
 
+:host(.pdz-page-header--inline-actions) {
+  .pdz-page-header__bar,
+  .pdz-page-header__actions {
+    flex-wrap: nowrap;
+  }
+
+  .pdz-page-header__bar {
+    align-items: flex-start;
+  }
+
+  .pdz-page-header__text {
+    flex-basis: 0;
+  }
+
+  .pdz-page-header__actions {
+    flex-shrink: 0;
+  }
+}
+
 .pdz-page-header__logo {
   flex: none;
   width: 3rem;

@@ -5,43 +5,45 @@
     [backLink]="viewLink()"
     backLabel="Back to the List"
   >
-    @if (hasUnsavedChanges()) {
+    @if (hasUnsavedChanges() && !touch()) {
       <pdz-chip pdz-page-header-meta tone="warning" icon="edit">
         Unsaved changes
       </pdz-chip>
     }
 
     <div pdz-page-header-actions>
-      @if (canShare()) {
-        <button pdz-button size="sm" variant="outlined" color="neutral" icon="share" (click)="share()">
-          Share
+      @if (!touch()) {
+        @if (canShare()) {
+          <button pdz-button size="sm" variant="outlined" color="neutral" icon="share" (click)="share()">
+            Share
+          </button>
+        }
+        <button
+          pdz-button
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          icon="rule"
+          [disabled]="!meta()"
+          (click)="openLegality()"
+        >
+          Legality
         </button>
+        <a pdz-button size="sm" variant="ghost" color="neutral" icon="history" [routerLink]="historyLink()">
+          History
+        </a>
+        <button
+          pdz-button
+          iconOnly
+          pill
+          variant="outlined"
+          icon="settings"
+          color="neutral"
+          size="sm"
+          aria-label="Settings"
+          (click)="openSettings()"
+        ></button>
       }
-      <button
-        pdz-button
-        size="sm"
-        variant="outlined"
-        color="neutral"
-        icon="rule"
-        [disabled]="!meta()"
-        (click)="openLegality()"
-      >
-        Legality
-      </button>
-      <a pdz-button size="sm" variant="ghost" color="neutral" icon="history" [routerLink]="historyLink()">
-        History
-      </a>
-      <button
-        pdz-button
-        iconOnly
-        pill
-        variant="outlined"
-        icon="settings"
-        color="neutral"
-        size="sm"
-        aria-label="Settings"
-        (click)="openSettings()"
-      ></button>
     </div>
   </pdz-page-header>
 
@@ -53,112 +55,164 @@
     />
   }
 
-  <div class="toolbar">
-    <div class="toolbar__history">
-      <button
-        pdz-button
-        iconOnly
-        pill
-        variant="ghost"
-        icon="undo"
-        color="neutral"
-        aria-label="Undo"
-        [disabled]="!canUndo()"
-        (click)="undo()"
-        pdzTooltip="Undo (Ctrl+Z)"
-      ></button>
-      <button
-        pdz-button
-        iconOnly
-        pill
-        variant="ghost"
-        icon="redo"
-        color="neutral"
-        aria-label="Redo"
-        [disabled]="!canRedo()"
-        (click)="redo()"
-        pdzTooltip="Redo (Ctrl+Y)"
-      ></button>
-    </div>
-
-    <div class="toolbar__search">
-      <pdz-icon class="toolbar__search-icon" name="search" size="xs" aria-hidden="true"></pdz-icon>
-      <input
-        pdz-input
-        size="sm"
-        type="text"
-        aria-label="Search Pokémon"
-        placeholder="Search Pokémon..."
-        [(ngModel)]="searchText"
-        [ngModelOptions]="{ updateOn: 'change' }"
-      />
-    </div>
-
-    <div class="toolbar__actions">
-      <div pdz-field inline label="Sort" class="toolbar__sort">
-        <pdz-select
-          size="sm"
-          aria-label="Sort Pokémon by"
-          [showGroupInTrigger]="false"
-          [ngModel]="sortBy()"
-          (ngModelChange)="setSortOption($event)"
-        >
-          @for (option of sortOptions; track option.value) {
-            <pdz-option
-              [value]="option.value"
-              [label]="option.label"
-              [group]="option.group"
-            />
-          }
-        </pdz-select>
+  @if (touch()) {
+    <div class="touch-bar">
+      <div class="toolbar__search">
+        <pdz-icon class="toolbar__search-icon" name="search" size="xs" aria-hidden="true"></pdz-icon>
+        <input
+          pdz-input
+          size="md"
+          type="search"
+          aria-label="Search Pokémon"
+          placeholder="Search Pokémon..."
+          [(ngModel)]="searchText"
+          [ngModelOptions]="{ updateOn: 'change' }"
+        />
       </div>
 
       <button
         pdz-button
-        [disabled]="!hasUnsavedChanges()"
-        (click)="saveTierList()"
-        size="sm"
         icon="save"
+        [disabled]="!hasUnsavedChanges()"
+        [loading]="isSaving()"
+        (click)="saveTierList()"
       >
         Save
       </button>
 
-      <pdz-menu aria-label="Export">
+      <pdz-menu aria-label="More actions">
         <button
           pdz-button
           pdz-menu-trigger
+          iconOnly
+          pill
+          variant="ghost"
+          color="neutral"
+          icon="more_vert"
+          aria-label="More actions"
+        ></button>
+        <button pdz-menu-item icon="rule" [disabled]="!meta()" (click)="openLegality()">
+          Legality
+        </button>
+        @if (canShare()) {
+          <button pdz-menu-item icon="share" (click)="share()">Share</button>
+        }
+        <a pdz-menu-item icon="history" [routerLink]="historyLink()">History</a>
+        <button pdz-menu-item icon="upload" (click)="openImport()">Import a Sheet</button>
+        <button pdz-menu-item icon="table_view" (click)="exportCsv()">Export CSV</button>
+        <button pdz-menu-item icon="image" (click)="exportImage()">Export Image</button>
+        <button pdz-menu-item icon="settings" (click)="openSettings()">Settings</button>
+      </pdz-menu>
+    </div>
+  } @else {
+    <div class="toolbar">
+      <div class="toolbar__history">
+        <button
+          pdz-button
+          iconOnly
+          pill
+          variant="ghost"
+          icon="undo"
+          color="neutral"
+          aria-label="Undo"
+          [disabled]="!canUndo() || isSaving()"
+          (click)="undo()"
+          pdzTooltip="Undo (Ctrl+Z)"
+        ></button>
+        <button
+          pdz-button
+          iconOnly
+          pill
+          variant="ghost"
+          icon="redo"
+          color="neutral"
+          aria-label="Redo"
+          [disabled]="!canRedo() || isSaving()"
+          (click)="redo()"
+          pdzTooltip="Redo (Ctrl+Y)"
+        ></button>
+      </div>
+
+      <div class="toolbar__search">
+        <pdz-icon class="toolbar__search-icon" name="search" size="xs" aria-hidden="true"></pdz-icon>
+        <input
+          pdz-input
+          size="sm"
+          type="text"
+          aria-label="Search Pokémon"
+          placeholder="Search Pokémon..."
+          [(ngModel)]="searchText"
+          [ngModelOptions]="{ updateOn: 'change' }"
+        />
+      </div>
+
+      <div class="toolbar__actions">
+        <div pdz-field inline label="Sort" class="toolbar__sort">
+          <pdz-select
+            size="sm"
+            aria-label="Sort Pokémon by"
+            [showGroupInTrigger]="false"
+            [ngModel]="sortBy()"
+            (ngModelChange)="setSortOption($event)"
+          >
+            @for (option of sortOptions; track option.value) {
+              <pdz-option
+                [value]="option.value"
+                [label]="option.label"
+                [group]="option.group"
+              />
+            }
+          </pdz-select>
+        </div>
+
+        <button
+          pdz-button
+          [disabled]="!hasUnsavedChanges()"
+          [loading]="isSaving()"
+          (click)="saveTierList()"
+          size="sm"
+          icon="save"
+        >
+          Save
+        </button>
+
+        <pdz-menu aria-label="Export">
+          <button
+            pdz-button
+            pdz-menu-trigger
+            variant="outlined"
+            iconOnly
+            pill
+            size="sm"
+            color="neutral"
+            icon="download"
+            aria-label="Export"
+          ></button>
+          <button pdz-menu-item icon="table_view" (click)="exportCsv()">
+            CSV
+          </button>
+          <button pdz-menu-item icon="image" (click)="exportImage()">
+            Image
+          </button>
+        </pdz-menu>
+
+        <button
+          pdz-button
           variant="outlined"
           iconOnly
           pill
           size="sm"
           color="neutral"
-          icon="download"
-          aria-label="Export"
+          icon="upload"
+          aria-label="Import a sheet"
+          pdzTooltip="Import a sheet"
+          (click)="openImport()"
         ></button>
-        <button pdz-menu-item icon="table_view" (click)="exportCsv()">
-          CSV
-        </button>
-        <button pdz-menu-item icon="image" (click)="exportImage()">
-          Image
-        </button>
-      </pdz-menu>
-
-      <button
-        pdz-button
-        variant="outlined"
-        iconOnly
-        pill
-        size="sm"
-        color="neutral"
-        icon="upload"
-        aria-label="Import a sheet"
-        pdzTooltip="Import a sheet"
-        (click)="openImport()"
-      ></button>
+      </div>
     </div>
-  </div>
+  }
 
-  <div class="tier-main">
+  <div class="tier-main" [inert]="isSaving()">
     @if (loadFailed()) {
       <pdz-empty-state
         kind="error"
@@ -169,6 +223,47 @@
       />
     } @else if (isLoading()) {
       <pdz-skeleton-layout layout="board" count="6" />
+    } @else if (tiers() && touch()) {
+      <pdz-tier-touch-board
+        [tiers]="tiers()!"
+        [untiered]="untiered()"
+        [banned]="banned()"
+        [selected]="selectedPokemonIds()"
+        [flashed]="flashedPokemonIds()"
+        [search]="searchText()"
+        [canUndo]="canUndo()"
+        [canRedo]="canRedo()"
+        [spriteFor]="spriteRef"
+        (toggled)="togglePokemonSelection($event.pokemon, $event.tier)"
+        (selectMany)="addToSelection($event)"
+        (cleared)="clearSelection()"
+        (placed)="moveSelectedToTier($event)"
+        (details)="openDetails($event)"
+        (undo)="undo()"
+        (redo)="redo()"
+        (addTier)="addNewTier($event)"
+        (editTier)="editTier($event)"
+        (moveTier)="moveTier($event.from, $event.to)"
+        (deleteTier)="deleteTier($event)"
+      >
+        <div pdz-tier-touch-tools pdz-field inline label="Sort" class="toolbar__sort">
+          <pdz-select
+            size="sm"
+            aria-label="Sort Pokémon by"
+            [showGroupInTrigger]="false"
+            [ngModel]="sortBy()"
+            (ngModelChange)="setSortOption($event)"
+          >
+            @for (option of sortOptions; track option.value) {
+              <pdz-option
+                [value]="option.value"
+                [label]="option.label"
+                [group]="option.group"
+              />
+            }
+          </pdz-select>
+        </div>
+      </pdz-tier-touch-board>
     } @else if (tiers()) {
       <div
         class="tier-container--null"

@@ -79,6 +79,10 @@ import {
   TierEditDialogComponent,
 } from './tier-edit-dialog/tier-edit-dialog.component';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
+import { TierTouchBoardComponent } from './tier-touch-board/tier-touch-board.component';
+
+const TOUCH_LAYOUT_QUERY =
+  '(max-width: 767.98px), (hover: none) and (pointer: coarse)';
 
 export type EditTierPokemon = TierPokemon;
 
@@ -123,10 +127,12 @@ interface EditableTier {
     PageHeaderComponent,
     SettingsLockComponent,
     ChipComponent,
+    TierTouchBoardComponent,
   ],
   templateUrl: './tier-list-form.component.html',
   styleUrls: ['./tier-list-form.component.scss'],
   host: {
+    '[class.is-touch]': 'touch()',
     '(document:pointermove)': 'onDocumentPointerMove($event)',
     '(document:pointerup)': 'onDocumentPointerUp($event)',
     '(document:pointercancel)': 'onDocumentPointerCancel($event)',
@@ -146,6 +152,11 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   sortBy = signal<SortOption>('BST');
   searchText = signal<string>('');
   isLoading = signal<boolean>(false);
+  readonly isSaving = signal(false);
+  private readonly touchQuery = window.matchMedia?.(TOUCH_LAYOUT_QUERY);
+  readonly touch = signal(this.touchQuery?.matches ?? false);
+  private readonly onTouchChange = (event: MediaQueryListEvent) =>
+    this.touch.set(event.matches);
   hasUnsavedChanges = signal<boolean>(false);
   tierListName = signal<string>('Tier List');
   ruleset = signal<string | undefined>(undefined);
@@ -208,10 +219,12 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   dragCount = signal<number>(0);
 
   ngOnInit(): void {
+    this.touchQuery?.addEventListener('change', this.onTouchChange);
     this.loadTierList();
   }
 
   ngOnDestroy(): void {
+    this.touchQuery?.removeEventListener('change', this.onTouchChange);
     this.stopNullPanelResize();
   }
 
@@ -477,6 +490,9 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     return ref;
   }
 
+  readonly spriteRef = (pokemon: EditTierPokemon): EditTierPokemon =>
+    this.spriteFor(pokemon);
+
   private pushHistory(entry: HistoryEntry): void {
     this.undoStack.push(entry);
     if (this.undoStack.length > this.MAX_HISTORY) {
@@ -495,6 +511,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       target.isContentEditable;
 
     if (target.ownerDocument.querySelector('dialog[open]')) return;
+    if (this.isSaving()) return;
 
     if (event.key === 'Escape') {
       this.clearSelection();
@@ -654,6 +671,16 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     this.openPokemonDialog(pokemon);
   }
 
+  async openDetails(pokemon: EditTierPokemon): Promise<void> {
+    const selected = this.selectedPokemonIds();
+    await this.openPokemonDialog(pokemon);
+    this.selectedPokemonIds.set(selected);
+  }
+
+  addToSelection(ids: string[]): void {
+    this.selectedPokemonIds.update((current) => new Set([...current, ...ids]));
+  }
+
   togglePokemonSelection(pokemon: EditTierPokemon, tier: EditableTier): void {
     const newSelected = new Set(this.selectedPokemonIds());
     if (!newSelected.delete(pokemon.id)) newSelected.add(pokemon.id);
@@ -710,9 +737,9 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     this.hasUnsavedChanges.set(true);
   }
 
-  private openPokemonDialog(pokemon: EditTierPokemon): void {
+  private openPokemonDialog(pokemon: EditTierPokemon): Promise<void> {
     this.showPokemon(pokemon);
-    this.dialogs.open<TierPokemonDialogComponent, void, TierPokemonDialogData>(
+    return this.dialogs.open<TierPokemonDialogComponent, void, TierPokemonDialogData>(
       TierPokemonDialogComponent,
       {
         heading: pokemon.name,
@@ -745,7 +772,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
           },
         },
       },
-    );
+    ).closed.then(() => undefined);
   }
 
   private getPokemonRange(
@@ -1021,11 +1048,11 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       await this.unlock();
       if (!this.unlocked()) return;
     }
-    this.isLoading.set(true);
+    this.isSaving.set(true);
 
     const tiers = this.tiers();
     if (!tiers) {
-      this.isLoading.set(false);
+      this.isSaving.set(false);
       this.toasts.error('No tier data to save');
       return;
     }
@@ -1060,7 +1087,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
-          this.isLoading.set(false);
+          this.isSaving.set(false);
           this.savedHistoryDepth = this.undoStack.length;
           this.hasUnsavedChanges.set(false);
           this.unlocked.set(false);
@@ -1081,7 +1108,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
           else this.toasts.success(response.summary ? `Saved: ${response.summary}` : 'Saved.');
         },
         error: (err) => {
-          this.isLoading.set(false);
+          this.isSaving.set(false);
           const apiError = toApiError(err);
           if (apiError?.code === 'LR-TIER-005') {
             const conflicts = apiError.details?.['conflicts'];

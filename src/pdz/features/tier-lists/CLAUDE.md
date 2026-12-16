@@ -21,6 +21,15 @@ Untiered and Banned are built-in groups, not tiers (2026-12-01): the API sends t
 `untiered` and `banned` beside `tierList`, saves take `{ tiers, banned }`, and no code may
 match a tier by its name; the names are reserved (`isReservedTierName()`).
 
+The editor has two layouts (2026-12-15): columns with drag-and-drop for a mouse, and
+`pdz-tier-touch-board` below 768px or on a touch screen, with the same columns condensed to
+icons: Untiered and Banned stay pinned on the left, each column scrolls itself, tap selects,
+tapping a tier name places the selection (or opens the tier's menu when nothing is selected),
+and long press opens details. Both share the state and undo history in
+`TierListFormComponent`, so a change to one needs checking in the other.
+Below `medium` the tournament layout has no fixed height, so the tiers there
+size themselves from `100dvh` (`tier-list-phone-page`) and the title scrolls off above them; check height changes on a tournament's copy with long tiers, not only standalone.
+
 The same view, editor, import, history and compare components serve a tournament's copy
 under `.../tier-list/...`; build links with `tierListBase()` from
 `@pdz/features/tier-lists/tier-list-links`, never a relative `'..'`.

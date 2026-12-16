@@ -1792,6 +1792,7 @@
     to its own row otherwise, so a narrow column never squeezes the title.
     Default content lands below the bar for tab navs and switchers.
     <code>help</code> puts a one-line <code>pdz-help</code> beside the title.
+    <code>inlineActions</code> keeps icon actions beside the title on a phone.
   </p>
   <div class="stack">
     <pdz-page-header title="Standings" />
@@ -1851,6 +1852,23 @@
       <button pdz-page-header-actions pdz-button size="sm" icon="edit">
         Edit
       </button>
+    </pdz-page-header>
+
+    <pdz-page-header
+      title="Season 12 Singles Tier List"
+      subtitle="Singles · version 6"
+      compact
+      inlineActions
+    >
+      <button
+        pdz-page-header-actions
+        pdz-button
+        iconOnly
+        icon="edit"
+        variant="outlined"
+        color="neutral"
+        aria-label="Edit tier list"
+      ></button>
     </pdz-page-header>
 
     <pdz-page-header title="Pool A" eyebrow="TBPL" compact>
