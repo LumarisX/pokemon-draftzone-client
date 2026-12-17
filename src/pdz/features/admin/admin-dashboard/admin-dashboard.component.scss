@@ -7,40 +7,6 @@
   gap: pdz.space(xl);
 }
 
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: pdz.space(md);
-}
-
-.summary-card {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(2xs);
-  padding: pdz.space(lg);
-  border-radius: pdz.shape(corner-lg);
-  background: pdz.color(raised);
-  border: 1px solid pdz.color(border-subtle);
-
-  .value {
-    @include pdz.text(title, $family: false);
-    line-height: 1.1;
-    color: pdz.color(on-surface);
-  }
-
-  .label {
-    @include pdz.text(body-sm-strong, $family: false);
-    color: pdz.color(on-surface);
-  }
-
-  .hint {
-    font-size: pdz.font-size(xs);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: pdz.color(on-surface-variant);
-  }
-}
-
 .controls {
   display: flex;
   flex-wrap: wrap;

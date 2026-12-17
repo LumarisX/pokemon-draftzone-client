@@ -9,12 +9,20 @@ export const routes: Routes = [
       ),
   },
   {
-    path: 'chat-reports',
+    path: 'leagues',
     loadComponent: () =>
-      import('./admin-chat-reports/admin-chat-reports.component').then(
-        (c) => c.AdminChatReportsComponent,
+      import('./admin-leagues/admin-leagues.component').then(
+        (c) => c.AdminLeaguesComponent,
       ),
   },
+  {
+    path: 'reports',
+    loadComponent: () =>
+      import('./admin-reports/admin-reports.component').then(
+        (c) => c.AdminReportsComponent,
+      ),
+  },
+  { path: 'chat-reports', redirectTo: 'reports' },
   {
     path: 'accounts',
     loadComponent: () =>

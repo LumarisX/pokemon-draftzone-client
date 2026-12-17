@@ -1,0 +1,40 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(md);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: pdz.space(2xs) pdz.space(sm);
+}
+
+.row__label {
+  @include pdz.text(body-sm);
+  overflow-wrap: anywhere;
+}
+
+.row__value {
+  @include pdz.text(body-sm-strong);
+  @include pdz.numeric;
+}
+
+.row__muted {
+  font-weight: pdz.font-weight(regular);
+  color: pdz.color(on-surface-muted);
+}
+
+.row__meter,
+.row__note {
+  grid-column: 1 / -1;
+}
+
+.row__note {
+  @include pdz.text(meta);
+  @include pdz.numeric;
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+}

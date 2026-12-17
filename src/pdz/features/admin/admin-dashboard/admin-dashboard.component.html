@@ -16,15 +16,7 @@
           (retried)="loadSummary()"
         />
       } @else {
-        <div class="summary-grid">
-          @for (card of summaryCards; track $index) {
-            <div class="summary-card">
-              <span class="value">{{ card.value | number }}</span>
-              <span class="label">{{ card.label }}</span>
-              <span class="hint">{{ card.hint }}</span>
-            </div>
-          }
-        </div>
+        <pdz-admin-stats [stats]="summaryCards" />
       }
     </section>
 

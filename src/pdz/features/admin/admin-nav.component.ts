@@ -26,7 +26,8 @@ import { TabNavComponent } from '@pdz/shared/layout/tab-nav/tab-nav.component';
 export class AdminNavComponent {
   protected readonly links = [
     { path: 'users', label: 'Users' },
-    { path: 'chat-reports', label: 'Chat Reports' },
+    { path: 'leagues', label: 'Leagues' },
+    { path: 'reports', label: 'Reports' },
     { path: 'accounts', label: 'Accounts' },
   ].map((link) => ({ ...link, route: ['/', ADMIN_PATH, link.path] }));
 }

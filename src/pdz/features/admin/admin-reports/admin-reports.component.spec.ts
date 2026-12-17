@@ -5,7 +5,7 @@ import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { of } from 'rxjs';
 import { ChatReport } from '@pdz/features/league-zone/league-chat/league-chat.model';
 import { AdminService } from '../admin.service';
-import { AdminChatReportsComponent } from './admin-chat-reports.component';
+import { AdminReportsComponent } from './admin-reports.component';
 
 const REPORT: ChatReport = {
   id: 'r1',
@@ -21,7 +21,7 @@ const REPORT: ChatReport = {
   tournament: { name: 'Spring Cup', slug: 'spring' },
 };
 
-describe('AdminChatReportsComponent', () => {
+describe('AdminReportsComponent', () => {
   let admin: { getChatReports: jest.Mock; resolveChatReport: jest.Mock };
 
   function render() {
@@ -40,7 +40,7 @@ describe('AdminChatReportsComponent', () => {
         { provide: ToastService, useValue: { error: jest.fn() } },
       ],
     });
-    const fixture = TestBed.createComponent(AdminChatReportsComponent);
+    const fixture = TestBed.createComponent(AdminReportsComponent);
     fixture.detectChanges();
     return fixture;
   }

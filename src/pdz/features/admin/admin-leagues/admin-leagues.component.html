@@ -1,0 +1,342 @@
+<pdz-page type="index">
+  <pdz-page-header title="Leagues" eyebrow="Admin">
+    @if (overview(); as overview) {
+      <span pdz-page-header-detail>
+        Updated {{ overview.generatedAt | date: "shortTime" }}
+      </span>
+    }
+    <pdz-admin-nav />
+  </pdz-page-header>
+
+  @if (loadError(); as message) {
+    <pdz-empty-state
+      kind="error"
+      heading="Leagues Not Loaded"
+      [message]="message"
+      retry="event"
+      (retried)="load()"
+    />
+  } @else if (overview(); as overview) {
+    <div class="leagues">
+      <pdz-segmented
+        class="leagues__view"
+        aria-label="View"
+        [value]="view()"
+        (valueChange)="setView($event)"
+      >
+        <pdz-segmented-option value="overview" label="Overview" />
+        <pdz-segmented-option value="tournaments" label="Tournaments" />
+      </pdz-segmented>
+
+      @if (view() === "overview") {
+        <pdz-admin-stats [stats]="stats()" />
+
+        <pdz-section [heading]="'Last ' + overview.periodDays + ' Days'">
+          <pdz-admin-stats [stats]="recent()" />
+        </pdz-section>
+
+        <pdz-card>
+          <div class="panel">
+            <div class="panel__head">
+              <h2 class="panel__title">Activity</h2>
+              @if (series()) {
+                <span class="panel__note">
+                  {{ pointsTotal() | number }} {{ unit() }} in range
+                </span>
+              }
+            </div>
+            <div class="controls">
+              <div pdz-field label="Show">
+                <pdz-segmented
+                  aria-label="Show"
+                  [value]="metric()"
+                  (valueChange)="setMetric($event)"
+                >
+                  @for (option of metrics; track option.value) {
+                    <pdz-segmented-option
+                      [value]="option.value"
+                      [label]="option.label"
+                    />
+                  }
+                </pdz-segmented>
+              </div>
+              <div pdz-field label="Range">
+                <pdz-segmented
+                  aria-label="Range"
+                  [value]="rangePreset()"
+                  (valueChange)="setPreset($event)"
+                >
+                  @for (preset of rangePresets; track preset.value) {
+                    <pdz-segmented-option
+                      [value]="preset.value"
+                      [label]="preset.label"
+                    />
+                  }
+                </pdz-segmented>
+              </div>
+              <div pdz-field label="Bucket">
+                <pdz-segmented
+                  aria-label="Bucket"
+                  [value]="bucket()"
+                  (valueChange)="setBucket($event)"
+                >
+                  @for (unit of buckets; track unit) {
+                    <pdz-segmented-option
+                      [value]="unit"
+                      [label]="bucketLabels[unit]"
+                    />
+                  }
+                </pdz-segmented>
+              </div>
+            </div>
+            @if (seriesError(); as message) {
+              <pdz-empty-state
+                size="sm"
+                kind="error"
+                [message]="message"
+                retry="event"
+                (retried)="loadSeries()"
+              />
+            } @else if (series(); as series) {
+              <pdz-time-series-chart
+                type="bar"
+                [data]="points()"
+                [bucket]="series.bucket"
+                [valueLabel]="unit()"
+              />
+            } @else {
+              <pdz-skeleton-layout layout="chart" />
+            }
+          </div>
+        </pdz-card>
+
+        <div class="breakdowns">
+          <pdz-card>
+            <div class="panel">
+              <div class="panel__head">
+                <h2 class="panel__title">How Far Tournaments Get</h2>
+                <pdz-help
+                  label="Stopped Here"
+                  [text]="
+                    'Unfinished, with no activity for ' +
+                    overview.quietDays +
+                    ' days.'
+                  "
+                />
+              </div>
+              <pdz-admin-breakdown [rows]="funnel()" />
+            </div>
+          </pdz-card>
+          <pdz-card>
+            <div class="panel">
+              <h2 class="panel__title">Where They Are Now</h2>
+              <pdz-admin-breakdown [rows]="overview.phases" />
+            </div>
+          </pdz-card>
+          <pdz-card>
+            <div class="panel">
+              <h2 class="panel__title">Teams per Tournament</h2>
+              <pdz-admin-breakdown [rows]="overview.sizes" />
+            </div>
+          </pdz-card>
+          <pdz-card>
+            <div class="panel">
+              <h2 class="panel__title">Formats</h2>
+              <pdz-admin-breakdown [rows]="overview.formats" />
+              <h2 class="panel__title">Rulesets</h2>
+              <pdz-admin-breakdown [rows]="overview.rulesets" />
+            </div>
+          </pdz-card>
+        </div>
+      } @else {
+        <div class="controls">
+          <pdz-segmented
+            aria-label="Filter"
+            [value]="filter()"
+            (valueChange)="setFilter($event)"
+          >
+            @for (option of filters(); track option.value) {
+              <pdz-segmented-option
+                [value]="option.value"
+                [label]="option.label"
+              />
+            }
+          </pdz-segmented>
+          <div pdz-field class="controls__search">
+            <input
+              #search
+              pdz-input
+              type="search"
+              placeholder="Tournament, league or host"
+              aria-label="Search tournaments"
+              [value]="query()"
+              (input)="this.search(search.value)"
+            />
+          </div>
+        </div>
+
+        @if (rows().length) {
+          <div class="pdz-table-wrapper">
+            <table
+              class="pdz-table"
+              pdzSort
+              [pdzSortActive]="sort().by"
+              [pdzSortDirection]="sort().direction"
+              pdzSortDisableClear
+              (pdzSortChange)="onSort($event)"
+            >
+              <thead>
+                <tr>
+                  <th pdzSortHeader="tournament">Tournament</th>
+                  <th pdzSortHeader="host">Host</th>
+                  <th pdzSortHeader="phase">Phase</th>
+                  <th class="pdz-table__num" pdzSortHeader="teams" start="desc">
+                    Teams
+                  </th>
+                  <th
+                    class="pdz-table__num"
+                    pdzSortHeader="matches"
+                    start="desc"
+                  >
+                    Matches
+                  </th>
+                  <th pdzSortHeader="activity" start="desc">Last Activity</th>
+                  <th class="attention">Needs Attention</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.slug) {
+                  <tr
+                    [class.flagged]="
+                      row.attention.length && filter() !== 'attention'
+                    "
+                  >
+                    <td class="name">
+                      @if (row.viewable) {
+                        <a
+                          class="name__main"
+                          [routerLink]="tournamentLink(row.league.slug, row.slug)"
+                          >{{ row.name }}</a
+                        >
+                      } @else {
+                        <span class="name__main">{{ row.name }}</span>
+                      }
+                      <a
+                        class="name__league"
+                        [routerLink]="leagueLink(row.league.slug)"
+                        >{{ row.league.name }}</a
+                      >
+                      @for (item of row.attention; track item.key) {
+                        <div class="name__attention">
+                          {{ attentionText(item) }}
+                        </div>
+                      }
+                    </td>
+                    <td>
+                      @if (row.league.owner.profileId) {
+                        <a
+                          [routerLink]="accountsLink"
+                          [queryParams]="accountParams(row.league.owner)"
+                          >{{ row.league.owner.name }}</a
+                        >
+                      } @else {
+                        {{ row.league.owner.name }}
+                      }
+                    </td>
+                    <td class="nowrap">
+                      {{ row.phaseLabel }}
+                      @if (row.visibility === "private") {
+                        <span class="muted">· Private</span>
+                      } @else if (row.advertised) {
+                        <span class="muted">· Advertised</span>
+                      }
+                    </td>
+                    <td class="pdz-table__num nowrap">
+                      {{ row.teams }}
+                      @if (row.maxTeams) {
+                        <span class="muted">/ {{ row.maxTeams }}</span>
+                      }
+                    </td>
+                    <td class="pdz-table__num nowrap">
+                      @if (row.matches) {
+                        {{ row.playedMatches }}
+                        <span class="muted">/ {{ row.matches }}</span>
+                      } @else {
+                        <span class="muted">—</span>
+                      }
+                    </td>
+                    <td class="nowrap">{{ row.activity }}</td>
+                    <td class="attention">
+                      @for (item of row.attention; track item.key) {
+                        <div>{{ attentionText(item) }}</div>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (matching().length > rows().length) {
+            <button
+              pdz-button
+              type="button"
+              class="leagues__more"
+              variant="outlined"
+              color="neutral"
+              (click)="showMore()"
+            >
+              Show More
+            </button>
+          }
+        } @else {
+          <pdz-empty-state kind="empty" [message]="emptyMessage()" />
+        }
+
+        @if (overview.emptyLeagues.length) {
+          <pdz-section heading="Leagues Without a Tournament">
+            <div class="pdz-table-wrapper">
+              <table class="pdz-table">
+                <thead>
+                  <tr>
+                    <th>League</th>
+                    <th>Host</th>
+                    <th>Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (league of overview.emptyLeagues; track league.slug) {
+                    <tr>
+                      <td class="name">
+                        <a
+                          class="name__main"
+                          [routerLink]="leagueLink(league.slug)"
+                          >{{ league.name }}</a
+                        >
+                      </td>
+                      <td>
+                        @if (league.owner.profileId) {
+                          <a
+                            [routerLink]="accountsLink"
+                            [queryParams]="accountParams(league.owner)"
+                            >{{ league.owner.name }}</a
+                          >
+                        } @else {
+                          {{ league.owner.name }}
+                        }
+                      </td>
+                      <td class="nowrap">
+                        {{ league.createdAt | date: "mediumDate" }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </pdz-section>
+        }
+      }
+    </div>
+  } @else {
+    <pdz-skeleton-layout layout="cards" [count]="8" />
+  }
+</pdz-page>

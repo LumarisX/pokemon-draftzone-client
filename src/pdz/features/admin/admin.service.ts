@@ -80,9 +80,116 @@ export interface AccountMatch {
   lastLogin: string;
 }
 
+export type LeagueMetric = 'tournaments' | 'signUps' | 'picks' | 'matches';
+
+export type LeagueTimeSeries = { bucket: BucketUnit } & Record<
+  LeagueMetric,
+  BucketCount[]
+>;
+
+export interface PeriodCount {
+  current: number;
+  previous: number;
+}
+
+export interface LabelledCount {
+  label: string;
+  count: number;
+}
+
+export type AttentionKey =
+  | 'draft-stuck'
+  | 'applicants-waiting'
+  | 'season-stalled'
+  | 'not-closed'
+  | 'setup-idle'
+  | 'quiet';
+
+export interface Attention {
+  key: AttentionKey;
+  days: number;
+  count: number | null;
+}
+
+export type FunnelStep =
+  | 'created'
+  | 'signups'
+  | 'drafted'
+  | 'played'
+  | 'completed';
+
+export interface AdminPerson {
+  name: string;
+  profileId: string | null;
+}
+
+export interface AdminLeagueRef {
+  slug: string;
+  name: string;
+  owner: AdminPerson;
+}
+
+export interface AdminTournamentRow {
+  slug: string;
+  name: string;
+  league: AdminLeagueRef;
+  phase: string;
+  phaseLabel: string;
+  active: boolean;
+  completed: boolean;
+  visibility: 'public' | 'private';
+  advertised: boolean;
+  viewable: boolean;
+  createdAt: string;
+  lastActivityAt: string;
+  teams: number;
+  maxTeams: number | null;
+  pendingApplications: number;
+  matches: number;
+  playedMatches: number;
+  attention: Attention[];
+}
+
+export interface LeagueOverview {
+  generatedAt: string;
+  quietDays: number;
+  periodDays: number;
+  summary: {
+    leagues: number;
+    emptyLeagues: number;
+    tournaments: number;
+    activeTournaments: number;
+    completedTournaments: number;
+    hosts: number;
+    activeHosts: number;
+    returningHosts: number;
+    teams: number;
+    droppedTeams: number;
+    activeCoaches: number;
+  };
+  period: Record<LeagueMetric | 'leagues', PeriodCount>;
+  funnel: { step: FunnelStep; reached: number; quiet: number }[];
+  phases: LabelledCount[];
+  sizes: LabelledCount[];
+  formats: LabelledCount[];
+  rulesets: LabelledCount[];
+  tournaments: AdminTournamentRow[];
+  emptyLeagues: (AdminLeagueRef & { createdAt: string })[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private readonly apiService = inject(ApiService);
+
+  getLeagueOverview(): Observable<LeagueOverview> {
+    return this.apiService.get<LeagueOverview>('admin/leagues');
+  }
+
+  getLeagueTimeSeries(bucket: BucketUnit): Observable<LeagueTimeSeries> {
+    return this.apiService.get<LeagueTimeSeries>('admin/leagues/time-series', {
+      params: { bucket },
+    });
+  }
 
   getSummary(): Observable<UserStatsSummary> {
     return this.apiService.get<UserStatsSummary>('admin/users/summary');

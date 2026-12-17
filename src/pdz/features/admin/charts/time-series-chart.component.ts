@@ -5,6 +5,7 @@ import {
   OnChanges,
   OnDestroy,
   ViewChild,
+  ViewEncapsulation,
   input,
 } from '@angular/core';
 import * as d3 from 'd3';
@@ -40,6 +41,7 @@ const MARGIN = { top: 16, right: 20, bottom: 36, left: 48 };
     </div>
   `,
   styleUrl: './time-series-chart.component.scss',
+  encapsulation: ViewEncapsulation.None,
 })
 export class TimeSeriesChartComponent
   implements AfterViewInit, OnChanges, OnDestroy

@@ -1,62 +1,62 @@
 @use "pdz-theming" as pdz;
 
-:host {
+pdz-time-series-chart {
   display: block;
   width: 100%;
-}
 
-.chart-host {
-  position: relative;
-  width: 100%;
-
-  svg {
-    display: block;
+  .chart-host {
+    position: relative;
     width: 100%;
-    height: auto;
-    overflow: visible;
-  }
-}
 
-.ts-axis {
-  color: pdz.color(on-surface-variant);
-
-  text {
-    font-size: 11px;
-    fill: pdz.color(on-surface-variant);
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
   }
 
-  .domain,
-  .tick line {
-    stroke: pdz.color(border-subtle);
-  }
-}
-
-.ts-gridline {
-  stroke: pdz.color(border-subtle);
-  stroke-opacity: 0.4;
-}
-
-.ts-focus {
-  stroke: pdz.color(raised);
-  stroke-width: 2;
-}
-
-.ts-tooltip {
-  position: absolute;
-  transform: translate(-50%, calc(-100% - 10px));
-  pointer-events: none;
-  white-space: nowrap;
-  padding: pdz.space(sm) pdz.space(md);
-  border-radius: pdz.shape(corner-sm);
-  font-size: pdz.font-size(xs);
-  line-height: 1.35;
-  background: pdz.color(floating);
-  color: pdz.color(on-surface);
-  border: 1px solid pdz.color(border-subtle);
-  box-shadow: var(--pdz-elevation-2);
-  z-index: 5;
-
-  .ts-tooltip-date {
+  .ts-axis {
     color: pdz.color(on-surface-variant);
+
+    text {
+      font-size: 11px;
+      fill: pdz.color(on-surface-variant);
+    }
+
+    .domain,
+    .tick line {
+      stroke: pdz.color(border-subtle);
+    }
+  }
+
+  .ts-gridline {
+    stroke: pdz.color(border-subtle);
+    stroke-opacity: 0.4;
+  }
+
+  .ts-focus {
+    stroke: pdz.color(raised);
+    stroke-width: 2;
+  }
+
+  .ts-tooltip {
+    position: absolute;
+    transform: translate(-50%, calc(-100% - 10px));
+    pointer-events: none;
+    white-space: nowrap;
+    padding: pdz.space(sm) pdz.space(md);
+    border-radius: pdz.shape(corner-sm);
+    font-size: pdz.font-size(xs);
+    line-height: 1.35;
+    background: pdz.color(floating);
+    color: pdz.color(on-surface);
+    border: 1px solid pdz.color(border-subtle);
+    box-shadow: var(--pdz-elevation-2);
+    z-index: 5;
+
+    .ts-tooltip-date {
+      color: pdz.color(on-surface-variant);
+    }
   }
 }

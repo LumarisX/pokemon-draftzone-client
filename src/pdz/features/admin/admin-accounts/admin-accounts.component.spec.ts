@@ -1,6 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import {
+  ActivatedRoute,
+  convertToParamMap,
+  provideRouter,
+} from '@angular/router';
 import { ApiError } from '@pdz/core/services/api-error';
 import { RoleService, UserRole } from '@pdz/core/services/role.service';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
@@ -66,6 +70,7 @@ describe('AdminAccountsComponent', () => {
       describe?: jest.Mock;
       matches?: AccountMatch[];
       confirmed?: boolean;
+      params?: Record<string, string>;
     } = {},
   ) {
     const account = options.account ?? description();
@@ -87,6 +92,12 @@ describe('AdminAccountsComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { queryParamMap: convertToParamMap(options.params ?? {}) },
+          },
+        },
         { provide: AdminService, useValue: admin },
         { provide: DialogService, useValue: { confirm } },
         { provide: ToastService, useValue: toast },
@@ -338,6 +349,12 @@ describe('AdminAccountsComponent', () => {
       ID,
       'lost discord',
     );
+  });
+
+  it('opens the account named in the link', async () => {
+    await render({ params: { account: NEW_ID } });
+
+    expect(admin['describeAccount']).toHaveBeenCalledWith(NEW_ID);
   });
 
   it('shows a failed action as a toast', async () => {

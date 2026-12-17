@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { ApiError } from '@pdz/core/services/api-error';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { RoleService } from '@pdz/core/services/role.service';
@@ -248,6 +249,14 @@ export class AdminAccountsComponent {
       .map((entry) => `${entry.collection} ${entry.count}`)
       .join(', ');
   });
+
+  constructor() {
+    const account = inject(ActivatedRoute).snapshot.queryParamMap.get('account');
+    const profileId = account && extractProfileId(account);
+    if (!profileId) return;
+    this.profile.set(profileId);
+    this.load(profileId);
+  }
 
   protected onProfile(value: string): void {
     this.profile.set(value ?? '');
