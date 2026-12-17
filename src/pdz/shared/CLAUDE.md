@@ -121,5 +121,11 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
 - **`DialogService.confirm(heading, { confirmPhrase })`**: the user types the phrase (a
   league or tournament name) before confirming; for deletes that can't be undone. The
   button stays enabled and a mismatch shows a field error.
+- **`pdz-ko-recap`** `[game] [sideNames]` (`widgets/ko-score/`): one played game, read only.
+  Arrows from attacker to victim, the "how" on hover, tap or focus, and unused Pokémon
+  grayed in an On Bench row. A fainted Pokémon stays full color on a red tile, not faded.
+  With a score but nobody marked as played, the sheets show in color as Brought. `game.kills` gives counts for older games with no KO list.
+  Build `game` with `koRecapGame()`. Arrow geometry (`ko-wires.ts`) and arrow styles
+  (`_ko-wires.scss`) are shared with the scoring board `pdz-ko-graph`.
 - **`pdz-empty-state`** `kind="empty|waiting|error|no-access"` stands Ditto, Slowpoke,
   Psyduck or Snorlax above the message (`md`/`lg`); `sm` keeps an inline icon.

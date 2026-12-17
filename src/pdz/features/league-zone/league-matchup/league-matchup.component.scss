@@ -413,16 +413,30 @@
   list-style: none;
 }
 
-.games__row {
+.games__hint {
+  @include pdz.text(body-sm);
+  color: pdz.color(on-surface-muted);
+}
+
+.games__game {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+  padding: pdz.layout(card-pad);
+  @include pdz.row-divider;
+}
+
+.games__head {
   display: grid;
   grid-template-areas:
     "center center"
     "team1 team2";
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: pdz.space(sm) pdz.space(md);
-  padding: pdz.space(sm) pdz.layout(card-pad);
-  @include pdz.row-divider;
+  gap: pdz.space(xs) pdz.space(md);
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
 
   @include pdz.container-above(small, matchup) {
     grid-template-areas: "team1 center team2";
@@ -433,36 +447,36 @@
 .games__side {
   grid-area: team1;
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: pdz.space(sm);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: pdz.space(2xs);
   min-width: 0;
+
+  @include pdz.container-above(small, matchup) {
+    flex-direction: row;
+    align-items: center;
+    gap: pdz.space(sm);
+  }
 }
 
 .games__side--end {
   grid-area: team2;
-  flex-direction: row-reverse;
+  align-items: flex-end;
+
+  @include pdz.container-above(small, matchup) {
+    flex-direction: row-reverse;
+    align-items: center;
+  }
+
+  .games__result {
+    flex-direction: row-reverse;
+  }
 }
 
-.games__sprites {
+.games__result {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.games__side--end .games__sprites {
-  justify-content: flex-start;
-}
-
-.games__kos {
-  @include pdz.text(body-sm-strong);
-  @include pdz.numeric;
-  white-space: nowrap;
-}
-
-.games__unit {
-  @include pdz.text(meta);
-  color: pdz.color(on-surface-muted);
+  flex: none;
+  gap: pdz.space(2xs);
 }
 
 .games__center {

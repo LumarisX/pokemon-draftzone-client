@@ -1,0 +1,180 @@
+@use "pdz-theming" as pdz;
+@use "ko-wires";
+
+:host {
+  display: block;
+  container: ko-recap / inline-size;
+}
+
+.recap {
+  --chip-width: 9rem;
+  --chip-edge: calc(#{pdz.sprite-size(md)} + #{pdz.space(md)} + var(--chip-width) / 2);
+
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+
+  @include pdz.container-above(small, ko-recap) {
+    --chip-width: 12rem;
+    --chip-edge: calc(11rem + #{pdz.space(md)} + var(--chip-width) / 2);
+  }
+}
+
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+
+  @include pdz.container-above(small, ko-recap) {
+    grid-template-columns: 11rem minmax(0, 1fr) 11rem;
+  }
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(2xs);
+  min-width: 0;
+
+  &[data-side="side1"] {
+    grid-column: 1;
+  }
+
+  &[data-side="side2"] {
+    grid-column: 3;
+  }
+
+  &[data-side="side1"] .mon {
+    flex-direction: row-reverse;
+    text-align: end;
+  }
+}
+
+.mon {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  width: 100%;
+  padding: pdz.space(3xs);
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: none;
+  color: pdz.color(on-surface);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color pdz.duration(fast) pdz.easing(standard);
+
+  &:hover,
+  &--active {
+    background-color: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+
+  &[data-state="fainted"] {
+    background-color: pdz.color-rgba(danger-container, 0.55);
+
+    &:hover,
+    &.mon--active {
+      background-color: pdz.color-rgba(danger-container, 0.9);
+    }
+  }
+}
+
+.mon__sprite {
+  pointer-events: none;
+}
+
+.mon__name {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  @include pdz.text(body-sm-strong);
+
+  @include pdz.container-above(small, ko-recap) {
+    display: block;
+  }
+}
+
+.wires__line--dimmed {
+  opacity: 0.2;
+}
+
+.chips {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.chip {
+  position: absolute;
+  left: clamp(
+    var(--chip-edge),
+    var(--chip-x),
+    calc(100% - var(--chip-edge))
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  max-width: var(--chip-width);
+  padding: pdz.space(3xs) pdz.space(xs);
+  border: 1px solid pdz.color(outline);
+  border-radius: pdz.shape(corner-sm);
+  background-color: pdz.color(floating);
+  box-shadow: var(--pdz-elevation-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform: translate(-50%, -50%);
+
+  &[data-tone="side1"] {
+    border-color: pdz.color(team1-accent);
+  }
+
+  &[data-tone="side2"] {
+    border-color: pdz.color(team2-accent);
+  }
+
+  &[data-tone="team"] {
+    border-color: pdz.color(warning);
+  }
+}
+
+.chip__how {
+  color: pdz.color(on-surface);
+  @include pdz.text(body-sm-strong);
+}
+
+.chip__who {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}
+
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: pdz.space(sm);
+}
+
+.bench__side {
+  display: flex;
+  flex-wrap: wrap;
+
+  &[data-side="side2"] {
+    justify-content: flex-end;
+  }
+}
+
+.bench__label {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}

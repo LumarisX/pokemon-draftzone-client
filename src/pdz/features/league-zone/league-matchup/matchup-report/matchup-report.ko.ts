@@ -10,13 +10,17 @@ import {
   keepSheet,
   koGraphFromStatuses,
   koIdOf,
+  koIsPlaying,
   koKey,
   koKills,
+  koState,
   koStatus,
   koSurvivors,
   kosFromKoGraph,
   orderedSheet,
+  setKoState,
 } from '@pdz/shared/widgets/ko-score/ko-graph.model';
+import { KoRecapGame } from '@pdz/shared/widgets/ko-score/ko-recap.component';
 import {
   KoForfeit,
   KoMatchState,
@@ -132,6 +136,47 @@ function classicKills(
   return any ? kills : null;
 }
 
+function gameGraph(game: MatchupGame, sides: KoSideMap): KoGraph {
+  return koGraphFromStatuses(
+    KO_SIDES.flatMap((side) =>
+      Object.entries(gameTeam(game, sides.league[side]).team).map(
+        ([id, stats]) => ({ key: koKey(side, id), status: stats.status }),
+      ),
+    ),
+    toMatchKos(game.kos ?? [], sides),
+  );
+}
+
+export function koRecapGame(game: MatchupGame, sides: KoSideMap): KoRecapGame {
+  const classic = classicKills(game, sides);
+  const kills = classic
+    ? Object.fromEntries(
+        Object.entries(classic).map(([key, { direct, indirect }]) => [
+          key,
+          direct + indirect,
+        ]),
+      )
+    : null;
+  const stored = gameGraph(game, sides);
+  const scorers = [
+    ...stored.edges.map((edge) => edge.from),
+    ...Object.keys(kills ?? {}).filter((key) => kills?.[key]),
+  ];
+  const graph = scorers
+    .filter((key) => !koIsPlaying(koState(stored, key)))
+    .reduce((next, key) => setKoState(next, key, 'played'), stored);
+  const roster = (side: KoSide) =>
+    Object.keys(gameTeam(game, sides.league[side]).team).map((id) => ({
+      id,
+      name: getNameByPid(id),
+    }));
+  return {
+    rosters: { side1: roster('side1'), side2: roster('side2') },
+    graph,
+    kills,
+  };
+}
+
 function storedForfeit(matchup: MatchupDetail, sides: KoSideMap): KoForfeit {
   const report = matchup.report;
   const loser = (winner: MatchupSideKey) =>
@@ -195,17 +240,7 @@ export function koReportSeed(
   const sheets: KoSheets = { side1: sheet('side1'), side2: sheet('side2') };
 
   const graphs: KoGraph[] = games.map((game) =>
-    keepSheet(
-      koGraphFromStatuses(
-        KO_SIDES.flatMap((side) =>
-          Object.entries(gameTeam(game, sides.league[side]).team).map(
-            ([id, stats]) => ({ key: koKey(side, id), status: stats.status }),
-          ),
-        ),
-        toMatchKos(game.kos ?? [], sides),
-      ),
-      sheets,
-    ),
+    keepSheet(gameGraph(game, sides), sheets),
   );
 
   const base = koMatchState(sheets, graphs);

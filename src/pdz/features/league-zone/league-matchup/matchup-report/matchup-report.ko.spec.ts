@@ -2,6 +2,7 @@ import { koKey, linkKo, setKoState } from '@pdz/shared/widgets/ko-score/ko-graph
 import { KoMatchState } from '@pdz/shared/widgets/ko-score/ko-match';
 import { MatchupDetail, MatchupGame } from '../league-matchup.model';
 import {
+  koRecapGame,
   koReportPayload,
   koReportSeed,
   koSideMap,
@@ -194,6 +195,48 @@ describe('matchup report KO mapping', () => {
 
     expect(seed.state.forfeit).toBe('side1');
     expect(seed.notes).toBe('Away was ready');
+  });
+
+  it('recaps a game with the bench apart and an arrow per KO', () => {
+    const recap = koRecapGame(playedGame, koSideMap('side2'));
+
+    expect(recap.rosters.side1.map(({ id }) => id)).toEqual(['gengar']);
+    expect(recap.graph.states).toEqual({
+      [koKey('side1', 'gengar')]: 'fainted',
+      [koKey('side2', 'pikachu')]: 'played',
+      [koKey('side2', 'garchomp')]: 'back',
+    });
+    expect(recap.graph.edges).toEqual([
+      {
+        from: koKey('side2', 'pikachu'),
+        to: koKey('side1', 'gengar'),
+        indirect: false,
+        note: '',
+      },
+    ]);
+    expect(recap.kills).toBeNull();
+  });
+
+  it('recaps an older game from its KO counts', () => {
+    const recap = koRecapGame(
+      {
+        ...playedGame,
+        kos: undefined,
+        team1: {
+          ...playedGame.team1,
+          team: {
+            pikachu: { status: 'brought', kills: { direct: 1, indirect: 1 } },
+            garchomp: { status: 'brought' },
+          },
+        },
+      },
+      koSideMap(null),
+    );
+
+    expect(recap.graph.edges).toEqual([]);
+    expect(recap.graph.states[koKey('side1', 'pikachu')]).toBe('played');
+    expect(recap.graph.states[koKey('side1', 'garchomp')]).toBe('back');
+    expect(recap.kills?.[koKey('side1', 'pikachu')]).toBe(2);
   });
 
   it('derives the game result from the drawn board', () => {

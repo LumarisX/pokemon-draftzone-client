@@ -34,14 +34,16 @@ import { GradeComponent } from '@pdz/shared/data/grade/grade.component';
 import { MeterComponent } from '@pdz/shared/data/meter/meter.component';
 import { getNameByPid } from '@pdz/shared/data/namedex';
 import { RecordComponent } from '@pdz/shared/data/record/record.component';
-import { ResultBoxComponent } from '@pdz/shared/data/result-box/result-box.component';
+import {
+  ResultBoxComponent,
+  ResultBoxResult,
+} from '@pdz/shared/data/result-box/result-box.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { TeamComponent } from '@pdz/shared/data/team/team.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { RosterSpritesComponent } from '@pdz/shared/images/roster-sprites/roster-sprites.component';
-import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { SectionComponent } from '@pdz/shared/layout/section/section.component';
@@ -51,12 +53,18 @@ import {
   MatchTimeDialogData,
   MatchTimeDialogResult,
 } from '@pdz/shared/time/match-time-dialog/match-time-dialog.component';
+import { KoSide } from '@pdz/shared/widgets/ko-score/ko-graph.model';
+import {
+  KoRecapComponent,
+  KoRecapGame,
+} from '@pdz/shared/widgets/ko-score/ko-recap.component';
 import {
   MatchupDetail,
   MatchupGame,
   MatchupSideDetail,
 } from './league-matchup.model';
 import { MatchupReportComponent } from './matchup-report/matchup-report.component';
+import { koRecapGame, koSideMap } from './matchup-report/matchup-report.ko';
 
 type Phase = 'unscheduled' | 'scheduled' | 'review' | 'final';
 
@@ -81,13 +89,18 @@ type FaceSide = {
   discord: string | null;
 };
 
-type GameSlot = { id: string; name: string; fainted: boolean };
+type GameSide = {
+  slot: TeamSlot;
+  name: string;
+  logo: string | undefined;
+  score: number;
+  result: ResultBoxResult;
+};
 
 type GameRow = {
   link: string | null;
-  winner: TeamSlot | null;
-  team1: { slots: GameSlot[]; kos: number };
-  team2: { slots: GameSlot[]; kos: number };
+  sides: GameSide[];
+  recap: KoRecapGame | null;
 };
 
 type FooterAction = { text: string; label: string };
@@ -113,7 +126,7 @@ type FooterAction = { text: string; label: string };
     RosterSpritesComponent,
     SectionComponent,
     SkeletonLayoutComponent,
-    SpriteComponent,
+    KoRecapComponent,
     TeamComponent,
   ],
   templateUrl: './league-matchup.component.html',
@@ -181,8 +194,7 @@ export class LeagueMatchupComponent {
 
   readonly games = computed<GameRow[]>(() => {
     const m = this.matchup();
-    const v = this.versus();
-    if (!m || !v) return [];
+    if (!m) return [];
     const phase = this.phase();
     const source =
       phase === 'final'
@@ -190,7 +202,16 @@ export class LeagueMatchupComponent {
         : phase === 'review' && this.canAct()
           ? (m.report?.matches ?? [])
           : [];
-    return source.map((game) => this.gameRow(game, v.team1.stored));
+    return source.map((game) => this.gameRow(m, game));
+  });
+
+  readonly hasArrows = computed(() =>
+    this.games().some((game) => game.recap?.graph.edges.length),
+  );
+
+  readonly recapNames = computed<Record<KoSide, string>>(() => {
+    const v = this.versus();
+    return { side1: v?.team1.value.name ?? '', side2: v?.team2.value.name ?? '' };
   });
 
   readonly footer = computed<FooterAction | null>(() => {
@@ -487,29 +508,23 @@ export class LeagueMatchupComponent {
     };
   }
 
-  private gameRow(game: MatchupGame, firstStored: string): GameRow {
-    const first = firstStored === 'side1' ? game.team1 : game.team2;
-    const second = firstStored === 'side1' ? game.team2 : game.team1;
-    const side = (team: MatchupGame['team1']) => {
-      const entries = Object.entries(team.team);
-      return {
-        slots: entries.map(([id, stats]) => ({
-          id,
-          name: getNameByPid(id),
-          fainted: stats.status === 'fainted',
-        })),
-        kos: entries.reduce(
-          (sum, [, stats]) =>
-            sum + (stats.kills?.direct || 0) + (stats.kills?.indirect || 0),
-          0,
-        ),
-      };
-    };
+  private gameRow(m: MatchupDetail, game: MatchupGame): GameRow {
+    const recap = koRecapGame(game, koSideMap(m.viewer.side));
+    const decided = game.team1.winner || game.team2.winner;
     return {
       link: game.link?.trim() || null,
-      winner: first.winner ? 'team1' : second.winner ? 'team2' : null,
-      team1: side(first),
-      team2: side(second),
+      sides: this.sides().map(({ slot, detail, logo }) => {
+        const played = detail === m.team1 ? game.team1 : game.team2;
+        return {
+          slot,
+          name: detail.name,
+          logo,
+          score: played.score,
+          result: !decided ? 'draw' : played.winner ? 'win' : 'loss',
+        };
+      }),
+      recap:
+        recap.rosters.side1.length || recap.rosters.side2.length ? recap : null,
     };
   }
 

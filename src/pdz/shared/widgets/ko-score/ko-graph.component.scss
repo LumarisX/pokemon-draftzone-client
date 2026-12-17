@@ -1,4 +1,5 @@
 @use "pdz-theming" as pdz;
+@use "ko-wires";
 
 $-bench-width: calc(
   6 * (#{pdz.sprite-size(sm)} + 2 * #{pdz.space(3xs)}) + 5 * #{pdz.space(3xs)}
@@ -298,73 +299,6 @@ $-bench-width: calc(
   &--target {
     background-color: pdz.color(team1-container-low);
     box-shadow: 0 0 0 1px pdz.color(team1-accent);
-  }
-}
-
-.wires {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.wires__head {
-  &[data-tone="side1"] {
-    fill: pdz.color(team1-accent);
-  }
-
-  &[data-tone="side2"] {
-    fill: pdz.color(team2-accent);
-  }
-
-  &[data-tone="team"] {
-    fill: pdz.color(warning);
-  }
-
-  &[data-tone="self"] {
-    fill: pdz.color(on-surface-variant);
-  }
-}
-
-.wires__hit {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 14;
-  pointer-events: stroke;
-  cursor: pointer;
-}
-
-.wires__line {
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  pointer-events: none;
-  transition: stroke-width pdz.duration(fast) pdz.easing(standard);
-
-  &[data-tone="side1"] {
-    stroke: pdz.color(team1-accent);
-  }
-
-  &[data-tone="side2"] {
-    stroke: pdz.color(team2-accent);
-  }
-
-  &[data-tone="team"] {
-    stroke: pdz.color(warning);
-  }
-
-  &[data-tone="self"] {
-    stroke: pdz.color(on-surface-variant);
-  }
-
-  &--indirect {
-    stroke-dasharray: 7 5;
-  }
-
-  &--active {
-    stroke-width: 3.5;
   }
 }
 

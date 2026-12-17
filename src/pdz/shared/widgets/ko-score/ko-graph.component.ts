@@ -45,36 +45,21 @@ import {
   toggleKoIndirect,
   unlinkKo,
 } from './ko-graph.model';
+import {
+  KO_WIRE_TONES,
+  KoBoardMeasure,
+  KoWire,
+  Point,
+  innerPoint,
+  koWires,
+  measureKoBoard,
+} from './ko-wires';
 
 export type KoGraphPokemon = Pokemon<DraftOptions>;
 
 export type KoGraphRosters = Record<KoSide, readonly KoGraphPokemon[]>;
 
 export type KoGraphMode = 'drag' | 'attacker' | 'victim';
-
-type Point = { x: number; y: number };
-
-type Anchor = {
-  side: KoSide;
-  left: number;
-  right: number;
-  cx: number;
-  cy: number;
-};
-
-type WireKind = 'cross' | 'team' | 'self';
-
-type Wire = {
-  to: string;
-  from: string;
-  kind: WireKind;
-  tone: string;
-  indirect: boolean;
-  note: string;
-  d: string;
-  label: Point;
-  edge: 'center' | KoSide;
-};
 
 type NodeView = {
   key: string;
@@ -84,7 +69,6 @@ type NodeView = {
   kos: number;
 };
 
-const DIRECTION: Readonly<Record<KoSide, number>> = { side1: 1, side2: -1 };
 const UNHOVER_DELAY = 200;
 const LONG_PRESS = 500;
 
@@ -92,53 +76,7 @@ type MenuTarget = { kind: 'card' | 'wire'; key: string };
 
 const DRAG_THRESHOLD = 5;
 
-const LABEL_STEPS = 40;
-
-const LANE_OFFSET = 6;
-
 let instances = 0;
-
-function innerPoint(anchor: Anchor, lane: 'out' | 'in' | 'mid' = 'mid'): Point {
-  const edge = anchor.side === 'side1' ? anchor.right : anchor.left;
-  const shift = lane === 'out' ? -LANE_OFFSET : lane === 'in' ? LANE_OFFSET : 0;
-  return { x: edge + 4 * DIRECTION[anchor.side], y: anchor.cy + shift };
-}
-
-function loopPoint(anchor: Anchor): Point {
-  const edge = anchor.side === 'side1' ? anchor.right : anchor.left;
-  return { x: edge + 6 * DIRECTION[anchor.side], y: anchor.cy };
-}
-
-function curve(p0: Point, p1: Point, p2: Point, p3: Point): string {
-  return `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${p3.x} ${p3.y}`;
-}
-
-function curveAt(t: number, p0: Point, p1: Point, p2: Point, p3: Point): Point {
-  const u = 1 - t;
-  const a = u * u * u;
-  const b = 3 * u * u * t;
-  const c = 3 * u * t * t;
-  const d = t * t * t;
-  return {
-    x: a * p0.x + b * p1.x + c * p2.x + d * p3.x,
-    y: a * p0.y + b * p1.y + c * p2.y + d * p3.y,
-  };
-}
-
-function labelPoint(
-  p0: Point,
-  p1: Point,
-  p2: Point,
-  p3: Point,
-  distance: number,
-): Point {
-  let point = p3;
-  for (let step = 1; step <= LABEL_STEPS; step++) {
-    point = curveAt(1 - step / LABEL_STEPS, p0, p1, p2, p3);
-    if (Math.hypot(point.x - p3.x, point.y - p3.y) >= distance) break;
-  }
-  return point;
-}
 
 @Component({
   selector: 'pdz-ko-graph',
@@ -172,8 +110,7 @@ export class KoGraphComponent {
   private readonly menu = viewChild.required(MenuComponent);
   private readonly injector = inject(Injector);
 
-  private readonly anchors = signal<Record<string, Anchor>>({});
-  private readonly boardWidth = signal(0);
+  private readonly layout = signal<KoBoardMeasure>({ anchors: {}, width: 0 });
   private readonly drag = signal<{
     from: string;
     point: Point;
@@ -188,7 +125,7 @@ export class KoGraphComponent {
   } | null = null;
 
   protected readonly sides = KO_SIDES;
-  protected readonly tones = ['side1', 'side2', 'team', 'self'] as const;
+  protected readonly tones = KO_WIRE_TONES;
   protected readonly stateLabels = KO_STATE_LABELS;
   protected readonly noteMaxLength = KO_NOTE_MAX_LENGTH;
   protected readonly markerSuffix = `ko-${++instances}`;
@@ -277,83 +214,9 @@ export class KoGraphComponent {
     return { side1: build('side1'), side2: build('side2') };
   });
 
-  protected readonly wires = computed<Wire[]>(() => {
-    const anchors = this.anchors();
-    const width = this.boardWidth();
-
-    const roomInside = (...cards: Anchor[]): number =>
-      cards[0].side === 'side1'
-        ? width / 2 - Math.max(...cards.map((card) => card.right))
-        : Math.min(...cards.map((card) => card.left)) - width / 2;
-
-    const inwardBow = (room: number, cap: number): number =>
-      Math.max(12, Math.min(cap, (room - 10) / 0.75));
-
-    return this.graph()
-      .edges.map((edge) => {
-        const from = anchors[edge.from];
-        const to = anchors[edge.to];
-        if (!from || !to) return null;
-
-        let kind: WireKind = 'cross';
-        let reach = 96;
-        let p0: Point;
-        let p1: Point;
-        let p2: Point;
-        let p3: Point;
-
-        if (edge.from === edge.to) {
-          kind = 'self';
-          const base = loopPoint(from);
-          const bow = DIRECTION[from.side] * inwardBow(roomInside(from), 34);
-          p0 = { x: base.x, y: base.y - LANE_OFFSET * 2 };
-          p3 = { x: base.x, y: base.y + LANE_OFFSET * 2 };
-          p1 = { x: base.x + bow, y: p0.y };
-          p2 = { x: base.x + bow, y: p3.y };
-        } else if (from.side === to.side) {
-          kind = 'team';
-          p0 = { ...loopPoint(from), y: from.cy - LANE_OFFSET };
-          p3 = { ...loopPoint(to), y: to.cy + LANE_OFFSET };
-          const bow =
-            DIRECTION[from.side] *
-            inwardBow(
-              roomInside(from, to),
-              Math.min(56, 20 + Math.abs(p3.y - p0.y) * 0.15),
-            );
-          p1 = { x: p0.x + bow, y: p0.y };
-          p2 = { x: p3.x + bow, y: p3.y };
-        } else {
-          p0 = innerPoint(from, 'out');
-          p3 = innerPoint(to, 'in');
-          const dx = p3.x - p0.x;
-          const turn = p0.x + dx * 0.3;
-          p1 = { x: turn, y: p0.y };
-          p2 = { x: turn, y: p3.y };
-          reach = Math.max(44, Math.min(96, Math.abs(dx) * 0.35));
-        }
-
-        return {
-          to: edge.to,
-          from: edge.from,
-          kind,
-          tone:
-            kind === 'self'
-              ? 'self'
-              : kind === 'team'
-                ? 'team'
-                : koSideOf(edge.from),
-          indirect: edge.indirect,
-          note: edge.note,
-          d: curve(p0, p1, p2, p3),
-          label:
-            kind === 'cross'
-              ? labelPoint(p0, p1, p2, p3, reach)
-              : curveAt(0.5, p0, p1, p2, p3),
-          edge: kind === 'cross' ? 'center' : from.side,
-        } satisfies Wire;
-      })
-      .filter((wire): wire is Wire => wire !== null);
-  });
+  protected readonly wires = computed(() =>
+    koWires(this.graph().edges, this.layout()),
+  );
 
   protected readonly lineup = computed<Record<KoSide, NodeView[]>>(() => {
     const nodes = this.nodes();
@@ -374,7 +237,7 @@ export class KoGraphComponent {
   protected readonly dragLine = computed<string | null>(() => {
     const drag = this.drag();
     if (!drag) return null;
-    const anchor = this.anchors()[drag.from];
+    const anchor = this.layout().anchors[drag.from];
     if (!anchor) return null;
     const start = innerPoint(anchor, 'out');
     return `M ${start.x} ${start.y} L ${drag.point.x} ${drag.point.y}`;
@@ -671,7 +534,7 @@ export class KoGraphComponent {
     else this.onCardClick(key);
   }
 
-  protected markerFor(wire: Wire): string {
+  protected markerFor(wire: KoWire): string {
     return `url(#${this.markerSuffix}-${wire.tone})`;
   }
 
@@ -738,27 +601,12 @@ export class KoGraphComponent {
   }
 
   private measure(): void {
-    const board = this.board().nativeElement;
-    const base = board.getBoundingClientRect();
-    const next: Record<string, Anchor> = {};
-
-    for (const card of this.cards()) {
-      const element = card.nativeElement;
-      const key = element.dataset['koKey'];
-      if (!key) continue;
-      const rect = element.getBoundingClientRect();
-      const left = rect.left - base.left;
-      next[key] = {
-        side: element.dataset['koSide'] as KoSide,
-        left,
-        right: left + rect.width,
-        cx: left + rect.width / 2,
-        cy: rect.top - base.top + rect.height / 2,
-      };
-    }
-
-    this.anchors.set(next);
-    this.boardWidth.set(base.width);
+    this.layout.set(
+      measureKoBoard(
+        this.board().nativeElement,
+        this.cards().map((card) => card.nativeElement),
+      ),
+    );
   }
 
   private toBoard(clientX: number, clientY: number): Point {

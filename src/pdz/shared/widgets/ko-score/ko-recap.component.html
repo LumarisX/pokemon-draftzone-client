@@ -1,0 +1,135 @@
+<div class="recap">
+  <div class="board" #board>
+    @for (side of sides; track side) {
+      <div
+        class="column"
+        role="group"
+        [attr.data-side]="side"
+        [attr.aria-label]="sideNames()[side]"
+      >
+        @for (node of lineup()[side]; track node.key) {
+          <button
+            type="button"
+            class="mon"
+            #monCard
+            data-recap-hit
+            [attr.data-ko-key]="node.key"
+            [attr.data-state]="node.state"
+            [attr.aria-label]="node.description"
+            [class.mon--active]="
+              active()?.kind === 'mon' && active()?.key === node.key
+            "
+            (pointerenter)="onEnter($event, { kind: 'mon', key: node.key })"
+            (pointerleave)="onLeave()"
+            (focus)="onFocus($event, { kind: 'mon', key: node.key })"
+            (blur)="onLeave()"
+            (click)="onPick({ kind: 'mon', key: node.key })"
+          >
+            <pdz-sprite
+              class="mon__sprite"
+              size="md"
+              [pokemon]="node.pokemon"
+              [flipped]="side === 'side1'"
+              [showFormes]="false"
+            />
+            <span class="mon__name">{{ node.name }}</span>
+            @if (node.kills) {
+              <pdz-result-box size="sm" [side]="slots[side]">{{
+                node.kills
+              }}</pdz-result-box>
+            }
+          </button>
+        }
+      </div>
+    }
+
+    <svg class="wires" aria-hidden="true">
+      <defs>
+        @for (tone of tones; track tone) {
+          <marker
+            [attr.id]="markerPrefix + '-' + tone"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="12"
+            markerHeight="12"
+            markerUnits="userSpaceOnUse"
+            orient="auto"
+          >
+            <path
+              class="wires__head"
+              [attr.data-tone]="tone"
+              d="M0,0 L10,5 L0,10 z"
+            />
+          </marker>
+        }
+      </defs>
+
+      @for (wire of wires(); track wire.to) {
+        <path
+          class="wires__hit"
+          data-recap-hit
+          [attr.d]="wire.d"
+          (pointerenter)="onEnter($event, { kind: 'wire', key: wire.to })"
+          (pointerleave)="onLeave()"
+          (click)="onPick({ kind: 'wire', key: wire.to })"
+        ></path>
+        <path
+          class="wires__line"
+          [attr.d]="wire.d"
+          [attr.data-tone]="wire.tone"
+          [attr.marker-end]="'url(#' + markerPrefix + '-' + wire.tone + ')'"
+          [class.wires__line--indirect]="wire.indirect"
+          [class.wires__line--active]="lit().has(wire.to)"
+          [class.wires__line--dimmed]="active() && !lit().has(wire.to)"
+        ></path>
+      }
+    </svg>
+
+    <div class="chips" aria-hidden="true">
+      @for (chip of chips(); track chip.key) {
+        <div
+          class="chip"
+          [attr.data-tone]="chip.tone"
+          [style.--chip-x]="chip.x + 'px'"
+          [style.top.px]="chip.y"
+        >
+          <span class="chip__how">{{ chip.how }}</span>
+          @if (chip.who) {
+            <span class="chip__who">{{ chip.who }}</span>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (hasBench()) {
+    <div class="bench">
+      @for (side of sides; track side) {
+        <div
+          class="bench__side"
+          role="group"
+          [attr.data-side]="side"
+          [attr.aria-label]="
+            sideNames()[side] + (lineupKnown() ? ' bench' : ' brought')
+          "
+        >
+          @for (node of bench()[side]; track node.key) {
+            <pdz-sprite
+              size="sm"
+              [state]="lineupKnown() ? 'benched' : null"
+              [pokemon]="node.pokemon"
+              [flipped]="side === 'side1'"
+              [showFormes]="false"
+            />
+          }
+        </div>
+        @if ($first) {
+          <span class="bench__label">{{
+            lineupKnown() ? 'On Bench' : 'Brought'
+          }}</span>
+        }
+      }
+    </div>
+  }
+</div>

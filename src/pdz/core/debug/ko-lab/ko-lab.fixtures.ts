@@ -9,6 +9,7 @@ import {
   koGraphFromStatuses,
   koKey,
 } from '@pdz/shared/widgets/ko-score/ko-graph.model';
+import { KoRecapGame } from '@pdz/shared/widgets/ko-score/ko-recap.component';
 import { MatchKo } from '@pdz/features/drafts/matchup-overview/matchup.model';
 
 const mon = (id: string, name: string): KoGraphPokemon => ({ id, name });
@@ -131,6 +132,33 @@ export function singlesSample(): LabSample {
       ]),
     ],
   };
+}
+
+export function recapSamples(): KoRecapGame[] {
+  const recap = ({ sheets, games }: LabSample): KoRecapGame => {
+    const roster = (side: KoSide) =>
+      LAB_ROSTERS[side].filter((entry) =>
+        sheets[side].includes(koKey(side, entry.id)),
+      );
+    return {
+      rosters: { side1: roster('side1'), side2: roster('side2') },
+      graph: games[0],
+      kills: null,
+    };
+  };
+  const doubles = recap(doublesSample());
+  return [
+    recap(singlesSample()),
+    doubles,
+    {
+      ...doubles,
+      graph: { ...doubles.graph, edges: [] },
+      kills: {
+        [koKey('side1', 'kingambit')]: 3,
+        [koKey('side2', 'gholdengo')]: 2,
+      },
+    },
+  ];
 }
 
 export function doublesSample(): LabSample {

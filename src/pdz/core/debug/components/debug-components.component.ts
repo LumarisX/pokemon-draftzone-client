@@ -151,11 +151,13 @@ import {
 import { KoSide } from '@pdz/shared/widgets/ko-score/ko-graph.model';
 import { KoMatchState, koMatchState } from '@pdz/shared/widgets/ko-score/ko-match';
 import { KoMatchEntryComponent } from '@pdz/shared/widgets/ko-score/ko-match-entry.component';
+import { KoRecapComponent } from '@pdz/shared/widgets/ko-score/ko-recap.component';
 import { KoSeriesBarComponent } from '@pdz/shared/widgets/ko-score/ko-series-bar.component';
 import { confirmScoreEntry } from '@pdz/shared/widgets/score-entry/score-entry-warnings-dialog.component';
 import {
   LAB_ROSTERS,
   LAB_SIDE_NAMES,
+  recapSamples,
   singlesSample,
 } from '../ko-lab/ko-lab.fixtures';
 import { CountdownComponent } from '@pdz/shared/time/countdown/countdown.component';
@@ -279,6 +281,7 @@ const MODE_ATTR = 'pdz-theme-mode';
     PokemonComponent,
     MatchupComponent,
     KoMatchEntryComponent,
+    KoRecapComponent,
     KoSeriesBarComponent,
     CountdownComponent,
     DiscordTimestampComponent,
@@ -1079,6 +1082,8 @@ export class DebugComponentsComponent {
   readonly koSideNames = LAB_SIDE_NAMES;
 
   readonly koRosters = LAB_ROSTERS;
+
+  readonly koRecaps = recapSamples();
 
   readonly koTeamLinks = signal<Record<KoSide, string> | null>({
     side1: '',
