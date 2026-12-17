@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
+  afterRenderEffect,
   afterNextRender,
   computed,
   effect,
@@ -53,6 +54,7 @@ import {
   innerPoint,
   koWires,
   measureKoBoard,
+  straightWire,
 } from './ko-wires';
 
 export type KoGraphPokemon = Pokemon<DraftOptions>;
@@ -107,6 +109,8 @@ export class KoGraphComponent {
   private readonly board = viewChild.required<ElementRef<HTMLElement>>('board');
   private readonly cards = viewChildren<ElementRef<HTMLElement>>('monCard');
   private readonly noteInput = viewChild<ElementRef<HTMLInputElement>>('note');
+  private readonly noteLabels =
+    viewChildren<ElementRef<HTMLElement>>('noteLabel');
   private readonly menu = viewChild.required(MenuComponent);
   private readonly injector = inject(Injector);
 
@@ -131,6 +135,7 @@ export class KoGraphComponent {
   protected readonly markerSuffix = `ko-${++instances}`;
 
   protected readonly hovered = signal<string | null>(null);
+  protected readonly clippedNotes = signal<ReadonlySet<string>>(new Set());
   protected readonly editing = signal<string | null>(null);
   protected readonly selected = signal<string | null>(null);
   protected readonly menuTarget = signal<MenuTarget | null>(null);
@@ -239,8 +244,7 @@ export class KoGraphComponent {
     if (!drag) return null;
     const anchor = this.layout().anchors[drag.from];
     if (!anchor) return null;
-    const start = innerPoint(anchor, 'out');
-    return `M ${start.x} ${start.y} L ${drag.point.x} ${drag.point.y}`;
+    return straightWire(innerPoint(anchor, 'out'), drag.point);
   });
 
   protected readonly dragSource = computed(() => this.drag()?.from ?? null);
@@ -262,6 +266,15 @@ export class KoGraphComponent {
     effect(() => {
       this.mode();
       this.selected.set(null);
+    });
+
+    afterRenderEffect(() => {
+      this.wires();
+      const clipped = this.noteLabels()
+        .map((label) => label.nativeElement)
+        .filter((label) => label.scrollWidth > label.clientWidth)
+        .map((label) => label.dataset['noteKey'] ?? '');
+      this.clippedNotes.set(new Set(clipped));
     });
 
     effect(() => {

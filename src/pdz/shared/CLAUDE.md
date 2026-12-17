@@ -122,8 +122,8 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   league or tournament name) before confirming; for deletes that can't be undone. The
   button stays enabled and a mismatch shows a field error.
 - **`pdz-ko-recap`** `[game] [sideNames]` (`widgets/ko-score/`): one played game, read only.
-  Arrows from attacker to victim, the "how" on hover, tap or focus, and unused Pokémon
-  grayed in an On Bench row. A fainted Pokémon stays full color on a red tile, not faded.
+  Arrows from attacker to victim, lit on hover, tap or focus, with a box only for an entered
+  note (move or cause), never a generic "Direct KO"; a dot marks the arrows that have one. Unused Pokémon sit grayed in an On Bench row. A fainted Pokémon stays full color on a red tile, not faded.
   With a score but nobody marked as played, the sheets show in color as Brought. `game.kills` gives counts for older games with no KO list.
   Build `game` with `koRecapGame()`. Arrow geometry (`ko-wires.ts`) and arrow styles
   (`_ko-wires.scss`) are shared with the scoring board `pdz-ko-graph`.

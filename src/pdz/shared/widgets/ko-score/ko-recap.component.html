@@ -49,7 +49,7 @@
           <marker
             [attr.id]="markerPrefix + '-' + tone"
             viewBox="0 0 10 10"
-            refX="9"
+            refX="2"
             refY="5"
             markerWidth="12"
             markerHeight="12"
@@ -83,21 +83,28 @@
           [class.wires__line--active]="lit().has(wire.to)"
           [class.wires__line--dimmed]="active() && !lit().has(wire.to)"
         ></path>
+        @if (wire.note && !lit().has(wire.to)) {
+          <circle
+            class="wires__dot"
+            r="4"
+            [attr.cx]="wire.label.x"
+            [attr.cy]="wire.label.y"
+            [attr.data-tone]="wire.tone"
+            [class.wires__dot--dimmed]="active()"
+          ></circle>
+        }
       }
     </svg>
 
     <div class="chips" aria-hidden="true">
-      @for (chip of chips(); track chip.key) {
+      @for (wire of notedWires(); track wire.to) {
         <div
           class="chip"
-          [attr.data-tone]="chip.tone"
-          [style.--chip-x]="chip.x + 'px'"
-          [style.top.px]="chip.y"
+          [attr.data-tone]="wire.tone"
+          [style.--chip-x]="wire.label.x + 'px'"
+          [style.top.px]="wire.label.y"
         >
-          <span class="chip__how">{{ chip.how }}</span>
-          @if (chip.who) {
-            <span class="chip__who">{{ chip.who }}</span>
-          }
+          {{ wire.note }}
         </div>
       }
     </div>

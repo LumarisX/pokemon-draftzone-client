@@ -29,9 +29,6 @@ import {
 import {
   KO_WIRE_TONES,
   KoBoardMeasure,
-  KoWire,
-  KoWireTone,
-  innerPoint,
   koWires,
   measureKoBoard,
 } from './ko-wires';
@@ -52,15 +49,6 @@ type RecapNode = {
 };
 
 type RecapTarget = { kind: 'mon' | 'wire'; key: string };
-
-type RecapChip = {
-  key: string;
-  tone: KoWireTone | null;
-  x: number;
-  y: number;
-  who: string | null;
-  how: string;
-};
 
 let instances = 0;
 
@@ -145,20 +133,9 @@ export class KoRecapComponent {
     () => new Set(this.litWires().map((wire) => wire.to)),
   );
 
-  protected readonly chips = computed<RecapChip[]>(() => {
-    const active = this.active();
-    if (!active) return [];
-    const wires = this.litWires();
-    if (!wires.length) return this.loneChip(active.key);
-    return wires.map((wire) => ({
-      key: wire.to,
-      tone: wire.tone,
-      x: wire.label.x,
-      y: wire.label.y,
-      who: wire.to === active.key ? this.who(wire) : null,
-      how: this.how(wire),
-    }));
-  });
+  protected readonly notedWires = computed(() =>
+    this.litWires().filter((wire) => wire.note),
+  );
 
   private readonly names = computed<Record<string, string>>(() => {
     const { rosters } = this.game();
@@ -225,35 +202,6 @@ export class KoRecapComponent {
       side1: nodes.side1.filter(keep),
       side2: nodes.side2.filter(keep),
     };
-  }
-
-  private who(wire: KoWire): string {
-    const names = this.names();
-    return wire.kind === 'self'
-      ? `${names[wire.to]} fainted on its own`
-      : `${names[wire.from]} KO’d ${names[wire.to]}`;
-  }
-
-  private how(wire: KoWire): string {
-    if (wire.note) return wire.note;
-    if (wire.kind === 'self') return 'Self KO';
-    if (wire.kind === 'team') return 'Teammate KO';
-    return wire.indirect ? 'Indirect KO' : 'Direct KO';
-  }
-
-  private loneChip(key: string): RecapChip[] {
-    const anchor = this.layout().anchors[key];
-    const { graph, kills } = this.game();
-    if (!anchor) return [];
-    const count = kills?.[key] ?? 0;
-    const how =
-      koState(graph, key) === 'fainted'
-        ? 'KO not recorded'
-        : count
-          ? `${count} ${count === 1 ? 'KO' : 'KOs'}`
-          : KO_STATE_LABELS.played;
-    const { x, y } = innerPoint(anchor);
-    return [{ key, tone: null, x, y, who: this.names()[key], how }];
   }
 
   private describe(key: string): string {

@@ -323,9 +323,9 @@
         <pdz-section
           [heading]="phase() === 'final' ? 'Games' : 'Reported Games'"
         >
-          @if (hasArrows()) {
+          @if (hasKoNotes()) {
             <span pdz-section-subtitle class="games__hint"
-              >Hover or tap an arrow to see how it happened.</span
+              >Hover or tap an arrow with a dot to see how.</span
             >
           }
           <pdz-card class="matchup__wide" padding="none">

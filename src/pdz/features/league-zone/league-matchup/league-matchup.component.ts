@@ -205,8 +205,10 @@ export class LeagueMatchupComponent {
     return source.map((game) => this.gameRow(m, game));
   });
 
-  readonly hasArrows = computed(() =>
-    this.games().some((game) => game.recap?.graph.edges.length),
+  readonly hasKoNotes = computed(() =>
+    this.games().some((game) =>
+      game.recap?.graph.edges.some((edge) => edge.note),
+    ),
   );
 
   readonly recapNames = computed<Record<KoSide, string>>(() => {

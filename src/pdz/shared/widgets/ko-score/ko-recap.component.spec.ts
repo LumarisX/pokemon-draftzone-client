@@ -41,9 +41,7 @@ describe('KoRecapComponent', () => {
   const mon = (key: string) =>
     host.querySelector<HTMLButtonElement>(`.mon[data-ko-key="${key}"]`)!;
   const chips = () =>
-    [...host.querySelectorAll('.chip')].map((chip) =>
-      [...chip.children].map((part) => part.textContent?.trim()).join(' | '),
-    );
+    [...host.querySelectorAll('.chip')].map((chip) => chip.textContent?.trim());
   const click = (element: Element) => {
     element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
@@ -84,19 +82,42 @@ describe('KoRecapComponent', () => {
     expect(host.querySelector('.bench__label')?.textContent).toBe('Brought');
   });
 
-  it('shows how on a tapped arrow and clears on a tap elsewhere', () => {
+  it('shows the note on a tapped arrow and clears on a tap elsewhere', () => {
     expect(chips()).toEqual([]);
 
     click(host.querySelector('.wires__hit')!);
-    expect(chips()).toEqual(['Volt Tackle | Pikachu KO’d Gengar']);
+    expect(chips()).toEqual(['Volt Tackle']);
 
     click(document.body);
     expect(chips()).toEqual([]);
   });
 
-  it('shows a faint with no recorded attacker', () => {
+  it('marks an arrow that has a note with a dot until its note is open', () => {
+    expect(host.querySelectorAll('.wires__dot')).toHaveLength(1);
+
+    click(host.querySelector('.wires__hit')!);
+    expect(host.querySelectorAll('.wires__dot')).toHaveLength(0);
+  });
+
+  it('only lights up an arrow that has no note', () => {
+    fixture.componentRef.setInput('game', {
+      ...game,
+      graph: {
+        ...game.graph,
+        edges: [{ from: PIKACHU, to: GENGAR, indirect: false, note: '' }],
+      },
+    });
+    fixture.detectChanges();
+    expect(host.querySelectorAll('.wires__dot')).toHaveLength(0);
+
+    click(host.querySelector('.wires__hit')!);
+    expect(host.querySelectorAll('.wires__line--active')).toHaveLength(1);
+    expect(chips()).toEqual([]);
+  });
+
+  it('shows nothing for a faint with no recorded attacker', () => {
     click(mon(SNORLAX));
-    expect(chips()).toEqual(['KO not recorded | Snorlax']);
+    expect(chips()).toEqual([]);
   });
 
   it('describes each Pokémon for screen readers', () => {

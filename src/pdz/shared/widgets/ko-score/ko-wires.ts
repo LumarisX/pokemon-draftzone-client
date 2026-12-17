@@ -44,6 +44,8 @@ const LABEL_STEPS = 40;
 
 const LANE_OFFSET = 6;
 
+const HEAD_SETBACK = 8;
+
 export function innerPoint(
   anchor: KoAnchor,
   lane: 'out' | 'in' | 'mid' = 'mid',
@@ -60,6 +62,14 @@ function loopPoint(anchor: KoAnchor): Point {
 
 function curve(p0: Point, p1: Point, p2: Point, p3: Point): string {
   return `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${p3.x} ${p3.y}`;
+}
+
+export function straightWire(from: Point, to: Point): string {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  const reach = length ? Math.max(0, 1 - HEAD_SETBACK / length) : 0;
+  const x = from.x + (to.x - from.x) * reach;
+  const y = from.y + (to.y - from.y) * reach;
+  return `M ${from.x} ${from.y} L ${x} ${y}`;
 }
 
 function curveAt(t: number, p0: Point, p1: Point, p2: Point, p3: Point): Point {
@@ -143,6 +153,11 @@ export function koWires(
       reach = Math.max(44, Math.min(96, Math.abs(dx) * 0.35));
     }
 
+    const lineEnd = {
+      x: p3.x + HEAD_SETBACK * DIRECTION[to.side],
+      y: p3.y,
+    };
+
     return [
       {
         to: edge.to,
@@ -151,11 +166,11 @@ export function koWires(
         tone: kind === 'cross' ? koSideOf(edge.from) : kind,
         indirect: edge.indirect,
         note: edge.note,
-        d: curve(p0, p1, p2, p3),
+        d: curve(p0, p1, p2, lineEnd),
         label:
           kind === 'cross'
-            ? labelPoint(p0, p1, p2, p3, reach)
-            : curveAt(0.5, p0, p1, p2, p3),
+            ? labelPoint(p0, p1, p2, lineEnd, reach - HEAD_SETBACK)
+            : curveAt(0.5, p0, p1, p2, lineEnd),
         edge: kind === 'cross' ? 'center' : from.side,
       },
     ];

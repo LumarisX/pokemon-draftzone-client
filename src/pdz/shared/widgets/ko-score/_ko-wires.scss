@@ -9,7 +9,8 @@
   pointer-events: none;
 }
 
-.wires__head {
+.wires__head,
+.wires__dot {
   &[data-tone="side1"] {
     fill: pdz.color(team1-accent);
   }

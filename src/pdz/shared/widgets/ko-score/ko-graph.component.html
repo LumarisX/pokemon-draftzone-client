@@ -145,10 +145,11 @@
           <marker
             [attr.id]="markerSuffix + '-' + tone"
             viewBox="0 0 10 10"
-            refX="9"
+            refX="2"
             refY="5"
-            markerWidth="6"
-            markerHeight="6"
+            markerWidth="12"
+            markerHeight="12"
+            markerUnits="userSpaceOnUse"
             orient="auto"
           >
             <path
@@ -226,11 +227,16 @@
               color="neutral"
               type="button"
               class="chip__note"
-              [attr.aria-label]="wire.note ? 'Edit note' : 'Add a note'"
+              [pdzTooltip]="clippedNotes().has(wire.to) ? wire.note : null"
+              [attr.aria-label]="
+                wire.note ? 'Edit note: ' + wire.note : 'Add a note'
+              "
               (click)="editing.set(wire.to)"
             >
               @if (wire.note) {
-                <span>{{ wire.note }}</span>
+                <span class="chip__label" #noteLabel [attr.data-note-key]="wire.to">{{
+                  wire.note
+                }}</span>
               } @else {
                 <pdz-icon name="edit_note" [size]="14" />
               }

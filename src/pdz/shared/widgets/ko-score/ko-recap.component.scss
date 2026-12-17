@@ -104,7 +104,8 @@
   }
 }
 
-.wires__line--dimmed {
+.wires__line--dimmed,
+.wires__dot--dimmed {
   opacity: 0.2;
 }
 
@@ -121,9 +122,6 @@
     var(--chip-x),
     calc(100% - var(--chip-edge))
   );
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   width: max-content;
   max-width: var(--chip-width);
   padding: pdz.space(3xs) pdz.space(xs);
@@ -131,6 +129,8 @@
   border-radius: pdz.shape(corner-sm);
   background-color: pdz.color(floating);
   box-shadow: var(--pdz-elevation-2);
+  color: pdz.color(on-surface);
+  @include pdz.text(body-sm-strong);
   text-align: center;
   overflow-wrap: anywhere;
   transform: translate(-50%, -50%);
@@ -146,16 +146,6 @@
   &[data-tone="team"] {
     border-color: pdz.color(warning);
   }
-}
-
-.chip__how {
-  color: pdz.color(on-surface);
-  @include pdz.text(body-sm-strong);
-}
-
-.chip__who {
-  color: pdz.color(on-surface-muted);
-  @include pdz.text(meta);
 }
 
 .bench {

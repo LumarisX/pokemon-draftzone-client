@@ -373,10 +373,14 @@ $-bench-width: calc(
 }
 
 .chip__note {
+  color: inherit;
+}
+
+.chip__label {
+  display: block;
   max-width: 8rem;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: inherit;
 }
 
 .chip .chip__input {
