@@ -1,0 +1,85 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  container: matchup-games / inline-size;
+}
+
+.games {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.games__game {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+  padding: pdz.layout(card-pad);
+  @include pdz.row-divider;
+}
+
+.games__head {
+  display: grid;
+  grid-template-areas:
+    "center center"
+    "team1 team2";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: pdz.space(xs) pdz.space(md);
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+
+  @include pdz.container-above(small, matchup-games) {
+    grid-template-areas: "team1 center team2";
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+}
+
+.games__side {
+  grid-area: team1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: pdz.space(2xs);
+  min-width: 0;
+
+  @include pdz.container-above(small, matchup-games) {
+    flex-direction: row;
+    align-items: center;
+    gap: pdz.space(sm);
+  }
+}
+
+.games__side--end {
+  grid-area: team2;
+  align-items: flex-end;
+
+  @include pdz.container-above(small, matchup-games) {
+    flex-direction: row-reverse;
+    align-items: center;
+  }
+
+  .games__result {
+    flex-direction: row-reverse;
+  }
+}
+
+.games__result {
+  display: flex;
+  flex: none;
+  gap: pdz.space(2xs);
+}
+
+.games__center {
+  grid-area: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: pdz.space(xs);
+}
+
+.games__label {
+  @include pdz.text(label-strong);
+}

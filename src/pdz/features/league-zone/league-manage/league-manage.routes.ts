@@ -45,6 +45,7 @@ export const routes: Routes = [
   {
     path: 'results',
     component: LeagueManageResultsComponent,
+    canDeactivate: [unsavedChangesGuard],
   },
   {
     path: 'stages/:stageSlug/schedule',

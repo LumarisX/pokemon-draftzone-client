@@ -1,250 +1,154 @@
 <pdz-page type="index">
-<pdz-page-header title="Results" eyebrow="Manage">
-  <span pdz-page-header-detail>
-    Record scores and review the results coaches send in.
-  </span>
-
-  <div pdz-page-header-meta class="results__counts">
-    @if (pendingTotal(); as pending) {
-      <pdz-chip
-        clickable
-        icon="pending_actions"
-        tone="warning"
-        size="sm"
-        [variant]="reviewOnly() ? 'solid' : 'soft'"
-        [selected]="reviewOnly()"
-        [actionLabel]="
-          reviewOnly()
-            ? 'Stop showing only reports awaiting review'
-            : 'Show only reports awaiting review'
-        "
-        (activated)="toggleReviewOnly()"
-      >
-        {{ pending }} awaiting review
-      </pdz-chip>
-    }
-    @if (openTotal(); as open) {
-      <pdz-chip tone="neutral" variant="soft" size="sm" icon="edit_note">
-        {{ open }} without a result
-      </pdz-chip>
-    }
-    @if (!loading() && !pendingTotal() && !openTotal()) {
-      <pdz-chip tone="success" variant="soft" size="sm" icon="task_alt">
-        All caught up
-      </pdz-chip>
-    }
-  </div>
-
-  <pdz-segmented
-    class="results__filter"
-    size="sm"
-    aria-label="Which matches to show"
-    [value]="scope()"
-    [disabled]="reviewOnly()"
-    (valueChange)="scope.set($any($event))"
+  <pdz-page-header
+    title="Results"
+    eyebrow="Manage"
+    help="Approve the scores coaches report, and enter missing ones."
   >
-    <pdz-segmented-option value="attention" label="Needs Attention" />
-    <pdz-segmented-option value="all" label="All Matches" />
-  </pdz-segmented>
-</pdz-page-header>
+    @if (progress(); as text) {
+      <span pdz-page-header-detail>{{ text }}</span>
+    }
+  </pdz-page-header>
 
-@if (loading()) {
-  <pdz-skeleton-layout layout="list" />
-} @else if (loadError(); as error) {
-  <pdz-empty-state
-    bordered
-    kind="error"
-    heading="Could not load the schedule"
-    [message]="error"
-    retry="event"
-    (retried)="load()"
-  />
-} @else if (isEmpty()) {
-  <pdz-empty-state
-    bordered
-    icon="task_alt"
-    [heading]="emptyHeading()"
-    [message]="emptyMessage()"
-  />
-} @else {
-  <div class="results__rounds">
-    @for (round of visibleRounds(); track round.id) {
-      <pdz-disclosure
-        tone="panel"
-        trailingGrow
-        [heading]="round.name"
-        [open]="isRoundOpen(round)"
-        (openChange)="toggleRound(round)"
+  @if (loading()) {
+    <pdz-skeleton-layout layout="list" />
+  } @else if (loadError(); as error) {
+    <pdz-empty-state
+      bordered
+      kind="error"
+      heading="The matches didn't load"
+      [message]="error"
+      retry="event"
+      (retried)="load()"
+    />
+  } @else if (!total()) {
+    <pdz-empty-state
+      bordered
+      kind="empty"
+      heading="No matches yet"
+      message="Build the schedule and its matches show up here."
+    >
+      <a pdz-button pdz-empty-state-actions routerLink="../schedule"
+        >Go to Schedule</a
       >
-        <div pdz-disclosure-trailing class="round__tags">
-          @if (round.matchDeadline) {
-            <span class="round__deadline">
-              <pdz-icon name="schedule" [size]="14" />
-              {{ round.matchDeadline | date: "MMM d" }}
-            </span>
-          }
-          @if (round.live) {
-            <pdz-chip tone="primary" variant="soft" size="xs">Live</pdz-chip>
-          }
-          @if (round.pendingCount; as pending) {
-            <pdz-chip tone="warning" variant="soft" size="xs">
-              {{ pending }} to review
-            </pdz-chip>
-          }
-          @if (round.openCount; as open) {
-            <pdz-chip tone="neutral" variant="soft" size="xs">
-              {{ open }} to record
-            </pdz-chip>
-          }
-        </div>
-
-        @if (isRoundOpen(round)) {
-          <div class="round__rows">
-            @for (row of round.rows; track row.matchup.id) {
-              <pdz-card class="row" tone="raised-high" padding="md">
-                <div class="row__main">
-                  <pdz-matchup
-                    class="row__matchup"
-                    size="row"
-                    [label]="row.label"
-                    [team1]="row.team1"
-                    [team2]="row.team2"
-                  />
-                  <div class="row__aside">
-                    @if (row.pending) {
-                      <pdz-chip tone="warning" variant="soft" size="xs">
-                        Awaiting review
-                      </pdz-chip>
-                    } @else if (row.walkover) {
-                      <pdz-chip tone="neutral" variant="soft" size="xs">
-                        Walkover
-                      </pdz-chip>
-                    } @else if (!row.recorded) {
-                      <pdz-chip tone="neutral" variant="soft" size="xs">
-                        No result
-                      </pdz-chip>
-                    }
-
-                    @if (rowAction(row); as action) {
-                      <button
-                        pdz-button
-                        size="sm"
-                        class="row__action"
-                        [variant]="isRowOpen(row) ? 'outlined' : 'tonal'"
-                        [color]="isRowOpen(row) ? 'neutral' : 'primary'"
-                        [icon]="isRowOpen(row) ? 'close' : 'edit_note'"
-                        [attr.aria-expanded]="isRowOpen(row)"
-                        (click)="toggleRow(row)"
-                      >
-                        {{ action }}
-                      </button>
-                    }
-                  </div>
-                </div>
-
-                @if (row.notes.length) {
-                  <p class="row__meta">
-                    @for (note of row.notes; track $index) {
-                      <span>{{ note }}</span>
-                    }
-                  </p>
-                }
-
-                @if (row.pending) {
-                  <div class="review">
-                    <div class="review__text">
-                      <pdz-icon name="pending_actions" [size]="18" />
-                      <span>
-                        <span class="review__summary">{{
-                          reportSummary(row)
-                        }}</span>
-                        @if (row.matchup.report?.notes; as notes) {
-                          <span class="review__note">&ldquo;{{ notes }}&rdquo;</span>
-                        }
-                      </span>
-                    </div>
-                    <div class="review__actions">
-                      <button
-                        pdz-button
-                        size="sm"
-                        [disabled]="reviewingSlug() === row.matchup.slug"
-                        (click)="review(row, 'approve')"
-                      >
-                        Approve
-                      </button>
-                      <button
-                        pdz-button
-                        size="sm"
-                        color="neutral"
-                        variant="outlined"
-                        [disabled]="reviewingSlug() === row.matchup.slug"
-                        (click)="review(row, 'reject')"
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  </div>
-                }
-
-                @if (errorFor(row); as error) {
-                  <p class="row__error">{{ error }}</p>
-                }
-
-                @if (isRowOpen(row)) {
-                  <div class="row__editor">
-                    @if (row.matchup.feedsBracket) {
-                      <label
-                        pdz-field
-                        class="row__advance"
-                        label="Who Advances"
-                        hint="Leave on Follow the result unless you are making a ruling."
-                      >
-                        <pdz-select
-                          size="sm"
-                          [value]="advancementValue(row)"
-                          [disabled]="advancingSlug() === row.matchup.slug"
-                          (valueChange)="setAdvancement(row, $any($event))"
-                        >
-                          <pdz-option value="" label="Follow the Result" />
-                          @if (row.matchup.team1.id) {
-                            <pdz-option
-                              value="side1"
-                              [label]="row.matchup.team1.name"
-                            />
-                          }
-                          @if (row.matchup.team2.id) {
-                            <pdz-option
-                              value="side2"
-                              [label]="row.matchup.team2.name"
-                            />
-                          }
-                          <pdz-option value="none" label="Nobody" />
-                        </pdz-select>
-                      </label>
-                    }
-
-                    @if (row.playable) {
-                      @if (detailLoading()) {
-                        <pdz-skeleton-layout layout="form" count="2" />
-                      } @else if (detailError(); as error) {
-                        <p class="row__error">{{ error }}</p>
-                      } @else if (detail(); as matchup) {
-                        <pdz-matchup-report
-                          [matchup]="matchup"
-                          [matchupSlug]="row.matchup.slug"
-                          [framed]="false"
-                          (submitted)="onRecorded()"
-                        />
-                      }
-                    }
-                  </div>
-                }
-              </pdz-card>
+    </pdz-empty-state>
+  } @else {
+    <div class="results" [class.results--open]="picked()">
+      <div class="results__desk">
+        <pdz-card class="results__list" padding="none">
+          <div class="results__controls">
+            <label pdz-field>
+              <input
+                pdz-input
+                size="sm"
+                type="search"
+                aria-label="Find a team or coach"
+                placeholder="Find a team or coach"
+                [value]="query()"
+                (input)="query.set($any($event.target).value)"
+              />
+            </label>
+            @if (!query().trim()) {
+              <pdz-segmented
+                size="sm"
+                aria-label="Which matches to show"
+                [value]="view()"
+                (valueChange)="view.set($any($event))"
+              >
+                <pdz-segmented-option value="todo" label="To Do" />
+                <pdz-segmented-option value="week" label="By Week" />
+              </pdz-segmented>
+              @if (view() === "week") {
+                <pdz-select
+                  size="sm"
+                  aria-label="Week"
+                  [value]="weekIndex()"
+                  (valueChange)="pickedWeek.set(+$any($event))"
+                >
+                  @for (round of rounds(); track round.id) {
+                    <pdz-option
+                      [value]="round.index"
+                      [label]="round.name"
+                      [description]="weekProgress(round)"
+                    />
+                  }
+                </pdz-select>
+              }
             }
           </div>
-        }
-      </pdz-disclosure>
-    }
-  </div>
-}
+
+          <div class="results__scroll">
+            @for (group of groups(); track group.id) {
+              <section class="group" [attr.aria-label]="group.heading">
+                <h2 class="group__head">
+                  <span class="group__title">{{ group.heading }}</span>
+                  @if (group.detail) {
+                    <span class="group__detail">{{ group.detail }}</span>
+                  }
+                </h2>
+                <ul class="group__rows">
+                  @for (row of group.rows; track row.slug) {
+                    <li>
+                      <button
+                        type="button"
+                        class="row"
+                        [class.row--selected]="row.slug === active()?.slug"
+                        [attr.aria-current]="
+                          row.slug === active()?.slug ? 'true' : null
+                        "
+                        (click)="open(row.slug)"
+                      >
+                        <pdz-matchup
+                          size="list"
+                          [team1]="row.team1"
+                          [team2]="row.team2"
+                        />
+                        <span class="row__meta">{{ row.meta }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </section>
+            } @empty {
+              <pdz-empty-state
+                size="sm"
+                [icon]="emptyList().icon"
+                [message]="emptyList().message"
+              />
+            }
+          </div>
+        </pdz-card>
+
+        <div class="results__detail">
+          <button
+            pdz-button
+            type="button"
+            class="results__back"
+            size="sm"
+            variant="ghost"
+            color="neutral"
+            icon="chevron_left"
+            (click)="close()"
+          >
+            All Matches
+          </button>
+          @for (row of activeRows(); track row.slug + ":" + revision()) {
+            <pdz-result-detail
+              [row]="row"
+              [locked]="completed()"
+              (settled)="onSettled(row.slug)"
+              (outdated)="load()"
+              (rulingChanged)="load()"
+            />
+          } @empty {
+            <pdz-empty-state
+              bordered
+              icon="task_alt"
+              heading="Nothing needs you right now"
+              message="Pick a match to see its result."
+            />
+          }
+        </div>
+      </div>
+    </div>
+  }
 </pdz-page>

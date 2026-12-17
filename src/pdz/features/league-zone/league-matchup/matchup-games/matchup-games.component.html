@@ -1,0 +1,50 @@
+<ol class="games">
+  @for (game of rows(); track $index; let g = $index) {
+    <li class="games__game">
+      <div class="games__head">
+        <div class="games__center">
+          <span class="games__label">Game {{ g + 1 }}</span>
+          @if (game.link; as replay) {
+            <a
+              pdz-button
+              size="xs"
+              variant="ghost"
+              color="neutral"
+              icon="play_circle"
+              iconOnly
+              target="_blank"
+              rel="noopener"
+              [href]="replay"
+              [attr.aria-label]="'Watch Game ' + (g + 1)"
+            ></a>
+          }
+        </div>
+        @for (side of game.sides; track side.slot) {
+          <div
+            class="games__side"
+            [class.games__side--end]="side.slot === 'team2'"
+          >
+            <pdz-team
+              class="games__team"
+              size="inline"
+              [align]="side.slot === 'team2' ? 'end' : 'start'"
+              [name]="side.name"
+              [logo]="side.logo"
+            />
+            <span class="games__result">
+              <pdz-result-box size="sm" [result]="side.result">{{
+                side.result === "win" ? "W" : side.result === "loss" ? "L" : "D"
+              }}</pdz-result-box>
+              <pdz-result-box size="sm" [side]="side.slot">{{
+                side.score
+              }}</pdz-result-box>
+            </span>
+          </div>
+        }
+      </div>
+      @if (game.recap; as recap) {
+        <pdz-ko-recap [game]="recap" [sideNames]="sideNames()" />
+      }
+    </li>
+  }
+</ol>

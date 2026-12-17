@@ -34,10 +34,6 @@ import { GradeComponent } from '@pdz/shared/data/grade/grade.component';
 import { MeterComponent } from '@pdz/shared/data/meter/meter.component';
 import { getNameByPid } from '@pdz/shared/data/namedex';
 import { RecordComponent } from '@pdz/shared/data/record/record.component';
-import {
-  ResultBoxComponent,
-  ResultBoxResult,
-} from '@pdz/shared/data/result-box/result-box.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { TeamComponent } from '@pdz/shared/data/team/team.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
@@ -53,18 +49,16 @@ import {
   MatchTimeDialogData,
   MatchTimeDialogResult,
 } from '@pdz/shared/time/match-time-dialog/match-time-dialog.component';
-import { KoSide } from '@pdz/shared/widgets/ko-score/ko-graph.model';
-import {
-  KoRecapComponent,
-  KoRecapGame,
-} from '@pdz/shared/widgets/ko-score/ko-recap.component';
 import {
   MatchupDetail,
   MatchupGame,
   MatchupSideDetail,
 } from './league-matchup.model';
+import {
+  MatchupGamesComponent,
+  hasKoNotes,
+} from './matchup-games/matchup-games.component';
 import { MatchupReportComponent } from './matchup-report/matchup-report.component';
-import { koRecapGame, koSideMap } from './matchup-report/matchup-report.ko';
 
 type Phase = 'unscheduled' | 'scheduled' | 'review' | 'final';
 
@@ -89,20 +83,6 @@ type FaceSide = {
   discord: string | null;
 };
 
-type GameSide = {
-  slot: TeamSlot;
-  name: string;
-  logo: string | undefined;
-  score: number;
-  result: ResultBoxResult;
-};
-
-type GameRow = {
-  link: string | null;
-  sides: GameSide[];
-  recap: KoRecapGame | null;
-};
-
 type FooterAction = { text: string; label: string };
 
 @Component({
@@ -117,16 +97,15 @@ type FooterAction = { text: string; label: string };
     GradeComponent,
     IconComponent,
     LeagueChatComponent,
+    MatchupGamesComponent,
     MatchupReportComponent,
     MeterComponent,
     PageComponent,
     PageHeaderComponent,
     RecordComponent,
-    ResultBoxComponent,
     RosterSpritesComponent,
     SectionComponent,
     SkeletonLayoutComponent,
-    KoRecapComponent,
     TeamComponent,
   ],
   templateUrl: './league-matchup.component.html',
@@ -192,29 +171,15 @@ export class LeagueMatchupComponent {
     return { team1: pick(v.team1.stored), team2: pick(v.team2.stored) };
   });
 
-  readonly games = computed<GameRow[]>(() => {
+  readonly games = computed<MatchupGame[]>(() => {
     const m = this.matchup();
     if (!m) return [];
     const phase = this.phase();
-    const source =
-      phase === 'final'
-        ? m.matches
-        : phase === 'review' && this.canAct()
-          ? (m.report?.matches ?? [])
-          : [];
-    return source.map((game) => this.gameRow(m, game));
+    if (phase === 'final') return m.matches;
+    return phase === 'review' && this.canAct() ? (m.report?.matches ?? []) : [];
   });
 
-  readonly hasKoNotes = computed(() =>
-    this.games().some((game) =>
-      game.recap?.graph.edges.some((edge) => edge.note),
-    ),
-  );
-
-  readonly recapNames = computed<Record<KoSide, string>>(() => {
-    const v = this.versus();
-    return { side1: v?.team1.value.name ?? '', side2: v?.team2.value.name ?? '' };
-  });
+  readonly hasKoNotes = computed(() => hasKoNotes(this.games()));
 
   readonly footer = computed<FooterAction | null>(() => {
     const m = this.matchup();
@@ -507,26 +472,6 @@ export class LeagueMatchupComponent {
           ? []
           : [{ key: factor.key, label: factor.label, value }];
       }),
-    };
-  }
-
-  private gameRow(m: MatchupDetail, game: MatchupGame): GameRow {
-    const recap = koRecapGame(game, koSideMap(m.viewer.side));
-    const decided = game.team1.winner || game.team2.winner;
-    return {
-      link: game.link?.trim() || null,
-      sides: this.sides().map(({ slot, detail, logo }) => {
-        const played = detail === m.team1 ? game.team1 : game.team2;
-        return {
-          slot,
-          name: detail.name,
-          logo,
-          score: played.score,
-          result: !decided ? 'draw' : played.winner ? 'win' : 'loss',
-        };
-      }),
-      recap:
-        recap.rosters.side1.length || recap.rosters.side2.length ? recap : null,
     };
   }
 

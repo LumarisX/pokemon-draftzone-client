@@ -59,10 +59,12 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   lines in `[pdz-team-meta]`; `align="end"` for the far side of a versus layout;
   `[headingLevel]` when the name is the heading; `[showLogo]="false"` where teams never have
   logos (external draft opponents). `card` and `hero` names wrap to two lines, then clip.
-- **`pdz-matchup`** `[team1] [team2] size="hero|card|row" [label]` with `MatchupTeam` sides
+- **`pdz-matchup`** `[team1] [team2] size="hero|card|row|list" [label]` with `MatchupTeam` sides
   (name, logo, coach, link, you, score, result, pending, selectable, pokemon), ordered with
   `orderForViewer()`. `hero` is the scoreboard (versus wash, display-font numerals in team
-  colors, "VS" while `score` is null, rosters facing); `row` stacks the sides below 28rem.
+  colors, "VS" while `score` is null, rosters facing); `row` stacks the
+  sides below 28rem, each score at the end of its line; `list` is always stacked, unframed and
+  one line a team, for a row in a pick list.
   Slots: `[pdz-matchup-status]`,
   `[pdz-matchup-center]`, `[pdz-matchup-team1]`/`[pdz-matchup-team2]`,
   `[pdz-matchup-actions]`. A pending `selectable` side emits `(sideSelect)`.

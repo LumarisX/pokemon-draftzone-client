@@ -1,0 +1,78 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.detail__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  min-height: pdz.control-height(lg);
+  padding-inline: pdz.layout(card-pad);
+}
+
+.detail__place {
+  @include pdz.text(body-sm);
+  min-width: 0;
+  color: pdz.color(on-surface-muted);
+}
+
+.detail__section,
+.detail__games {
+  border-top: 1px solid pdz.color(border-subtle);
+}
+
+.detail__section {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+  margin: 0;
+  padding: pdz.space(md) pdz.layout(card-pad);
+}
+
+.detail__decision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm) pdz.space(lg);
+}
+
+.detail__text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.detail__summary,
+.detail__note {
+  @include pdz.text(body-sm);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail__summary {
+  color: pdz.color(on-surface-muted);
+}
+
+.detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(xs);
+  margin-inline-start: auto;
+}
+
+.detail__cancel {
+  align-self: flex-end;
+}
+
+.detail__ruling {
+  max-width: 24rem;
+}
+
+.detail__error {
+  @include pdz.text(body-sm);
+  color: pdz.color(danger);
+}

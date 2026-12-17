@@ -12,7 +12,7 @@ import { TeamComponent, TeamSize } from '@pdz/shared/data/team/team.component';
 import { ResultBoxComponent } from '@pdz/shared/data/result-box/result-box.component';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 
-export type MatchupSize = 'row' | 'card' | 'hero';
+export type MatchupSize = 'list' | 'row' | 'card' | 'hero';
 export type MatchupResult = 'win' | 'loss' | 'draw';
 
 export type MatchupTeam = {
@@ -47,6 +47,7 @@ const RESULT_WORD: Record<MatchupResult, string> = {
 };
 
 const TEAM_SIZES: Record<MatchupSize, TeamSize> = {
+  list: 'inline',
   row: 'row',
   card: 'row',
   hero: 'hero',
@@ -118,7 +119,7 @@ const TEAM_SIZES: Record<MatchupSize, TeamSize> = {
                 />
               }
 
-              @if (size() === 'card' && hasScore()) {
+              @if (size() !== 'hero' && hasScore()) {
                 <pdz-result-box
                   class="pdz-matchup__side-score"
                   [side]="side.slot"
@@ -225,6 +226,9 @@ export class MatchupComponent {
   readonly sideSelect = output<TeamSlot>();
 
   protected readonly teamSize = computed(() => TEAM_SIZES[this.size()]);
+  protected readonly stacked = computed(
+    () => this.size() === 'card' || this.size() === 'list',
+  );
   protected readonly letter = RESULT_LETTER;
 
   protected sideLabel(team: MatchupTeam): string {
@@ -237,10 +241,9 @@ export class MatchupComponent {
   );
 
   protected readonly sides = computed<SideView[]>(() => {
-    const stacked = this.size() === 'card';
     return [
       { slot: 'team1', team: this.team1(), align: 'start' },
-      { slot: 'team2', team: this.team2(), align: stacked ? 'start' : 'end' },
+      { slot: 'team2', team: this.team2(), align: this.stacked() ? 'start' : 'end' },
     ];
   });
 }

@@ -22,7 +22,7 @@
   text-align: end;
 
   .pdz-team__text {
-    align-items: flex-end;
+    align-items: var(--pdz-team-end-align, flex-end);
   }
 
   .pdz-team__title {

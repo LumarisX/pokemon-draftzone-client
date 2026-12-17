@@ -42,11 +42,15 @@
   display: flex;
   align-items: center;
   gap: pdz.space(xs);
+  min-width: 0;
+  max-width: 100%;
   margin-inline-start: auto;
 }
 
 .entry__link {
+  flex: 0 1 14rem;
   width: 14rem;
+  min-width: 0;
 }
 
 .entry__error,

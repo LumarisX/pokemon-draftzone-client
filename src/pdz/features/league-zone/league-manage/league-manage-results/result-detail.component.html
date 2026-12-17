@@ -1,0 +1,155 @@
+<pdz-card padding="none">
+  <article
+    class="detail"
+    [attr.aria-label]="row().team1.name + ' vs ' + row().team2.name"
+  >
+    <header class="detail__bar">
+      <span class="detail__place">{{ place() }}</span>
+      @if (row().playable) {
+        <a
+          pdz-button
+          size="sm"
+          variant="ghost"
+          color="neutral"
+          [routerLink]="matchupLink()"
+        >
+          Match Page
+        </a>
+      }
+    </header>
+
+    @if (!editing()) {
+      <div class="detail__section">
+        <pdz-matchup size="row" [team1]="row().team1" [team2]="row().team2" />
+
+        <div class="detail__decision">
+          <div class="detail__text">
+            <p class="detail__summary">{{ summary() }}</p>
+            @if (note(); as text) {
+              <p class="detail__note">“{{ text }}”</p>
+            }
+          </div>
+
+          @if (canEdit()) {
+            <div class="detail__actions">
+              @if (row().state === "report") {
+                <button
+                  pdz-button
+                  type="button"
+                  variant="ghost"
+                  color="danger"
+                  [loading]="deciding() === 'reject'"
+                  [disabled]="!!deciding()"
+                  (click)="reject()"
+                >
+                  Reject
+                </button>
+              }
+              <button
+                pdz-button
+                type="button"
+                variant="outlined"
+                color="neutral"
+                [disabled]="!!deciding() || !detail()"
+                (click)="setFormOpen(true)"
+              >
+                Edit
+              </button>
+              @if (row().state === "report") {
+                <button
+                  pdz-button
+                  type="button"
+                  [loading]="deciding() === 'approve'"
+                  [disabled]="!!deciding()"
+                  (click)="review('approve')"
+                >
+                  Approve
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (actionError(); as error) {
+      <p class="detail__section detail__error" role="alert">{{ error }}</p>
+    }
+
+    @if (loadError(); as error) {
+      <div class="detail__section">
+        <pdz-empty-state
+          kind="error"
+          heading="This match didn't load"
+          [message]="error"
+          retry="event"
+          (retried)="load()"
+        />
+      </div>
+    } @else if (detail(); as matchup) {
+      @if (editing()) {
+        <div class="detail__section">
+          <pdz-matchup-report
+            [matchup]="matchup"
+            [matchupSlug]="row().slug"
+            [framed]="false"
+            (submitted)="settled.emit()"
+          />
+          @if (row().state !== "missing") {
+            <button
+              pdz-button
+              type="button"
+              class="detail__cancel"
+              variant="ghost"
+              color="neutral"
+              (click)="setFormOpen(false)"
+            >
+              Cancel
+            </button>
+          }
+        </div>
+      } @else if (games().length) {
+        <pdz-matchup-games
+          class="detail__games"
+          [matchup]="matchup"
+          [games]="games()"
+        />
+      } @else if (scoreOnly()) {
+        <p class="detail__section detail__summary">
+          Only the score was entered, with no games.
+        </p>
+      }
+    } @else if (row().playable) {
+      <div class="detail__section">
+        <pdz-skeleton-layout layout="form" count="2" />
+      </div>
+    }
+
+    @if (row().matchup.feedsBracket && !locked()) {
+      <div class="detail__section">
+        <div
+          pdz-field
+          class="detail__ruling"
+          label="Who Advances"
+          hint="Change this only to overrule the result."
+        >
+          <pdz-select
+            aria-label="Who advances"
+            [value]="row().matchup.advances ?? ''"
+            [disabled]="ruling()"
+            (valueChange)="setRuling($any($event))"
+          >
+            <pdz-option value="" label="Follow the Result" />
+            @if (!row().team1.pending) {
+              <pdz-option value="side1" [label]="row().team1.name" />
+            }
+            @if (!row().team2.pending) {
+              <pdz-option value="side2" [label]="row().team2.name" />
+            }
+            <pdz-option value="none" label="Nobody" />
+          </pdz-select>
+        </div>
+      </div>
+    }
+  </article>
+</pdz-card>

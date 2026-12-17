@@ -27,6 +27,7 @@ import { KoSeriesBarComponent } from '@pdz/shared/widgets/ko-score/ko-series-bar
 import { confirmScoreEntry } from '@pdz/shared/widgets/score-entry/score-entry-warnings-dialog.component';
 import { MatchupDetail } from '../league-matchup.model';
 import {
+  KoReportSeed,
   koReportPayload,
   koReportSeed,
   koRosters,
@@ -70,6 +71,19 @@ export class MatchupReportComponent implements OnInit {
   protected readonly notes = signal('');
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
+
+  private readonly seed = signal<KoReportSeed | null>(null);
+
+  readonly dirty = computed(() => {
+    const seed = this.seed();
+    return (
+      !!seed &&
+      (this.state() !== seed.state ||
+        this.notes() !== seed.notes ||
+        this.pastes().side1 !== seed.pastes.side1 ||
+        this.pastes().side2 !== seed.pastes.side2)
+    );
+  });
 
   private readonly sideMap = computed(() =>
     koSideMap(this.matchup().viewer.side),
@@ -122,6 +136,7 @@ export class MatchupReportComponent implements OnInit {
 
   ngOnInit(): void {
     const seed = koReportSeed(this.matchup(), this.sideMap());
+    this.seed.set(seed);
     this.state.set(seed.state);
     this.pastes.set(seed.pastes);
     this.notes.set(seed.notes);

@@ -100,6 +100,11 @@ $card-row-height: 3rem;
     gap: 0;
   }
 
+  :host([data-size="list"]) & {
+    grid-template-columns: minmax(0, 1fr);
+    gap: pdz.space(2xs);
+  }
+
   :host([data-size="hero"]) & {
     grid-template-columns: minmax(0, 1fr);
     gap: pdz.space(md);
@@ -119,7 +124,9 @@ $card-row-height: 3rem;
   min-width: 0;
 
   :host([data-size="row"]) &--team2 {
-    align-items: flex-end;
+    @container pdz-matchup (min-width: 28rem) {
+      align-items: flex-end;
+    }
   }
 
   :host([data-size="card"]) & {
@@ -153,17 +160,31 @@ $card-row-height: 3rem;
   min-width: 0;
   max-width: 100%;
 
-  :host([data-size="row"]) .pdz-matchup__side--team2 &,
   :host([data-size="hero"]) .pdz-matchup__side--team2 & {
     flex-direction: row-reverse;
+  }
+
+  :host([data-size="row"]) .pdz-matchup__side--team2 & {
+    @container pdz-matchup (min-width: 28rem) {
+      flex-direction: row-reverse;
+    }
   }
 }
 
 .pdz-matchup__team {
   flex: 0 1 auto;
 
-  :host([data-size="card"]) & {
+  :host([data-size="card"]) &,
+  :host([data-size="list"]) & {
     flex: 1 1 auto;
+  }
+
+  :host([data-size="row"]) .pdz-matchup__side--team2 & {
+    @container pdz-matchup (max-width: 27.99rem) {
+      --pdz-team-end-align: flex-start;
+      flex-direction: row;
+      text-align: start;
+    }
   }
 
   .pdz-matchup__side[data-result="loss"] & {
@@ -173,6 +194,12 @@ $card-row-height: 3rem;
 
 .pdz-matchup__side-score {
   margin-inline-start: auto;
+
+  :host([data-size="row"]) & {
+    @container pdz-matchup (min-width: 28rem) {
+      display: none;
+    }
+  }
 }
 
 .pdz-matchup__pending {
@@ -200,6 +227,11 @@ $card-row-height: 3rem;
   height: 2rem;
   border: 1px dashed pdz.color(border-control);
   border-radius: pdz.shape(corner-full);
+
+  :host([data-size="list"]) & {
+    width: pdz.sprite-size(xs);
+    height: pdz.sprite-size(xs);
+  }
 }
 
 .pdz-matchup__pending-name {
@@ -235,8 +267,15 @@ $card-row-height: 3rem;
   align-items: center;
   gap: pdz.space(3xs);
 
-  :host([data-size="card"]) & {
+  :host([data-size="card"]) &,
+  :host([data-size="list"]) & {
     display: none;
+  }
+
+  :host([data-size="row"]) & {
+    @container pdz-matchup (max-width: 27.99rem) {
+      display: none;
+    }
   }
 
   :host([data-size="hero"]) & {

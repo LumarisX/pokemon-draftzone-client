@@ -2646,9 +2646,9 @@
   </div>
 
   <h3 class="section__sub">
-    Matchup — two pdz-teams in three sizes: hero (the scoreboard, rosters facing
-    off on the versus wash), card (schedule and bracket), row; you are always
-    team 1
+    Matchup — two pdz-teams in four sizes: hero (the scoreboard, rosters facing
+    off on the versus wash), card (schedule and bracket), row, list (stacked
+    and unframed, for a row in a pick list); you are always team 1
   </h3>
   <div class="matchups">
     <pdz-matchup size="hero" [team1]="matchupHero.team1" [team2]="matchupHero.team2">
@@ -2678,6 +2678,7 @@
     <div class="matchups__rows">
       <pdz-matchup size="row" [team1]="matchupHero.team1" [team2]="matchupHero.team2" />
       <pdz-matchup size="row" label="Week 5" [team1]="matchupUpcoming.team1" [team2]="matchupUpcoming.team2" />
+      <pdz-matchup size="list" [team1]="matchupHero.team1" [team2]="matchupHero.team2" />
     </div>
   </div>
 

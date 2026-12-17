@@ -4,158 +4,143 @@
   display: block;
 }
 
-.results__counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: pdz.space(xs);
+.results {
+  container: results / inline-size;
 }
 
-.results__filter {
-  max-width: 100%;
-  overflow-x: auto;
+.results__desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: pdz.layout(section-gap);
+
+  @include pdz.container-above(medium, results) {
+    grid-template-columns: 20rem minmax(0, 1fr);
+  }
 }
 
-.results__rounds {
+.results__list {
+  min-width: 0;
+
+  .results--open & {
+    display: none;
+  }
+
+  @include pdz.container-above(medium, results) {
+    position: sticky;
+    top: pdz.space(md);
+
+    .results--open & {
+      display: block;
+    }
+  }
+}
+
+.results__controls {
   display: flex;
   flex-direction: column;
-  gap: pdz.space(sm);
-}
-
-.round__tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
   gap: pdz.space(xs);
+  padding: pdz.layout(card-pad);
+  border-bottom: 1px solid pdz.color(border-subtle);
 }
 
-.round__deadline {
+.results__scroll {
+  @include pdz.container-above(medium, results) {
+    max-height: calc(100dvh - var(--pdz-navbar-height, 0px) - 17rem);
+    overflow-y: auto;
+  }
+}
+
+.results__detail {
+  display: none;
+  flex-direction: column;
+  gap: pdz.space(xs);
+  min-width: 0;
+
+  .results--open & {
+    display: flex;
+  }
+
+  @include pdz.container-above(medium, results) {
+    display: flex;
+  }
+}
+
+.results__back {
+  align-self: flex-start;
+
+  @include pdz.container-above(medium, results) {
+    display: none;
+  }
+}
+
+.group + .group {
+  border-top: 1px solid pdz.color(border-subtle);
+}
+
+.group__head {
+  position: sticky;
+  top: 0;
+  z-index: pdz.z(sticky);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  margin: 0;
+  padding: pdz.space(sm) pdz.layout(card-pad) pdz.space(2xs);
+  background: pdz.color(raised);
+}
+
+.group__title {
+  @include pdz.text(label-strong);
+}
+
+.group__detail {
   @include pdz.text(meta);
-  display: inline-flex;
-  align-items: center;
-  gap: pdz.space(xs);
-  color: pdz.color(on-surface-variant);
+  @include pdz.numeric;
+  color: pdz.color(on-surface-muted);
 }
 
-.round__rows {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(sm);
-  padding-top: pdz.space(sm);
+.group__rows {
+  margin: 0;
+  padding: 0 pdz.space(xs) pdz.space(xs);
+  list-style: none;
 }
 
 .row {
   display: flex;
   flex-direction: column;
-  gap: pdz.space(sm);
+  gap: pdz.space(2xs);
+  width: 100%;
+  padding: pdz.space(xs) calc(#{pdz.layout(card-pad)} - #{pdz.space(xs)});
+  border: none;
+  border-radius: pdz.shape(corner-sm);
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color pdz.duration(fast) pdz.easing(standard);
+
+  &:hover {
+    background-color: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
 }
 
-.row__main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: pdz.space(sm) pdz.space(lg);
-}
-
-.row__matchup {
-  flex: 1 1 24rem;
+.row--selected,
+.row--selected:hover {
+  @include pdz.container-above(medium, results) {
+    background-color: pdz.color(state-selected);
+  }
 }
 
 .row__meta {
   @include pdz.text(meta);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: pdz.space(xs);
-  margin: 0;
-  color: pdz.color(on-surface-variant);
-
-  &:empty {
-    display: none;
-  }
-
-  span:not(:first-child)::before {
-    content: "·";
-    padding-inline-end: pdz.space(xs);
-  }
-}
-
-.row__aside {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: pdz.space(xs) pdz.space(sm);
-  margin-inline-start: auto;
-}
-
-.row__action {
-  width: 100%;
-
-  @include pdz.respond-above(small) {
-    width: auto;
-  }
-}
-
-.row__editor {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(md);
-  padding-top: pdz.space(sm);
-  border-top: 1px solid pdz.color(border-subtle);
-}
-
-.row__advance {
-  max-width: 24rem;
-}
-
-.row__error {
-  @include pdz.text(meta);
-  margin: 0;
-  color: pdz.color(danger);
-}
-
-.review {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(sm);
-  padding: pdz.space(sm);
-  border: 1px solid pdz.color(warning-border);
-  border-radius: pdz.shape(corner-sm);
-  background: pdz.color(warning-container);
-}
-
-.review__text {
-  @include pdz.text(body-sm);
-  display: flex;
-  align-items: flex-start;
-  gap: pdz.space(xs);
-  color: pdz.color(on-warning-container);
-}
-
-.review__summary,
-.review__note {
-  display: block;
-}
-
-.review__note {
-  font-style: italic;
-}
-
-.review__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: pdz.space(xs);
-
-  button {
-    flex: 1 1 auto;
-  }
-
-  @include pdz.respond-above(small) {
-    justify-content: flex-end;
-
-    button {
-      flex: 0 0 auto;
-    }
-  }
+  overflow: hidden;
+  color: pdz.color(on-surface-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

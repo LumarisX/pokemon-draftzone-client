@@ -53,6 +53,12 @@ Results, Trades, Reports, Settings.
   `season`, …) instead of carrying settings of their own.
 - Overview's Next Up list comes from `nextSteps()` in `settings-schema.ts`: add a step
   only when it blocks the next phase, never for a setting with a default.
+- Results (2026-12-17) is a match list beside the selected match (`?match=slug`; one pane at a
+  time when narrow). To Do holds coach reports, oldest first, then missing results only for
+  weeks that are due (`todoGroups` in `results.model.ts`: the live week and earlier, or a
+  passed deadline or match time); future weeks are never to-dos. Approving or recording
+  opens the next to-do. A report shows its games (`pdz-matchup-games`, shared with the
+  matchup page) so nobody approves a score blind. A completed tournament is read-only.
 - Applicant decisions save separately (`saveApplicants`) and refresh the roster without
   touching unsaved settings.
 - Settings that would rewrite what already happened lock on facts, never dates (`lock.when`
