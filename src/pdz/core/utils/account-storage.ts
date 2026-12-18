@@ -36,6 +36,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     holds: 'One-time service worker cleanup flag',
   },
   {
+    key: 'pdz.siteNotice.dismissed',
+    match: 'exact',
+    scope: 'device',
+    holds: 'Id of the maintenance notice the user dismissed',
+  },
+  {
     key: 'pdz-wheel-items',
     match: 'exact',
     scope: 'device',

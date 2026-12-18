@@ -1,11 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
+import { BUCKET, UNMANAGED_PREFIXES, assertLoggedIn, aws, invalidate } from "./aws-site.mjs";
 
-const BUCKET = "pokemondraftzone.com";
-const DISTRIBUTION_ID = "E1FL60DTYOOOFE";
-const PROFILE = process.env.AWS_PROFILE ?? "pdz-deploy";
 const BUILD_DIR = join(process.cwd(), "dist", "pokemon-draftzone-client", "browser");
 const MANIFEST_KEY = ".deploy/manifest.json";
 
@@ -26,13 +23,6 @@ const NO_CACHE_FILES = [
 
 const dryRun = process.argv.includes("--dry-run");
 const scratch = mkdtempSync(join(tmpdir(), "pdz-deploy-"));
-
-function aws(args, { capture = false } = {}) {
-  return execFileSync("aws", [...args, "--profile", PROFILE], {
-    encoding: "utf8",
-    stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit",
-  });
-}
 
 function step(message) {
   console.log(`\n=== ${message}${dryRun ? " (dry run)" : ""}`);
@@ -57,15 +47,6 @@ function assertProductionBuild() {
   }
 }
 
-function assertLoggedIn() {
-  try {
-    const identity = JSON.parse(aws(["sts", "get-caller-identity", "--output", "json"], { capture: true }));
-    console.log(`Deploying as ${identity.Arn}`);
-  } catch {
-    throw new Error(`AWS CLI profile "${PROFILE}" has no valid credentials. Run: aws login --profile ${PROFILE}`);
-  }
-}
-
 function readPreviousFiles() {
   try {
     return JSON.parse(aws(["s3", "cp", `s3://${BUCKET}/${MANIFEST_KEY}`, "-"], { capture: true })).files;
@@ -80,7 +61,9 @@ function listBucketKeys() {
     ["s3api", "list-objects-v2", "--bucket", BUCKET, "--query", "Contents[].Key", "--output", "json"],
     { capture: true },
   );
-  return (JSON.parse(out) ?? []).filter((key) => !key.startsWith(".deploy/"));
+  return (JSON.parse(out) ?? []).filter(
+    (key) => !UNMANAGED_PREFIXES.some((prefix) => key.startsWith(prefix)),
+  );
 }
 
 function sync(filters, cacheControl, extra = []) {
@@ -110,18 +93,6 @@ function uploadNoCacheFiles(files) {
   }
 }
 
-function invalidate() {
-  if (dryRun) {
-    console.log(`(dryrun) invalidate /* on ${DISTRIBUTION_ID}`);
-    return;
-  }
-  const out = aws(
-    ["cloudfront", "create-invalidation", "--distribution-id", DISTRIBUTION_ID, "--paths", "/*", "--output", "json"],
-    { capture: true },
-  );
-  console.log(`Invalidation ${JSON.parse(out).Invalidation.Id} created`);
-}
-
 function writeManifest(files) {
   if (dryRun) {
     console.log(`(dryrun) write ${MANIFEST_KEY} (${files.length} files)`);
@@ -149,7 +120,7 @@ function prune(stale) {
 
 try {
   assertProductionBuild();
-  assertLoggedIn();
+  assertLoggedIn("Deploying");
 
   const files = listBuildFiles(BUILD_DIR);
   const liveKeys = listBucketKeys();
@@ -179,7 +150,7 @@ try {
   uploadNoCacheFiles(files);
 
   step("CloudFront invalidation");
-  invalidate();
+  invalidate(["/*"], dryRun);
 
   step("Manifest");
   writeManifest(files);

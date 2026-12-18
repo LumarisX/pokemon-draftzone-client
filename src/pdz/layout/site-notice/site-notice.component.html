@@ -1,0 +1,25 @@
+@if (status.visible()) {
+  <div class="site-notice" role="status">
+    <pdz-icon
+      class="site-notice__icon"
+      [name]="status.active() ? 'construction' : 'schedule'"
+      [size]="20"
+    />
+    <p class="site-notice__text">
+      <span class="site-notice__when">{{ when() }}</span>
+      {{ detail() }}
+    </p>
+    @if (!status.active()) {
+      <button
+        pdz-button
+        iconOnly
+        icon="close"
+        size="xs"
+        variant="ghost"
+        color="neutral"
+        aria-label="Dismiss maintenance notice"
+        (click)="status.dismiss()"
+      ></button>
+    }
+  </div>
+}

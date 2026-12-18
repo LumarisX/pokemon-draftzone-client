@@ -1,0 +1,42 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  flex: 0 0 auto;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+.site-notice {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+  min-height: pdz.control-height(md);
+  padding: pdz.space(2xs) pdz.space(md);
+  border-bottom: 1px solid pdz.color(info-border);
+  background-color: pdz.color(info-container);
+  color: pdz.color(on-info-container);
+}
+
+:host([data-phase="active"]) .site-notice {
+  border-bottom-color: pdz.color(warning-border);
+  background-color: pdz.color(warning-container);
+  color: pdz.color(on-warning-container);
+}
+
+.site-notice__icon {
+  flex: 0 0 auto;
+}
+
+.site-notice__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  @include pdz.text(body-sm);
+}
+
+.site-notice__when {
+  font-weight: pdz.font-weight(semibold);
+}

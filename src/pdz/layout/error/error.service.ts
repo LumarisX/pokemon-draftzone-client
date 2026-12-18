@@ -2,8 +2,11 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { ApiError, toApiError } from '@pdz/core/services/api-error';
 import { RumService } from '@pdz/core/services/rum.service';
+import { SiteStatusService } from '@pdz/core/services/site-status.service';
 import { environment } from '@pdz/environments/environment';
 import { Observable } from 'rxjs';
+
+const OUTAGE_STATUSES = new Set([0, 502, 503, 504]);
 
 function toMessageString(value: unknown): string {
   if (typeof value === 'string') return value;
@@ -53,6 +56,7 @@ export interface ClientError {
 })
 export class ErrorService {
   private rumService = inject(RumService);
+  private siteStatus = inject(SiteStatusService);
   private http = inject(HttpClient);
   private readonly MAX_ERRORS = 5;
   private readonly errorList = signal<ClientError[]>([]);
@@ -93,6 +97,8 @@ export class ErrorService {
 
   reportError(error: unknown): void {
     const clientError = this.toClientError(error);
+    if (this.siteStatus.active() && OUTAGE_STATUSES.has(clientError.status ?? -1))
+      return;
     const current = this.errorList();
     if (current.some((existing) => this.areEquivalent(existing, clientError))) {
       return;
