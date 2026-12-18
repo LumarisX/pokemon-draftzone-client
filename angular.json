@@ -30,7 +30,7 @@
               "src/assets"
             ],
             "styles": [
-              "src/styles/fonts/material-symbols.css",
+              "node_modules/material-symbols/outlined.css",
               "node_modules/@fontsource-variable/nunito/index.css",
               "node_modules/@fontsource-variable/nunito/wght-italic.css",
               "src/styles/styles.scss"

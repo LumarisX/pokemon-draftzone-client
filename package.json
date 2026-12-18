@@ -9,7 +9,7 @@
     "deploy": "ng build --configuration=production && node tools/deploy.mjs",
     "status": "node tools/site-status.mjs",
     "local-dev-broadcast": "ng serve --configuration=broadcast --ssl --host 0.0.0.0",
-    "lint": "node tools/lint-styles.mjs && node tools/lint-templates.mjs && node tools/lint-ts.mjs && node tools/audit-client.mjs --fail-on=hdr,page,log,cmt,lvl,imp,mq,w,rad,hov,route,cm && node tools/check-contrast.mjs && node tools/gen-icon-font.mjs --check",
+    "lint": "node tools/lint-styles.mjs && node tools/lint-templates.mjs && node tools/lint-ts.mjs && node tools/audit-client.mjs --fail-on=hdr,page,log,cmt,lvl,imp,mq,w,rad,hov,route,cm && node tools/check-contrast.mjs",
     "lint:styles": "node tools/lint-styles.mjs",
     "lint:templates": "node tools/lint-templates.mjs",
     "lint:ts": "node tools/lint-ts.mjs",
@@ -19,8 +19,7 @@
     "test:watch": "jest --watch",
     "test:ci": "jest --runInBand",
     "test:safe": "jest --runInBand --silent",
-    "gen:colors": "node tools/gen-color-ramps.mjs",
-    "gen:icons": "node tools/gen-icon-font.mjs"
+    "gen:colors": "node tools/gen-color-ramps.mjs"
   },
   "private": true,
   "dependencies": {
