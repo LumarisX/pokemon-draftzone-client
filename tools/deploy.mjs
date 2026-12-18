@@ -20,10 +20,7 @@ const HASHED_PASSES = [
 ];
 const NO_CACHE_FILES = [
   ["manifest.webmanifest", "application/manifest+json"],
-  ["ngsw.json", "application/json"],
   ["ngsw-worker.js", "text/javascript"],
-  ["safety-worker.js", "text/javascript"],
-  ["worker-basic.min.js", "text/javascript"],
   ["index.html", "text/html"],
 ];
 

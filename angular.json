@@ -24,9 +24,13 @@
             "browser": "src/main.ts",
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
-            "assets": ["src/manifest.webmanifest", "src/assets"],
+            "assets": [
+              "src/manifest.webmanifest",
+              "src/ngsw-worker.js",
+              "src/assets"
+            ],
             "styles": [
-              "node_modules/material-symbols/outlined.css",
+              "src/styles/fonts/material-symbols.css",
               "node_modules/@fontsource-variable/nunito/index.css",
               "node_modules/@fontsource-variable/nunito/wght-italic.css",
               "src/styles/styles.scss"
@@ -50,8 +54,7 @@
                   "maximumError": "50kb"
                 }
               ],
-              "outputHashing": "all",
-              "serviceWorker": "ngsw-config.json"
+              "outputHashing": "all"
             },
             "broadcast": {
               "optimization": false,
@@ -105,24 +108,6 @@
           "builder": "@angular/build:extract-i18n",
           "options": {
             "buildTarget": "pokemon-draftzone-client:build"
-          }
-        },
-        "test": {
-          "builder": "@angular/build:karma",
-          "options": {
-            "polyfills": ["zone.js", "zone.js/testing"],
-            "tsConfig": "tsconfig.spec.json",
-            "assets": ["src/13luken.ico", "src/assets"],
-            "styles": [
-              "node_modules/material-symbols/outlined.css",
-              "node_modules/@fontsource-variable/nunito/index.css",
-              "node_modules/@fontsource-variable/nunito/wght-italic.css",
-              "src/styles/styles.scss"
-            ],
-            "stylePreprocessorOptions": {
-              "includePaths": ["src/styles"]
-            },
-            "scripts": []
           }
         }
       }
