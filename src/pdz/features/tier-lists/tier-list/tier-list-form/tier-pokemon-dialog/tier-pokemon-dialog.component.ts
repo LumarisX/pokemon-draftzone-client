@@ -38,11 +38,12 @@ export interface TierPokemonDialogData {
   untiered?: TierGroup;
   banned?: TierGroup;
   ruleset?: string;
+  listBannedAbilities: readonly string[];
   groupOf(pokemon: TierPokemon): TierGroup | undefined;
   neighbor(pokemon: TierPokemon, direction: 'prev' | 'next'): TierPokemon | undefined;
   show(pokemon: TierPokemon): void;
   moveTo(pokemon: TierPokemon, group: TierGroup): void;
-  setAbilities(pokemon: TierPokemon, allowed: string[]): void;
+  setBannedAbilities(pokemon: TierPokemon, banned: string[]): void;
   setFormes(pokemon: TierPokemon, formes: TierForme[]): void;
   setNotes(pokemon: TierPokemon, notes: string): void;
 }
@@ -99,9 +100,11 @@ export class TierPokemonDialogComponent {
 
   readonly allowedAbilities = linkedSignal(() => {
     const pokemon = this.pokemon();
-    const banned = pokemon.banned?.abilities ?? [];
+    const own = pokemon.bannedAbilities ?? [];
     return new Set(
-      (pokemon.abilities ?? []).filter((ability) => !banned.includes(ability)),
+      (pokemon.abilities ?? []).filter(
+        (ability) => !own.includes(ability) && !this.isListBanned(ability),
+      ),
     );
   });
 
@@ -175,14 +178,21 @@ export class TierPokemonDialogComponent {
     this.revision.update((value) => value + 1);
   }
 
+  isListBanned(ability: string): boolean {
+    return this.data.listBannedAbilities.includes(ability);
+  }
+
   toggleAbility(ability: string): void {
+    if (this.isListBanned(ability)) return;
     const next = new Set(this.allowedAbilities());
     if (!next.delete(ability)) next.add(ability);
     this.allowedAbilities.set(next);
     const pokemon = this.pokemon();
-    this.data.setAbilities(
+    this.data.setBannedAbilities(
       pokemon,
-      (pokemon.abilities ?? []).filter((name) => next.has(name)),
+      (pokemon.abilities ?? []).filter(
+        (name) => !next.has(name) && !this.isListBanned(name),
+      ),
     );
   }
 

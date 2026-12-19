@@ -53,6 +53,21 @@
           <span pdz-error>{{ error }}</span>
         }
       </label>
+
+      @if (positions.length > 0) {
+        <div pdz-field label="Position">
+          <pdz-select
+            name="position"
+            aria-label="Position"
+            [ngModel]="position()"
+            (ngModelChange)="position.set($event)"
+          >
+            @for (option of positions; track option.value) {
+              <pdz-option [value]="option.value" [label]="option.label" />
+            }
+          </pdz-select>
+        </div>
+      }
     }
     @case ("range") {
       <div class="tier-dialog__range">
@@ -114,6 +129,18 @@
   }
 
   <div class="pdz-dialog-actions">
+    @if (data.remove) {
+      <button
+        pdz-button
+        class="tier-dialog__delete"
+        variant="ghost"
+        color="danger"
+        type="button"
+        (click)="remove()"
+      >
+        Delete
+      </button>
+    }
     <button
       pdz-button
       variant="outlined"

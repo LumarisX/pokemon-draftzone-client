@@ -1,9 +1,17 @@
 import {
+  CdkDrag,
+  CdkDragHandle,
+  CdkDragPreview,
+  CdkDropList,
+} from '@angular/cdk/drag-drop';
+import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
   OnDestroy,
   OnInit,
   signal,
@@ -14,6 +22,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { toApiError } from '@pdz/core/services/api-error';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
+import { DataService } from '@pdz/core/services/data.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
@@ -63,12 +72,18 @@ import {
 } from '../tier-list-settings-dialog/tier-list-settings-dialog.component';
 import {
   BANNED_LABEL,
+  ListBans,
   matchesSearchText,
   SORT_MAP,
   SORT_OPTIONS,
   SortOption,
+  toBanId,
   UNTIERED_LABEL,
 } from '../tier-list.utils';
+import {
+  TierBansDialogComponent,
+  TierBansDialogData,
+} from './tier-bans-dialog/tier-bans-dialog.component';
 import {
   TierPokemonDialogComponent,
   TierPokemonDialogData,
@@ -93,8 +108,16 @@ interface MoveRecord {
   toTier: EditableTier;
 }
 
+interface TierSnapshot {
+  tier: EditableTier;
+  name: string;
+  cost?: number;
+}
+
 interface HistoryEntry {
   moves: MoveRecord[];
+  bans?: { before: ListBans; after: ListBans };
+  tiers?: { before: TierSnapshot[]; after: TierSnapshot[] };
 }
 
 interface EditableTier {
@@ -107,6 +130,10 @@ interface EditableTier {
 @Component({
   selector: 'pdz-tier-list-form',
   imports: [
+    CdkDrag,
+    CdkDragHandle,
+    CdkDragPreview,
+    CdkDropList,
     FormsModule,
     RouterLink,
     EmptyStateComponent,
@@ -142,10 +169,12 @@ interface EditableTier {
 })
 export class TierListFormComponent implements OnInit, OnDestroy {
   private tierListService = inject(TierListService);
+  private dataService = inject(DataService);
   private dialogs = inject(DialogService);
   private toasts = inject(ToastService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private destroyRef = inject(DestroyRef);
+  private injector = inject(Injector);
 
   tiers = signal<EditableTier[] | undefined>(undefined);
   untiered = signal<EditableTier | undefined>(undefined);
@@ -181,6 +210,21 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   readonly historyLink = computed(() => [...this.base(), 'history']);
 
   banned = signal<EditableTier | undefined>(undefined);
+  readonly listBans = signal<ListBans>({ moves: [], abilities: [] });
+  readonly banNames = computed(() => [
+    ...this.listBans().moves,
+    ...this.listBans().abilities,
+  ]);
+  readonly banLabel = computed(() => {
+    const { moves, abilities } = this.listBans();
+    const parts = [
+      ...(moves.length ? [`${moves.length} ${moves.length === 1 ? 'Move' : 'Moves'}`] : []),
+      ...(abilities.length
+        ? [`${abilities.length} ${abilities.length === 1 ? 'Ability' : 'Abilities'}`]
+        : []),
+    ];
+    return parts.join(', ') || 'Ban Moves or Abilities';
+  });
   readonly DEFAULT_NULL_PANEL_RATIO = 2 / 3;
   readonly MIN_NULL_PANEL_RATIO = 0.2;
   readonly MAX_NULL_PANEL_RATIO = 0.8;
@@ -200,7 +244,9 @@ export class TierListFormComponent implements OnInit, OnDestroy {
 
   private undoStack: HistoryEntry[] = [];
   private redoStack: HistoryEntry[] = [];
-  private savedHistoryDepth = 0;
+  private oldestEntry: HistoryEntry | null = null;
+  private savedEntry: HistoryEntry | null = null;
+  private hasLooseEdits = false;
   readonly MAX_HISTORY = 50;
   canUndo = signal(false);
   canRedo = signal(false);
@@ -247,11 +293,17 @@ export class TierListFormComponent implements OnInit, OnDestroy {
 
           this.undoStack = [];
           this.redoStack = [];
-          this.savedHistoryDepth = 0;
+          this.oldestEntry = null;
+          this.savedEntry = null;
+          this.hasLooseEdits = false;
           this.canUndo.set(false);
           this.canRedo.set(false);
           this.untiered.set({ name: UNTIERED_LABEL, pokemon: [...(data.untiered ?? [])] });
           this.banned.set({ name: BANNED_LABEL, pokemon: bannedPokemon });
+          this.listBans.set({
+            moves: data.bannedMoves ?? [],
+            abilities: data.bannedAbilities ?? [],
+          });
           this.tiers.set(data.tierList.map((tier) => ({ ...tier, pokemon: [...tier.pokemon] })));
           this.applySort();
           this.isLoading.set(false);
@@ -496,11 +548,62 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   private pushHistory(entry: HistoryEntry): void {
     this.undoStack.push(entry);
     if (this.undoStack.length > this.MAX_HISTORY) {
-      this.undoStack.shift();
+      this.oldestEntry = this.undoStack.shift() ?? null;
     }
     this.redoStack = [];
     this.canUndo.set(true);
     this.canRedo.set(false);
+  }
+
+  private currentEntry(): HistoryEntry | null {
+    return this.undoStack.at(-1) ?? this.oldestEntry;
+  }
+
+  private refreshUnsaved(): void {
+    this.hasUnsavedChanges.set(
+      this.hasLooseEdits || this.currentEntry() !== this.savedEntry,
+    );
+  }
+
+  private markLooseEdit(): void {
+    this.hasLooseEdits = true;
+    this.hasUnsavedChanges.set(true);
+  }
+
+  private snapshotTiers(): TierSnapshot[] {
+    return (this.tiers() ?? []).map((tier) => ({
+      tier,
+      name: tier.name,
+      cost: tier.cost,
+    }));
+  }
+
+  private restoreTiers(snapshot: TierSnapshot[]): void {
+    this.tiers.set(
+      snapshot.map(({ tier, name, cost }) => {
+        tier.name = name;
+        tier.cost = cost;
+        return tier;
+      }),
+    );
+    this.applySort();
+  }
+
+  private changeTiers(change: (tiers: EditableTier[]) => EditableTier[]): void {
+    const before = this.snapshotTiers();
+    this.tiers.set(change([...(this.tiers() ?? [])]));
+    const after = this.snapshotTiers();
+    const same =
+      before.length === after.length &&
+      before.every(
+        ({ tier, name, cost }, index) =>
+          tier === after[index].tier &&
+          name === after[index].name &&
+          cost === after[index].cost,
+      );
+    if (same) return;
+    this.pushHistory({ moves: [], tiers: { before, after } });
+    this.hasUnsavedChanges.set(true);
   }
 
   onKeyDown(event: KeyboardEvent): void {
@@ -584,13 +687,13 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       move.toTier.pokemon.splice(currentIdx, 1);
       move.fromTier.pokemon.splice(move.fromIndex, 0, move.pokemon);
     });
+    if (entry.tiers) this.restoreTiers(entry.tiers.before);
+    if (entry.bans) this.applyBans(entry.bans.before);
 
     this.redoStack.push(entry);
     this.canUndo.set(this.undoStack.length > 0);
     this.canRedo.set(true);
-    this.hasUnsavedChanges.set(
-      this.undoStack.length !== this.savedHistoryDepth,
-    );
+    this.refreshUnsaved();
     this.tiers.set([...(this.tiers() ?? [])]);
     this.flashPokemon(entry.moves.map((m) => m.pokemon.id));
   }
@@ -606,13 +709,13 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       move.toTier.pokemon.push(move.pokemon);
       move.toTier.pokemon.sort(SORT_MAP[this.sortBy()]);
     });
+    if (entry.tiers) this.restoreTiers(entry.tiers.after);
+    if (entry.bans) this.applyBans(entry.bans.after);
 
     this.undoStack.push(entry);
     this.canUndo.set(true);
     this.canRedo.set(this.redoStack.length > 0);
-    this.hasUnsavedChanges.set(
-      this.undoStack.length !== this.savedHistoryDepth,
-    );
+    this.refreshUnsaved();
     this.tiers.set([...(this.tiers() ?? [])]);
     this.flashPokemon(entry.moves.map((m) => m.pokemon.id));
   }
@@ -722,19 +825,61 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
-  private setAllowedAbilities(pokemon: EditTierPokemon, allowed: string[]): void {
-    const bannedAbilities = (pokemon.abilities ?? []).filter(
-      (ability) => !allowed.includes(ability),
-    );
-    if (bannedAbilities.length > 0) {
-      pokemon.banned = { ...(pokemon.banned ?? {}), abilities: bannedAbilities };
-    } else if (pokemon.banned) {
-      const nextBanned = { ...pokemon.banned };
-      delete nextBanned.abilities;
-      pokemon.banned =
-        nextBanned.moves?.length || nextBanned.tera ? nextBanned : undefined;
-    }
+  private setBannedAbilities(pokemon: EditTierPokemon, banned: string[]): void {
+    pokemon.bannedAbilities = banned.length ? banned : undefined;
+    this.markLooseEdit();
+  }
+
+  async openBans(): Promise<void> {
+    const before = this.listBans();
+    const after = await this.dialogs.open<
+      TierBansDialogComponent,
+      ListBans,
+      TierBansDialogData
+    >(TierBansDialogComponent, {
+      heading: 'Banned Moves and Abilities',
+      subheading: 'These apply to every Pokémon on the list.',
+      size: 'md',
+      data: {
+        bans: before,
+        ruleset: this.ruleset(),
+        pokemon: this.allGroups().flatMap((group) => group.pokemon),
+      },
+    }).closed;
+    if (!after) return;
+
+    const key = ({ moves, abilities }: ListBans) =>
+      JSON.stringify([[...moves].sort(), [...abilities].sort()]);
+    if (key(before) === key(after)) return;
+
+    this.pushHistory({ moves: [], bans: { before, after } });
+    this.applyBans(after);
     this.hasUnsavedChanges.set(true);
+  }
+
+  private applyBans(bans: ListBans): void {
+    this.listBans.set(bans);
+    this.dataService
+      .getLearnsets(this.ruleset())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ moves, learnsets }) => {
+          const indexes = new Map(moves.map((move, index) => [move.id, index]));
+          for (const pokemon of this.allGroups().flatMap((group) => group.pokemon)) {
+            const learned = new Set(learnsets[pokemon.id]);
+            const shown = new Set(pokemon.banned?.moves);
+            const banned = bans.moves.filter(
+              (move) =>
+                shown.has(move) || learned.has(indexes.get(toBanId(move)) ?? -1),
+            );
+            pokemon.banned = {
+              ...pokemon.banned,
+              moves: banned.length ? banned : undefined,
+            };
+          }
+        },
+        error: () => undefined,
+      });
   }
 
   private openPokemonDialog(pokemon: EditTierPokemon): Promise<void> {
@@ -759,16 +904,17 @@ export class TierListFormComponent implements OnInit, OnDestroy {
             this.movePokemon(p, from, group as EditableTier);
             this.tiers.set([...(this.tiers() ?? [])]);
           },
-          setAbilities: (p, allowed) => this.setAllowedAbilities(p, allowed),
+          listBannedAbilities: this.listBans().abilities,
+          setBannedAbilities: (p, banned) => this.setBannedAbilities(p, banned),
           setFormes: (p, formes) => {
             p.formes = formes;
-            this.hasUnsavedChanges.set(true);
+            this.markLooseEdit();
           },
           setNotes: (p, notes) => {
             const next = notes.trim() || undefined;
             if (next === p.notes) return;
             p.notes = next;
-            this.hasUnsavedChanges.set(true);
+            this.markLooseEdit();
           },
         },
       },
@@ -843,12 +989,28 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   }
 
   moveTier(fromIndex: number, toIndex: number): void {
-    const tiers = this.tiers();
-    if (!tiers || toIndex < 0 || toIndex >= tiers.length) return;
-    const [tier] = tiers.splice(fromIndex, 1);
-    tiers.splice(toIndex, 0, tier);
-    this.tiers.set([...tiers]);
-    this.hasUnsavedChanges.set(true);
+    if (toIndex < 0 || toIndex >= (this.tiers()?.length ?? 0)) return;
+    this.changeTiers((tiers) => {
+      tiers.splice(toIndex, 0, ...tiers.splice(fromIndex, 1));
+      return tiers;
+    });
+  }
+
+  moveTierByKey(event: Event, index: number, step: -1 | 1): void {
+    event.preventDefault();
+    const tier = this.tiers()?.[index];
+    if (!tier) return;
+    this.moveTier(index, index + step);
+    afterNextRender(
+      () => {
+        const grip = this.host.nativeElement.querySelectorAll<HTMLElement>(
+          '.tiers-container .tier__grip',
+        )[this.tiers()?.indexOf(tier) ?? -1];
+        grip?.focus({ preventScroll: true });
+        grip?.closest('.tier')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      },
+      { injector: this.injector },
+    );
   }
 
   async addNewTier(position: 'start' | 'end'): Promise<void> {
@@ -858,58 +1020,62 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     const result = await this.openTierDialog('Add Tiers', {
       existing: tiers.map((tier) => tier.name),
     });
-    if (!result?.length) return;
+    if (!result?.tiers.length) return;
 
-    const added: EditableTier[] = result.map(({ name, cost }) => ({ name, cost, pokemon: [] }));
-    if (position === 'start') tiers.unshift(...added);
-    else tiers.push(...added);
-
-    this.tiers.set([...tiers]);
-    this.hasUnsavedChanges.set(true);
+    const added: EditableTier[] = result.tiers.map(({ name, cost }) => ({
+      name,
+      cost,
+      pokemon: [],
+    }));
+    this.changeTiers((current) =>
+      position === 'start' ? [...added, ...current] : [...current, ...added],
+    );
   }
 
   async editTier(tier: EditableTier): Promise<void> {
+    const index = this.tiers()?.indexOf(tier) ?? -1;
+    if (index === -1) return;
+
     const result = await this.openTierDialog('Edit Tier', {
       tier,
       existing: (this.tiers() ?? []).filter((other) => other !== tier).map((other) => other.name),
+      position: index,
+      remove: () => this.deleteTier(tier),
     });
-    const [edited] = result ?? [];
+    const [edited] = result?.tiers ?? [];
     if (!edited) return;
 
-    tier.name = edited.name;
-    tier.cost = edited.cost;
-    this.hasUnsavedChanges.set(true);
+    this.changeTiers((tiers) => {
+      tier.name = edited.name;
+      tier.cost = edited.cost;
+      tiers.splice(result?.position ?? index, 0, ...tiers.splice(index, 1));
+      return tiers;
+    });
   }
 
   private openTierDialog(
     heading: string,
     data: TierDialogData,
-  ): Promise<TierDialogResult[] | undefined> {
+  ): Promise<TierDialogResult | undefined> {
     return this.dialogs.open<
       TierEditDialogComponent,
-      TierDialogResult[],
+      TierDialogResult,
       TierDialogData
     >(TierEditDialogComponent, { heading, size: 'sm', data }).closed;
   }
 
-  async deleteTier(tierIndex: number): Promise<void> {
-    const tiers = this.tiers();
-    if (!tiers) return;
-
-    const tier = tiers[tierIndex];
+  private async deleteTier(tier: EditableTier): Promise<boolean> {
     if (tier.pokemon.length > 0) {
       const confirmed = await this.dialogs.confirm(`Delete "${tier.name}"?`, {
         message: `Its ${tier.pokemon.length} Pokémon will be removed from the tier list too.`,
         confirmLabel: 'Delete Tier',
         confirmColor: 'danger',
       });
-      if (!confirmed) return;
+      if (!confirmed) return false;
     }
 
-    tiers.splice(tierIndex, 1);
-
-    this.tiers.set([...tiers]);
-    this.hasUnsavedChanges.set(true);
+    this.changeTiers((tiers) => tiers.filter((other) => other !== tier));
+    return true;
   }
 
   readonly sortOptions = SORT_OPTIONS;
@@ -1061,7 +1227,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       id: p.id,
       name: p.name,
       notes: p.notes,
-      bannedAbilities: p.banned?.abilities,
+      bannedAbilities: p.bannedAbilities,
       formes: p.formes?.map((forme) => forme.id),
     });
     const payload = {
@@ -1072,6 +1238,8 @@ export class TierListFormComponent implements OnInit, OnDestroy {
         pokemon: tier.pokemon.map(toPayload),
       })),
       banned: (this.banned()?.pokemon ?? []).map(toPayload),
+      bannedMoves: this.listBans().moves,
+      bannedAbilities: this.listBans().abilities,
     };
 
     const meta = this.meta();
@@ -1088,7 +1256,8 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (response) => {
           this.isSaving.set(false);
-          this.savedHistoryDepth = this.undoStack.length;
+          this.savedEntry = this.currentEntry();
+          this.hasLooseEdits = false;
           this.hasUnsavedChanges.set(false);
           this.unlocked.set(false);
           if (meta) this.meta.set({ ...meta, version: response.version });

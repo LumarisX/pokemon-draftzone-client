@@ -57,6 +57,12 @@
   color: pdz.color(on-surface-muted);
 }
 
+.list-bans {
+  @include pdz.text(meta);
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+}
+
 .header-meta,
 .header-actions {
   display: flex;

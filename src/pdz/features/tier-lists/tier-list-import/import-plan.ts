@@ -115,7 +115,7 @@ function existingPokemon(pokemon: TierPokemon): ClientTierPokemon {
     id: pokemon.id,
     name: pokemon.name,
     notes: pokemon.notes,
-    bannedAbilities: pokemon.banned?.abilities,
+    bannedAbilities: pokemon.bannedAbilities,
     formes: pokemon.formes?.map((forme) => forme.id),
   };
 }

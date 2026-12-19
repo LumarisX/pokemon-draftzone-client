@@ -120,11 +120,15 @@ export type ClientTier = {
 export type ClientTierPayload = {
   tiers: ClientTier[];
   banned: ClientTierPokemon[];
+  bannedMoves?: string[];
+  bannedAbilities?: string[];
 };
 
 export type TierListView = {
   tierList: LeagueTier[];
   banned: TierPokemon[];
+  bannedMoves?: string[];
+  bannedAbilities?: string[];
   untiered?: TierPokemon[];
   format?: string;
   ruleset?: string;

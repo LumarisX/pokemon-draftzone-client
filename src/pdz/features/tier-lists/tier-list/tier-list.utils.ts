@@ -96,14 +96,25 @@ export function isReservedTierName(name: string): boolean {
   return RESERVED_TIER_NAMES.has(name.trim().toLowerCase());
 }
 
-export function makeBanString(banned?: TierPokemon['banned']): string {
-  if (!banned) return '';
-  const bans: string[] = [];
-  if (banned.tera) bans.push('Terastalization');
-  if (banned.abilities && banned.abilities.length > 0)
-    bans.push(...banned.abilities);
-  if (banned.moves && banned.moves.length > 0) bans.push(...banned.moves);
-  return 'Banned: ' + bans.join(', ');
+export type ListBans = { moves: string[]; abilities: string[] };
+
+export function toBanId(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+export function makeWarningString({
+  banned,
+  bannedAbilities,
+  notes,
+}: Pick<TierPokemon, 'banned' | 'bannedAbilities' | 'notes'>): string {
+  const bans = [
+    ...(banned?.tera ? ['Terastalization'] : []),
+    ...(bannedAbilities ?? []),
+  ];
+  return [
+    ...(bans.length ? [`Banned: ${bans.join(', ')}`] : []),
+    ...(notes ? [`Note: ${notes}`] : []),
+  ].join(' ');
 }
 
 export type SortOption =

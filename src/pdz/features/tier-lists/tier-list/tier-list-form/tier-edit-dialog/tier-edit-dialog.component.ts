@@ -11,6 +11,8 @@ import {
   FieldHintDirective,
 } from '@pdz/shared/inputs/field/field-message.directive';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
+import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
+import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
 import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
 import { isReservedTierName } from '@pdz/features/tier-lists/tier-list/tier-list.utils';
@@ -18,11 +20,18 @@ import { isReservedTierName } from '@pdz/features/tier-lists/tier-list/tier-list
 export interface TierDialogData {
   tier?: { name: string; cost?: number };
   existing?: string[];
+  position?: number;
+  remove?: () => Promise<boolean>;
+}
+
+export interface TierValues {
+  name: string;
+  cost: number;
 }
 
 export interface TierDialogResult {
-  name: string;
-  cost: number;
+  tiers: TierValues[];
+  position?: number;
 }
 
 type AddCount = 'one' | 'several';
@@ -47,7 +56,7 @@ function numericCost(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-function parseLine(line: string): TierDialogResult | null {
+function parseLine(line: string): TierValues | null {
   const trimmed = line.trim();
   if (!trimmed) return null;
   const match = /^(.+?)\s*[,\t]\s*(-?\d+(?:\.\d+)?)$/.exec(trimmed);
@@ -72,13 +81,15 @@ function nameProblem(name: string): string | null {
     InputDirective,
     SegmentedComponent,
     SegmentedOptionComponent,
+    SelectComponent,
+    SelectOptionComponent,
   ],
   templateUrl: './tier-edit-dialog.component.html',
   styleUrls: ['./tier-edit-dialog.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TierEditDialogComponent {
-  protected readonly ref = inject(DialogRef) as DialogRef<TierDialogResult[]>;
+  protected readonly ref = inject(DialogRef) as DialogRef<TierDialogResult>;
   protected readonly data = (inject(DIALOG_DATA) ?? {}) as TierDialogData;
 
   protected readonly isAddMode = !this.data.tier;
@@ -93,6 +104,8 @@ export class TierEditDialogComponent {
 
   protected readonly name = signal(this.data.tier?.name ?? '');
   protected readonly cost = signal<number | null>(this.data.tier?.cost ?? 0);
+  protected readonly position = signal(this.data.position ?? 0);
+  protected readonly positions = this.positionOptions();
 
   protected readonly rangeHigh = signal<number | null>(20);
   protected readonly rangeLow = signal<number | null>(1);
@@ -112,7 +125,7 @@ export class TierEditDialogComponent {
     this.submitted() && this.cost() == null ? 'Required' : null,
   );
 
-  private readonly rangeTiers = computed<TierDialogResult[]>(() => {
+  private readonly rangeTiers = computed<TierValues[]>(() => {
     const high = this.rangeHigh();
     const low = this.rangeLow();
     if (high == null || low == null) return [];
@@ -120,7 +133,7 @@ export class TierEditDialogComponent {
     const top = Math.max(high, low);
     const bottom = Math.min(high, low);
     if (top - bottom + 1 > RANGE_MAX) return [];
-    const tiers: TierDialogResult[] = [];
+    const tiers: TierValues[] = [];
     for (let cost = top; cost >= bottom; cost--) {
       tiers.push({ name: pointsName(cost), cost });
     }
@@ -140,7 +153,7 @@ export class TierEditDialogComponent {
     this.listText()
       .split(/\r?\n/)
       .map(parseLine)
-      .filter((tier): tier is TierDialogResult => tier !== null),
+      .filter((tier): tier is TierValues => tier !== null),
   );
 
   protected readonly listError = computed(() => {
@@ -188,11 +201,28 @@ export class TierEditDialogComponent {
     if (this.activeMode() === 'one') {
       const cost = this.cost();
       if (this.nameError() || cost == null) return;
-      this.ref.close([{ name: this.name().trim(), cost: Number(cost) }]);
+      this.ref.close({
+        tiers: [{ name: this.name().trim(), cost: Number(cost) }],
+        ...(this.positions.length > 0 && { position: this.position() }),
+      });
       return;
     }
     const error = this.kind() === 'range' ? this.rangeError() : this.listError();
     if (error || this.bulk().fresh.length === 0) return;
-    this.ref.close(this.bulk().fresh);
+    this.ref.close({ tiers: this.bulk().fresh });
+  }
+
+  private positionOptions(): { value: number; label: string }[] {
+    const others = this.data.existing?.length ?? 0;
+    if (this.data.position == null || others === 0) return [];
+    const total = others + 1;
+    return Array.from({ length: total }, (_, index) => ({
+      value: index,
+      label: `${index + 1} of ${total}`,
+    }));
+  }
+
+  protected async remove(): Promise<void> {
+    if (await this.data.remove?.()) this.ref.close();
   }
 }

@@ -65,6 +65,19 @@ describe('TierTouchBoardComponent', () => {
     expect(element.querySelectorAll('.tier')).toHaveLength(3);
   });
 
+  it('opens the move and ability bans from the banned column', () => {
+    render([group('S', 'arbok')], group('Untiered'));
+    fixture.componentRef.setInput('banCount', 3);
+    fixture.detectChanges();
+    const opened = jest.fn();
+    fixture.componentInstance.editBans.subscribe(opened);
+    const button = element.querySelector<HTMLButtonElement>('.tier--banned .bans')!;
+
+    expect(button.getAttribute('aria-label')).toBe('Banned moves and abilities: 3');
+    button.click();
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
   it('turns the other headers into targets for the selection', () => {
     const tiers = [group('S', 'arbok'), group('A')];
     render(tiers, group('Untiered', 'ditto'));

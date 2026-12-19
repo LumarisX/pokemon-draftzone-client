@@ -91,6 +91,9 @@
           icon="more_vert"
           aria-label="More actions"
         ></button>
+        <button pdz-menu-item icon="gavel" [disabled]="!tiers()" (click)="openBans()">
+          Banned Moves and Abilities
+        </button>
         <button pdz-menu-item icon="rule" [disabled]="!meta()" (click)="openLegality()">
           Legality
         </button>
@@ -228,6 +231,8 @@
         [tiers]="tiers()!"
         [untiered]="untiered()"
         [banned]="banned()"
+        [banCount]="banNames().length"
+        (editBans)="openBans()"
         [selected]="selectedPokemonIds()"
         [flashed]="flashedPokemonIds()"
         [search]="searchText()"
@@ -244,7 +249,6 @@
         (addTier)="addNewTier($event)"
         (editTier)="editTier($event)"
         (moveTier)="moveTier($event.from, $event.to)"
-        (deleteTier)="deleteTier($event)"
       >
         <div pdz-tier-touch-tools pdz-field inline label="Sort" class="toolbar__sort">
           <pdz-select
@@ -361,6 +365,25 @@
               <span class="tier__name">{{ banned()!.name }}</span>
             </div>
 
+            <div class="ban-line">
+              <button
+                pdz-button
+                size="xs"
+                variant="ghost"
+                color="neutral"
+                icon="gavel"
+                [pdzTooltip]="banNames().join(', ')"
+                (click)="openBans()"
+              >
+                {{ banLabel() }}
+              </button>
+              @if (banned()!.pokemon.length > 0) {
+                <span class="tier__count" aria-hidden="true"
+                  >{{ banned()!.pokemon.length }} Pokémon</span
+                >
+              }
+            </div>
+
             <div
               class="tier__pokemon-list"
               role="listbox"
@@ -372,11 +395,6 @@
               [class.is-drag-over]="isTierDragOver(banned()!)"
               [class.tier__pokemon-list--empty]="banned()!.pokemon.length === 0"
             >
-              @if (banned()!.pokemon.length > 0) {
-                <span class="tier__count" aria-hidden="true"
-                  >{{ banned()!.pokemon.length }} Pokémon</span
-                >
-              }
               @if (banned()!.pokemon.length === 0) {
                 <span aria-hidden="true">Drag Pokémon here to ban from draft</span>
               }
@@ -425,7 +443,13 @@
           </div>
         }
       </div>
-      <div class="tiers-container">
+      <div
+        class="tiers-container"
+        cdkDropList
+        cdkDropListOrientation="horizontal"
+        cdkDropListLockAxis="x"
+        (cdkDropListDropped)="moveTier($event.previousIndex, $event.currentIndex)"
+      >
         @if (tiers()!.length > 0) {
           <button
             pdz-button
@@ -439,72 +463,64 @@
           ></button>
         }
 
-        @for (tier of tiers(); track $index; let tierIndex = $index) {
-          <div class="tier">
-            <div class="tier__header">
-              <div class="tier__info">
-                <div class="tier__name-row">
-                  <span class="tier__name">{{ tier.name }}</span>
-                  @if (tier.cost != null) {
-                    <span class="tier__cost">
-                      <pdz-icon name="currency_ruble" [size]="14"></pdz-icon
-                      >{{ tier.cost }}
-                    </span>
-                  }
-                </div>
-              </div>
-              <div class="tier__actions">
-                <div class="tier__actions-row">
-                  <button
-                    pdz-button
-                    iconOnly
-                    size="xs"
-                    variant="ghost"
-                    color="neutral"
-                    pill
-                    icon="edit"
-                    aria-label="Edit tier"
-                    (click)="editTier(tier)"
-                  ></button>
-                  <button
-                    pdz-button
-                    iconOnly
-                    size="xs"
-                    variant="ghost"
-                    color="danger"
-                    pill
-                    icon="delete"
-                    aria-label="Delete tier"
-                    (click)="deleteTier(tierIndex)"
-                  ></button>
-                </div>
-                <div class="tier__actions-row">
-                  <button
-                    pdz-button
-                    iconOnly
-                    size="xs"
-                    variant="ghost"
-                    color="neutral"
-                    pill
-                    icon="arrow_back"
-                    aria-label="Move tier left"
-                    [disabled]="tierIndex === 0"
-                    (click)="moveTier(tierIndex, tierIndex - 1)"
-                  ></button>
-                  <button
-                    pdz-button
-                    iconOnly
-                    size="xs"
-                    variant="ghost"
-                    color="neutral"
-                    pill
-                    icon="arrow_forward"
-                    aria-label="Move tier right"
-                    [disabled]="tierIndex === tiers()!.length - 1"
-                    (click)="moveTier(tierIndex, tierIndex + 1)"
-                  ></button>
-                </div>
-              </div>
+        @for (tier of tiers(); track tier; let tierIndex = $index) {
+          <div
+            class="tier"
+            cdkDrag
+            [cdkDragDisabled]="tiers()!.length < 2"
+          >
+            <div
+              class="tier__header"
+              [class.tier__header--movable]="tiers()!.length > 1"
+              cdkDragHandle
+              (dblclick)="editTier(tier)"
+            >
+              @if (tiers()!.length > 1) {
+                <button
+                  type="button"
+                  class="tier__grip"
+                  [attr.aria-label]="
+                    'Move ' +
+                    tier.name +
+                    ' with the left and right arrow keys, position ' +
+                    (tierIndex + 1) +
+                    ' of ' +
+                    tiers()!.length
+                  "
+                  (keydown.arrowleft)="moveTierByKey($event, tierIndex, -1)"
+                  (keydown.arrowright)="moveTierByKey($event, tierIndex, 1)"
+                ></button>
+              }
+              <span class="tier__name">{{ tier.name }}</span>
+              @if (tier.cost != null) {
+                <span class="tier__cost">
+                  <pdz-icon name="currency_ruble" [size]="14"></pdz-icon
+                  >{{ tier.cost }}
+                </span>
+              }
+              <button
+                pdz-button
+                iconOnly
+                size="xs"
+                variant="ghost"
+                color="neutral"
+                pill
+                icon="edit"
+                class="tier__edit"
+                [attr.aria-label]="'Edit ' + tier.name"
+                (click)="editTier(tier)"
+                (dblclick)="$event.stopPropagation()"
+              ></button>
+            </div>
+
+            <div class="tier__preview" *cdkDragPreview>
+              <span class="tier__name">{{ tier.name }}</span>
+              @if (tier.cost != null) {
+                <span class="tier__cost">
+                  <pdz-icon name="currency_ruble" [size]="14"></pdz-icon
+                  >{{ tier.cost }}
+                </span>
+              }
             </div>
 
             <div

@@ -348,6 +348,10 @@
   }
 </div>
 
+@if (listBans().length) {
+  <p class="list-bans">Banned moves and abilities: {{ listBans().join(', ') }}</p>
+}
+
 <div class="tier-main">
   @if (!sortedTiers()) {
     <pdz-skeleton-layout layout="board" count="6" />
@@ -446,11 +450,11 @@
                           <pdz-icon name="tera" [height]="12"></pdz-icon>
                         </span>
                       }
-                      @if (pokemon.banned || pokemon.notes) {
+                      @if (makeWarningString(pokemon); as warning) {
                         <pdz-icon
                           class="pokemon-entry__ban-icon"
                           [size]="12"
-                          [pdzTooltip]="makeWarningString(pokemon)"
+                          [pdzTooltip]="warning"
                           name="warning"
                         ></pdz-icon>
                       }

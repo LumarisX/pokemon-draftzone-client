@@ -88,7 +88,7 @@ export function groupChanges(changes: TierListChange[]): Group[] {
         details.push({
           id: change.pokemonId,
           name: change.name,
-          detail: 'Notes, formes or add-ons',
+          detail: 'Notes, formes, abilities or add-ons',
           delta: null,
         });
         break;

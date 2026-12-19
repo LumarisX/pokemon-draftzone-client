@@ -1,4 +1,4 @@
-<ng-template #list let-group let-empty="empty">
+<ng-template #list let-group let-empty="empty" let-counted="counted">
   <div
     class="tier__list"
     role="group"
@@ -6,9 +6,11 @@
     (click)="onListTap($event, group)"
   >
     @if (group.pokemon.length) {
-      <span class="tier__count" aria-hidden="true">{{
-        visible(group).length
-      }}</span>
+      @if (!counted) {
+        <span class="tier__count" aria-hidden="true">{{
+          visible(group).length
+        }}</span>
+      }
     } @else {
       <span class="tier__empty">{{ empty }}</span>
     }
@@ -93,9 +95,21 @@
             <span class="tier__name">{{ group.name }}</span>
           </div>
         }
+        <div class="ban-line">
+          <span class="tier__count" aria-hidden="true">{{ visible(group).length }}</span>
+          <button
+            type="button"
+            class="bans"
+            [attr.aria-label]="'Banned moves and abilities: ' + banCount()"
+            (click)="editBans.emit()"
+          >
+            <pdz-icon name="gavel" [size]="14" aria-hidden="true" />
+            {{ banCount() }}
+          </button>
+        </div>
         <ng-container
           [ngTemplateOutlet]="list"
-          [ngTemplateOutletContext]="{ $implicit: group, empty: 'None' }"
+          [ngTemplateOutletContext]="{ $implicit: group, empty: 'None', counted: true }"
         />
       </section>
     }
@@ -162,14 +176,6 @@
               (click)="moveTier.emit({ from: index, to: index + 1 })"
             >
               Move Right
-            </button>
-            <button
-              pdz-menu-item
-              icon="delete"
-              tone="danger"
-              (click)="deleteTier.emit(index)"
-            >
-              Delete Tier
             </button>
           </pdz-menu>
         }

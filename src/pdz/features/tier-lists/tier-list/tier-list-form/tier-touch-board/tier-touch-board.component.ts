@@ -39,6 +39,7 @@ export class TierTouchBoardComponent implements OnDestroy {
   readonly tiers = input.required<LeagueTier[]>();
   readonly untiered = input<LeagueTier>();
   readonly banned = input<LeagueTier>();
+  readonly banCount = input(0);
   readonly selected = input.required<ReadonlySet<string>>();
   readonly flashed = input.required<ReadonlySet<string>>();
   readonly search = input('');
@@ -58,7 +59,7 @@ export class TierTouchBoardComponent implements OnDestroy {
   readonly addTier = output<'start' | 'end'>();
   readonly editTier = output<LeagueTier>();
   readonly moveTier = output<{ from: number; to: number }>();
-  readonly deleteTier = output<number>();
+  readonly editBans = output<void>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private press?: {

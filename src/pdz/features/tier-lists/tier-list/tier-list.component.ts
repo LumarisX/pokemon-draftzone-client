@@ -80,7 +80,7 @@ import { SpriteState } from '@pdz/shared/images/sprite/sprite.component';
 import {
   BANNED_LABEL,
   filterBySearch,
-  makeBanString,
+  makeWarningString,
   SORT_MAP,
   SORT_OPTIONS,
   sortedStat,
@@ -160,6 +160,7 @@ export class TierListComponent implements OnInit {
   private coachedTeamIds = new Set<string>();
   tiers = signal<LeagueTier[] | undefined>(undefined);
   banned = signal<TierPokemon[]>([]);
+  listBans = signal<string[]>([]);
   ruleset = signal<string | undefined>(undefined);
   format = signal<string | undefined>(undefined);
   meta = signal<TierListMeta | null>(null);
@@ -384,7 +385,7 @@ export class TierListComponent implements OnInit {
   typeInFilter = (pokemon: TierPokemon) =>
     filterBySearch(pokemon, this.filteredTypes(), this.searchText());
 
-  makeBanString = makeBanString;
+  makeWarningString = makeWarningString;
 
   private spriteCache = new WeakMap<
     TierPokemon,
@@ -468,6 +469,10 @@ export class TierListComponent implements OnInit {
         next: (data) => {
           this.tiers.set(data.tierList);
           this.banned.set(data.banned ?? []);
+          this.listBans.set([
+            ...(data.bannedMoves ?? []),
+            ...(data.bannedAbilities ?? []),
+          ]);
           this.ruleset.set(data.ruleset);
           this.format.set(data.format);
           this.meta.set(data.meta ?? null);
@@ -689,14 +694,5 @@ export class TierListComponent implements OnInit {
     this.expandedTierName.update((name) =>
       name === tier.name ? null : tier.name,
     );
-  }
-
-  makeWarningString(pokemon: TierPokemon) {
-    let warningString = makeBanString(pokemon.banned);
-    if (pokemon.notes) {
-      if (warningString) warningString += ' ';
-      warningString += `Note: ${pokemon.notes}`;
-    }
-    return warningString;
   }
 }

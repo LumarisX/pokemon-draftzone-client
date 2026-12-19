@@ -153,7 +153,17 @@
   }
 
   &__header {
-    padding-block: pdz.space(2xs);
+    min-height: pdz.control-height(md);
+    padding-block: pdz.space(xs);
+
+    &--movable {
+      cursor: grab;
+      user-select: none;
+    }
+
+    &:hover .tier__grip::before {
+      opacity: 1;
+    }
 
     &--banned {
       background-color: pdz.color(danger-container);
@@ -168,15 +178,59 @@
     }
   }
 
-  &__actions {
+  &__grip {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
     display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: pdz.space(3xl);
+    height: pdz.space(xs);
+    margin-inline: auto;
+    padding: 0;
+    border: 0;
+    border-radius: pdz.shape(corner-full);
+    background: none;
+    cursor: inherit;
+
+    &::before {
+      content: "";
+      width: 36px;
+      height: 4px;
+      border-radius: pdz.shape(corner-full);
+      background-color: pdz.color(border-control);
+      opacity: 0;
+      transition: opacity pdz.duration(fast) pdz.easing(standard);
+    }
+
+    &:focus-visible {
+      @include pdz.focus-ring;
+
+      &::before {
+        opacity: 1;
+      }
+    }
   }
 
-  &__actions-row {
+  &__edit {
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  &__preview {
+    @include pdz.drag-lift;
+
     display: flex;
-    flex-direction: row;
+    align-items: center;
+    gap: pdz.space(sm);
+    padding: pdz.space(xs) pdz.space(md);
+    color: pdz.color(on-surface);
+    cursor: grabbing;
+  }
+
+  &.cdk-drag-placeholder {
+    opacity: 0.4;
   }
 
   &__pokemon-list {
@@ -242,6 +296,22 @@
         min-height: 80px;
       }
     }
+  }
+}
+
+.cdk-drop-list-dragging .tier:not(.cdk-drag-placeholder) {
+  transition: transform pdz.duration(base) pdz.easing(standard);
+}
+
+.ban-line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: pdz.space(2xs) pdz.space(2xs) 0;
+
+  & + .tier__pokemon-list {
+    padding-top: pdz.space(2xs);
   }
 }
 

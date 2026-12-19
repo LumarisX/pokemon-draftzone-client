@@ -1,0 +1,26 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.bans {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: pdz.space(2xs);
+  }
+
+  &__failed {
+    @include pdz.text(body-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: pdz.space(sm);
+    color: pdz.color(danger);
+  }
+}

@@ -25,6 +25,7 @@ export type TierPokemon = {
     abilities?: string[];
     tera?: true;
   };
+  bannedAbilities?: string[];
   addons?: TierPokemonAddon[];
   formes?: { id: string; name: string }[];
   draftFormes?: { id: string; name: string }[];

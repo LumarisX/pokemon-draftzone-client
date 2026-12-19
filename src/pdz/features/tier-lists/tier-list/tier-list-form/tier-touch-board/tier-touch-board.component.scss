@@ -171,6 +171,38 @@ $tier-width: calc(#{pdz.sprite-size(md)} + 2 * #{pdz.space(xs)});
   }
 }
 
+.ban-line {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 2fr;
+  align-items: center;
+}
+
+.bans {
+  @include pdz.text(meta);
+  @include pdz.numeric;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: pdz.space(2xs);
+  min-height: pdz.control-height(sm);
+  padding: 0;
+  border: 0;
+  border-radius: pdz.shape(corner-xs);
+  background: none;
+  color: pdz.color(on-surface);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
 @keyframes mon-flash {
   30% {
     background-color: pdz.color(primary-container);

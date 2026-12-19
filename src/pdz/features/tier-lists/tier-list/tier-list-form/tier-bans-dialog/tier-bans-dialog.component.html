@@ -1,0 +1,72 @@
+<div class="bans">
+  <div pdz-field label="Moves">
+    @if (movesFailed()) {
+      <div class="bans__failed" role="alert">
+        <span>Could not load the move list.</span>
+        <button pdz-button size="sm" variant="outlined" color="neutral" (click)="loadMoves()">
+          Try Again
+        </button>
+      </div>
+    } @else {
+      <pdz-select
+        #movePicker
+        searchable
+        aria-label="Ban a move"
+        searchPlaceholder="Search moves…"
+        [placeholder]="movesLoading() ? 'Loading moves…' : 'Ban a move…'"
+        [disabled]="movesLoading()"
+        (valueChange)="addMove($any($event)); movePicker.value.set(null)"
+      >
+        @for (move of moveOptions(); track move) {
+          <pdz-option [value]="move" [label]="move" />
+        }
+      </pdz-select>
+    }
+    @if (moves().length) {
+      <div class="bans__chips">
+        @for (move of moves(); track move) {
+          <pdz-chip removable [removeLabel]="'Allow ' + move" (removed)="removeMove(move)">
+            {{ move }}
+          </pdz-chip>
+        }
+      </div>
+    }
+  </div>
+
+  <div pdz-field label="Abilities">
+    <pdz-select
+      #abilityPicker
+      searchable
+      aria-label="Ban an ability"
+      searchPlaceholder="Search abilities…"
+      placeholder="Ban an ability…"
+      (valueChange)="addAbility($any($event)); abilityPicker.value.set(null)"
+    >
+      @for (ability of abilityOptions(); track ability.name) {
+        <pdz-option
+          [value]="ability.name"
+          [label]="ability.name"
+          [description]="ability.users"
+        />
+      }
+    </pdz-select>
+    @if (abilities().length) {
+      <div class="bans__chips">
+        @for (ability of abilities(); track ability) {
+          <pdz-chip
+            removable
+            [removeLabel]="'Allow ' + ability"
+            (removed)="removeAbility(ability)"
+          >
+            {{ ability }}
+          </pdz-chip>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="pdz-dialog-actions">
+    <button pdz-button variant="outlined" color="neutral" (click)="ref.close()">Cancel</button>
+    <button pdz-button (click)="apply()">Apply</button>
+  </div>
+</div>

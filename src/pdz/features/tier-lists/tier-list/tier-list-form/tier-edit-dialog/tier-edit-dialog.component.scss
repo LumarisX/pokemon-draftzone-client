@@ -15,6 +15,10 @@
     gap: pdz.space(md);
   }
 
+  &__delete {
+    margin-inline-end: auto;
+  }
+
   &__message {
     @include pdz.text(label);
     color: pdz.color(on-surface-muted);

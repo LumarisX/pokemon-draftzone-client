@@ -69,6 +69,7 @@
               [variant]="allowedAbilities().has(ability) ? 'tonal' : 'outlined'"
               [color]="allowedAbilities().has(ability) ? 'primary' : 'neutral'"
               [attr.aria-pressed]="allowedAbilities().has(ability)"
+              [disabledReason]="isListBanned(ability) ? 'Banned for the whole list' : null"
               (click)="toggleAbility(ability)"
             >
               {{ ability }}
