@@ -31,6 +31,12 @@ import { LeagueZoneService } from '../league-zone/league-zone.service';
 
 const ROOTPATH = 'tier-lists';
 
+export type PreviewTier = {
+  name: string;
+  cost: number;
+  pokemon: { id: string; name: string }[];
+};
+
 export type TierListSummary = {
   id: string;
   slug: string;
@@ -52,7 +58,7 @@ export type TierListSummary = {
   access: TierListAccess;
   saved?: boolean;
   usedBy?: TournamentLink[];
-  topPokemon: { id: string; name: string }[];
+  preview?: PreviewTier[];
   updatedAt?: string;
 };
 
@@ -75,6 +81,7 @@ export type TierListBrowseQuery = {
   pokemon?: string;
   official?: 'true';
   officialFirst?: 'true';
+  featuredFirst?: 'true';
   sort?: TierListSort;
   limit?: number;
   skip?: number;

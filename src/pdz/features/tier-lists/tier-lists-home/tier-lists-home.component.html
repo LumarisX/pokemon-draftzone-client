@@ -31,10 +31,10 @@
     <div class="layout">
       @for (group of shown; track group.scope) {
         <pdz-hub-section [heading]="group.heading" [count]="group.lists.length">
-          <ul class="rows">
+          <ul class="cards">
             @for (list of group.lists; track list.id) {
               <li>
-                <pdz-tier-list-row
+                <pdz-tier-list-card
                   [list]="list"
                   (removed)="drop(group.scope, list.id)"
                 />
@@ -66,6 +66,6 @@
       }
     </div>
   } @else {
-    <pdz-skeleton-layout layout="list" count="4" />
+    <pdz-skeleton-layout layout="cards" count="3" />
   }
 </pdz-page>

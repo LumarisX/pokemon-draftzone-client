@@ -15,7 +15,7 @@ import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layo
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
-import { TierListRowComponent } from '../tier-list-row/tier-list-row.component';
+import { TierListCardComponent } from '../tier-list-card/tier-list-card.component';
 import { TierListScope, TierListService, TierListSummary } from '../tier-list.service';
 
 const LIMIT = 50;
@@ -39,7 +39,7 @@ type Group = (typeof GROUPS)[number] & { lists: TierListSummary[] };
     PageComponent,
     PageHeaderComponent,
     SkeletonLayoutComponent,
-    TierListRowComponent,
+    TierListCardComponent,
   ],
   templateUrl: './tier-lists-home.component.html',
   styleUrl: './tier-lists-home.component.scss',

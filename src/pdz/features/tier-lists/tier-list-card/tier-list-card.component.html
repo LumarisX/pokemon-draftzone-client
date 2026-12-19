@@ -1,0 +1,51 @@
+<pdz-card interactive padding="none" class="card" (click)="open($event)">
+  <div class="cover" aria-hidden="true">
+    @for (tier of tiers(); track $index) {
+      <div class="tier">
+        <span class="tier__name">{{ tier.label }}</span>
+        @for (pokemon of tier.pokemon; track pokemon.id) {
+          <pdz-sprite size="sm" [pokemon]="pokemon" />
+        }
+      </div>
+    }
+  </div>
+  <div class="info">
+    <div class="info__text">
+      <h3 class="info__title">
+        <a class="info__name" [routerLink]="link()">{{ list().name }}</a>
+        @if (visibility(); as visibility) {
+          <pdz-icon
+            class="info__icon"
+            role="img"
+            [name]="visibility.icon"
+            [size]="16"
+            [attr.aria-label]="visibility.label"
+            [pdzTooltip]="visibility.label"
+          />
+        }
+        @if (list().official) {
+          <pdz-icon
+            class="info__icon info__icon--notice"
+            role="img"
+            name="verified"
+            [size]="16"
+            aria-label="Official"
+            pdzTooltip="Official"
+          />
+        }
+        @if (list().featured) {
+          <pdz-icon
+            class="info__icon info__icon--notice"
+            role="img"
+            name="star"
+            [size]="16"
+            aria-label="Featured"
+            pdzTooltip="Featured"
+          />
+        }
+      </h3>
+      <p class="info__facts">{{ facts() }}</p>
+    </div>
+    <pdz-tier-list-actions [list]="list()" (removed)="removed.emit()" />
+  </div>
+</pdz-card>

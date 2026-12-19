@@ -18,101 +18,86 @@
   </pdz-page-header>
 
   <div class="browse">
-    @if (!hasFilters() && featured().length) {
-      <section class="browse__section" aria-labelledby="featured-heading">
-        <h2 id="featured-heading" class="browse__heading">Featured</h2>
-        <ul class="browse__rows">
-          @for (list of featured(); track list.id) {
-            <li><pdz-tier-list-row [list]="list" (removed)="reload()" /></li>
-          }
-        </ul>
-      </section>
-    }
-
-    <section class="browse__section" aria-labelledby="all-heading">
-      <h2 id="all-heading" class="browse__heading">
-        {{ hasFilters() ? "Results" : "All Public Lists" }}
-      </h2>
-
-      <div class="browse__controls">
-        <label pdz-field class="browse__search" label="Search">
-          <input
-            pdz-input
-            size="sm"
-            type="search"
-            placeholder="Name, description or tag"
-            [ngModel]="query()"
-            (ngModelChange)="setFilter(() => query.set($event))"
-          />
-        </label>
-
-        <pdz-format-select
-         
+    <div class="browse__controls" role="search">
+      <label pdz-field class="browse__search" label="Search">
+        <input
+          pdz-input
           size="sm"
-          anyLabel="Any Format"
-          [ngModel]="format()"
-          (ngModelChange)="setFilter(() => format.set($event ?? ''))"
+          type="search"
+          placeholder="Name, description or tag"
+          [ngModel]="query()"
+          (ngModelChange)="setFilter(() => query.set($event))"
         />
+      </label>
 
-        <pdz-ruleset-select
+      <pdz-format-select
          
-          size="sm"
-          anyLabel="Any Ruleset"
-          [ngModel]="ruleset()"
-          (ngModelChange)="setFilter(() => ruleset.set($event ?? ''))"
-        />
+        size="sm"
+        anyLabel="Any Format"
+        [ngModel]="format()"
+        (ngModelChange)="setFilter(() => format.set($event ?? ''))"
+      />
 
-        <div pdz-field label="Contains Pokémon">
-          @if (pokemon(); as chosen) {
-            <pdz-chip
-              removable
-              [removeLabel]="'Stop filtering by ' + chosen.name"
-              (removed)="setFilter(() => pokemon.set(null))"
-            >
-              {{ chosen.name }}
-            </pdz-chip>
-          } @else {
-            <pdz-pokemon-search
-              size="sm"
-              placeholder="Any Pokémon"
-              (pokemonSelected)="setPokemon($event)"
-            />
-          }
-        </div>
+      <pdz-ruleset-select
+         
+        size="sm"
+        anyLabel="Any Ruleset"
+        [ngModel]="ruleset()"
+        (ngModelChange)="setFilter(() => ruleset.set($event ?? ''))"
+      />
 
-        <label pdz-field label="Tag">
-          <input
-            pdz-input
-            size="sm"
-            placeholder="singles, vgc…"
-            [ngModel]="tag()"
-            (ngModelChange)="setFilter(() => tag.set($event))"
-          />
-        </label>
-
-        <div pdz-field label="Sort">
-          <pdz-select
-            size="sm"
-            aria-label="Sort tier lists by"
-            [ngModel]="sort()"
-            (ngModelChange)="setFilter(() => sort.set($event))"
+      <div pdz-field label="Contains Pokémon">
+        @if (pokemon(); as chosen) {
+          <pdz-chip
+            removable
+            [removeLabel]="'Stop filtering by ' + chosen.name"
+            (removed)="setFilter(() => pokemon.set(null))"
           >
-            @for (option of sortOptions; track option.value) {
-              <pdz-option [value]="option.value" [label]="option.label" />
-            }
-          </pdz-select>
-        </div>
-
-        <label pdz-check class="browse__check" label="Official Only">
-          <input
-            pdz-checkbox
-            type="checkbox"
-            [ngModel]="official()"
-            (ngModelChange)="setFilter(() => official.set($event))"
+            {{ chosen.name }}
+          </pdz-chip>
+        } @else {
+          <pdz-pokemon-search
+            size="sm"
+            placeholder="Any Pokémon"
+            (pokemonSelected)="setPokemon($event)"
           />
-        </label>
+        }
       </div>
 
+      <label pdz-field label="Tag">
+        <input
+          pdz-input
+          size="sm"
+          placeholder="singles, vgc…"
+          [ngModel]="tag()"
+          (ngModelChange)="setFilter(() => tag.set($event))"
+        />
+      </label>
+
+      <div pdz-field label="Sort">
+        <pdz-select
+          size="sm"
+          aria-label="Sort tier lists by"
+          [ngModel]="sort()"
+          (ngModelChange)="setFilter(() => sort.set($event))"
+        >
+          @for (option of sortOptions; track option.value) {
+            <pdz-option [value]="option.value" [label]="option.label" />
+          }
+        </pdz-select>
+      </div>
+
+      <label pdz-check class="browse__check" label="Official Only">
+        <input
+          pdz-checkbox
+          type="checkbox"
+          [ngModel]="official()"
+          (ngModelChange)="setFilter(() => official.set($event))"
+        />
+      </label>
+    </div>
+
+    <section class="browse__section" aria-label="Public tier lists">
       @let page = results();
       @if (page.failed && !page.lists.length) {
         <pdz-empty-state
@@ -123,12 +108,12 @@
           (retried)="reload()"
         />
       } @else if (page.loading && !page.lists.length) {
-        <pdz-skeleton-layout layout="list" />
+        <pdz-skeleton-layout layout="cards" />
       } @else if (page.lists.length) {
         <div class="browse__summary">
-          <p class="browse__count">
+          <h2 class="browse__count">
             {{ page.total }} {{ page.total === 1 ? "list" : "lists" }}
-          </p>
+          </h2>
           @if (hasFilters()) {
             <button
               pdz-button
@@ -141,9 +126,9 @@
             </button>
           }
         </div>
-        <ul class="browse__rows">
+        <ul class="browse__cards">
           @for (list of page.lists; track list.id) {
-            <li><pdz-tier-list-row [list]="list" (removed)="reload()" /></li>
+            <li><pdz-tier-list-card [list]="list" (removed)="reload()" /></li>
           }
         </ul>
         @if (canLoadMore() || page.loading) {

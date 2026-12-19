@@ -1,0 +1,98 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.card {
+  height: 100%;
+}
+
+.cover {
+  display: flex;
+  height: calc(4 * #{pdz.sprite-size(sm)} + #{pdz.space(xl)});
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 65%, transparent);
+}
+
+.tier {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding-top: pdz.space(xs);
+
+  & + & {
+    border-inline-start: 1px solid pdz.color(border-subtle);
+  }
+}
+
+.tier__name {
+  @include pdz.text(meta);
+  @include pdz.numeric;
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  color: pdz.color(on-surface-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.info {
+  display: flex;
+  align-items: flex-start;
+  gap: pdz.space(sm);
+  padding: pdz.space(sm) pdz.layout(card-pad);
+}
+
+.info__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: pdz.space(3xs);
+  min-width: 0;
+}
+
+.info__title {
+  @include pdz.text(card-title);
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  margin: 0;
+}
+
+.info__name {
+  overflow: hidden;
+  color: pdz.color(on-surface);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.info__icon {
+  flex: none;
+  color: pdz.color(on-surface-muted);
+}
+
+.info__icon--notice {
+  color: pdz.color(secondary);
+}
+
+.info__facts {
+  @include pdz.text(meta);
+  margin: 0;
+  overflow: hidden;
+  color: pdz.color(on-surface-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

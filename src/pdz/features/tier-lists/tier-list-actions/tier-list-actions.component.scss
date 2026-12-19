@@ -1,0 +1,8 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: pdz.space(2xs);
+}

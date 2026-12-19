@@ -30,7 +30,7 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
-import { TierListRowComponent } from '../tier-list-row/tier-list-row.component';
+import { TierListCardComponent } from '../tier-list-card/tier-list-card.component';
 import {
   TierListBrowseResult,
   TierListService,
@@ -77,7 +77,7 @@ type Results = {
     SelectComponent,
     SelectOptionComponent,
     SkeletonLayoutComponent,
-    TierListRowComponent,
+    TierListCardComponent,
   ],
   templateUrl: './tier-list-browse.component.html',
   styleUrl: './tier-list-browse.component.scss',
@@ -134,18 +134,6 @@ export class TierListBrowseComponent {
     );
   });
 
-  protected readonly featured = toSignal(
-    toObservable(this.retry).pipe(
-      switchMap(() =>
-        this.tierListService.browse({ scope: 'featured', limit: 6 }).pipe(
-          map((result) => result.tierLists),
-          catchError(() => of([] as TierListSummary[])),
-        ),
-      ),
-    ),
-    { initialValue: [] as TierListSummary[] },
-  );
-
   protected readonly results = toSignal(
     toObservable(this.criteria).pipe(
       debounceTime(250),
@@ -164,6 +152,7 @@ export class TierListBrowseComponent {
                 tag: criteria.tag || undefined,
                 pokemon: criteria.pokemon || undefined,
                 official: criteria.official ? 'true' : undefined,
+                featuredFirst: 'true',
                 sort: criteria.sort,
                 limit: PAGE_SIZE,
                 skip: page * PAGE_SIZE,

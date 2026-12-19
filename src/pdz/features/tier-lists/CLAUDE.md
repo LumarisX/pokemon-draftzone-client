@@ -2,12 +2,14 @@
 
 `/tier-lists` is Tier Lists, the user's own lists (`tier-lists-home`; signed out, it redirects
 to `/tier-lists/find`), the same split and the same `hub` layout as `/leagues` and
-`/leagues/find`. Both pages stack full-width `pdz-tier-list-row`s, never a card grid
-(2026-12-19): the name (with a visibility icon on a list you can edit) and one line (format,
-ruleset, the owner if it isn't you), the top Pokémon, one visible action (Edit, or the Save
-bookmark) and the rest in its More menu, which the row owns. Everything else belongs on the
-list's own page; a longer row was rejected as too verbose. Also New (scratch,
-copy, import), Import, the list, its editor, History and Compare.
+`/leagues/find`. Both pages show a grid of `pdz-tier-list-card`s (2026-12-19): the top of the
+real list as a cover (the five priciest tiers with Pokémon in them, each tier's four highest
+BSTs, the same order the list page opens in; built by `previewOf()` on the server), then the
+name with a visibility icon on a list you can edit, and one line (format, ruleset, the owner if
+it isn't you). `pdz-tier-list-actions` holds one visible action (Edit, or the Save bookmark)
+and the More menu. Everything else belongs on the list's own page. Full-width rows, gray
+column boxes, horizontal tiers and tiers sampled across the whole price range were tried and
+dropped; the cheap tiers look the same on every list.
 
 A list is **owned by one person** (2026-12-19), never a league; there are no members, roles
 or invite links. Its owner can let one league's organizers edit it (`editableBy`, Who Can
@@ -23,7 +25,8 @@ Save shows only when `access` is `view` and outside a tournament; read and chang
 
 The byline is the owner's display name, filled by the API and missing once the account is
 gone. `usedBy` lists only tournaments the viewer may see. Find holds only lists their owner
-made public. Featured is a staff spotlight; Official (`verified` chip)
+made public. Featured is a staff spotlight, pinned first in
+Find's results whatever the sort (`featuredFirst`), never its own section; Official (`verified` chip)
 marks the canonical list for a format and ruleset, gets a Find filter and sorts first in
 `tier-list-picker`. Staff toggle both from the list's More menu.
 

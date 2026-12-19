@@ -1,0 +1,43 @@
+@if (signedIn()) {
+  @if (canEdit()) {
+    <a
+      pdz-button
+      size="sm"
+      variant="tonal"
+      color="neutral"
+      [routerLink]="['/', path, list().slug, 'edit']"
+      [attr.aria-label]="'Edit ' + list().name"
+      >Edit</a
+    >
+  } @else if (list().access === 'view') {
+    <pdz-tier-list-save-button [list]="list()" [name]="list().name" />
+  }
+  <pdz-menu [aria-label]="'More for ' + list().name">
+    <button
+      pdz-button
+      pdz-menu-trigger
+      size="sm"
+      variant="ghost"
+      color="neutral"
+      iconOnly
+      icon="more_vert"
+      [attr.aria-label]="'More for ' + list().name"
+      [loading]="busy()"
+    ></button>
+    <button pdz-menu-item icon="content_copy" (click)="copy()">Make a Copy</button>
+    <button pdz-menu-item icon="emoji_events" (click)="startTournament()">
+      Start a Tournament
+    </button>
+    <a
+      pdz-menu-item
+      icon="history"
+      [routerLink]="['/', path, list().slug, 'history']"
+      >History</a
+    >
+    @if (list().access === 'manage') {
+      <button pdz-menu-item icon="delete" tone="danger" (click)="remove()">
+        Delete
+      </button>
+    }
+  </pdz-menu>
+}
