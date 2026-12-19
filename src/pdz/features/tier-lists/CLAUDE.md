@@ -1,8 +1,9 @@
 # Tier Lists
 
 `/tier-lists` is Tier Lists, the user's own lists (`tier-lists-home`; signed out, it redirects
-to `/tier-lists/find`), the same split and the same `hub` layout as `/leagues` and
-`/leagues/find`. Both pages show a grid of `pdz-tier-list-card`s (2026-12-19): the top of the
+to `/tier-lists/find`), the same split as `/leagues` and
+`/leagues/find`. Both are `index` pages (a card grid
+needs the width; `hub` was too thin) and show a grid of `pdz-tier-list-card`s (2026-12-19): the top of the
 real list as a cover (the five priciest tiers with Pokémon in them, each tier's four highest
 BSTs, the same order the list page opens in; built by `previewOf()` on the server), then the
 name with a visibility icon on a list you can edit, and one line (format, ruleset, the owner if
