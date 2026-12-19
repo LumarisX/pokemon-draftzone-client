@@ -14,6 +14,8 @@ import { DIALOG_DATA, DialogRef } from '@pdz/shared/dialogs/dialog/dialog.servic
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { DisclosureComponent } from '@pdz/shared/layout/disclosure/disclosure.component';
+import { CheckComponent } from '@pdz/shared/inputs/choice/check.component';
+import { ChoiceDirective } from '@pdz/shared/inputs/choice/choice.directive';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { FieldHintDirective } from '@pdz/shared/inputs/field/field-message.directive';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
@@ -22,7 +24,7 @@ import { SwapPreview, TournamentTierListService } from './tournament-tier-list.s
 
 export type SwapDialogData = {
   slug: string;
-  name: string;
+  version?: number;
   replacing: boolean;
   unlocked: boolean;
 };
@@ -33,6 +35,8 @@ export type SwapDialogData = {
   imports: [
     FormsModule,
     ButtonComponent,
+    CheckComponent,
+    ChoiceDirective,
     DisclosureComponent,
     EmptyStateComponent,
     FieldComponent,
@@ -53,6 +57,7 @@ export class TierListSwapDialogComponent implements OnInit {
   protected readonly preview = signal<SwapPreview | null>(null);
   protected readonly failed = signal(false);
   protected readonly reason = signal('');
+  protected readonly organizersCanEdit = signal(false);
   protected readonly saving = signal(false);
   protected readonly reasonMax = LOG_REASON_MAX;
 
@@ -62,10 +67,19 @@ export class TierListSwapDialogComponent implements OnInit {
 
   protected load(): void {
     this.failed.set(false);
-    this.service.preview(this.data.slug).subscribe({
+    this.service.preview(this.data.slug, this.data.version).subscribe({
       next: (preview) => this.preview.set(preview),
       error: () => this.failed.set(true),
     });
+  }
+
+  protected sameList(preview: SwapPreview): boolean {
+    return preview.current?.slug === preview.incoming.slug;
+  }
+
+  protected submitLabel(preview: SwapPreview): string {
+    if (this.sameList(preview)) return `Use Version ${preview.incoming.version}`;
+    return this.data.replacing ? 'Replace Tier List' : 'Use This List';
   }
 
   protected keptRequirements(preview: SwapPreview): string {
@@ -82,11 +96,13 @@ export class TierListSwapDialogComponent implements OnInit {
       .join(', ');
   }
 
-  protected confirm(): void {
+  protected confirm(preview: SwapPreview): void {
     this.saving.set(true);
     this.service
       .attach({
         tierListSlug: this.data.slug,
+        version: preview.incoming.version,
+        ...(this.organizersCanEdit() && { organizersCanEdit: true }),
         ...(this.data.unlocked && { unlocked: true }),
         ...(this.reason().trim() && { reason: this.reason().trim() }),
       })

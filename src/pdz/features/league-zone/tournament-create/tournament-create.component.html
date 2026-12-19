@@ -70,6 +70,13 @@
                   </button>
                 </div>
               </div>
+              @if (picked.canShareEditing) {
+                <pdz-slide-toggle
+                  label="Let this league's organizers edit the list"
+                  [checked]="organizersCanEdit()"
+                  (checkedChange)="organizersCanEdit.set($event)"
+                />
+              }
             } @else {
               @if (tierListSources().length) {
                 <div
@@ -86,7 +93,7 @@
                     @for (source of tierListSources(); track source.tournamentSlug) {
                       <pdz-option
                         [value]="source.tournamentSlug"
-                        [label]="'Branch from ' + source.name"
+                        [label]="source.name + '\'s List'"
                         [description]="sourceDetail(source)"
                       />
                     }

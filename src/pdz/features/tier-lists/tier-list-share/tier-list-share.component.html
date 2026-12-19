@@ -8,7 +8,7 @@
       value="private"
       icon="lock"
       label="Private"
-      [description]="data.leagueName ? 'Only ' + data.leagueName + '\'s organizers.' : 'Only you.'"
+      [description]="privateHint()"
     />
     <pdz-choice-card
       value="unlisted"
@@ -24,14 +24,25 @@
     />
   </pdz-choice-cards>
 
+  @if (leagues().length) {
+    <div pdz-field label="Who Can Edit" hint="Only you can share or delete it.">
+      <pdz-select aria-label="Who can edit" [(value)]="editors">
+        <pdz-option [value]="onlyYou" label="Only You" />
+        @for (league of leagues(); track league.slug) {
+          <pdz-option [value]="league.slug" [label]="'You and ' + league.name + '\'s Organizers'" />
+        }
+      </pdz-select>
+    </div>
+  }
+
   <div class="pdz-dialog-actions">
-    @if (savedVisibility() !== 'private') {
+    @if (data.visibility !== 'private') {
       <button pdz-button variant="ghost" color="neutral" icon="content_copy" (click)="copyLink()">
         Copy Link
       </button>
     }
     <button pdz-button variant="outlined" color="neutral" (click)="ref.close()">Cancel</button>
-    <button pdz-button [disabled]="!dirty()" [loading]="saving()" (click)="saveVisibility()">
+    <button pdz-button [disabled]="!dirty()" [loading]="saving()" (click)="save()">
       Save
     </button>
   </div>

@@ -13,6 +13,8 @@ import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { TierListSummary } from '../tier-list.service';
 
+const USES_SHOWN = 2;
+
 const VISIBILITY_LABEL = {
   private: 'Private',
   unlisted: 'Unlisted',
@@ -49,10 +51,7 @@ const VISIBILITY_ICON = {
         </div>
 
         <p class="list-card__meta">
-          @if (tournamentLink(); as tournament) {
-            <span>played in <a [routerLink]="tournament.link">{{ tournament.name }}</a></span>
-            <span aria-hidden="true">·</span>
-          } @else if (list().authorName) {
+          @if (list().authorName) {
             <span>by {{ list().authorName }}</span>
             <span aria-hidden="true">·</span>
           }
@@ -81,7 +80,7 @@ const VISIBILITY_ICON = {
             <span aria-hidden="true">·</span>
             <span><strong>{{ list().forkCount }}</strong> {{ list().forkCount === 1 ? 'copy' : 'copies' }}</span>
           }
-          @if (list().useCount) {
+          @if (list().useCount && !list().usedBy?.length) {
             <span aria-hidden="true">·</span>
             <span>used in <strong>{{ list().useCount }}</strong> {{ list().useCount === 1 ? 'tournament' : 'tournaments' }}</span>
           }
@@ -95,6 +94,26 @@ const VISIBILITY_ICON = {
             <pdz-chip size="xs" variant="outline">{{ tag }}</pdz-chip>
           }
         </div>
+
+        @if (list().editableBy; as league) {
+          <p class="list-card__lineage">
+            <pdz-icon name="groups" [size]="14" aria-hidden="true" />
+            <span><a [routerLink]="['/', leaguePath, league.slug]">{{ league.name }}</a>'s organizers can edit</span>
+          </p>
+        }
+
+        @if (usedBy().length) {
+          <p class="list-card__lineage">
+            <pdz-icon name="emoji_events" [size]="14" aria-hidden="true" />
+            Used in
+            @for (tournament of usedBy(); track tournament.leagueSlug + '/' + tournament.tournamentSlug) {
+              <span><a [routerLink]="['/', leaguePath, tournament.leagueSlug, 'tournaments', tournament.tournamentSlug]">{{ tournament.name }}</a>{{ $last ? '' : ',' }}</span>
+            }
+            @if (moreUses(); as more) {
+              <span>+{{ more }} more</span>
+            }
+          </p>
+        }
 
         @if (list().copiedFrom; as source) {
           <p class="list-card__lineage">
@@ -117,21 +136,14 @@ export class TierListCardComponent {
   readonly showVisibility = input(false, { transform: booleanAttribute });
 
   protected readonly path = TIER_LIST_PATH;
+  protected readonly leaguePath = LEAGUE_ZONE_PATH;
+  protected readonly usedBy = computed(
+    () => this.list().usedBy?.slice(0, USES_SHOWN) ?? [],
+  );
+  protected readonly moreUses = computed(() =>
+    Math.max(0, (this.list().usedBy?.length ?? 0) - USES_SHOWN),
+  );
   protected readonly link = computed(() => ['/', TIER_LIST_PATH, this.list().slug]);
-  protected readonly tournamentLink = computed(() => {
-    const tournament = this.list().tournament;
-    if (!tournament?.name || !tournament.leagueSlug || !tournament.tournamentSlug) return null;
-    return {
-      name: tournament.name,
-      link: [
-        '/',
-        LEAGUE_ZONE_PATH,
-        tournament.leagueSlug,
-        'tournaments',
-        tournament.tournamentSlug,
-      ],
-    };
-  });
   protected readonly visibilityLabel = computed(
     () => VISIBILITY_LABEL[this.list().visibility],
   );

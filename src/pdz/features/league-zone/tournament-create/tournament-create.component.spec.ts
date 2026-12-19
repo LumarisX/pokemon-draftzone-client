@@ -37,7 +37,11 @@ describe('TournamentCreateComponent', () => {
   let navigate: jest.Mock;
   let getTierListBySlug: jest.Mock;
 
-  function setup(league = summary(), query: Record<string, string> = {}) {
+  function setup(
+    league = summary(),
+    query: Record<string, string> = {},
+    access = 'view',
+  ) {
     createTournament = jest
       .fn()
       .mockReturnValue(of({ tournamentSlug: 'season02' }));
@@ -48,7 +52,7 @@ describe('TournamentCreateComponent', () => {
         name: 'Community OU',
         format: 'Singles',
         ruleset: 'Gen9 NatDex',
-        meta: { slug: 'community-ou', authorName: 'Brock' },
+        meta: { slug: 'community-ou', authorName: 'Brock', access, editableBy: null },
       }),
     );
 
@@ -81,6 +85,7 @@ describe('TournamentCreateComponent', () => {
       copySettings: { (): boolean; set(value: boolean): void };
       tierListFrom: { (): string; set(value: string): void };
       pickedList: () => { slug: string; name: string } | null;
+      organizersCanEdit: { set(value: boolean): void };
       clearPicked(): void;
       requirementsDropped: () => boolean;
       canSubmit: () => boolean;
@@ -103,6 +108,23 @@ describe('TournamentCreateComponent', () => {
       tierListSlug: 'community-ou',
       tierListFrom: null,
     });
+  });
+
+  it("offers organizer editing only for the creator's own unshared list", () => {
+    const component = setup(summary(), { tierList: 'community-ou' }, 'manage');
+    component.name.set('Season 2');
+    component.organizersCanEdit.set(true);
+    component.submit();
+    expect(createTournament.mock.calls[0][1].organizersCanEditTierList).toBe(true);
+
+    TestBed.resetTestingModule();
+    const other = setup(summary(), { tierList: 'community-ou' }, 'view');
+    other.name.set('Season 2');
+    other.organizersCanEdit.set(true);
+    other.submit();
+    expect(createTournament.mock.calls[0][1]).not.toHaveProperty(
+      'organizersCanEditTierList',
+    );
   });
 
   it('falls back to the past seasons once a picked list is removed', () => {

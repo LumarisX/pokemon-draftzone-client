@@ -30,9 +30,11 @@ export type PlannerContext = {
   options$: BehaviorSubject<DraftPokemon[]>;
   roster: PlannerPokemon[];
   tierRequirements: PlannerTierRequirement[];
-  tierListId: string;
+  tournament: PlannerTournament;
   tierListLink: string[];
 };
+
+export type PlannerTournament = { league: string; tournament: string };
 
 export type PlannerSlot = { id?: string; tier: string; locked: boolean };
 

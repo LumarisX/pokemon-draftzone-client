@@ -1,7 +1,7 @@
 <pdz-page type="index">
   <pdz-page-header
     title="Your Tier Lists"
-    subtitle="Your lists, and the lists of leagues you run."
+    subtitle="Lists you own, lists shared with you, and lists you saved."
   >
     <div pdz-page-header-actions class="actions">
       <a
@@ -29,13 +29,13 @@
   } @else {
     <div class="mine">
       <section class="mine__section" aria-labelledby="mine-heading">
-        <h2 id="mine-heading" class="mine__heading">Your Lists</h2>
+        <h2 id="mine-heading" class="mine__heading">Owned</h2>
         @if (mine(); as lists) {
           @if (lists.length) {
             <div class="mine__grid">
               @for (list of lists; track list.id) {
                 <pdz-tier-list-card [list]="list" showVisibility>
-                  <ng-container *ngTemplateOutlet="actions; context: { $implicit: list, personal: true }" />
+                  <ng-container *ngTemplateOutlet="actions; context: { $implicit: list }" />
                 </pdz-tier-list-card>
               }
             </div>
@@ -59,24 +59,71 @@
         }
       </section>
 
-      @for (group of groups(); track group.slug) {
-        <section class="mine__section" [attr.aria-labelledby]="'league-' + group.slug">
-          <h2 [id]="'league-' + group.slug" class="mine__heading">{{ group.name }}</h2>
+      @if (shared().length) {
+        <section class="mine__section" aria-labelledby="shared-heading">
+          <h2 id="shared-heading" class="mine__heading">Shared With You</h2>
           <div class="mine__grid">
-            @for (list of group.lists; track list.id) {
+            @for (list of shared(); track list.id) {
               <pdz-tier-list-card [list]="list" showVisibility>
-                <ng-container *ngTemplateOutlet="actions; context: { $implicit: list, personal: false }" />
+                <ng-container *ngTemplateOutlet="actions; context: { $implicit: list }" />
               </pdz-tier-list-card>
             }
           </div>
         </section>
       }
 
+      @if (saved().length) {
+        <section class="mine__section" aria-labelledby="saved-heading">
+          <h2 id="saved-heading" class="mine__heading">Saved</h2>
+          <div class="mine__grid">
+            @for (list of saved(); track list.id) {
+              <pdz-tier-list-card [list]="list">
+                <ng-container *ngTemplateOutlet="savedActions; context: { $implicit: list }" />
+              </pdz-tier-list-card>
+            }
+          </div>
+        </section>
+      }
     </div>
   }
 </pdz-page>
 
-<ng-template #actions let-list let-personal="personal">
+<ng-template #savedActions let-list>
+  <button
+    pdz-button
+    size="sm"
+    variant="tonal"
+    icon="call_split"
+    [loading]="busy() === list.slug"
+    (click)="copy(list)"
+  >
+    Make a Copy
+  </button>
+  <pdz-menu [aria-label]="'More for ' + list.name">
+    <button
+      pdz-button
+      pdz-menu-trigger
+      size="sm"
+      variant="ghost"
+      color="neutral"
+      iconOnly
+      icon="more_vert"
+      [attr.aria-label]="'More for ' + list.name"
+      [loading]="saves.isBusy(list.slug)"
+    ></button>
+    <button pdz-menu-item icon="emoji_events" (click)="startTournament(list)">
+      Start a Tournament
+    </button>
+    <a pdz-menu-item icon="history" [routerLink]="['/', path, list.slug, 'history']">
+      History
+    </a>
+    <button pdz-menu-item icon="bookmark" (click)="unsave(list)">
+      Remove From Saved
+    </button>
+  </pdz-menu>
+</ng-template>
+
+<ng-template #actions let-list>
   <a
     pdz-button
     size="sm"
@@ -99,17 +146,16 @@
       [loading]="busy() === list.slug"
     ></button>
     <button pdz-menu-item icon="content_copy" (click)="copy(list)">Copy</button>
-    @if (personal && leagues().length) {
-      <button pdz-menu-item icon="drive_file_move" (click)="moveToLeague(list)">Move to League</button>
-    }
     <button pdz-menu-item icon="emoji_events" (click)="startTournament(list)">
       Start a Tournament
     </button>
     <a pdz-menu-item icon="history" [routerLink]="['/', path, list.slug, 'history']">
       History
     </a>
-    <button pdz-menu-item icon="delete" tone="danger" (click)="remove(list)">
-      Delete
-    </button>
+    @if (list.access === 'manage') {
+      <button pdz-menu-item icon="delete" tone="danger" (click)="remove(list)">
+        Delete
+      </button>
+    }
   </pdz-menu>
 </ng-template>

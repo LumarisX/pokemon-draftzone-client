@@ -4,20 +4,13 @@ import {
   computed,
   inject,
   input,
-  signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { TIER_LIST_PATH, TOURNAMENT_LOG_PATH } from '@pdz/core/route-paths';
-import { apiErrorMessage } from '@pdz/core/services/api.service';
+import { TOURNAMENT_LOG_PATH } from '@pdz/core/route-paths';
+import { TierListEditGate } from '@pdz/features/tier-lists/tier-list-edit-gate.service';
 import { tierListBase } from '@pdz/features/tier-lists/tier-list-links';
-import {
-  CopiedTierList,
-  CopyTierListData,
-  CopyTierListDialogComponent,
-} from '@pdz/features/tier-lists/tier-list-owner/copy-tier-list-dialog.component';
-import { TierListOwnersService } from '@pdz/features/tier-lists/tier-list-owner/tier-list-owners.service';
+import { canEditTierList } from '@pdz/features/tier-lists/tier-list.model';
 import {
   PickedTierList,
   TierListPickerComponent,
@@ -38,15 +31,10 @@ import {
   TierListBlankDialogComponent,
 } from './tier-list-blank-dialog.component';
 import {
-  PullDialogData,
-  TierListPullDialogComponent,
-} from './tier-list-pull-dialog.component';
-import {
   SwapDialogData,
   TierListSwapDialogComponent,
 } from './tier-list-swap-dialog.component';
 import { TournamentSettingsStore } from './tournament-settings.store';
-import { TournamentTierListService } from './tournament-tier-list.service';
 
 interface RequirementRow {
   tierId: string;
@@ -78,12 +66,9 @@ export class TierListPanelComponent {
   private readonly dialogs = inject(DialogService);
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
-  private readonly tournamentTierList = inject(TournamentTierListService);
-  private readonly owners = inject(TierListOwnersService);
+  private readonly gate = inject(TierListEditGate);
 
   readonly disabled = input(false);
-
-  protected readonly saving = signal(false);
 
   protected readonly links = computed(() => {
     const base = tierListBase(this.league, this.tierList().slug);
@@ -98,8 +83,21 @@ export class TierListPanelComponent {
 
   protected readonly tierList = computed(() => this.store.artifacts().tierList);
   protected readonly attached = computed(() => this.tierList().name !== null);
-  protected readonly source = computed(() => this.tierList().meta?.copiedFrom ?? null);
-  protected readonly behind = computed(() => !!this.source()?.behind);
+  protected readonly meta = computed(() => this.tierList().meta);
+  protected readonly canEdit = computed(
+    () => !this.completed() && canEditTierList(this.meta()?.access),
+  );
+  protected readonly canSeeHistory = computed(() => {
+    const access = this.meta()?.access;
+    return !!access && access !== 'none';
+  });
+  protected readonly completed = computed(() => !!this.meta()?.tournament?.completed);
+  protected readonly newerVersion = computed(() => {
+    const tournament = this.meta()?.tournament;
+    return tournament?.behind && !tournament.completed
+      ? tournament.latestVersion
+      : null;
+  });
 
   protected readonly rows = computed<RequirementRow[]>(() => {
     const requirements = this.store.read<TierRequirement[]>('tierRequirements');
@@ -174,7 +172,8 @@ export class TierListPanelComponent {
       heading: replacing ? 'Replace the Tier List' : 'Start From a Tier List',
       size: 'md',
       data: {
-        intro: 'The tournament gets its own copy. Edits to the original never change it.',
+        intro: 'The tournament keeps the version you pick until you update it.',
+        exclude: this.meta()?.slug,
       },
     }).closed;
     if (!picked) return;
@@ -186,7 +185,6 @@ export class TierListPanelComponent {
         size: 'lg',
         data: {
           slug: picked.slug,
-          name: picked.name,
           replacing,
           unlocked: this.store.isUnlocked('draft'),
         },
@@ -214,57 +212,15 @@ export class TierListPanelComponent {
     this.router.navigate(this.links().edit);
   }
 
-  protected async pull(): Promise<void> {
-    const version = this.tierList().meta?.version ?? 0;
-    const pulled = await this.dialogs.open<TierListPullDialogComponent, boolean, PullDialogData>(
-      TierListPullDialogComponent,
-      {
-        heading: `Changes From ${this.source()?.name ?? 'the Source'}`,
-        size: 'lg',
-        data: { version, unlocked: this.store.isUnlocked('draft') },
-      },
-    ).closed;
-    if (pulled) this.refresh();
+  protected async update(version: number): Promise<void> {
+    const meta = this.meta();
+    if (!meta || !(await this.unsavedRequirementsOk())) return;
+    if (await this.gate.useVersion(meta, version, this.store.isUnlocked('draft')))
+      this.refresh();
   }
 
-  protected async saveToLibrary(): Promise<void> {
-    const name = this.tierList().name;
-    if (!name || this.saving()) return;
-    this.saving.set(true);
-    const leagueSlug = this.league.leagueSlug();
-    const leagues = (await firstValueFrom(this.owners.leagues())).filter(
-      (league) => league.leagueSlug === leagueSlug,
-    );
-    this.saving.set(false);
-
-    const saved = await this.dialogs.open<
-      CopyTierListDialogComponent,
-      CopiedTierList,
-      CopyTierListData
-    >(CopyTierListDialogComponent, {
-      heading: 'Save to Library',
-      subheading: 'A copy to reuse next season.',
-      size: 'sm',
-      data: {
-        name,
-        leagues,
-        submitLabel: 'Save Copy',
-        failure: 'Could not save a copy of the tier list.',
-        save: (copyName, league) => this.tournamentTierList.saveAsPreset(copyName, league),
-      },
-    }).closed;
-    if (!saved) return;
-
-    const where = saved.league
-      ? (leagues.find((league) => league.leagueSlug === saved.league)?.name ?? 'the league')
-      : 'My Tier Lists';
-    this.toasts.show({
-      title: `Saved to ${where}`,
-      tone: 'success',
-      action: {
-        label: 'Open It',
-        run: () => this.router.navigate(['/', TIER_LIST_PATH, saved.slug]),
-      },
-    });
+  protected async makeCopy(): Promise<void> {
+    if (!(await this.unsavedRequirementsOk())) return;
+    if (await this.gate.copyForTournament()) this.refresh();
   }
 }

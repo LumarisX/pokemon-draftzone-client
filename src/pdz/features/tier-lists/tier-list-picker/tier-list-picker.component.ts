@@ -28,11 +28,17 @@ export type TierListPickerData = {
 export type PickedTierList = Pick<
   TierListSummary,
   'slug' | 'name' | 'format' | 'ruleset' | 'authorName'
->;
+> & { canShareEditing?: boolean };
 
 type PickerState = {
   lists: TierListSummary[] | null;
   failed: boolean;
+};
+
+const EMPTY_MESSAGES: Partial<Record<TierListScope, string>> = {
+  mine: "You haven't made a tier list yet.",
+  leagues: 'No one has shared a list with your leagues yet.',
+  saved: "You haven't saved a tier list yet.",
 };
 
 @Component({
@@ -61,8 +67,9 @@ type PickerState = {
           [ngModel]="scope()"
           (ngModelChange)="scope.set($event)"
         >
-          <pdz-segmented-option value="mine" label="Mine" />
-          <pdz-segmented-option value="leagues" label="Leagues" />
+          <pdz-segmented-option value="mine" label="Owned" />
+          <pdz-segmented-option value="leagues" label="Shared" />
+          <pdz-segmented-option value="saved" label="Saved" />
           <pdz-segmented-option value="public" label="Public" />
         </pdz-segmented>
       }
@@ -133,16 +140,16 @@ export class TierListPickerComponent {
   protected readonly scope = signal<TierListScope>('mine');
   protected readonly query = signal('');
 
-  protected readonly emptyMessage = computed(() =>
-    this.scope() === 'mine'
-      ? "You haven't made a tier list yet."
-      : this.scope() === 'leagues'
-        ? 'No league you run has a tier list.'
-        : 'No public lists yet.',
+  private readonly shownScope = computed<TierListScope>(() =>
+    this.signedIn() ? this.scope() : 'public',
+  );
+
+  protected readonly emptyMessage = computed(
+    () => EMPTY_MESSAGES[this.shownScope()] ?? 'No public lists yet.',
   );
 
   private readonly request = computed(() => ({
-    scope: this.signedIn() ? this.scope() : ('public' as TierListScope),
+    scope: this.shownScope(),
     q: this.query().trim(),
   }));
 
@@ -172,6 +179,7 @@ export class TierListPickerComponent {
       format: list.format,
       ruleset: list.ruleset,
       authorName: list.authorName,
+      canShareEditing: list.access === 'manage' && !list.editableBy,
     });
   }
 }

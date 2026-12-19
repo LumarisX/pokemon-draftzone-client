@@ -23,22 +23,13 @@ import {
   TierListSettings,
   TierListVisibility,
   TierPokemon,
+  TournamentLink,
+  EditingLeague,
 } from './tier-list.model';
 import { ApiService } from '@pdz/core/services/api.service';
 import { LeagueZoneService } from '../league-zone/league-zone.service';
 
 const ROOTPATH = 'tier-lists';
-
-export type TierListSummaryOwner =
-  | { kind: 'user' }
-  | { kind: 'league'; id: string; slug: string | null; name: string | null };
-
-export type TierListSummaryTournament = {
-  id: string;
-  name: string | null;
-  tournamentSlug: string | null;
-  leagueSlug: string | null;
-};
 
 export type TierListSummary = {
   id: string;
@@ -46,8 +37,7 @@ export type TierListSummary = {
   name: string;
   description?: string;
   authorName?: string;
-  owner: TierListSummaryOwner;
-  tournament: TierListSummaryTournament | null;
+  editableBy: EditingLeague | null;
   format: string;
   ruleset: string;
   tags: string[];
@@ -60,6 +50,8 @@ export type TierListSummary = {
   useCount: number;
   copiedFrom?: { slug: string; name: string } | null;
   access: TierListAccess;
+  saved?: boolean;
+  usedBy?: TournamentLink[];
   topPokemon: { id: string; name: string }[];
   updatedAt?: string;
 };
@@ -71,7 +63,7 @@ export type TierListBrowseResult = {
   skip: number;
 };
 
-export type TierListScope = 'mine' | 'leagues' | 'public' | 'featured';
+export type TierListScope = 'mine' | 'leagues' | 'saved' | 'public' | 'featured';
 export type TierListSort = 'updated' | 'forks' | 'uses' | 'name';
 
 export type TierListBrowseQuery = {
@@ -143,7 +135,7 @@ export type SaveResult = {
   version: number;
   summary?: string;
   merged?: boolean;
-  orphanedRequirements?: { tournament: string; requirements: number }[];
+  orphanedRequirements?: number;
 };
 
 export type TierListExport = {
@@ -216,7 +208,6 @@ export class TierListService {
     tiers?: ClientTier[];
     banned?: ClientTierPokemon[];
     bannedMoves?: string[];
-    league?: string;
   }) {
     return this.apiService.post<{ id: string; slug: string; name: string }>(
       ROOTPATH,
@@ -224,7 +215,7 @@ export class TierListService {
     );
   }
 
-  fork(tierListSlug: string, payload: { name?: string; league?: string } = {}) {
+  fork(tierListSlug: string, payload: { name?: string } = {}) {
     return this.apiService.post<{
       id: string;
       slug: string;
@@ -233,10 +224,16 @@ export class TierListService {
     }>(`${ROOTPATH}/${tierListSlug}/fork`, payload);
   }
 
-  move(tierListSlug: string, league: string) {
-    return this.apiService.post<{ slug: string; league: string }>(
-      `${ROOTPATH}/${tierListSlug}/move`,
-      { league },
+  saveForLater(tierListSlug: string) {
+    return this.apiService.post<{ saved: boolean }>(
+      `${ROOTPATH}/${tierListSlug}/save`,
+      {},
+    );
+  }
+
+  unsave(tierListSlug: string) {
+    return this.apiService.delete<{ saved: boolean }>(
+      `${ROOTPATH}/${tierListSlug}/save`,
     );
   }
 
@@ -246,18 +243,17 @@ export class TierListService {
     );
   }
 
-  resolveTierListId(): Observable<string> {
-    const routed = this.tierListId();
-    if (routed) return of(routed);
-
-    if (!this.leagueZoneService.tournamentSlug()) {
+  private tournamentPath(): Observable<string> {
+    const leagueSlug = this.leagueZoneService.leagueSlug();
+    const tournamentSlug = this.leagueZoneService.tournamentSlug();
+    if (!leagueSlug || !tournamentSlug) {
       return throwError(() => new Error('No tier list selected'));
     }
 
     return this.leagueZoneService.getLeagueInfo().pipe(
       switchMap((info) =>
         info.tierListId
-          ? of(info.tierListId)
+          ? of(`leagues/${leagueSlug}/tournaments/${tournamentSlug}/tier-list`)
           : throwError(
               () => new Error('No tier list connected to this tournament'),
             ),
@@ -265,22 +261,25 @@ export class TierListService {
     );
   }
 
-  getTierList() {
-    return this.resolveTierListId().pipe(
-      switchMap((tierListId) =>
-        this.apiService.get<TierListView>(`${ROOTPATH}/${tierListId}`),
-      ),
+  private path(): Observable<string> {
+    const routed = this.tierListId();
+    return routed ? of(`${ROOTPATH}/${routed}`) : this.tournamentPath();
+  }
+
+  getTierList(): Observable<TierListView> {
+    return this.path().pipe(
+      switchMap((path) => this.apiService.get<TierListView>(path)),
+    );
+  }
+
+  getTournamentTierList(): Observable<TierListView> {
+    return this.tournamentPath().pipe(
+      switchMap((path) => this.apiService.get<TierListView>(path)),
     );
   }
 
   getTierListBySlug(slug: string) {
     return this.apiService.get<TierListView>(`${ROOTPATH}/${slug}`);
-  }
-
-  getTierListEditBySlug(slug: string) {
-    return this.apiService.get<TierListView>(`${ROOTPATH}/${slug}`, {
-      params: { edit: true },
-    });
   }
 
   getDraftedByPool(): Observable<DraftedPools> {
@@ -333,36 +332,37 @@ export class TierListService {
   }
 
   getSettings() {
-    return this.resolveTierListId().pipe(
-      switchMap((tierListId) =>
-        this.apiService.get<TierListSettings>(
-          `${ROOTPATH}/${tierListId}/settings`,
-        ),
+    return this.path().pipe(
+      switchMap((path) =>
+        this.apiService.get<TierListSettings>(`${path}/settings`),
       ),
     );
   }
 
   updateSettings(
-    settings: Partial<TierListSettings> & { unlocked?: boolean },
+    settings: Partial<TierListSettings> & {
+      unlocked?: boolean;
+      shared?: boolean;
+      editableBy?: string | null;
+    },
     slug?: string,
   ) {
-    const id$ = slug ? of(slug) : this.resolveTierListId();
-    return id$.pipe(
-      switchMap((tierListId) =>
-        this.apiService.patch<{ message: string; settings: TierListSettings }>(
-          `${ROOTPATH}/${tierListId}/settings`,
-          settings,
-        ),
+    const path$ = slug ? of(`${ROOTPATH}/${slug}`) : this.path();
+    return path$.pipe(
+      switchMap((path) =>
+        this.apiService.patch<{
+          message: string;
+          version: number;
+          settings: TierListSettings;
+        }>(`${path}/settings`, settings),
       ),
     );
   }
 
   getTierListEdit() {
-    return this.resolveTierListId().pipe(
-      switchMap((tierListId) =>
-        this.apiService.get<TierListView>(`${ROOTPATH}/${tierListId}`, {
-          params: { edit: true },
-        }),
+    return this.path().pipe(
+      switchMap((path) =>
+        this.apiService.get<TierListView>(path, { params: { edit: true } }),
       ),
     );
   }
@@ -373,16 +373,12 @@ export class TierListService {
       version?: number;
       kind?: 'edit' | 'import';
       unlocked?: boolean;
+      shared?: boolean;
     } = {},
-    slug?: string,
   ) {
-    const id$ = slug ? of(slug) : this.resolveTierListId();
-    return id$.pipe(
-      switchMap((tierListId) =>
-        this.apiService.patch<SaveResult>(`${ROOTPATH}/${tierListId}`, {
-          ...payload,
-          ...options,
-        }),
+    return this.path().pipe(
+      switchMap((path) =>
+        this.apiService.patch<SaveResult>(path, { ...payload, ...options }),
       ),
     );
   }
@@ -403,15 +399,19 @@ export class TierListService {
     );
   }
 
-  revert(slug: string, version: number, currentVersion: number, unlocked = false) {
+  revert(slug: string, version: number, currentVersion: number) {
     return this.apiService.post<SaveResult>(
       `${ROOTPATH}/${slug}/revisions/${version}/revert`,
-      { version: currentVersion, ...(unlocked && { unlocked }) },
+      { version: currentVersion },
     );
   }
 
-  compare(slug: string, against: { with?: string; rev?: number } = {}) {
+  compare(
+    slug: string,
+    against: { with?: string; rev?: number; at?: number } = {},
+  ) {
     const params: Record<string, string | number> = {};
+    if (against.at !== undefined) params['at'] = against.at;
     if (against.with) params['with'] = against.with;
     if (against.rev !== undefined) params['rev'] = against.rev;
     return this.apiService.get<{
@@ -421,12 +421,18 @@ export class TierListService {
     }>(`${ROOTPATH}/${slug}/compare`, { params });
   }
 
-  legality(slug: string) {
-    return this.apiService.get<TierListLegality>(`${ROOTPATH}/${slug}/legality`);
+  legality() {
+    return this.path().pipe(
+      switchMap((path) =>
+        this.apiService.get<TierListLegality>(`${path}/legality`),
+      ),
+    );
   }
 
-  exportJson(slug: string) {
-    return this.apiService.get<TierListExport>(`${ROOTPATH}/${slug}/export`);
+  exportJson() {
+    return this.path().pipe(
+      switchMap((path) => this.apiService.get<TierListExport>(`${path}/export`)),
+    );
   }
 
   setFeatured(slug: string, featured: boolean) {

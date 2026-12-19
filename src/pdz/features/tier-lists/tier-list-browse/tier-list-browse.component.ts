@@ -38,6 +38,7 @@ import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { TierListCardComponent } from '../tier-list-card/tier-list-card.component';
 import { TierListCopyService } from '../tier-list-owner/tier-list-copy.service';
+import { TierListSaveButtonComponent } from '../tier-list-save/tier-list-save-button.component';
 import {
   TierListBrowseResult,
   TierListService,
@@ -86,6 +87,7 @@ type Results = {
     SelectOptionComponent,
     SkeletonLayoutComponent,
     TierListCardComponent,
+    TierListSaveButtonComponent,
   ],
   templateUrl: './tier-list-browse.component.html',
   styleUrl: './tier-list-browse.component.scss',

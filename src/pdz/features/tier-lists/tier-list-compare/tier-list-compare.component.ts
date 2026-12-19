@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { of, switchMap } from 'rxjs';
+import { map, Observable, of, switchMap } from 'rxjs';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
@@ -120,13 +120,18 @@ export class TierListCompareComponent implements OnInit {
     const routed = this.route.snapshot.paramMap.get('tierListSlug');
     const rev = params.get('rev');
     const other = params.get('with') ?? undefined;
-    const slug$ = routed ? of(routed) : this.tierLists.resolveTierListId();
+    const list$: Observable<{ slug: string; at?: number }> = routed
+      ? of({ slug: routed })
+      : this.tierLists.getTournamentTierList().pipe(
+          map(({ meta }) => ({ slug: meta?.slug ?? '', at: meta?.version })),
+        );
 
-    slug$
+    list$
       .pipe(
-        switchMap((slug) => {
+        switchMap(({ slug, at }) => {
           this.slug.set(slug);
           return this.tierLists.compare(slug, {
+            at,
             with: other,
             rev: rev !== null ? Number(rev) : undefined,
           });

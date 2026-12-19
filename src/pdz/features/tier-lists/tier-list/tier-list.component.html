@@ -20,7 +20,19 @@
         </div>
       }
       <div pdz-page-header-actions class="header-actions">
-        @if (canEdit() && (!inTournament || isOrganizer())) {
+        @if (needsCopy()) {
+          <button
+            pdz-button
+            variant="outlined"
+            color="neutral"
+            icon="call_split"
+            [loading]="forking()"
+            (click)="copyForTournament()"
+          >
+            {{ phone() ? 'Copy' : 'Make a Copy to Edit' }}
+          </button>
+        }
+        @if (canEdit()) {
           @if (phone()) {
             <a
               pdz-button
@@ -42,6 +54,9 @@
             Share
           </button>
         }
+        @if (canSave() && !phone()) {
+          <pdz-tier-list-save-button labelled [list]="meta()!" />
+        }
         @if (!inTournament && isAuthenticated() && meta() && !phone()) {
           <button pdz-button variant="tonal" icon="call_split" [loading]="forking()" (click)="fork()">
             Make a Copy
@@ -62,13 +77,27 @@
           @if (phone() && canShare()) {
             <button pdz-menu-item icon="share" (click)="share()">Share</button>
           }
+          @if (phone() && canSave()) {
+            <button
+              pdz-menu-item
+              [icon]="saves.isSaved(meta()!) ? 'bookmark' : 'bookmark_add'"
+              (click)="saves.toggle(meta()!)"
+            >
+              {{ saves.isSaved(meta()!) ? 'Remove From Saved' : 'Save' }}
+            </button>
+          }
           @if (phone() && !inTournament && isAuthenticated() && meta()) {
             <button pdz-menu-item icon="call_split" (click)="fork()">Make a Copy</button>
           }
           <button pdz-menu-item icon="table_view" (click)="exportCsv()">Export CSV</button>
           <button pdz-menu-item icon="data_object" [disabled]="!meta()" (click)="exportJson()">Export JSON</button>
           <button pdz-menu-item icon="image" (click)="exportImage()">Export Image</button>
-          @if (meta()) {
+          @if (canSeeList()) {
+            @if (inTournament) {
+              <a pdz-menu-item icon="format_list_numbered" [routerLink]="links().list">
+                Open the Original List
+              </a>
+            }
             <a pdz-menu-item icon="history" [routerLink]="links().history">History</a>
             @if (meta()!.copiedFrom?.slug) {
               <a pdz-menu-item icon="compare_arrows" [routerLink]="links().compare">
@@ -140,10 +169,19 @@
         {{ info.visibility === 'private' ? 'Private' : info.visibility === 'unlisted' ? 'Unlisted' : 'Public' }}
       </pdz-chip>
     }
-    @if (info.owner.kind === 'league' && !info.tournament) {
-      <a class="header-lineage" [routerLink]="['/', leagueZonePath, info.owner.slug]">
+    @if (info.editableBy; as league) {
+      <a class="header-lineage" [routerLink]="['/', leagueZonePath, league.slug]">
         <pdz-icon name="groups" [size]="14" aria-hidden="true" />
-        Owned by {{ info.owner.name }}
+        {{ league.name }}'s organizers can edit
+      </a>
+    }
+    @for (tournament of info.usedBy.slice(0, 3); track tournament.tournamentSlug) {
+      <a
+        class="header-lineage"
+        [routerLink]="['/', leagueZonePath, tournament.leagueSlug, 'tournaments', tournament.tournamentSlug]"
+      >
+        <pdz-icon name="emoji_events" [size]="14" aria-hidden="true" />
+        Used in {{ tournament.name }}
       </a>
     }
     @if (info.copiedFrom; as source) {

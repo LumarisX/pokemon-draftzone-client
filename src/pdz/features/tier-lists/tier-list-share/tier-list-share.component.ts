@@ -1,30 +1,47 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { catchError, map, of } from 'rxjs';
 import { TIER_LIST_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
+import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { DIALOG_DATA, DialogRef } from '@pdz/shared/dialogs/dialog/dialog.service';
+import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
+import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { ChoiceCardComponent } from '@pdz/shared/inputs/choice-cards/choice-card.component';
 import { ChoiceCardsComponent } from '@pdz/shared/inputs/choice-cards/choice-cards.component';
-import { TierListVisibility } from '../tier-list.model';
+import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
+import { EditingLeague, TierListVisibility } from '../tier-list.model';
 import { TierListService } from '../tier-list.service';
 
 export type ShareDialogData = {
   slug: string;
   visibility: TierListVisibility;
-  leagueName: string | null;
+  editableBy: EditingLeague | null;
 };
 
 export type ShareDialogResult = {
   visibility: TierListVisibility;
+  editableBy: EditingLeague | null;
 };
+
+export const ONLY_YOU: string = '~you';
 
 @Component({
   selector: 'pdz-tier-list-share',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonComponent, ChoiceCardComponent, ChoiceCardsComponent],
+  imports: [
+    FormsModule,
+    ButtonComponent,
+    ChoiceCardComponent,
+    ChoiceCardsComponent,
+    FieldComponent,
+    SelectComponent,
+    SelectOptionComponent,
+  ],
   templateUrl: './tier-list-share.component.html',
   styleUrl: './tier-list-share.component.scss',
 })
@@ -35,27 +52,75 @@ export class TierListShareComponent {
   private readonly toasts = inject(ToastService);
   private readonly clipboard = inject(Clipboard);
 
+  protected readonly onlyYou = ONLY_YOU;
   protected readonly visibility = signal<TierListVisibility>(this.data.visibility);
-  protected readonly savedVisibility = signal<TierListVisibility>(this.data.visibility);
+  protected readonly editors = signal<string>(this.data.editableBy?.slug ?? ONLY_YOU);
   protected readonly saving = signal(false);
+
+  private readonly runLeagues = toSignal(
+    inject(LeagueZoneService)
+      .getOwnedLeagues()
+      .pipe(
+        map(({ leagues }) =>
+          leagues
+            .filter((league) => !!league.role)
+            .map(({ name, leagueSlug }): EditingLeague => ({ slug: leagueSlug, name })),
+        ),
+        catchError(() => of<EditingLeague[]>([])),
+      ),
+    { initialValue: [] as EditingLeague[] },
+  );
+
+  protected readonly leagues = computed<EditingLeague[]>(() => {
+    const current = this.data.editableBy;
+    const leagues = this.runLeagues();
+    return !current || leagues.some((league) => league.slug === current.slug)
+      ? leagues
+      : [current, ...leagues];
+  });
+  private readonly editableBy = computed(
+    () => this.leagues().find((league) => league.slug === this.editors()) ?? null,
+  );
+  protected readonly privateHint = computed(() => {
+    const league = this.editableBy();
+    return league ? `Only you and ${league.name}'s organizers.` : 'Only you.';
+  });
 
   protected readonly listLink = `${location.origin}/${TIER_LIST_PATH}/${this.data.slug}`;
 
-  protected readonly dirty = computed(() => this.visibility() !== this.savedVisibility());
+  private readonly visibilityChanged = computed(
+    () => this.visibility() !== this.data.visibility,
+  );
+  private readonly editorsChanged = computed(
+    () => this.editors() !== (this.data.editableBy?.slug ?? ONLY_YOU),
+  );
+  protected readonly dirty = computed(
+    () => this.visibilityChanged() || this.editorsChanged(),
+  );
 
-  protected saveVisibility(): void {
+  protected save(): void {
     if (this.saving()) return;
     this.saving.set(true);
-    this.tierLists.updateSettings({ visibility: this.visibility() }, this.data.slug).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.ref.close({ visibility: this.visibility() });
-      },
-      error: (err) => {
-        this.saving.set(false);
-        this.toasts.error(apiErrorMessage(err, 'Could not save who can see it.'));
-      },
-    });
+    const visibility = this.visibility();
+    const editableBy = this.editableBy();
+    this.tierLists
+      .updateSettings(
+        {
+          ...(this.visibilityChanged() && { visibility }),
+          ...(this.editorsChanged() && { editableBy: editableBy?.slug ?? null }),
+        },
+        this.data.slug,
+      )
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.ref.close({ visibility, editableBy });
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.toasts.error(apiErrorMessage(err, 'Could not save the sharing settings.'));
+        },
+      });
   }
 
   protected copyLink(): void {

@@ -2,7 +2,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   DestroyRef,
   inject,
   OnInit,
@@ -28,17 +27,11 @@ import {
   StartTournamentDialogComponent,
 } from '../start-tournament-dialog/start-tournament-dialog.component';
 import { TierListCardComponent } from '../tier-list-card/tier-list-card.component';
-import {
-  MoveTierListData,
-  MoveTierListDialogComponent,
-} from '../tier-list-owner/move-tier-list-dialog.component';
 import { TierListCopyService } from '../tier-list-owner/tier-list-copy.service';
-import { OwnerLeague, TierListOwnersService } from '../tier-list-owner/tier-list-owners.service';
+import { TierListSaveService } from '../tier-list-save/tier-list-save.service';
 import { TierListService, TierListSummary } from '../tier-list.service';
 
 const LIMIT = 50;
-
-type LeagueGroup = { slug: string; name: string; lists: TierListSummary[] };
 
 @Component({
   selector: 'pdz-tier-list-mine',
@@ -61,8 +54,8 @@ type LeagueGroup = { slug: string; name: string; lists: TierListSummary[] };
 })
 export class TierListMineComponent implements OnInit {
   private readonly tierListService = inject(TierListService);
-  private readonly owners = inject(TierListOwnersService);
   private readonly copier = inject(TierListCopyService);
+  protected readonly saves = inject(TierListSaveService);
   private readonly toasts = inject(ToastService);
   private readonly dialogs = inject(DialogService);
   private readonly router = inject(Router);
@@ -71,27 +64,10 @@ export class TierListMineComponent implements OnInit {
   protected readonly path = TIER_LIST_PATH;
   protected readonly findLink = ['/', TIER_LIST_PATH, FIND_PATH];
   protected readonly mine = signal<TierListSummary[] | null>(null);
-  protected readonly leagueLists = signal<TierListSummary[]>([]);
-  protected readonly leagues = signal<OwnerLeague[]>([]);
+  protected readonly shared = signal<TierListSummary[]>([]);
+  protected readonly saved = signal<TierListSummary[]>([]);
   protected readonly failed = signal(false);
   protected readonly busy = signal<string | null>(null);
-
-  protected readonly groups = computed<LeagueGroup[]>(() => {
-    const groups = new Map<string, LeagueGroup>();
-    for (const league of this.leagues())
-      groups.set(league.leagueSlug, { slug: league.leagueSlug, name: league.name, lists: [] });
-    for (const list of this.leagueLists()) {
-      if (list.owner.kind !== 'league' || !list.owner.slug) continue;
-      const group = groups.get(list.owner.slug) ?? {
-        slug: list.owner.slug,
-        name: list.owner.name ?? 'League',
-        lists: [],
-      };
-      group.lists.push(list);
-      groups.set(list.owner.slug, group);
-    }
-    return [...groups.values()].filter((group) => group.lists.length);
-  });
 
   ngOnInit(): void {
     this.load();
@@ -100,17 +76,18 @@ export class TierListMineComponent implements OnInit {
   protected load(): void {
     this.failed.set(false);
     this.mine.set(null);
-    this.leagueLists.set([]);
+    this.shared.set([]);
+    this.saved.set([]);
     forkJoin({
       mine: this.tierListService.browse({ scope: 'mine', limit: LIMIT }),
-      leagueLists: this.tierListService.browse({ scope: 'leagues', limit: LIMIT }),
-      leagues: this.owners.leagues(),
+      shared: this.tierListService.browse({ scope: 'leagues', limit: LIMIT }),
+      saved: this.tierListService.browse({ scope: 'saved', limit: LIMIT }),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ mine, leagueLists, leagues }) => {
-          this.leagues.set(leagues);
-          this.leagueLists.set(leagueLists.tierLists);
+        next: ({ mine, shared, saved }) => {
+          this.shared.set(shared.tierLists);
+          this.saved.set(saved.tierLists);
           this.mine.set(mine.tierLists);
         },
         error: () => this.failed.set(true),
@@ -122,19 +99,6 @@ export class TierListMineComponent implements OnInit {
     const copied = await this.copier.copy(list);
     this.busy.set(null);
     if (copied) this.router.navigate(['/', TIER_LIST_PATH, copied.slug, 'edit']);
-  }
-
-  protected async moveToLeague(list: TierListSummary): Promise<void> {
-    const moved = await this.dialogs.open<MoveTierListDialogComponent, string, MoveTierListData>(
-      MoveTierListDialogComponent,
-      {
-        heading: 'Move to League',
-        subheading: list.name,
-        size: 'sm',
-        data: { slug: list.slug, leagues: this.leagues() },
-      },
-    ).closed;
-    if (moved) this.load();
   }
 
   protected startTournament(list: TierListSummary): void {
@@ -149,10 +113,15 @@ export class TierListMineComponent implements OnInit {
     );
   }
 
+  protected async unsave(list: TierListSummary): Promise<void> {
+    if (!(await this.saves.toggle(list))) return;
+    this.saved.update((lists) => lists.filter((entry) => entry.id !== list.id));
+  }
+
   protected async remove(list: TierListSummary): Promise<void> {
     const confirmed = await this.dialogs.confirm(`Delete ${list.name}?`, {
       message:
-        "This can't be undone. Tournaments that started from it keep their own copies.",
+        "This can't be undone. Tournaments using it keep the version they have.",
       confirmLabel: 'Delete',
       confirmColor: 'danger',
     });
@@ -161,9 +130,9 @@ export class TierListMineComponent implements OnInit {
     this.tierListService.remove(list.slug).subscribe({
       next: () => {
         this.busy.set(null);
-        const keep = (lists: TierListSummary[]) => lists.filter((entry) => entry.id !== list.id);
-        this.mine.update((lists) => (lists ? keep(lists) : null));
-        this.leagueLists.update(keep);
+        this.mine.update(
+          (lists) => lists?.filter((entry) => entry.id !== list.id) ?? null,
+        );
       },
       error: (err) => {
         this.busy.set(null);

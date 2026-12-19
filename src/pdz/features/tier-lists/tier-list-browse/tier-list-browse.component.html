@@ -201,5 +201,8 @@
     >
       Start a Tournament
     </button>
+    @if (list.access === 'view') {
+      <pdz-tier-list-save-button [list]="list" [name]="list.name" />
+    }
   }
 </ng-template>

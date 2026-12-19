@@ -10,10 +10,25 @@
 } @else if (preview(); as result) {
   <div class="swap">
     <p class="swap__intro">
-      The tournament gets its own copy of {{ result.incoming.name }}
-      ({{ result.incoming.format }} · {{ result.incoming.ruleset }}). Later edits to the original
-      won't change it, but you can pull them in when you choose.
+      @if (sameList(result)) {
+        {{ result.incoming.name }} goes from version {{ result.current!.version }} to version
+        {{ result.incoming.version }}.
+      } @else {
+        The tournament uses version {{ result.incoming.version }} of {{ result.incoming.name }}
+        ({{ result.incoming.format }} · {{ result.incoming.ruleset }}) until you update it.
+      }
     </p>
+
+    @if (result.canShareEditing && !sameList(result)) {
+      <label pdz-check label="Let this league's organizers edit the list">
+        <input
+          pdz-checkbox
+          type="checkbox"
+          [ngModel]="organizersCanEdit()"
+          (ngModelChange)="organizersCanEdit.set($event)"
+        />
+      </label>
+    }
 
     @if (result.legality.notInRuleset.length) {
       <p class="swap__warning" role="note">
@@ -26,11 +41,11 @@
       <section class="swap__group">
         <h3 class="swap__label">Tier Requirements</h3>
         @if (keptRequirements(result)) {
-          <p class="swap__text">Kept, by matching tier name: {{ keptRequirements(result) }}.</p>
+          <p class="swap__text">Kept: {{ keptRequirements(result) }}.</p>
         }
         @if (clearedRequirements(result)) {
           <p class="swap__text swap__text--warning">
-            Dropped, no tier with that name: {{ clearedRequirements(result) }}.
+            Dropped, because no tier matches: {{ clearedRequirements(result) }}.
           </p>
         }
       </section>
@@ -74,7 +89,7 @@
           [ngModel]="reason()"
           (ngModelChange)="reason.set($event)"
         ></textarea>
-        <span pdz-hint>Coaches see the swap, and this note, in the tournament log.</span>
+        <span pdz-hint>Coaches see this change and your note in the tournament log.</span>
       </label>
     }
   </div>
@@ -83,8 +98,8 @@
     <button pdz-button variant="outlined" color="neutral" [disabled]="saving()" (click)="ref.close()">
       Cancel
     </button>
-    <button pdz-button [loading]="saving()" (click)="confirm()">
-      {{ data.replacing ? 'Replace Tier List' : 'Use This List' }}
+    <button pdz-button [loading]="saving()" (click)="confirm(result)">
+      {{ submitLabel(result) }}
     </button>
   </div>
 } @else {

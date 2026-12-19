@@ -18,12 +18,14 @@ export type SwapPreview = {
   incoming: {
     slug: string;
     name: string;
+    version: number;
     authorName: string | null;
     format: string;
     ruleset: string;
     tierCount: number;
   };
-  current: { slug: string; name: string } | null;
+  current: { slug: string; name: string; version: number } | null;
+  canShareEditing: boolean;
   changes: TierListChange[];
   legality: TierListLegality;
   requirements: RequirementPlan[];
@@ -31,26 +33,7 @@ export type SwapPreview = {
   affectedPicks: AffectedPick[];
 };
 
-export type MergeConflict = {
-  pokemonId: string;
-  name: string;
-  source: { name: string; tierId?: string; banned?: boolean } | null;
-  current: { name: string; tierId?: string; banned?: boolean } | null;
-};
-
-export type SourceStatus = {
-  source: {
-    slug: string;
-    name: string;
-    authorName: string | null;
-    version: number;
-  } | null;
-  copiedFromVersion?: number | null;
-  hasBase?: boolean;
-  behind?: boolean;
-  changes?: TierListChange[];
-  conflicts?: MergeConflict[];
-};
+export type UsedTierList = { slug: string; name: string; version: number };
 
 @Injectable({ providedIn: 'root' })
 export class TournamentTierListService {
@@ -68,44 +51,28 @@ export class TournamentTierListService {
     ].join('/');
   }
 
-  preview(from: string) {
-    return this.api.get<SwapPreview>(this.path('preview'), { params: { from } });
+  preview(from: string, version?: number) {
+    return this.api.get<SwapPreview>(this.path('preview'), {
+      params: { from, ...(version !== undefined && { version }) },
+    });
   }
 
   attach(body: {
     tierListSlug?: string;
+    version?: number;
+    organizersCanEdit?: boolean;
     blank?: { name: string; format: string; ruleset: string };
     reason?: string;
     unlocked?: boolean;
   }) {
-    return this.api.post<{
-      slug: string;
-      name: string;
-      message: string;
-      requirements: RequirementPlan[];
-    }>(this.path('attach'), body);
+    return this.api.post<
+      UsedTierList & { message: string; requirements: RequirementPlan[] }
+    >(this.path('attach'), body);
   }
 
-  source() {
-    return this.api.get<SourceStatus>(this.path('source'));
-  }
-
-  pull(body: {
-    version: number;
-    resolutions?: Record<string, 'source' | 'current'>;
-    reason?: string;
-    unlocked?: boolean;
-  }) {
-    return this.api.post<{ message: string; version: number; summary: string }>(
-      this.path('pull'),
-      body,
-    );
-  }
-
-  saveAsPreset(name: string, league?: string) {
-    return this.api.post<{ slug: string; name: string }>(this.path('save-as-preset'), {
-      name,
-      ...(league && { league }),
+  copy(version?: number) {
+    return this.api.post<UsedTierList>(this.path('copy'), {
+      ...(version !== undefined && { version }),
     });
   }
 }

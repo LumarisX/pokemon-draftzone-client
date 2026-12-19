@@ -52,7 +52,7 @@ import {
   of,
   switchMap,
 } from 'rxjs';
-import { PlannerContext, reservedTiers } from './planner-context';
+import { PlannerContext, PlannerTournament, reservedTiers } from './planner-context';
 import { TournamentPlannerService } from './tournament-planner.service';
 import { DraftPokemon } from '../drafts/draft.model';
 import {
@@ -109,7 +109,7 @@ type DetailsRequest = {
   team: string[];
   format: string;
   ruleset: string;
-  tierList: string | null;
+  tournament: PlannerTournament | null;
 };
 
 const FREE_STORAGE_KEY = 'plannerData';
@@ -273,7 +273,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
                 request.team,
                 request.format,
                 request.ruleset,
-                request.tierList,
+                request.tournament,
               )
               .pipe(
                 map((planner) => ({ planner })),
@@ -645,7 +645,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
             team,
             format: this.draftFormGroup.controls.format.value,
             ruleset: this.draftFormGroup.controls.ruleset.value,
-            tierList: this.context()?.tierListId ?? null,
+            tournament: this.context()?.tournament ?? null,
           }
         : null,
     );

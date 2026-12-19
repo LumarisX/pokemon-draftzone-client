@@ -755,6 +755,7 @@ export namespace League {
     copyFrom?: string;
     tierListFrom?: string | null;
     tierListSlug?: string;
+    organizersCanEditTierList?: boolean;
   };
 
   export type CoachProfile = {

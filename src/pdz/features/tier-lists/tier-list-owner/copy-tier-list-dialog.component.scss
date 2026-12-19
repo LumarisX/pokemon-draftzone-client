@@ -1,7 +1,0 @@
-@use "pdz-theming" as pdz;
-
-.copy {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.layout(stack);
-}

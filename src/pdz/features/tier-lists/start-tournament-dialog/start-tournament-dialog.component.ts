@@ -31,8 +31,7 @@ type LeagueChoice = { name: string; leagueSlug: string; logo?: string };
       />
     } @else if (leagues.length) {
       <p class="start__intro">
-        The new tournament gets its own copy of {{ data.name }}, so later edits to this
-        list won't change it.
+        The tournament keeps today's version of {{ data.name }} until you update it.
       </p>
       <ul class="start__list">
         @for (league of leagues; track league.leagueSlug) {

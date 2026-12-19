@@ -9,6 +9,7 @@ import {
 } from '@pdz/features/drafts/matchup-overview/matchup-interface';
 import { DraftPokemon } from '../drafts/draft.model';
 import { Type } from '@pdz/shared/data';
+import { PlannerTournament } from './planner-context';
 
 export type Planner = {
   summary: Summary;
@@ -41,9 +42,9 @@ export class PlannerService {
     team: string[],
     format: string,
     ruleset: string,
-    tierList: string | null,
+    tournament: PlannerTournament | null,
   ): Observable<Planner> {
-    const cacheKey = JSON.stringify([format, ruleset, tierList, team]);
+    const cacheKey = JSON.stringify([format, ruleset, tournament, team]);
     const cachedData = this.cache.find((item) => item && item.key === cacheKey);
     if (cachedData) {
       return of(cachedData.data);
@@ -54,7 +55,7 @@ export class PlannerService {
             team: team.join(','),
             format: format,
             ruleset: ruleset,
-            ...(tierList && { tierList }),
+            ...tournament,
           },
         })
         .pipe(

@@ -59,10 +59,9 @@ export class TournamentPlannerService {
   load(): Observable<PlannerContext | null> {
     return this.league.getLeagueInfo().pipe(
       switchMap((info) => {
-        const tierListId = info.tierListId;
-        if (!tierListId) return of(null);
+        if (!info.tierListId) return of(null);
         return forkJoin({
-          view: this.tierLists.getTierListBySlug(tierListId).pipe(
+          view: this.tierLists.getTournamentTierList().pipe(
             catchError((error) =>
               toApiError(error)?.status === 404
                 ? of(null)
@@ -81,7 +80,6 @@ export class TournamentPlannerService {
               map((rules) =>
                 this.build(
                   info,
-                  tierListId,
                   view.tierList,
                   view.draftCount,
                   group,
@@ -131,7 +129,6 @@ export class TournamentPlannerService {
 
   private build(
     info: League.LeagueInfo,
-    tierListId: string,
     tierList: LeagueTier[],
     listDraftCount: { min: number; max: number } | undefined,
     group: PoolGroup | null,
@@ -216,8 +213,11 @@ export class TournamentPlannerService {
       options$: new BehaviorSubject<DraftPokemon[]>(options),
       roster,
       tierRequirements: rules.tierRequirements,
-      tierListId,
-      tierListLink: tierListBase(this.league, tierListId),
+      tournament: {
+        league: this.league.leagueSlug()!,
+        tournament: this.league.tournamentSlug()!,
+      },
+      tierListLink: tierListBase(this.league, info.tierListId),
     };
   }
 }

@@ -88,9 +88,10 @@ export class TournamentCreateComponent implements OnInit {
   protected readonly pickedHint = computed(() => {
     const picked = this.pickedList();
     return picked
-      ? `The tournament gets its own copy of ${picked.name}. Later edits to it won't change the tournament's.`
+      ? "The tournament keeps today's version until you update it."
       : '';
   });
+  protected readonly organizersCanEdit = signal(false);
 
   protected async pickList(): Promise<void> {
     const picked = await this.dialogs.open<
@@ -100,9 +101,11 @@ export class TournamentCreateComponent implements OnInit {
     >(TierListPickerComponent, {
       heading: 'Choose a Tier List',
       size: 'md',
-      data: { intro: 'The tournament gets its own copy, so you can change it freely.' },
+      data: { intro: 'The tournament keeps the version you pick until you update it.' },
     }).closed;
-    if (picked) this.pickedList.set(picked);
+    if (!picked) return;
+    this.organizersCanEdit.set(false);
+    this.pickedList.set(picked);
   }
 
   protected clearPicked(): void {
@@ -118,6 +121,7 @@ export class TournamentCreateComponent implements OnInit {
           format: view.format ?? '',
           ruleset: view.ruleset ?? '',
           authorName: view.meta?.authorName ?? undefined,
+          canShareEditing: view.meta?.access === 'manage' && !view.meta.editableBy,
         }),
       error: () => this.toast.error("That tier list couldn't be loaded. Pick one below."),
     });
@@ -141,7 +145,7 @@ export class TournamentCreateComponent implements OnInit {
   protected readonly tierListHint = computed(() => {
     const source = this.tierListSource();
     return source
-      ? `A branch of ${source.name}'s list. Edits to it won't change ${source.name}.`
+      ? `The same list and version ${source.name} uses.`
       : "Build or attach one later from the tournament's settings.";
   });
 
@@ -183,6 +187,7 @@ export class TournamentCreateComponent implements OnInit {
     if (!this.canSubmit()) return;
     this.saving.set(true);
 
+    const picked = this.pickedList();
     const copyFrom = this.copySettings()
       ? this.copySource()?.tournamentSlug
       : undefined;
@@ -190,9 +195,11 @@ export class TournamentCreateComponent implements OnInit {
     this.leagueService
       .createTournament(this.leagueSlug, {
         name: this.name().trim(),
-        ...(this.pickedList()
-          ? { tierListSlug: this.pickedList()!.slug, tierListFrom: null }
+        ...(picked
+          ? { tierListSlug: picked.slug, tierListFrom: null }
           : { tierListFrom: this.tierListFrom() || null }),
+        ...(picked?.canShareEditing &&
+          this.organizersCanEdit() && { organizersCanEditTierList: true }),
         ...(copyFrom ? { copyFrom } : {}),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))

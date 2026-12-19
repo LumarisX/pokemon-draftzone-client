@@ -41,14 +41,20 @@ export type LeagueTier = {
 export type TierListVisibility = 'private' | 'unlisted' | 'public';
 export type TierListAccess = 'manage' | 'edit' | 'view' | 'none';
 
-export type TierListMetaOwner =
-  | { kind: 'user' }
-  | { kind: 'league'; slug: string; name: string };
+export type EditingLeague = { slug: string; name: string };
+
+export type TournamentLink = {
+  name: string;
+  leagueSlug: string;
+  tournamentSlug: string;
+};
 
 export type TierListMeta = {
   slug: string;
   authorName: string | null;
-  owner: TierListMetaOwner;
+  editableBy: EditingLeague | null;
+  usedBy: TournamentLink[];
+  saved?: boolean;
   visibility: TierListVisibility;
   tags: string[];
   featured: boolean;
@@ -58,21 +64,28 @@ export type TierListMeta = {
   useCount: number;
   updatedAt: string | null;
   access: TierListAccess;
-  retired: boolean;
   locked: boolean;
   copiedFrom: {
     slug: string | null;
     name: string | null;
     authorName: string | null;
-    behind: boolean;
   } | null;
   tournament: {
     name: string;
     leagueSlug: string;
     tournamentSlug: string;
-    current: boolean;
+    completed: boolean;
+    latestVersion: number | null;
+    behind: boolean;
+    shared: TierListSharing | null;
   } | null;
 };
+
+export type TierListSharing = 'public' | 'tournaments';
+
+export function canEditTierList(access: TierListAccess | undefined): boolean {
+  return access === 'edit' || access === 'manage';
+}
 
 export type TierListSettings = {
   name: string;
@@ -81,7 +94,6 @@ export type TierListSettings = {
   tags: string[];
   format: string;
   ruleset: string;
-  isTournamentCopy: boolean;
   access?: TierListAccess;
 };
 
@@ -109,13 +121,14 @@ export type TierListChange =
       field: 'moves' | 'abilities';
       added: string[];
       removed: string[];
-    };
+    }
+  | { kind: 'rules'; field: 'format' | 'ruleset'; from: string; to: string };
 
 export type TierListRevision = {
   version: number;
   at: string;
   actorName: string | null;
-  kind: 'create' | 'edit' | 'import' | 'revert' | 'pull' | 'fork' | 'copy';
+  kind: 'create' | 'edit' | 'import' | 'revert' | 'fork' | 'copy';
   summary: string;
   changeCount?: number;
   restoredFrom?: number;

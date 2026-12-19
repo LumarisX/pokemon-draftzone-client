@@ -35,6 +35,23 @@
   }
 }
 
+.behind {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(sm);
+  padding: pdz.space(sm) pdz.space(md);
+  border-radius: pdz.shape(corner-md);
+  background: pdz.color(state-hover);
+
+  &__text {
+    @include pdz.text(body-sm);
+    flex: 1 1 12rem;
+    margin: 0;
+  }
+}
+
 .touch-bar {
   display: flex;
   flex: none;

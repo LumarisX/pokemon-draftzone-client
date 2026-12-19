@@ -7,14 +7,9 @@
           {{ tierList().format }} · {{ tierList().ruleset }} ·
           {{ tierList().pokemonCount }} Pokémon
         </span>
-        @if (source(); as from) {
+        @if (meta(); as list) {
           <span class="tlp__meta">
-            <pdz-icon name="call_split" [size]="14" aria-hidden="true" />
-            @if (from.name) {
-              Copied from {{ from.name }}{{ from.authorName ? ' by ' + from.authorName : '' }}
-            } @else {
-              Copied from a list you can't see
-            }
+            Version {{ list.version }}{{ list.authorName ? ' · by ' + list.authorName : '' }}
           </span>
         }
       </div>
@@ -31,16 +26,30 @@
         >
           Replace
         </button>
-        <a
-          pdz-button
-          size="sm"
-          variant="outlined"
-          color="neutral"
-          [routerLink]="links().edit"
-        >
-          Edit Costs
-          <pdz-icon name="arrow_forward" [size]="16" aria-hidden="true" />
-        </a>
+        @if (canEdit()) {
+          <a
+            pdz-button
+            size="sm"
+            variant="outlined"
+            color="neutral"
+            [routerLink]="links().edit"
+          >
+            Edit Costs
+            <pdz-icon name="arrow_forward" [size]="16" aria-hidden="true" />
+          </a>
+        } @else if (!completed()) {
+          <button
+            pdz-button
+            type="button"
+            size="sm"
+            variant="outlined"
+            color="neutral"
+            icon="call_split"
+            (click)="makeCopy()"
+          >
+            Make a Copy to Edit
+          </button>
+        }
         <pdz-menu aria-label="More for the tier list">
           <button
             pdz-button
@@ -52,33 +61,34 @@
             iconOnly
             icon="more_vert"
             aria-label="More for the tier list"
-            [loading]="saving()"
           ></button>
-          <a pdz-menu-item icon="upload_file" [routerLink]="links().import">Import a Sheet</a>
-          <a pdz-menu-item icon="history" [routerLink]="links().history">History</a>
+          @if (canEdit()) {
+            <a pdz-menu-item icon="upload_file" [routerLink]="links().import">Import a Sheet</a>
+            <button pdz-menu-item icon="call_split" (click)="makeCopy()">
+              Make a Copy for This Tournament
+            </button>
+          }
+          @if (canSeeHistory()) {
+            <a pdz-menu-item icon="history" [routerLink]="links().history">History</a>
+          }
           <a pdz-menu-item icon="receipt_long" [routerLink]="links().log">Tournament Log</a>
-          <button pdz-menu-item icon="bookmark_add" (click)="saveToLibrary()">
-            Save to Library
-          </button>
         </pdz-menu>
       </div>
     </div>
 
-    @if (behind()) {
+    @if (newerVersion(); as version) {
       <div class="tlp__source" role="note">
         <pdz-icon name="update" [size]="20" aria-hidden="true" />
-        <p class="tlp__source-text">
-          {{ source()!.name }} changed since this tournament copied it.
-        </p>
+        <p class="tlp__source-text">Version {{ version }} of this list is out.</p>
         <button
           pdz-button
           type="button"
           size="sm"
           variant="tonal"
           [disabled]="disabled()"
-          (click)="pull()"
+          (click)="update(version)"
         >
-          Review Changes
+          Review Update
         </button>
       </div>
     }

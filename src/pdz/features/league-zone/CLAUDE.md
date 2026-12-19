@@ -87,7 +87,7 @@ Results, Trades, Reports, Settings.
 - A completed tournament keeps one editable setting: Visibility (`nodeLocked`,
   `VISIBILITY_NODE_ID`). Its save sends only `visibility` (+ `reason`). Final Results offers
   Make Public (default) or Keep Private for a private tournament, sent with `complete`.
-- Organizers swap, start or pull a tournament's tier list from the settings Tier List
+- Organizers swap, start, update or copy a tournament's tier list from the settings Tier List
   panel, never by editing `tierListId`.
 - Deleting (2026-12-13) is owner-only and hard: a tournament until any pool starts
   drafting (`delete-tournament` in the server's `PHASE_RULES`), a league only while every
@@ -138,8 +138,8 @@ one row card each (sign-ups open first, newest first), sharing `pdz-league-card-
 and **Past Seasons**, one card of rows, newest first, with the stored champion. A
 tournament in `setup` isn't announced (`isAnnounced` in the server's `league-directory.ts`):
 only organizers see it, with a lock "Private" chip by the name (the Log's restricted
-look; status reads "Setup"), and it stays off Find, public
-tier lists and other people's Leagues home. Its direct URL is refused too: the server's
+look; status reads "Setup"), and it stays off Find, a tier
+list's "Used in" links and other people's Leagues home. Its direct URL is refused too: the server's
 `TournamentSetupGuard` answers every `leagues/:l/tournaments/:t/...` route with
 `TRN-006` unless the caller is the owner or an organizer.
 
@@ -155,7 +155,7 @@ when signed in, Find otherwise. Listing is per tournament (2026-12-14): Advertis
 League in its Settings, which can only be turned on while the tournament is Public with open
 sign-ups and stays on through the season. A league appears only while one of its tournaments is
 advertised and live (announced, and sign-ups not `closed` or approved teams; `isListed` in the
-server's `league-directory.ts`, the same rule as public tier lists). There is no league-level
+server's `league-directory.ts`). There is no league-level
 listing any more. Off-site ads (Open
 Leagues, `/league-list`) are retired and redirect to Find. Find is a `hub` page of rows: one `pdz-league-card` (`league-card/`, shared with
 the Leagues home) per league that opens the league page, its running

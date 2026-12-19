@@ -8,8 +8,9 @@ export const LOG_REASON_MAX = 300;
 export type TournamentLogType =
   | 'tier-list.attached'
   | 'tier-list.swapped'
+  | 'tier-list.updated'
+  | 'tier-list.copied'
   | 'tier-list.edited'
-  | 'tier-list.pulled'
   | 'tier-list.reverted'
   | 'settings.unlocked'
   | 'settings.changed'

@@ -55,6 +55,19 @@
     />
   }
 
+  @if (behind(); as tournament) {
+    <div class="behind" role="note">
+      <pdz-icon name="update" [size]="20" aria-hidden="true" />
+      <p class="behind__text">
+        {{ tournament.name }} uses version {{ meta()!.version }}. Version
+        {{ tournament.latestVersion }} is out.
+      </p>
+      <button pdz-button type="button" size="sm" variant="tonal" (click)="updateToLatest()">
+        Review Update
+      </button>
+    </div>
+  }
+
   @if (touch()) {
     <div class="touch-bar">
       <div class="toolbar__search">

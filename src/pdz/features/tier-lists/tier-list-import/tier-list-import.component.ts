@@ -1,7 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { of } from 'rxjs';
 import { TIER_LIST_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { DraftPokemon } from '@pdz/features/drafts/draft.model';
@@ -37,8 +36,10 @@ import {
   LeagueTier,
   MatchOption,
   MatchStatus,
+  TierListMeta,
   TierPokemon,
 } from '../tier-list.model';
+import { TierListEditGate } from '../tier-list-edit-gate.service';
 import { tierListBase } from '../tier-list-links';
 import { confirmDraftRulesUnlock } from '../tier-list-lock';
 import { TierListService } from '../tier-list.service';
@@ -60,15 +61,11 @@ type Source = 'paste' | 'file' | 'link';
 type Mode = 'replace' | 'merge';
 
 type Target = {
-  slug: string;
   name: string;
   format: string;
   ruleset: string;
-  version: number;
   tiers: LeagueTier[];
   banned: TierPokemon[];
-  tournament: boolean;
-  locked: boolean;
 };
 
 const STATUS_LABEL: Record<MatchStatus, string> = {
@@ -134,6 +131,8 @@ export class TierListImportComponent implements OnInit {
   protected readonly inTournament = !!this.league.tournamentSlug();
   protected readonly intoExisting = !!this.routedSlug || this.inTournament;
 
+  private readonly gate = inject(TierListEditGate);
+  private readonly meta = signal<TierListMeta | null>(null);
   protected readonly target = signal<Target | null>(null);
   protected readonly targetFailed = signal(false);
 
@@ -158,8 +157,8 @@ export class TierListImportComponent implements OnInit {
   protected readonly applying = signal(false);
 
   protected readonly backLink = computed(() => {
-    const target = this.target();
-    if (this.intoExisting) return [...tierListBase(this.league, target?.slug), 'edit'];
+    if (this.intoExisting)
+      return [...tierListBase(this.league, this.meta()?.slug ?? this.routedSlug), 'edit'];
     return ['/', TIER_LIST_PATH, 'new'];
   });
 
@@ -231,28 +230,22 @@ export class TierListImportComponent implements OnInit {
 
   ngOnInit(): void {
     if (!this.intoExisting) return;
-    const slug$ = this.routedSlug ? of(this.routedSlug) : this.tierLists.resolveTierListId();
-    slug$.subscribe({
-      next: (slug) => this.loadTarget(slug),
-      error: () => this.targetFailed.set(true),
-    });
+    this.loadTarget();
   }
 
-  protected loadTarget(slug: string): void {
+  protected loadTarget(): void {
     this.targetFailed.set(false);
-    this.tierLists.getTierListEditBySlug(slug).subscribe({
-      next: (view) =>
+    this.tierLists.getTierListEdit().subscribe({
+      next: (view) => {
+        this.meta.set(view.meta ?? null);
         this.target.set({
-          slug: view.meta?.slug ?? slug,
           name: view.name ?? 'Tier List',
           format: view.format ?? '',
           ruleset: view.ruleset ?? '',
-          version: view.meta?.version ?? 0,
           tiers: view.tierList,
           banned: view.banned ?? [],
-          tournament: !!view.meta?.tournament,
-          locked: !!view.meta?.locked,
-        }),
+        });
+      },
       error: () => this.targetFailed.set(true),
     });
   }
@@ -345,7 +338,7 @@ export class TierListImportComponent implements OnInit {
     if (!preview || !this.canApply()) return;
     const { placed, skipped } = this.plan();
     const target = this.target();
-    const unlocked = !!target?.locked;
+    const unlocked = !!this.meta()?.locked;
     if (unlocked && !(await confirmDraftRulesUnlock(this.dialogs))) return;
     this.applying.set(true);
 
@@ -385,12 +378,29 @@ export class TierListImportComponent implements OnInit {
       this.mode() === 'merge'
         ? mergePayload(this.tiers(), placed, target.tiers, target.banned)
         : replacePayload(this.tiers(), placed, target.tiers);
-    this.tierLists
-      .saveTierListEdit(
-        payload,
-        { version: target.version, kind: 'import', ...(unlocked && { unlocked }) },
-        target.slug,
-      )
-      .subscribe({ next: () => done(target.slug), error: failed });
+    try {
+      const saved = await this.gate.save(
+        this.meta,
+        (shared) =>
+          this.tierLists.saveTierListEdit(payload, {
+            version: this.meta()?.version,
+            kind: 'import',
+            ...(unlocked && { unlocked }),
+            ...(shared && { shared }),
+          }),
+        { changesContent: true, unlocked, stopAfterUpdate: true },
+      );
+      if (saved) {
+        done(this.meta()?.slug ?? null);
+        return;
+      }
+      this.applying.set(false);
+      const meta = this.meta();
+      const tournament = meta?.tournament;
+      if (tournament && !tournament.behind && (tournament.latestVersion ?? 0) > meta.version)
+        this.loadTarget();
+    } catch (err) {
+      failed(err);
+    }
   }
 }

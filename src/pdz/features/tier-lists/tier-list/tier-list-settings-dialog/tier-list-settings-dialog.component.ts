@@ -4,11 +4,16 @@ import {
   computed,
   inject,
   signal,
+  WritableSignal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { first } from 'rxjs/operators';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
-import { TierListSettings } from '@pdz/features/tier-lists/tier-list.model';
+import { TierListEditGate } from '@pdz/features/tier-lists/tier-list-edit-gate.service';
+import {
+  canEditTierList,
+  TierListMeta,
+  TierListSettings,
+} from '@pdz/features/tier-lists/tier-list.model';
 import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { DIALOG_DATA, DialogRef } from '@pdz/shared/dialogs/dialog/dialog.service';
@@ -22,9 +27,11 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 
 export type TierListSettingsDialogData = TierListSettings & {
-  locked?: boolean;
-  unlocked?: boolean;
+  unlocked: boolean;
+  meta: WritableSignal<TierListMeta | null>;
 };
+
+export type TierListSettingsResult = TierListSettings & { version: number };
 
 const MAX_TAGS = 8;
 
@@ -45,9 +52,10 @@ const MAX_TAGS = 8;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TierListSettingsDialogComponent {
-  protected readonly ref = inject(DialogRef) as DialogRef<TierListSettingsDialogData>;
+  protected readonly ref = inject(DialogRef) as DialogRef<TierListSettingsResult>;
   protected readonly data = inject<TierListSettingsDialogData>(DIALOG_DATA);
   private readonly tierListService = inject(TierListService);
+  private readonly gate = inject(TierListEditGate);
   private readonly fb = inject(FormBuilder);
 
   protected readonly isSaving = signal(false);
@@ -55,11 +63,11 @@ export class TierListSettingsDialogComponent {
 
   protected readonly canChangeRules = computed(
     () =>
-      (this.data.isTournamentCopy || this.data.access === 'manage') &&
-      (!this.data.locked || !!this.data.unlocked),
+      canEditTierList(this.data.access) &&
+      (!this.data.meta()?.locked || this.data.unlocked),
   );
   protected readonly canTag = computed(
-    () => !this.data.isTournamentCopy && this.data.access === 'manage',
+    () => !this.data.meta()?.tournament && this.data.access === 'manage',
   );
 
   protected readonly form = this.fb.nonNullable.group({
@@ -81,21 +89,27 @@ export class TierListSettingsDialogComponent {
     ].slice(0, MAX_TAGS);
   }
 
-  protected onSave(): void {
+  protected async onSave(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      return;
+    }
+    if (this.form.pristine) {
+      this.ref.close();
       return;
     }
     this.isSaving.set(true);
     this.saveError.set(null);
 
     const raw = this.form.getRawValue();
+    const name = raw.name.trim();
+    const description = raw.description.trim();
     const rulesChanged =
       this.canChangeRules() &&
       (raw.format !== this.data.format || raw.ruleset !== this.data.ruleset);
     const payload: Partial<TierListSettings> & { unlocked?: boolean } = {
-      name: raw.name.trim(),
-      description: raw.description.trim(),
+      ...(name !== this.data.name && { name }),
+      ...(description !== (this.data.description ?? '') && { description }),
       ...(this.canTag() && { tags: this.tagsFrom(raw.tags) }),
       ...(this.canChangeRules() &&
         raw.format !== this.data.format && { format: raw.format }),
@@ -104,18 +118,18 @@ export class TierListSettingsDialogComponent {
       ...(rulesChanged && this.data.unlocked && { unlocked: true }),
     };
 
-    this.tierListService
-      .updateSettings(payload)
-      .pipe(first())
-      .subscribe({
-        next: ({ settings }) => {
-          this.isSaving.set(false);
-          this.ref.close(settings);
-        },
-        error: (err) => {
-          this.isSaving.set(false);
-          this.saveError.set(apiErrorMessage(err, 'Could not save the settings.'));
-        },
-      });
+    try {
+      const saved = await this.gate.save(
+        this.data.meta,
+        (shared) =>
+          this.tierListService.updateSettings({ ...payload, ...(shared && { shared }) }),
+        { changesContent: rulesChanged, unlocked: this.data.unlocked },
+      );
+      if (saved) this.ref.close({ ...saved.settings, version: saved.version });
+    } catch (err) {
+      this.saveError.set(apiErrorMessage(err, 'Could not save the settings.'));
+    } finally {
+      this.isSaving.set(false);
+    }
   }
 }

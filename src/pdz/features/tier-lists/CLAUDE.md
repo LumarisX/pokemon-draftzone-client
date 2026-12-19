@@ -4,16 +4,21 @@
 split as `/leagues` and `/leagues/find`. Also New (scratch,
 copy, import), Import, the list, its editor, History and Compare.
 
-A list is **owned, not shared** (2026-11-29): its `owner` is a person or a league, and a
-league's lists are edited by its owner and organizers; there are no members, roles or
-invite links. New and Copy always make a list of your own (2026-12-06: a list reaches a
-tournament by being attached to it, which copies it to the league); only Save to Library
-asks for an Owner (`tier-list-owner/`), and Move to League hands a personal list over, one
-way. Each copy keeps `copiedFrom` so Pull works. A tournament holds its own copy, owned by
-the league and frozen once the tournament completes.
+A list is **owned by one person** (2026-12-19), never a league; there are no members, roles
+or invite links. Its owner can let one league's organizers edit it (`editableBy`, Who Can
+Edit in Share): they have `access: 'edit'` and change everything but visibility, tags,
+`editableBy` and deletion, which need `manage`. New and Copy always make a list of your own.
+A tournament references a list and a version, it never copies one on attach. The model and its
+rules are in `docs/tier-lists-standalone-plan.md`.
 
-The byline is the owner's display name or the league's name, filled by the API; Share asks
-only for visibility (2026-12-06). Featured is a staff spotlight; Official (`verified` chip)
+Your Tier Lists and `tier-list-picker` group lists the same way (2026-12-19): Owned, Shared
+(a league you run may edit it) and Saved, a bookmark on someone else's list, never a copy.
+Save shows only when `access` is `view` and outside a tournament; read and change it through
+`TierListSaveService`, which keeps every card for a list in step.
+
+The byline is the owner's display name, filled by the API and missing once the account is
+gone. `usedBy` lists only tournaments the viewer may see. Find holds only lists their owner
+made public. Featured is a staff spotlight; Official (`verified` chip)
 marks the canonical list for a format and ruleset, gets a Find filter and sorts first in
 `tier-list-picker`. Staff toggle both from the list's More menu.
 
@@ -39,8 +44,18 @@ header always reserves, and takes the arrow keys. Delete and Position live in Ed
 Change the tiers through `changeTiers()` so it lands in undo, and mark an edit that has no
 undo with `markLooseEdit()`.
 Below `medium` the tournament layout has no fixed height, so the tiers there
-size themselves from `100dvh` (`tier-list-phone-page`) and the title scrolls off above them; check height changes on a tournament's copy with long tiers, not only standalone.
+size themselves from `100dvh` (`tier-list-phone-page`) and the title scrolls off above them; check height changes on a tournament's list with long tiers, not only standalone.
 
-The same view, editor, import, history and compare components serve a tournament's copy
-under `.../tier-list/...`; build links with `tierListBase()` from
+A tournament uses one version of its list (2026-12-19): inside a tournament read it with
+`TierListService.getTierList()` or `getTournamentTierList()`, never by `info.tierListId`, which
+loads the latest version.
+
+Anything that changes a list from inside a tournament goes through `TierListEditGateService`
+(2026-12-19): it asks Edit the List or Make a Copy when the list is public or used elsewhere,
+offers Update to Latest or Make a Copy when the tournament is behind, and asks again if the
+server refuses. Never call `saveTierListEdit` straight from a page. Someone who runs the
+tournament but can't edit the list gets Make a Copy to Edit.
+
+The same view, editor, import, history and compare components serve a tournament's list
+under `.../tier-list/...`; `TierListService` picks the API route from the routed slug, and you build links with `tierListBase()` from
 `@pdz/features/tier-lists/tier-list-links`, never a relative `'..'`.

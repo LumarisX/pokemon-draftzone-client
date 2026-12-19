@@ -7,22 +7,27 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { of } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
+import { injectIsOrganizer } from '@pdz/features/league-zone/organizer-access';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
-import { DRAFT_RULES_LOCK } from '@pdz/features/tier-lists/tier-list-lock';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { TierListChangesComponent } from '../tier-list-changes/tier-list-changes.component';
 import { tierListBase } from '../tier-list-links';
-import { TierListChange, TierListMeta, TierListRevision } from '../tier-list.model';
+import { TierListEditGate } from '../tier-list-edit-gate.service';
+import {
+  canEditTierList,
+  TierListChange,
+  TierListMeta,
+  TierListRevision,
+} from '../tier-list.model';
 import { TierListService } from '../tier-list.service';
 
 const KIND_LABEL: Record<TierListRevision['kind'], string> = {
@@ -30,7 +35,6 @@ const KIND_LABEL: Record<TierListRevision['kind'], string> = {
   edit: 'Edited',
   import: 'Imported',
   revert: 'Restored',
-  pull: 'Pulled',
   fork: 'Forked',
   copy: 'Copied',
 };
@@ -54,7 +58,6 @@ const KIND_LABEL: Record<TierListRevision['kind'], string> = {
 })
 export class TierListHistoryComponent implements OnInit {
   private readonly tierLists = inject(TierListService);
-  private readonly route = inject(ActivatedRoute);
   private readonly dialogs = inject(DialogService);
   private readonly toasts = inject(ToastService);
   private readonly league = inject(LeagueZoneService);
@@ -72,10 +75,25 @@ export class TierListHistoryComponent implements OnInit {
   protected readonly changes = signal(new Map<number, TierListChange[]>());
   protected readonly restoring = signal<number | null>(null);
 
-  protected readonly canRestore = computed(() => {
-    const access = this.meta()?.access;
-    return access === 'edit' || access === 'manage';
+  private readonly isOrganizer = injectIsOrganizer();
+  private readonly gate = inject(TierListEditGate);
+  protected readonly tournament = computed(() => this.meta()?.tournament ?? null);
+  protected readonly inUse = computed(() =>
+    this.tournament() ? (this.meta()?.version ?? 0) : this.current(),
+  );
+  protected readonly noAccess = computed(() => this.meta()?.access === 'none');
+  protected readonly canRestore = computed(
+    () => !this.tournament() && canEditTierList(this.meta()?.access),
+  );
+  protected readonly canUse = computed(() => {
+    const tournament = this.tournament();
+    return !!tournament && !tournament.completed && this.isOrganizer();
   });
+  protected readonly subtitle = computed(() =>
+    this.name()
+      ? `${this.name()} · ${this.tournament() ? 'using ' : ''}version ${this.inUse()}`
+      : undefined,
+  );
 
   protected readonly backLink = computed(() => tierListBase(this.league, this.slug()));
 
@@ -90,22 +108,19 @@ export class TierListHistoryComponent implements OnInit {
   protected load(): void {
     this.failed.set(false);
     this.revisions.set(null);
-    const routed = this.route.snapshot.paramMap.get('tierListSlug');
-    const slug$ = routed ? of(routed) : this.tierLists.resolveTierListId();
-    slug$.subscribe({
-      next: (slug) => {
-        this.tierLists.getTierListBySlug(slug).subscribe({
-          next: (view) => {
-            this.slug.set(view.meta?.slug ?? slug);
-            this.name.set(view.name ?? 'Tier List');
-            this.meta.set(view.meta ?? null);
-            this.fetch();
-          },
-          error: () => this.failed.set(true),
-        });
+    this.tierLists.getTierList().subscribe({
+      next: (view) => {
+        this.slug.set(view.meta?.slug ?? null);
+        this.name.set(view.name ?? 'Tier List');
+        this.meta.set(view.meta ?? null);
+        if (!this.noAccess()) this.fetch();
       },
       error: () => this.failed.set(true),
     });
+  }
+
+  protected async useVersion(revision: TierListRevision): Promise<void> {
+    if (await this.gate.useVersion(this.meta()!, revision.version)) this.load();
   }
 
   private fetch(before?: number): void {
@@ -150,17 +165,14 @@ export class TierListHistoryComponent implements OnInit {
   }
 
   protected async restore(revision: TierListRevision): Promise<void> {
-    const locked = !!this.meta()?.locked;
     const confirmed = await this.dialogs.confirm(`Restore version ${revision.version}?`, {
-      message: locked
-        ? DRAFT_RULES_LOCK.unlockMessage
-        : 'The list goes back to how it was then. This is saved as a new version, so nothing in the history is lost.',
-      confirmLabel: locked ? 'Unlock and Restore' : 'Restore',
-      ...(locked && { confirmColor: 'danger' as const }),
+      message:
+        'The list goes back to how it was then. This is saved as a new version, so nothing in the history is lost.',
+      confirmLabel: 'Restore',
     });
     if (!confirmed) return;
     this.restoring.set(revision.version);
-    this.tierLists.revert(this.slug()!, revision.version, this.current(), locked).subscribe({
+    this.tierLists.revert(this.slug()!, revision.version, this.current()).subscribe({
       next: (result) => {
         this.restoring.set(null);
         this.toasts.success(result.message);

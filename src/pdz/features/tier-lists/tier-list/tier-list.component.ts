@@ -22,6 +22,8 @@ import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { Router, RouterModule } from '@angular/router';
 import { LEAGUE_ZONE_PATH, TIER_LIST_PATH } from '@pdz/core/route-paths';
 import { TierListCopyService } from '../tier-list-owner/tier-list-copy.service';
+import { TierListSaveButtonComponent } from '../tier-list-save/tier-list-save-button.component';
+import { TierListSaveService } from '../tier-list-save/tier-list-save.service';
 import { ApiError, toApiError } from '@pdz/core/services/api-error';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { AuthService } from '@pdz/core/services/auth0.service';
@@ -70,7 +72,13 @@ import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
 import { first } from 'rxjs/operators';
 import { League } from '@pdz/features/league-zone/league.interface';
 import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
-import { LeagueTier, TierListMeta, TierPokemon } from '../tier-list.model';
+import { TierListEditGate } from '../tier-list-edit-gate.service';
+import {
+  canEditTierList,
+  LeagueTier,
+  TierListMeta,
+  TierPokemon,
+} from '../tier-list.model';
 import {
   DraftedPick,
   DraftedPools,
@@ -137,6 +145,7 @@ export interface TierPickPanel {
     PageHeaderComponent,
     ChipComponent,
     EmptyStateComponent,
+    TierListSaveButtonComponent,
   ],
   styleUrls: ['./tier-list.component.scss'],
 })
@@ -173,6 +182,8 @@ export class TierListComponent implements OnInit {
   private readonly toasts = inject(ToastService);
   private readonly exporter = inject(TierListExportService);
   private readonly copier = inject(TierListCopyService);
+  protected readonly saves = inject(TierListSaveService);
+  private readonly gate = inject(TierListEditGate);
   private readonly league = inject(LeagueZoneService);
   protected readonly isAdmin = toSignal(inject(RoleService).isAdmin$, {
     initialValue: false,
@@ -193,21 +204,37 @@ export class TierListComponent implements OnInit {
       edit: [...base, 'edit'],
       history: [...base, 'history'],
       compare: [...base, 'compare'],
+      list: ['/', TIER_LIST_PATH, this.meta()?.slug ?? ''],
     };
   });
-  protected readonly canEdit = computed(() => {
+  private readonly mayChange = computed(() => {
+    const tournament = this.meta()?.tournament;
+    return !tournament || (this.isOrganizer() && !tournament.completed);
+  });
+  protected readonly canEdit = computed(
+    () => this.mayChange() && canEditTierList(this.meta()?.access),
+  );
+  protected readonly needsCopy = computed(
+    () => !!this.meta()?.tournament && this.mayChange() && !this.canEdit(),
+  );
+  protected readonly canSeeList = computed(() => {
     const access = this.meta()?.access;
-    return access === 'edit' || access === 'manage';
+    return !!access && access !== 'none';
   });
   protected readonly canShare = computed(() => {
     const meta = this.meta();
     return !!meta && !meta.tournament && meta.access === 'manage';
   });
+  protected readonly canSave = computed(
+    () =>
+      !this.inTournament &&
+      this.isAuthenticated() &&
+      this.meta()?.access === 'view',
+  );
   protected readonly headerDetail = computed(() => {
     const meta = this.meta();
     const parts: string[] = [];
-    if (meta?.authorName && !meta.tournament && meta.owner.kind === 'user')
-      parts.push(`by ${meta.authorName}`);
+    if (meta?.authorName && !meta.tournament) parts.push(`by ${meta.authorName}`);
     if (this.format()) parts.push(this.format()!);
     if (this.ruleset()) parts.push(this.ruleset()!);
     if (meta?.version) parts.push(`version ${meta.version}`);
@@ -236,9 +263,7 @@ export class TierListComponent implements OnInit {
   }
 
   protected exportJson(): void {
-    const slug = this.meta()?.slug;
-    if (!slug) return;
-    this.tierListService.exportJson(slug).subscribe({
+    this.tierListService.exportJson().subscribe({
       next: (data) => this.exporter.downloadJson(data, this.tierListName()),
       error: (err) =>
         this.toasts.error(apiErrorMessage(err, 'Could not export the tier list.')),
@@ -263,6 +288,14 @@ export class TierListComponent implements OnInit {
     const copied = await this.copier.copy({ slug, name: this.tierListName() });
     this.forking.set(false);
     if (copied) this.router.navigate(['/', TIER_LIST_PATH, copied.slug, 'edit']);
+  }
+
+  protected async copyForTournament(): Promise<void> {
+    if (this.forking()) return;
+    this.forking.set(true);
+    const copied = await this.gate.copyForTournament();
+    this.forking.set(false);
+    if (copied) this.router.navigate(this.links().edit);
   }
 
   protected startTournament(): void {
@@ -293,13 +326,13 @@ export class TierListComponent implements OnInit {
       data: {
         slug: meta.slug,
         visibility: meta.visibility,
-        leagueName: meta.owner.kind === 'league' ? meta.owner.name : null,
+        editableBy: meta.editableBy,
       },
     }).closed;
     if (!result) return;
     this.meta.set({
       ...meta,
-      visibility: result.visibility,
+      ...result,
       official: result.visibility === 'public' && meta.official,
     });
   }

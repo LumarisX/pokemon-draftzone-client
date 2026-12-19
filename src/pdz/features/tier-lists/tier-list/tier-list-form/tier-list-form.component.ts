@@ -41,19 +41,22 @@ import { MenuComponent } from '@pdz/shared/menu/menu.component';
 import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
 import { first } from 'rxjs/operators';
-import { TierListMeta, TierPokemon } from '@pdz/features/tier-lists/tier-list.model';
+import {
+  TierListMeta,
+  TierListSettings,
+  TierPokemon,
+} from '@pdz/features/tier-lists/tier-list.model';
 import {
   ClientTierPokemon,
+  SaveResult,
   TierListService,
 } from '@pdz/features/tier-lists/tier-list.service';
 import {
   ExportList,
   TierListExportService,
 } from '@pdz/features/tier-lists/tier-list-export.service';
-import {
-  LegalityDialogData,
-  TierListLegalityComponent,
-} from '@pdz/features/tier-lists/tier-list-legality/tier-list-legality.component';
+import { TierListEditGate } from '@pdz/features/tier-lists/tier-list-edit-gate.service';
+import { TierListLegalityComponent } from '@pdz/features/tier-lists/tier-list-legality/tier-list-legality.component';
 import { tierListBase } from '@pdz/features/tier-lists/tier-list-links';
 import {
   confirmDraftRulesUnlock,
@@ -69,6 +72,7 @@ import {
 import {
   TierListSettingsDialogComponent,
   TierListSettingsDialogData,
+  TierListSettingsResult,
 } from '../tier-list-settings-dialog/tier-list-settings-dialog.component';
 import {
   BANNED_LABEL,
@@ -199,6 +203,11 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly exporter = inject(TierListExportService);
   private readonly league = inject(LeagueZoneService);
+  private readonly gate = inject(TierListEditGate);
+  readonly behind = computed(() => {
+    const tournament = this.meta()?.tournament;
+    return tournament?.behind ? tournament : null;
+  });
   readonly canShare = computed(() => {
     const meta = this.meta();
     return !!meta && !meta.tournament && meta.access === 'manage';
@@ -1135,19 +1144,18 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   }
 
   openLegality(): void {
-    const slug = this.meta()?.slug;
-    if (!slug) return;
-    this.dialogs.open<TierListLegalityComponent, void, LegalityDialogData>(
-      TierListLegalityComponent,
-      {
-        heading: 'Legality Check',
-        subheading: this.hasUnsavedChanges()
-          ? 'Checks the saved list. Save first to include your changes.'
-          : `Against ${this.ruleset() ?? 'its ruleset'}`,
-        size: 'md',
-        data: { slug },
-      },
-    );
+    this.dialogs.open(TierListLegalityComponent, {
+      heading: 'Legality Check',
+      subheading: this.hasUnsavedChanges()
+        ? 'Checks the saved list. Save first to include your changes.'
+        : `Against ${this.ruleset() ?? 'its ruleset'}`,
+      size: 'md',
+    });
+  }
+
+  async updateToLatest(): Promise<void> {
+    if (!(await this.gate.update(this.meta, this.unlocked()))) return;
+    if (!this.hasUnsavedChanges()) this.loadTierList();
   }
 
   async share(): Promise<void> {
@@ -1164,13 +1172,13 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       data: {
         slug: meta.slug,
         visibility: meta.visibility,
-        leagueName: meta.owner.kind === 'league' ? meta.owner.name : null,
+        editableBy: meta.editableBy,
       },
     }).closed;
     if (result)
       this.meta.set({
         ...meta,
-        visibility: result.visibility,
+        ...result,
         official: result.visibility === 'public' && meta.official,
       });
   }
@@ -1179,29 +1187,38 @@ export class TierListFormComponent implements OnInit, OnDestroy {
     this.tierListService
       .getSettings()
       .pipe(first(), takeUntilDestroyed(this.destroyRef))
-      .subscribe(async (settings) => {
-        const result = await this.dialogs.open<
-          TierListSettingsDialogComponent,
-          TierListSettingsDialogData,
-          TierListSettingsDialogData
-        >(TierListSettingsDialogComponent, {
-          heading: 'Tier List Settings',
-          size: 'md',
-          data: { ...settings, locked: this.showLock(), unlocked: this.unlocked() },
-        }).closed;
+      .subscribe({
+        next: (settings) => this.editSettings(settings),
+        error: (err) =>
+          this.toasts.error(apiErrorMessage(err, 'Could not open the settings.')),
+      });
+  }
 
-        if (!result) return;
-        this.tierListName.set(result.name);
-        const rulesChanged =
-          result.ruleset !== settings.ruleset || result.format !== settings.format;
-        if (rulesChanged) this.unlocked.set(false);
-        if (rulesChanged && !this.hasUnsavedChanges()) this.loadTierList();
-        else if (rulesChanged)
-          this.toasts.show({
-            title: 'Ruleset Changed',
-            message: 'Save your changes, then reload to see Pokémon from the new ruleset.',
-            tone: 'info',
-          });
+  private async editSettings(settings: TierListSettings): Promise<void> {
+    const result = await this.dialogs.open<
+      TierListSettingsDialogComponent,
+      TierListSettingsResult,
+      TierListSettingsDialogData
+    >(TierListSettingsDialogComponent, {
+      heading: 'Tier List Settings',
+      size: 'md',
+      data: { ...settings, unlocked: this.unlocked(), meta: this.meta },
+    }).closed;
+
+    if (!result) return;
+    this.tierListName.set(result.name);
+    const rulesChanged =
+      result.ruleset !== settings.ruleset || result.format !== settings.format;
+    if (rulesChanged) this.unlocked.set(false);
+    const meta = this.meta();
+    if (meta && result.version === meta.version + 1)
+      this.meta.set({ ...meta, version: result.version });
+    if (rulesChanged && !this.hasUnsavedChanges()) this.loadTierList();
+    else if (rulesChanged)
+      this.toasts.show({
+        title: 'Ruleset Changed',
+        message: 'Save your changes, then reload to see Pokémon from the new ruleset.',
+        tone: 'info',
       });
   }
 
@@ -1242,57 +1259,58 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       bannedAbilities: this.listBans().abilities,
     };
 
-    const meta = this.meta();
-    this.tierListService
-      .saveTierListEdit(
-        payload,
+    try {
+      const response = await this.gate.save(
+        this.meta,
+        (shared) =>
+          this.tierListService.saveTierListEdit(payload, {
+            version: this.meta()?.version,
+            ...(this.unlocked() && { unlocked: true }),
+            ...(shared && { shared }),
+          }),
         {
-          ...(meta && { version: meta.version }),
-          ...(this.unlocked() && { unlocked: true }),
+          changesContent: true,
+          unlocked: this.unlocked(),
+          onCopied: (copy) => this.tierListName.set(copy.name),
         },
-        meta?.slug,
-      )
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          this.isSaving.set(false);
-          this.savedEntry = this.currentEntry();
-          this.hasLooseEdits = false;
-          this.hasUnsavedChanges.set(false);
-          this.unlocked.set(false);
-          if (meta) this.meta.set({ ...meta, version: response.version });
-          if (response.merged) this.loadTierList();
-          const orphaned = response.orphanedRequirements?.reduce(
-            (sum, entry) => sum + entry.requirements,
-            0,
-          );
-          if (orphaned)
-            this.toasts.show({
-              title: 'Saved',
-              message: `${orphaned} tier requirement${orphaned === 1 ? '' : 's'} pointed at a tier you deleted. Review them in the tournament's settings.`,
-              tone: 'warning',
-            });
-          else if (response.merged)
-            this.toasts.success("Saved. Another editor's changes were merged in.");
-          else this.toasts.success(response.summary ? `Saved: ${response.summary}` : 'Saved.');
-        },
-        error: (err) => {
-          this.isSaving.set(false);
-          const apiError = toApiError(err);
-          if (apiError?.code === 'LR-TIER-005') {
-            const conflicts = apiError.details?.['conflicts'];
-            this.handleStale(
-              Array.isArray(conflicts) ? conflicts.map(String) : [],
-            );
-            return;
-          }
-          if (apiError?.code === TIER_LIST_LOCKED_CODE && meta)
-            this.meta.set({ ...meta, locked: true });
-          this.toasts.error(
-            apiErrorMessage(err, 'Could not save the tier list.'),
-          );
-        },
+      );
+      if (response) this.onSaved(response);
+    } catch (err) {
+      this.onSaveFailed(err);
+    } finally {
+      this.isSaving.set(false);
+    }
+  }
+
+  private onSaved(response: SaveResult): void {
+    this.savedEntry = this.currentEntry();
+    this.hasLooseEdits = false;
+    this.hasUnsavedChanges.set(false);
+    this.unlocked.set(false);
+    this.meta.update((meta) => meta && { ...meta, version: response.version });
+    if (response.merged) this.loadTierList();
+    const orphaned = response.orphanedRequirements;
+    if (orphaned)
+      this.toasts.show({
+        title: 'Saved',
+        message: `${orphaned} tier requirement${orphaned === 1 ? '' : 's'} pointed at a tier you deleted. Review them in the tournament's settings.`,
+        tone: 'warning',
       });
+    else if (response.merged)
+      this.toasts.success("Saved. Another editor's changes were merged in.");
+    else this.toasts.success(response.summary ? `Saved: ${response.summary}` : 'Saved.');
+  }
+
+  private onSaveFailed(err: unknown): void {
+    const apiError = toApiError(err);
+    if (apiError?.code === 'LR-TIER-005') {
+      const conflicts = apiError.details?.['conflicts'];
+      this.handleStale(Array.isArray(conflicts) ? conflicts.map(String) : []);
+      return;
+    }
+    if (apiError?.code === TIER_LIST_LOCKED_CODE)
+      this.meta.update((meta) => meta && { ...meta, locked: true });
+    this.toasts.error(apiErrorMessage(err, 'Could not save the tier list.'));
   }
 
   private async handleStale(conflicts: string[]): Promise<void> {

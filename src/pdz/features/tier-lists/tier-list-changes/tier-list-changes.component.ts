@@ -28,6 +28,7 @@ function costText(cost: number | undefined): string {
 }
 
 export function groupChanges(changes: TierListChange[]): Group[] {
+  const rules: string[] = [];
   const tiers: string[] = [];
   const moved: PokemonRow[] = [];
   const added: PokemonRow[] = [];
@@ -39,6 +40,11 @@ export function groupChanges(changes: TierListChange[]): Group[] {
 
   for (const change of changes) {
     switch (change.kind) {
+      case 'rules':
+        rules.push(
+          `${change.field === 'format' ? 'Format' : 'Ruleset'}: ${change.from} → ${change.to}`,
+        );
+        break;
       case 'tier-added':
         tiers.push(`Added ${change.name}${costText(change.cost)}`);
         break;
@@ -104,6 +110,7 @@ export function groupChanges(changes: TierListChange[]): Group[] {
   }
 
   const groups: Group[] = [
+    { id: 'rules', label: 'Format and Ruleset', icon: 'tune', rows: [], lines: rules },
     { id: 'tiers', label: 'Tiers', icon: 'layers', rows: [], lines: tiers },
     { id: 'moved', label: 'Moved', icon: 'swap_vert', rows: moved, lines: [] },
     { id: 'added', label: 'Added', icon: 'add_circle', rows: added, lines: [] },
