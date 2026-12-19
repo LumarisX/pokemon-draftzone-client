@@ -1,7 +1,9 @@
 <pdz-page type="index">
   <pdz-page-header
     title="Find a Tier List"
-    subtitle="Public tier lists to save, copy or draft with."
+    help="Public tier lists to save, copy or draft with."
+    [backLink]="isAuthenticated() ? ['/', tierListPath] : undefined"
+    backLabel="Tier Lists"
   >
     @if (isAuthenticated()) {
       <a
@@ -31,7 +33,6 @@
       </label>
 
       <pdz-format-select
-         
         size="sm"
         anyLabel="Any Format"
         [ngModel]="format()"
@@ -39,7 +40,6 @@
       />
 
       <pdz-ruleset-select
-         
         size="sm"
         anyLabel="Any Ruleset"
         [ngModel]="ruleset()"
@@ -62,29 +62,6 @@
             (pokemonSelected)="setPokemon($event)"
           />
         }
-      </div>
-
-      <label pdz-field label="Tag">
-        <input
-          pdz-input
-          size="sm"
-          placeholder="singles, vgc…"
-          [ngModel]="tag()"
-          (ngModelChange)="setFilter(() => tag.set($event))"
-        />
-      </label>
-
-      <div pdz-field label="Sort">
-        <pdz-select
-          size="sm"
-          aria-label="Sort tier lists by"
-          [ngModel]="sort()"
-          (ngModelChange)="setFilter(() => sort.set($event))"
-        >
-          @for (option of sortOptions; track option.value) {
-            <pdz-option [value]="option.value" [label]="option.label" />
-          }
-        </pdz-select>
       </div>
 
       <label pdz-check class="browse__check" label="Official Only">
@@ -125,6 +102,18 @@
               Clear Filters
             </button>
           }
+          <div pdz-field inline class="browse__sort" label="Sort">
+            <pdz-select
+              size="sm"
+              aria-label="Sort tier lists by"
+              [ngModel]="sort()"
+              (ngModelChange)="setFilter(() => sort.set($event))"
+            >
+              @for (option of sortOptions; track option.value) {
+                <pdz-option [value]="option.value" [label]="option.label" />
+              }
+            </pdz-select>
+          </div>
         </div>
         <ul class="browse__cards">
           @for (list of page.lists; track list.id) {
@@ -147,7 +136,7 @@
       } @else {
         <pdz-empty-state
           kind="empty"
-          heading="No tier lists match"
+          [heading]="hasFilters() ? 'No tier lists match' : 'No tier lists yet'"
           [message]="
             hasFilters()
               ? 'No public tier list matches those filters.'

@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   catchError,
   debounceTime,
@@ -11,11 +11,13 @@ import {
   scan,
   startWith,
   switchMap,
+  tap,
 } from 'rxjs';
 import { TIER_LIST_PATH } from '@pdz/core/route-paths';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { DraftPokemon } from '@pdz/features/drafts/draft.model';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
+import { getNameByPid } from '@pdz/shared/data/namedex';
 import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { FormatSelectComponent } from '@pdz/shared/dropdowns/format-select/format.component';
@@ -40,11 +42,17 @@ import {
 
 const PAGE_SIZE = 24;
 
+const SORT_OPTIONS: { value: TierListSort; label: string }[] = [
+  { value: 'updated', label: 'Recently Updated' },
+  { value: 'uses', label: 'Most Used' },
+  { value: 'forks', label: 'Most Copied' },
+  { value: 'name', label: 'Name' },
+];
+
 type Criteria = {
   query: string;
   format: string;
   ruleset: string;
-  tag: string;
   pokemon: string;
   official: boolean;
   sort: TierListSort;
@@ -56,6 +64,14 @@ type Results = {
   loading: boolean;
   failed: boolean;
 };
+
+function pokemonFrom(id: string | null): { id: string; name: string } | null {
+  return id ? { id, name: getNameByPid(id) } : null;
+}
+
+function sortFrom(value: string | null): TierListSort {
+  return SORT_OPTIONS.find((option) => option.value === value)?.value ?? 'updated';
+}
 
 @Component({
   selector: 'pdz-tier-list-browse',
@@ -85,26 +101,23 @@ type Results = {
 export class TierListBrowseComponent {
   private readonly tierListService = inject(TierListService);
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly tierListPath = TIER_LIST_PATH;
 
-  protected readonly query = signal('');
-  protected readonly format = signal('');
-  protected readonly ruleset = signal('');
-  protected readonly tag = signal('');
-  protected readonly pokemon = signal<{ id: string; name: string } | null>(null);
-  protected readonly official = signal(false);
-  protected readonly sort = signal<TierListSort>('updated');
+  private readonly params = this.route.snapshot.queryParamMap;
+  protected readonly query = signal(this.params.get('q') ?? '');
+  protected readonly format = signal(this.params.get('format') ?? '');
+  protected readonly ruleset = signal(this.params.get('ruleset') ?? '');
+  protected readonly pokemon = signal(pokemonFrom(this.params.get('pokemon')));
+  protected readonly official = signal(this.params.get('official') === 'true');
+  protected readonly sort = signal(sortFrom(this.params.get('sort')));
   protected readonly page = signal(0);
   private readonly retry = signal(0);
   private readonly page$ = toObservable(this.page);
 
-  protected readonly sortOptions: { value: TierListSort; label: string }[] = [
-    { value: 'updated', label: 'Recently Updated' },
-    { value: 'uses', label: 'Most Used' },
-    { value: 'forks', label: 'Most Forked' },
-    { value: 'name', label: 'Name' },
-  ];
+  protected readonly sortOptions = SORT_OPTIONS;
 
   protected readonly isAuthenticated = toSignal(
     this.authService.isAuthenticated$,
@@ -115,7 +128,6 @@ export class TierListBrowseComponent {
     query: this.query().trim(),
     format: this.format(),
     ruleset: this.ruleset(),
-    tag: this.tag().trim(),
     pokemon: this.pokemon()?.id ?? '',
     official: this.official(),
     sort: this.sort(),
@@ -128,7 +140,6 @@ export class TierListBrowseComponent {
       !!criteria.query ||
       !!criteria.format ||
       !!criteria.ruleset ||
-      !!criteria.tag ||
       !!criteria.pokemon ||
       criteria.official
     );
@@ -138,6 +149,7 @@ export class TierListBrowseComponent {
     toObservable(this.criteria).pipe(
       debounceTime(250),
       distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+      tap((criteria) => this.remember(criteria)),
       switchMap((criteria) =>
         this.page$.pipe(
           startWith(0),
@@ -149,7 +161,6 @@ export class TierListBrowseComponent {
                 q: criteria.query || undefined,
                 format: criteria.format || undefined,
                 ruleset: criteria.ruleset || undefined,
-                tag: criteria.tag || undefined,
                 pokemon: criteria.pokemon || undefined,
                 official: criteria.official ? 'true' : undefined,
                 featuredFirst: 'true',
@@ -199,6 +210,21 @@ export class TierListBrowseComponent {
     return !results.loading && results.lists.length < results.total;
   });
 
+  private remember(criteria: Criteria): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        q: criteria.query || null,
+        format: criteria.format || null,
+        ruleset: criteria.ruleset || null,
+        pokemon: criteria.pokemon || null,
+        official: criteria.official ? 'true' : null,
+        sort: criteria.sort === 'updated' ? null : criteria.sort,
+      },
+      replaceUrl: true,
+    });
+  }
+
   protected setFilter(apply: () => void): void {
     this.page.set(0);
     apply();
@@ -213,7 +239,6 @@ export class TierListBrowseComponent {
       this.query.set('');
       this.format.set('');
       this.ruleset.set('');
-      this.tag.set('');
       this.pokemon.set(null);
       this.official.set(false);
     });

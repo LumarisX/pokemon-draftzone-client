@@ -22,28 +22,32 @@
   align-items: end;
   gap: pdz.space(sm) pdz.space(md);
 
-  @include pdz.respond-above(medium) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  @include pdz.respond-above(large) {
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) auto;
   }
 }
 
 .browse__search {
   grid-column: 1 / -1;
 
-  @include pdz.respond-above(medium) {
-    grid-column: span 2;
+  @include pdz.respond-above(large) {
+    grid-column: auto;
   }
 }
 
 .browse__summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: pdz.space(sm);
   min-height: pdz.control-height(sm);
 }
 
+.browse__sort {
+  margin-inline-start: auto;
+}
+
 .browse__check {
+  align-items: center;
   min-height: pdz.control-height(sm);
 }
 
