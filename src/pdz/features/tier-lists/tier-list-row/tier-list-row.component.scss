@@ -1,0 +1,94 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+  container: tier-list-row / inline-size;
+}
+
+.row {
+  display: grid;
+  grid-template-areas:
+    "text actions"
+    "sprites sprites";
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: pdz.space(xs) pdz.space(md);
+  padding: pdz.space(sm) pdz.layout(card-pad);
+}
+
+.row__text {
+  display: flex;
+  grid-area: text;
+  flex-direction: column;
+  gap: pdz.space(3xs);
+  min-width: 0;
+}
+
+.row__title {
+  @include pdz.text(card-title);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(3xs) pdz.space(xs);
+  margin: 0;
+}
+
+.row__name {
+  min-width: 0;
+  color: pdz.color(on-surface);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.row__visibility {
+  color: pdz.color(on-surface-muted);
+}
+
+.row__facts {
+  @include pdz.text(meta);
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+}
+
+.row__sprites {
+  display: flex;
+  grid-area: sprites;
+  gap: pdz.space(2xs);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.row__actions {
+  display: flex;
+  grid-area: actions;
+  align-items: center;
+  justify-content: flex-end;
+  gap: pdz.space(2xs);
+}
+
+@container tier-list-row (min-width: 40rem) {
+  .row {
+    grid-template-areas: "text sprites actions";
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+  }
+
+  .row__sprites {
+    min-width: calc(5 * #{pdz.sprite-size(sm)} + 4 * #{pdz.space(2xs)});
+  }
+
+  .row__actions {
+    min-width: 6rem;
+  }
+}

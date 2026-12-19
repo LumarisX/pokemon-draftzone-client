@@ -1,8 +1,7 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import {
   catchError,
   debounceTime,
@@ -14,11 +13,6 @@ import {
   switchMap,
 } from 'rxjs';
 import { TIER_LIST_PATH } from '@pdz/core/route-paths';
-import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
-import {
-  StartTournamentData,
-  StartTournamentDialogComponent,
-} from '../start-tournament-dialog/start-tournament-dialog.component';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { DraftPokemon } from '@pdz/features/drafts/draft.model';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
@@ -36,9 +30,7 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
-import { TierListCardComponent } from '../tier-list-card/tier-list-card.component';
-import { TierListCopyService } from '../tier-list-owner/tier-list-copy.service';
-import { TierListSaveButtonComponent } from '../tier-list-save/tier-list-save-button.component';
+import { TierListRowComponent } from '../tier-list-row/tier-list-row.component';
 import {
   TierListBrowseResult,
   TierListService,
@@ -69,7 +61,6 @@ type Results = {
   selector: 'pdz-tier-list-browse',
   imports: [
     FormsModule,
-    NgTemplateOutlet,
     RouterLink,
     ButtonComponent,
     CheckComponent,
@@ -86,8 +77,7 @@ type Results = {
     SelectComponent,
     SelectOptionComponent,
     SkeletonLayoutComponent,
-    TierListCardComponent,
-    TierListSaveButtonComponent,
+    TierListRowComponent,
   ],
   templateUrl: './tier-list-browse.component.html',
   styleUrl: './tier-list-browse.component.scss',
@@ -95,9 +85,6 @@ type Results = {
 export class TierListBrowseComponent {
   private readonly tierListService = inject(TierListService);
   private readonly authService = inject(AuthService);
-  private readonly copier = inject(TierListCopyService);
-  private readonly router = inject(Router);
-  private readonly dialogs = inject(DialogService);
 
   protected readonly tierListPath = TIER_LIST_PATH;
 
@@ -109,7 +96,6 @@ export class TierListBrowseComponent {
   protected readonly official = signal(false);
   protected readonly sort = signal<TierListSort>('updated');
   protected readonly page = signal(0);
-  protected readonly forking = signal<string | null>(null);
   private readonly retry = signal(0);
   private readonly page$ = toObservable(this.page);
 
@@ -149,12 +135,14 @@ export class TierListBrowseComponent {
   });
 
   protected readonly featured = toSignal(
-    this.tierListService
-      .browse({ scope: 'featured', limit: 6 })
-      .pipe(
-        map((result) => result.tierLists),
-        catchError(() => of([] as TierListSummary[])),
+    toObservable(this.retry).pipe(
+      switchMap(() =>
+        this.tierListService.browse({ scope: 'featured', limit: 6 }).pipe(
+          map((result) => result.tierLists),
+          catchError(() => of([] as TierListSummary[])),
+        ),
       ),
+    ),
     { initialValue: [] as TierListSummary[] },
   );
 
@@ -249,25 +237,5 @@ export class TierListBrowseComponent {
   protected reload(): void {
     this.page.set(0);
     this.retry.update((value) => value + 1);
-  }
-
-  protected startTournament(list: TierListSummary): void {
-    this.dialogs.open<StartTournamentDialogComponent, void, StartTournamentData>(
-      StartTournamentDialogComponent,
-      {
-        heading: 'Start a Tournament',
-        subheading: 'Pick the league to host it in.',
-        size: 'sm',
-        data: { slug: list.slug, name: list.name },
-      },
-    );
-  }
-
-  protected async forkList(list: TierListSummary): Promise<void> {
-    if (this.forking()) return;
-    this.forking.set(list.slug);
-    const copied = await this.copier.copy(list);
-    this.forking.set(null);
-    if (copied) this.router.navigate(['/', TIER_LIST_PATH, copied.slug, 'edit']);
   }
 }

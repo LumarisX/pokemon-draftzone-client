@@ -1,9 +1,14 @@
-<pdz-page type="index">
-  <pdz-page-header title="Find a Tier List">
+<pdz-page type="hub">
+  <pdz-page-header
+    title="Find a Tier List"
+    subtitle="Public tier lists to save, copy or draft with."
+  >
     @if (isAuthenticated()) {
       <a
         pdz-page-header-actions
         pdz-button
+        variant="outlined"
+        color="neutral"
         icon="add"
         [routerLink]="['/', tierListPath, 'new']"
       >
@@ -16,16 +21,11 @@
     @if (!hasFilters() && featured().length) {
       <section class="browse__section" aria-labelledby="featured-heading">
         <h2 id="featured-heading" class="browse__heading">Featured</h2>
-        <div class="browse__grid">
+        <ul class="browse__rows">
           @for (list of featured(); track list.id) {
-            <pdz-tier-list-card [list]="list">
-              <ng-container
-                [ngTemplateOutlet]="cardActions"
-                [ngTemplateOutletContext]="{ $implicit: list }"
-              />
-            </pdz-tier-list-card>
+            <li><pdz-tier-list-row [list]="list" (removed)="reload()" /></li>
           }
-        </div>
+        </ul>
       </section>
     }
 
@@ -47,7 +47,7 @@
         </label>
 
         <pdz-format-select
-          class="browse__filter"
+         
           size="sm"
           anyLabel="Any Format"
           [ngModel]="format()"
@@ -55,14 +55,14 @@
         />
 
         <pdz-ruleset-select
-          class="browse__filter"
+         
           size="sm"
           anyLabel="Any Ruleset"
           [ngModel]="ruleset()"
           (ngModelChange)="setFilter(() => ruleset.set($event ?? ''))"
         />
 
-        <div pdz-field class="browse__filter" label="Contains Pokémon">
+        <div pdz-field label="Contains Pokémon">
           @if (pokemon(); as chosen) {
             <pdz-chip
               removable
@@ -80,7 +80,7 @@
           }
         </div>
 
-        <label pdz-field class="browse__filter" label="Tag">
+        <label pdz-field label="Tag">
           <input
             pdz-input
             size="sm"
@@ -90,16 +90,7 @@
           />
         </label>
 
-        <label pdz-check class="browse__check" label="Official Only">
-          <input
-            pdz-checkbox
-            type="checkbox"
-            [ngModel]="official()"
-            (ngModelChange)="setFilter(() => official.set($event))"
-          />
-        </label>
-
-        <div pdz-field class="browse__filter" label="Sort">
+        <div pdz-field label="Sort">
           <pdz-select
             size="sm"
             aria-label="Sort tier lists by"
@@ -112,17 +103,14 @@
           </pdz-select>
         </div>
 
-        @if (hasFilters()) {
-          <button
-            pdz-button
-            size="sm"
-            variant="ghost"
-            color="neutral"
-            (click)="clearFilters()"
-          >
-            Clear Filters
-          </button>
-        }
+        <label pdz-check class="browse__check" label="Official Only">
+          <input
+            pdz-checkbox
+            type="checkbox"
+            [ngModel]="official()"
+            (ngModelChange)="setFilter(() => official.set($event))"
+          />
+        </label>
       </div>
 
       @let page = results();
@@ -135,21 +123,29 @@
           (retried)="reload()"
         />
       } @else if (page.loading && !page.lists.length) {
-        <pdz-skeleton-layout layout="cards" />
+        <pdz-skeleton-layout layout="list" />
       } @else if (page.lists.length) {
-        <p class="browse__count">
-          {{ page.total }} {{ page.total === 1 ? "list" : "lists" }}
-        </p>
-        <div class="browse__grid">
-          @for (list of page.lists; track list.id) {
-            <pdz-tier-list-card [list]="list">
-              <ng-container
-                [ngTemplateOutlet]="cardActions"
-                [ngTemplateOutletContext]="{ $implicit: list }"
-              />
-            </pdz-tier-list-card>
+        <div class="browse__summary">
+          <p class="browse__count">
+            {{ page.total }} {{ page.total === 1 ? "list" : "lists" }}
+          </p>
+          @if (hasFilters()) {
+            <button
+              pdz-button
+              size="sm"
+              variant="ghost"
+              color="neutral"
+              (click)="clearFilters()"
+            >
+              Clear Filters
+            </button>
           }
         </div>
+        <ul class="browse__rows">
+          @for (list of page.lists; track list.id) {
+            <li><pdz-tier-list-row [list]="list" (removed)="reload()" /></li>
+          }
+        </ul>
         @if (canLoadMore() || page.loading) {
           <div class="browse__more">
             <button
@@ -172,37 +168,20 @@
               ? 'No public tier list matches those filters.'
               : 'Nobody has shared a tier list yet.'
           "
-        />
+        >
+          @if (hasFilters()) {
+            <button
+              pdz-empty-state-actions
+              pdz-button
+              variant="outlined"
+              color="neutral"
+              (click)="clearFilters()"
+            >
+              Clear Filters
+            </button>
+          }
+        </pdz-empty-state>
       }
     </section>
   </div>
 </pdz-page>
-
-<ng-template #cardActions let-list>
-  @if (isAuthenticated()) {
-    <button
-      pdz-button
-      size="sm"
-      variant="tonal"
-      icon="call_split"
-      [loading]="forking() === list.slug"
-      [disabled]="!!forking()"
-      (click)="forkList(list)"
-    >
-      Make a Copy
-    </button>
-    <button
-      pdz-button
-      size="sm"
-      variant="ghost"
-      color="neutral"
-      icon="emoji_events"
-      (click)="startTournament(list)"
-    >
-      Start a Tournament
-    </button>
-    @if (list.access === 'view') {
-      <pdz-tier-list-save-button [list]="list" [name]="list.name" />
-    }
-  }
-</ng-template>

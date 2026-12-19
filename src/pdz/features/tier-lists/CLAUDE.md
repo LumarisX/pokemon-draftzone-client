@@ -1,7 +1,12 @@
 # Tier Lists
 
-`/tier-lists` is Your Tier Lists (signed out, it redirects to `/tier-lists/find`), the same
-split as `/leagues` and `/leagues/find`. Also New (scratch,
+`/tier-lists` is Tier Lists, the user's own lists (`tier-lists-home`; signed out, it redirects
+to `/tier-lists/find`), the same split and the same `hub` layout as `/leagues` and
+`/leagues/find`. Both pages stack full-width `pdz-tier-list-row`s, never a card grid
+(2026-12-19): the name (with a visibility icon on a list you can edit) and one line (format,
+ruleset, the owner if it isn't you), the top Pokémon, one visible action (Edit, or the Save
+bookmark) and the rest in its More menu, which the row owns. Everything else belongs on the
+list's own page; a longer row was rejected as too verbose. Also New (scratch,
 copy, import), Import, the list, its editor, History and Compare.
 
 A list is **owned by one person** (2026-12-19), never a league; there are no members, roles
@@ -11,7 +16,7 @@ Edit in Share): they have `access: 'edit'` and change everything but visibility,
 A tournament references a list and a version, it never copies one on attach. The model and its
 rules are in `docs/tier-lists-standalone-plan.md`.
 
-Your Tier Lists and `tier-list-picker` group lists the same way (2026-12-19): Owned, Shared
+Tier Lists and `tier-list-picker` group lists the same way (2026-12-19): Owned, Shared
 (a league you run may edit it) and Saved, a bookmark on someone else's list, never a copy.
 Save shows only when `access` is `view` and outside a tournament; read and change it through
 `TierListSaveService`, which keeps every card for a list in step.

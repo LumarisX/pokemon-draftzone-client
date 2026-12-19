@@ -10,25 +10,18 @@
   gap: pdz.space(xs);
 }
 
-.mine {
+.layout {
   display: flex;
   flex-direction: column;
   gap: pdz.layout(section-gap);
+  min-width: 0;
 }
 
-.mine__section {
+.rows {
   display: flex;
   flex-direction: column;
   gap: pdz.layout(stack);
-}
-
-.mine__heading {
-  @include pdz.text(section-title);
   margin: 0;
-}
-
-.mine__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: pdz.layout(stack);
+  padding: 0;
+  list-style: none;
 }

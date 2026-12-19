@@ -1,0 +1,71 @@
+<pdz-page type="hub">
+  <pdz-page-header
+    title="Tier Lists"
+    help="Lists you own, share or saved, and where to find more."
+  >
+    <div pdz-page-header-actions class="actions">
+      <a pdz-button icon="travel_explore" [routerLink]="findLink"
+        >Find a Tier List</a
+      >
+      <a
+        pdz-button
+        variant="outlined"
+        color="neutral"
+        icon="add"
+        [routerLink]="newLink"
+        >New Tier List</a
+      >
+    </div>
+  </pdz-page-header>
+
+  @if (failed()) {
+    <pdz-empty-state
+      bordered
+      kind="error"
+      heading="Could not load your tier lists"
+      message="Your tier lists did not come back from the server."
+      retry="event"
+      (retried)="load()"
+    />
+  } @else if (groups(); as shown) {
+    <div class="layout">
+      @for (group of shown; track group.scope) {
+        <pdz-hub-section [heading]="group.heading" [count]="group.lists.length">
+          <ul class="rows">
+            @for (list of group.lists; track list.id) {
+              <li>
+                <pdz-tier-list-row
+                  [list]="list"
+                  (removed)="drop(group.scope, list.id)"
+                />
+              </li>
+            }
+          </ul>
+        </pdz-hub-section>
+      } @empty {
+        <pdz-empty-state
+          bordered
+          kind="empty"
+          heading="No tier lists yet"
+          message="Find one to save or copy, or make your own."
+        >
+          <div pdz-empty-state-actions class="actions">
+            <a pdz-button icon="travel_explore" [routerLink]="findLink"
+              >Find a Tier List</a
+            >
+            <a
+              pdz-button
+              variant="outlined"
+              color="neutral"
+              icon="add"
+              [routerLink]="newLink"
+              >New Tier List</a
+            >
+          </div>
+        </pdz-empty-state>
+      }
+    </div>
+  } @else {
+    <pdz-skeleton-layout layout="list" count="4" />
+  }
+</pdz-page>

@@ -51,6 +51,7 @@ export type TournamentLink = {
 
 export type TierListMeta = {
   slug: string;
+  description?: string;
   authorName: string | null;
   editableBy: EditingLeague | null;
   usedBy: TournamentLink[];

@@ -9,13 +9,14 @@ import {
   inject,
   Injector,
   input,
+  LOCALE_ID,
   OnInit,
   signal,
   Type as AngularType,
   untracked,
   viewChild,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { formatDate, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
@@ -231,6 +232,8 @@ export class TierListComponent implements OnInit {
       this.isAuthenticated() &&
       this.meta()?.access === 'view',
   );
+  private readonly locale = inject(LOCALE_ID);
+
   protected readonly headerDetail = computed(() => {
     const meta = this.meta();
     const parts: string[] = [];
@@ -240,6 +243,8 @@ export class TierListComponent implements OnInit {
     if (meta?.version) parts.push(`version ${meta.version}`);
     if (meta?.useCount && !meta.tournament)
       parts.push(`used in ${meta.useCount} ${meta.useCount === 1 ? 'tournament' : 'tournaments'}`);
+    if (meta?.updatedAt && !meta.tournament)
+      parts.push(`updated ${formatDate(meta.updatedAt, 'mediumDate', this.locale)}`);
     return parts.join(' · ');
   });
 

@@ -2,6 +2,7 @@
   <pdz-page type="workspace">
     <pdz-page-header
       [title]="header() ?? tierListName()"
+      [help]="meta()?.description || undefined"
       [backLink]="inTournament ? undefined : ['/', tierListPath]"
       backLabel="Tier Lists"
       [inlineActions]="phone()"
@@ -168,6 +169,11 @@
       <pdz-chip size="sm" [icon]="info.visibility === 'private' ? 'lock' : info.visibility === 'unlisted' ? 'link' : 'public'">
         {{ info.visibility === 'private' ? 'Private' : info.visibility === 'unlisted' ? 'Unlisted' : 'Public' }}
       </pdz-chip>
+    }
+    @if (!info.tournament) {
+      @for (tag of info.tags; track tag) {
+        <pdz-chip size="sm" variant="outline">{{ tag }}</pdz-chip>
+      }
     }
     @if (info.editableBy; as league) {
       <a class="header-lineage" [routerLink]="['/', leagueZonePath, league.slug]">

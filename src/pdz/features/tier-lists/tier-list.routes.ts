@@ -8,7 +8,7 @@ import { TierListCompareComponent } from './tier-list-compare/tier-list-compare.
 import { TierListCreateComponent } from './tier-list-create/tier-list-create.component';
 import { TierListHistoryComponent } from './tier-list-history/tier-list-history.component';
 import { TierListImportComponent } from './tier-list-import/tier-list-import.component';
-import { TierListMineComponent } from './tier-list-mine/tier-list-mine.component';
+import { TierListsHomeComponent } from './tier-lists-home/tier-lists-home.component';
 import { TierListShellComponent } from './tier-list-shell.component';
 import { TierListFormComponent } from './tier-list/tier-list-form/tier-list-form.component';
 import { TierListComponent } from './tier-list/tier-list.component';
@@ -16,7 +16,7 @@ import { TierListComponent } from './tier-list/tier-list.component';
 export const routes: Routes = [
   {
     path: '',
-    component: TierListMineComponent,
+    component: TierListsHomeComponent,
     pathMatch: 'full',
     canActivate: [signedInOr(['/', TIER_LIST_PATH, FIND_PATH])],
   },
