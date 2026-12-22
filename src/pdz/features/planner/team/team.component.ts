@@ -39,7 +39,7 @@ import {
   rosterChanges,
 } from '../planner-context';
 import { LockedSlots, moveAcrossLockLine, toggleLock } from '../planner-lock';
-import { PlannerPool } from '../planner-pool';
+import { PlannerPool, cheapestCost } from '../planner-pool';
 import { DraftFormGroup, TeamFormGroup } from '../planner.component';
 
 const LOCK_LINE = 'lock-line';
@@ -80,12 +80,7 @@ export class PlannerTeamComponent {
   private readonly injector = inject(Injector);
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
 
-  private readonly cheapest = computed(() => {
-    const costs = [...(this.pool()?.tiers.values() ?? [])]
-      .map((entry) => entry.cost)
-      .filter((cost): cost is number => cost !== null);
-    return costs.length ? Math.min(...costs) : null;
-  });
+  private readonly cheapest = computed(() => cheapestCost(this.pool()));
 
   protected readonly lockLine = LOCK_LINE;
   protected readonly hoveredRow = signal<TeamFormGroup | null>(null);

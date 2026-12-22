@@ -183,6 +183,7 @@ export class TournamentPlannerService {
         tiers,
         options$: new BehaviorSubject<DraftPokemon[]>(options),
         link: tierListBase(this.league, info.tierListId),
+        view: { ...view, ruleset: info.ruleset, format: info.format },
       },
       owners,
       roster,

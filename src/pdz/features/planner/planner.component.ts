@@ -6,6 +6,7 @@ import {
   OnDestroy,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -65,12 +66,21 @@ import {
   TierListPickerComponent,
   TierListPickerData,
 } from '@pdz/features/tier-lists/tier-list-picker/tier-list-picker.component';
-import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
+import {
+  DraftedPick,
+  TierListService,
+} from '@pdz/features/tier-lists/tier-list.service';
+import {
+  TierListComponent,
+  TierListPlan,
+} from '@pdz/features/tier-lists/tier-list/tier-list.component';
+import { maxAffordableCost } from '@pdz/features/tools/pokemon-search/recommend/rank-by-fit';
 import { PlannerContext, reservedTiers } from './planner-context';
 import {
   PlanListState,
   PlannerPool,
   PlanTierList,
+  cheapestCost,
   poolFromTierList,
   readPlanTierList,
 } from './planner-pool';
@@ -120,7 +130,7 @@ export interface LSDraftData {
   tierList?: PlanTierList;
 }
 
-type PlannerView = 'analysis' | 'find';
+type PlannerView = 'analysis' | 'list' | 'find';
 type SaveStatus = {
   icon: string;
   label: string;
@@ -143,6 +153,7 @@ const LIST_GONE_STATUSES = [403, 404];
 const AUTOSAVE_DEBOUNCE_MS = 800;
 const ADD_FEEDBACK_MS = 2500;
 const LARGE_SCREEN_QUERY = '(min-width: 1024px)';
+const TEXT_TABS_QUERY = '(max-width: 575.98px)';
 const DEFAULT_PANEL_RATIO = 0.34;
 const MAX_PANEL_RATIO = 0.6;
 const MIN_PANEL_WIDTH_REM = 22;
@@ -177,6 +188,7 @@ const DEFAULT_PANEL_MAX_WIDTH_REM = 32;
     PlannerTeamComponent,
     PlannerTypechartComponent,
     PokemonSearchCoreComponent,
+    TierListComponent,
     TooltipDirective,
   ],
 })
@@ -235,9 +247,38 @@ export class PlannerComponent implements OnInit, OnDestroy {
   movechart = signal<MoveChart | undefined>(undefined);
   coverage = signal<Coverage | undefined>(undefined);
 
-  mainView = signal<PlannerView>('analysis');
+  private readonly chosenView = signal<PlannerView>('analysis');
+  readonly mainView = computed((): PlannerView => {
+    const view = this.chosenView();
+    return view === 'list' && !this.pool() ? 'analysis' : view;
+  });
   takenIds = signal<string[]>([]);
   readonly fitBudget = signal<SearchBudget | null>(null);
+  readonly listPlan = computed((): TierListPlan | null => {
+    const pool = this.pool();
+    if (!pool) return null;
+    const budget = this.fitBudget();
+    const cheapest = cheapestCost(pool);
+    return {
+      key: pool.link.join('/'),
+      team: this.takenIds(),
+      maxCost:
+        budget && cheapest !== null
+          ? maxAffordableCost({ ...budget, cheapest })
+          : null,
+    };
+  });
+  private readonly openedList = signal<string | null>(null);
+  readonly listOpened = computed(
+    () => !!this.listPlan() && this.openedList() === this.listPlan()?.key,
+  );
+  readonly otherPicks = computed((): DraftedPick[] =>
+    [...(this.context()?.owners ?? [])].map(([pokemonId, owner]) => ({
+      pokemonId,
+      teamName: owner.teamName,
+      teamLogo: owner.teamLogo,
+    })),
+  );
   addBlocked = signal<string | null>(null);
 
   isLargeScreen = signal(false);
@@ -260,6 +301,10 @@ export class PlannerComponent implements OnInit, OnDestroy {
   private resizeStartX = 0;
   private resizeStartRatio = DEFAULT_PANEL_RATIO;
   private resizeContainerWidth = 1;
+  readonly textTabs = signal(false);
+  private textTabsQuery?: MediaQueryList;
+  private readonly onTextTabsChange = (event: MediaQueryListEvent) =>
+    this.textTabs.set(event.matches);
   private largeScreenQuery?: MediaQueryList;
   private readonly onLargeScreenChange = (event: MediaQueryListEvent) => {
     this.isLargeScreen.set(event.matches);
@@ -307,10 +352,20 @@ export class PlannerComponent implements OnInit, OnDestroy {
     return `0 0 clamp(${MIN_PANEL_WIDTH_REM}rem, ${percent}, ${DEFAULT_PANEL_MAX_WIDTH_REM}rem)`;
   });
 
+  constructor() {
+    effect(() => {
+      const key = this.listPlan()?.key;
+      if (key && this.mainView() === 'list') this.openedList.set(key);
+    });
+  }
+
   ngOnInit(): void {
     this.largeScreenQuery = window.matchMedia(LARGE_SCREEN_QUERY);
     this.isLargeScreen.set(this.largeScreenQuery.matches);
     this.largeScreenQuery.addEventListener('change', this.onLargeScreenChange);
+    this.textTabsQuery = window.matchMedia(TEXT_TABS_QUERY);
+    this.textTabs.set(this.textTabsQuery.matches);
+    this.textTabsQuery.addEventListener('change', this.onTextTabsChange);
 
     this.subscriptions.add(
       this.detailsRequest$
@@ -494,6 +549,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
     this.subscriptions.unsubscribe();
     this.flushPendingSave();
     clearTimeout(this.addFeedbackTimeoutId);
+    this.textTabsQuery?.removeEventListener('change', this.onTextTabsChange);
     this.largeScreenQuery?.removeEventListener(
       'change',
       this.onLargeScreenChange,
@@ -535,7 +591,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
 
   setMainView(view: PlannerView | null): void {
     if (!view) return;
-    this.mainView.set(view);
+    this.chosenView.set(view);
   }
 
   onEnter(event: Event): void {

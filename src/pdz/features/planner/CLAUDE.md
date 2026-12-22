@@ -33,8 +33,10 @@ Import a Sheet leave for the real pages and return through `injectPlannerReturn(
 **Layout.** A plan picker (the current plan's name, opening a menu of every plan with its
 sprites) heads the editor column; the ⋮ beside **+** holds every plan action (rename,
 duplicate, delete, reset to roster, clear, Track League from Plan), and the plan's
-settings are one bordered button under it (`pdz-planner-settings`) of labeled values, never dot-joined, that opens every field in a popover. The Analysis / Find switcher heads the analysis column, with the
-save state as an icon beside it. **Compare** is hidden until it is built (2026-11-27).
+settings are one bordered button under it (`pdz-planner-settings`) of labeled values, never dot-joined, that opens every field in a popover. The Analysis / Tier List / Find switcher heads the analysis column, with the
+save state as an icon beside it. Tier List shows only while `pool()` exists and is `pdz-tier-list`
+fed by the pool's `view` and a `plan` (team, `maxCost`), so it never loads its own list; its **+**
+follows Find's rules. **Compare** is hidden until it is built (2026-11-27).
 
 Planner rows are a box that is already the control's frame: fields inside go plain
 (`appearance="plain"` on `pdz-pokemon-search`, a muted line under the name through

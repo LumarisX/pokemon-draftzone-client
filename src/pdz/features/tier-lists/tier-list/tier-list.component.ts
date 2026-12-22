@@ -11,6 +11,7 @@ import {
   input,
   LOCALE_ID,
   OnInit,
+  output,
   signal,
   Type as AngularType,
   untracked,
@@ -84,6 +85,7 @@ import {
   DraftedPick,
   DraftedPools,
   TierListService,
+  TierListView,
 } from '../tier-list.service';
 import { SpriteState } from '@pdz/shared/images/sprite/sprite.component';
 import {
@@ -110,6 +112,12 @@ export interface PickCandidate {
   unavailable: boolean;
 }
 
+export interface TierListPlan {
+  key: string;
+  team: readonly string[];
+  maxCost: number | null;
+}
+
 export interface TierPickPanel {
   label: string;
   component: AngularType<unknown>;
@@ -119,6 +127,7 @@ export interface TierPickPanel {
   selector: 'pdz-tier-list',
   host: {
     '[class.is-phone]': 'phone()',
+    '[class.has-short-toolbar]': 'shortToolbar()',
   },
   templateUrl: './tier-list.component.html',
   imports: [
@@ -163,6 +172,15 @@ export class TierListComponent implements OnInit {
   private readonly phoneQuery = window.matchMedia?.(PHONE_QUERY);
   private readonly narrow = signal(this.phoneQuery?.matches ?? false);
   protected readonly phone = computed(() => this.showHeader() && this.narrow());
+  protected readonly shortToolbar = computed(
+    () => this.phone() || (!!this.plan() && this.narrow()),
+  );
+
+  readonly view = input<TierListView | null>(null);
+  readonly plan = input<TierListPlan | null>(null);
+  readonly pokemonAdded = output<{ id: string; name: string }>();
+  private readonly planTeam = computed(() => new Set(this.plan()?.team));
+  private startedPlan: string | null = null;
 
   localDrafted = input<DraftedPick[]>([]);
   drafted = signal<DraftedPools['pools']>({});
@@ -448,11 +466,59 @@ export class TierListComponent implements OnInit {
       if (!this.filterMenu()?.isOpen()) return;
       this.selectedTypes.set([...untracked(this.filteredTypes)]);
     });
+    effect(() => {
+      const view = this.view();
+      if (view) untracked(() => this.show(view));
+    });
+    afterRenderEffect(() => {
+      const plan = this.plan();
+      if (plan && this.tiersContainer()) this.startAtAffordable(plan);
+    });
     afterRenderEffect(() => {
       this.searchText();
       this.filteredTypes();
       this.snapToVisibleResult();
     });
+  }
+
+  private startAtAffordable(plan: TierListPlan): void {
+    if (this.startedPlan === plan.key) return;
+    this.startedPlan = plan.key;
+    const container = this.tiersContainer()?.nativeElement;
+    const index = untracked(this.displayedTiers)?.findIndex(
+      (tier) => !this.isBanTier(tier) && !this.isOverBudget(tier),
+    );
+    const tier = container?.querySelectorAll<HTMLElement>('.tier')[index ?? -1];
+    if (!container || !tier) return;
+    container.scrollLeft +=
+      tier.getBoundingClientRect().left -
+      container.getBoundingClientRect().left;
+  }
+
+  isOverBudget(tier: ViewTier): boolean {
+    const max = this.plan()?.maxCost;
+    return max != null && tier.cost != null && tier.cost > max;
+  }
+
+  isOnPlan(pokemon: TierPokemon): boolean {
+    return this.planTeam().has(pokemon.id);
+  }
+
+  canAdd(pokemon: TierPokemon, tier: ViewTier): boolean {
+    return (
+      !!this.plan() &&
+      !this.isBanTier(tier) &&
+      !pokemon.draftBanned &&
+      !this.isOnPlan(pokemon) &&
+      !this.isOverBudget(tier)
+    );
+  }
+
+  addLabel(pokemon: TierPokemon): string {
+    const owner = this.draftPick(pokemon)?.teamName;
+    return owner
+      ? `Add ${pokemon.name} as a trade from ${owner}`
+      : `Add ${pokemon.name} to team`;
   }
 
   private snapToVisibleResult(): void {
@@ -498,8 +564,22 @@ export class TierListComponent implements OnInit {
     this.destroyRef.onDestroy(() =>
       this.phoneQuery?.removeEventListener('change', onNarrowChange),
     );
+    if (this.view()) return;
     this.loadTierList();
     this.subscribeToLiveUpdates();
+  }
+
+  private show(data: TierListView): void {
+    this.tiers.set(data.tierList);
+    this.banned.set(data.banned ?? []);
+    this.listBans.set([
+      ...(data.bannedMoves ?? []),
+      ...(data.bannedAbilities ?? []),
+    ]);
+    this.ruleset.set(data.ruleset);
+    this.format.set(data.format);
+    this.meta.set(data.meta ?? null);
+    if (data.name) this.tierListName.set(data.name);
   }
 
   protected loadTierList(): void {
@@ -508,18 +588,7 @@ export class TierListComponent implements OnInit {
       .getTierList()
       .pipe(first())
       .subscribe({
-        next: (data) => {
-          this.tiers.set(data.tierList);
-          this.banned.set(data.banned ?? []);
-          this.listBans.set([
-            ...(data.bannedMoves ?? []),
-            ...(data.bannedAbilities ?? []),
-          ]);
-          this.ruleset.set(data.ruleset);
-          this.format.set(data.format);
-          this.meta.set(data.meta ?? null);
-          if (data.name) this.tierListName.set(data.name);
-        },
+        next: (data) => this.show(data),
         error: (err) => {
           const status = toApiError(err)?.status;
           this.loadError.set(

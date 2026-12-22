@@ -270,7 +270,7 @@
 </ng-template>
 
 <ng-template #toggles>
-  @if (poolNames.length > 0) {
+  @if (poolNames.length > 0 || localDrafted().length > 0) {
     <button
       pdz-button
       size="sm"
@@ -347,7 +347,7 @@
     <pdz-icon name="search" size="xs" aria-hidden="true"></pdz-icon>
     <input
       pdz-input
-      [size]="phone() ? 'md' : 'sm'"
+      [size]="shortToolbar() ? 'md' : 'sm'"
       type="text"
       aria-label="Search Pokémon"
       placeholder="Search Pokémon..."
@@ -370,7 +370,7 @@
     }
   </div>
 
-  @if (phone()) {
+  @if (shortToolbar()) {
     <pdz-menu #filterMenu role="dialog" aria-label="Sort and filter">
       <button
         pdz-button
@@ -433,6 +433,7 @@
           class="tier"
           [class.tier--banned]="isBanTier(tier)"
           [class.tier--expanded]="isTierExpanded(tier)"
+          [class.tier--over]="isOverBudget(tier)"
         >
           <div class="tier__header">
             <div class="tier__info">
@@ -483,6 +484,7 @@
                   type="button"
                   class="pokemon-tile"
                   [class.is-drafted]="isPokemonDrafted(pokemon)"
+                  [class.is-on-plan]="isOnPlan(pokemon)"
                   [pdzTooltip]="pokemon.name"
                   [attr.aria-label]="pokemon.name"
                   (click)="openPokemonDetails(pokemon, tier)"
@@ -499,44 +501,65 @@
               }
             } @else {
               @for (pokemon of visiblePokemon; track pokemon.id) {
-                <button
-                  type="button"
-                  class="pokemon-entry"
-                  [class.is-drafted]="isPokemonDrafted(pokemon)"
-                  (click)="openPokemonDetails(pokemon, tier)"
-                >
-                  <pdz-pokemon
-                    class="pokemon-entry__pokemon"
-                    [pokemon]="spriteFor(pokemon)"
-                    [types]="pokemon.types"
-                    [state]="spriteState(pokemon)"
-                    [takenLogo]="takenLogo(pokemon)"
-                    [takenBy]="draftPick(pokemon)?.teamName ?? ''"
+                <div class="pokemon-row" [class.is-on-plan]="isOnPlan(pokemon)">
+                  <button
+                    type="button"
+                    class="pokemon-entry"
+                    [class.is-drafted]="isPokemonDrafted(pokemon)"
+                    (click)="openPokemonDetails(pokemon, tier)"
                   >
-                    <span pdz-pokemon-top class="pokemon-entry__flags">
-                      @if (pokemon.addons?.length) {
-                        <span class="pokemon-entry__tera">
-                          <span>{{ pokemon.addons![0].cost }}</span>
-                          <pdz-icon name="tera" [height]="12"></pdz-icon>
+                    <pdz-pokemon
+                      class="pokemon-entry__pokemon"
+                      [pokemon]="spriteFor(pokemon)"
+                      [types]="pokemon.types"
+                      [state]="spriteState(pokemon)"
+                      [takenLogo]="takenLogo(pokemon)"
+                      [takenBy]="draftPick(pokemon)?.teamName ?? ''"
+                    >
+                      <span pdz-pokemon-top class="pokemon-entry__flags">
+                        @if (pokemon.addons?.length) {
+                          <span class="pokemon-entry__tera">
+                            <span>{{ pokemon.addons![0].cost }}</span>
+                            <pdz-icon name="tera" [height]="12"></pdz-icon>
+                          </span>
+                        }
+                        @if (makeWarningString(pokemon); as warning) {
+                          <pdz-icon
+                            class="pokemon-entry__ban-icon"
+                            [size]="12"
+                            [pdzTooltip]="warning"
+                            name="warning"
+                          ></pdz-icon>
+                        }
+                      </span>
+                      @if (sortedStatOf(pokemon); as stat) {
+                        <span pdz-pokemon-end class="pokemon-entry__stat">
+                          <span class="pokemon-entry__stat-label">{{ stat.label }}</span>
+                          {{ stat.value }}
                         </span>
                       }
-                      @if (makeWarningString(pokemon); as warning) {
-                        <pdz-icon
-                          class="pokemon-entry__ban-icon"
-                          [size]="12"
-                          [pdzTooltip]="warning"
-                          name="warning"
-                        ></pdz-icon>
-                      }
-                    </span>
-                    @if (sortedStatOf(pokemon); as stat) {
-                      <span pdz-pokemon-end class="pokemon-entry__stat">
-                        <span class="pokemon-entry__stat-label">{{ stat.label }}</span>
-                        {{ stat.value }}
-                      </span>
-                    }
-                  </pdz-pokemon>
-                </button>
+                    </pdz-pokemon>
+                  </button>
+                  @if (canAdd(pokemon, tier)) {
+                    <button
+                      pdz-button
+                      iconOnly
+                      size="xs"
+                      variant="tonal"
+                      class="pokemon-row__add"
+                      [icon]="isPokemonDrafted(pokemon) ? 'swap_horiz' : 'add'"
+                      [attr.aria-label]="addLabel(pokemon)"
+                      (click)="pokemonAdded.emit({ id: pokemon.id, name: pokemon.name })"
+                    ></button>
+                  } @else if (isOnPlan(pokemon)) {
+                    <pdz-icon
+                      class="pokemon-row__on-plan"
+                      name="check"
+                      [size]="18"
+                      ariaLabel="On your team"
+                    ></pdz-icon>
+                  }
+                </div>
               }
             }
           </div>

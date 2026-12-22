@@ -219,6 +219,25 @@ describe('PlannerComponent with a tier list', () => {
     expect(values(component)).toContainEqual(['garchomp', 'S', 18]);
   });
 
+  it('shows the tier list tab only while the plan has a list', () => {
+    const component = create([
+      plan({ tierList: { slug: 'kanto', name: '' }, totalPoints: 50 }),
+      plan({ draftName: 'Sun' }),
+    ]);
+    component.setMainView('list');
+
+    expect(component.mainView()).toBe('list');
+    expect(component.listPlan()).toEqual({
+      key: '//tier-lists/kanto',
+      team: ['pelipper', 'torkoal'],
+      maxCost: 14,
+    });
+
+    component.selectDraft(1);
+    expect(component.mainView()).toBe('analysis');
+    expect(component.listPlan()).toBeNull();
+  });
+
   it('keeps the costs and frees the fields when the list is removed', () => {
     const component = create([plan({ tierList: { slug: 'kanto', name: '' } })]);
 

@@ -223,6 +223,7 @@
   }
 
   &__board[hidden],
+  &__list[hidden],
   &__finder[hidden] {
     display: none;
   }
@@ -332,6 +333,32 @@
     @include pdz.respond-below(medium) {
       padding: pdz.space(sm);
     }
+  }
+
+  &__list {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 24rem;
+    padding: pdz.space(md);
+
+    @include pdz.respond-below(medium) {
+      padding: pdz.space(sm);
+    }
+
+    .planner__finder-status {
+      position: absolute;
+      inset-block-end: pdz.space(xl);
+      align-self: center;
+      z-index: pdz.z(sticky);
+      pointer-events: none;
+    }
+  }
+
+  &__tiers {
+    flex: 1 1 0;
+    min-height: 0;
   }
 
   &__finder-status {

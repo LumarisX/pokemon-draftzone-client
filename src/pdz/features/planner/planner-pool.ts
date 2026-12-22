@@ -21,7 +21,15 @@ export type PlannerPool = {
   tiers: ReadonlyMap<string, PlannerTier>;
   options$: BehaviorSubject<DraftPokemon[]>;
   link: string[];
+  view: TierListView;
 };
+
+export function cheapestCost(pool: PlannerPool | null): number | null {
+  const costs = [...(pool?.tiers.values() ?? [])]
+    .map((entry) => entry.cost)
+    .filter((cost): cost is number => cost !== null);
+  return costs.length ? Math.min(...costs) : null;
+}
 
 export type PlanTierList = { slug: string; name: string };
 
@@ -69,6 +77,7 @@ export function poolFromTierList(slug: string, view: TierListView): PlannerPool 
     tiers,
     options$: new BehaviorSubject<DraftPokemon[]>(options),
     link: ['/', TIER_LIST_PATH, slug],
+    view,
   };
 }
 

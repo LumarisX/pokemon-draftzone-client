@@ -16,10 +16,16 @@
 
   .toolbar {
     @include tier-list-phone-bar;
+  }
+}
+
+:host(.has-short-toolbar) {
+  .toolbar {
     flex-wrap: nowrap;
     padding: 0;
     border: 0;
     border-radius: 0;
+    background: pdz.color(ground);
 
     &__search {
       flex: 1;
@@ -289,8 +295,41 @@ a.header-lineage:focus-visible {
     border-radius: 0;
   }
 
-  .pokemon-entry + .pokemon-entry {
+  .pokemon-row + .pokemon-row {
     border-top: 1px solid pdz.color(border-subtle);
+  }
+}
+
+.pokemon-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+
+  .pokemon-entry {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__add,
+  &__on-plan {
+    flex-shrink: 0;
+    margin-right: pdz.space(xs);
+  }
+
+  &__on-plan {
+    width: pdz.control-height(xs);
+    color: pdz.color(primary-accent);
+  }
+}
+
+.is-on-plan {
+  background-color: pdz.color(state-selected);
+}
+
+.tier--over {
+  .tier__name,
+  .pokemon-row:not(.is-on-plan) .pokemon-entry__pokemon {
+    color: pdz.color(on-surface-muted);
   }
 }
 

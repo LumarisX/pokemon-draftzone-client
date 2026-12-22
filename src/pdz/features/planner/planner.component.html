@@ -195,9 +195,20 @@
             <pdz-segmented-option
               value="analysis"
               label="Analysis"
-              icon="insights"
+              [icon]="textTabs() ? undefined : 'insights'"
             />
-            <pdz-segmented-option value="find" label="Find" icon="search" />
+            @if (pool()) {
+              <pdz-segmented-option
+                value="list"
+                label="Tier List"
+                [icon]="textTabs() ? undefined : 'format_list_numbered'"
+              />
+            }
+            <pdz-segmented-option
+              value="find"
+              label="Find"
+              [icon]="textTabs() ? undefined : 'search'"
+            />
           </pdz-segmented>
 
           <span
@@ -316,7 +327,7 @@
               }
             </div>
 
-            <div class="planner__finder" [hidden]="mainView() !== 'find'">
+            <ng-template #addStatus>
               <p
                 class="planner__finder-status"
                 role="status"
@@ -325,6 +336,24 @@
               >
                 {{ addBlocked() }}
               </p>
+            </ng-template>
+
+            @if (listOpened()) {
+              <div class="planner__list" [hidden]="mainView() !== 'list'">
+                <ng-container [ngTemplateOutlet]="addStatus" />
+                <pdz-tier-list
+                  class="planner__tiers"
+                  [showHeader]="false"
+                  [view]="pool()!.view"
+                  [plan]="listPlan()"
+                  [localDrafted]="otherPicks()"
+                  (pokemonAdded)="addToTeam($event)"
+                ></pdz-tier-list>
+              </div>
+            }
+
+            <div class="planner__finder" [hidden]="mainView() !== 'find'">
+              <ng-container [ngTemplateOutlet]="addStatus" />
 
               <pdz-pokemon-search-core
                 embedded
