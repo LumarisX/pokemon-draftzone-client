@@ -11,6 +11,7 @@ const GLYPH_SIZED = /icon|sprite|symbol|close-button/i;
 const SVG_TEXT = /(^|[\s>])text([\s>.,:]|$)/i;
 
 const BESPOKE_DISPLAY = [
+  "src/pdz/core/debug/about-lab/about-cost.component.scss",
   "src/pdz/features/pages/homepage/homepage.component.scss",
   "src/pdz/shared/forms/team-form/team-form.component.scss",
 ];
@@ -31,6 +32,8 @@ const BESPOKE_DENSITY = ["src/pdz/features/tools/wheel/wheel.component.scss"];
 const BESPOKE_RENDERING = ["src/pdz/features/tools/wheel/wheel.component.scss"];
 
 const LOUD_MOMENTS = {
+  "src/pdz/core/debug/about-lab/about-cost.component.scss":
+    "exception: the About page makes the $0 price its one loud moment",
   "src/pdz/shared/layout/page-header/page-header.component.scss": "the page title",
   "src/pdz/features/pages/homepage/homepage.component.scss": "the homepage band",
   "src/pdz/shared/data/matchup/matchup.component.scss": "the matchup scoreboard numerals",

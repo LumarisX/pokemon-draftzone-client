@@ -1,0 +1,41 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: pdz.space(lg);
+}
+
+.sources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: pdz.space(md);
+  width: 100%;
+  max-width: pdz.content-width(narrow);
+  margin: 0;
+  padding: pdz.space(md) 0 0;
+  list-style: none;
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: pdz.space(sm);
+  color: pdz.color(on-surface);
+  text-align: center;
+}
+
+.source__label {
+  @include pdz.text(card-title);
+}
+
+.track__arrow {
+  color: pdz.color(on-surface-muted);
+}

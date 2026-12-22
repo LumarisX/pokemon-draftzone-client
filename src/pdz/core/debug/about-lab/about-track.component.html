@@ -1,0 +1,13 @@
+<div class="track">
+  <ul class="sources" aria-label="Where your league can run">
+    @for (source of sources; track source.label) {
+      <li class="source">
+        <pdz-icon aria-hidden="true" [name]="source.icon" [size]="40" />
+        <span class="source__label">{{ source.label }}</span>
+      </li>
+    }
+  </ul>
+  <pdz-icon class="track__arrow" aria-hidden="true" name="arrow_downward" [size]="32" />
+  <pdz-about-sample-row [row]="row" (explore)="explore.emit()" />
+  <pdz-about-perks [perks]="perks" />
+</div>

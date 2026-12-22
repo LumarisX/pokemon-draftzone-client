@@ -1,0 +1,60 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.cost {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(2xl);
+  padding: pdz.space(2xl) pdz.space(xl);
+}
+
+.cost__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(sm) pdz.space(xl);
+}
+
+.cost__price {
+  @include pdz.text(display);
+  font-size: 4.5rem;
+  line-height: 1;
+  color: pdz.color(on-surface);
+
+  @include pdz.respond-below(small) {
+    font-size: 4rem;
+  }
+}
+
+.cost__statement {
+  @include pdz.text(title);
+  flex: 1 1 16rem;
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.cost__title {
+  @include pdz.text(section-title);
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.cost__text {
+  @include pdz.text(body);
+  margin: pdz.space(xs) 0 0;
+  color: pdz.color(on-surface-variant);
+}
+
+.cost__support {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(lg);
+  padding-top: pdz.space(xl);
+  border-top: 1px solid pdz.color(border-subtle);
+}

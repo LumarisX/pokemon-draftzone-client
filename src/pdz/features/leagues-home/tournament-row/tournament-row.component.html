@@ -4,7 +4,7 @@
       [logo]="logo()"
       [parts]="title()"
       [meta]="meta() || null"
-      [headingLevel]="2"
+      [headingLevel]="headingLevel()"
     >
       @if (headline(); as item) {
         <div

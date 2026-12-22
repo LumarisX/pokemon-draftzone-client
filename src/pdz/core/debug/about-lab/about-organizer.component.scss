@@ -1,0 +1,59 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  container: standings / inline-size;
+  display: block;
+  min-width: 0;
+}
+
+.demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: pdz.space(lg);
+
+  @include pdz.respond-above(large) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+.demo__side {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+  min-width: 0;
+}
+
+.demo__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: pdz.control-height(sm);
+}
+
+.demo__label {
+  @include pdz.text(card-title);
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.reports {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report {
+  @include pdz.row-divider;
+  display: flex;
+  align-items: center;
+  gap: pdz.space(md);
+  padding-block: pdz.space(sm);
+}
+
+.report__match {
+  flex: 1 1 auto;
+  min-width: 0;
+}

@@ -1,0 +1,15 @@
+<pdz-page type="hub">
+  <div class="lab" role="group" aria-label="Lab controls">
+    <span class="lab__label">Hosting</span>
+    <pdz-segmented
+      size="sm"
+      aria-label="Hosting"
+      [value]="hosting()"
+      (valueChange)="hosting.set($event ?? 'request')"
+    >
+      <pdz-segmented-option value="request" label="By Request" />
+      <pdz-segmented-option value="open" label="Open" />
+    </pdz-segmented>
+  </div>
+  <pdz-about-preview [hostingOpen]="hosting() === 'open'" />
+</pdz-page>

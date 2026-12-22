@@ -1,0 +1,247 @@
+<div class="about">
+  <pdz-page-header
+    title="Pokémon DraftZone"
+    subtitle="Run a draft league, find one to join, or track one you play anywhere else. Free, with no ads."
+  >
+    <nav class="jumps" aria-label="On this page">
+      @for (item of jumps; track item.id) {
+        <a
+          pdz-button
+          variant="tonal"
+          color="neutral"
+          [routerLink]="[]"
+          [fragment]="item.id"
+          (click)="jump(item.id)"
+          >{{ item.label }}</a
+        >
+      }
+    </nav>
+  </pdz-page-header>
+
+  <section
+    class="section"
+    id="how-draft-works"
+    aria-labelledby="how-draft-works-title"
+  >
+    <h2 class="section__title" id="how-draft-works-title">
+      How Draft Works
+    </h2>
+    <ol class="steps">
+      <li class="step">
+        <h3 class="step__title">Draft a Team</h3>
+        <p class="step__text">
+          Coaches take turns picking Pokémon. Once one is picked, it's usually
+          off the board for everyone else.
+        </p>
+        <pdz-card class="step__card">
+          <ol class="picks">
+            @for (pick of picks; track pick.pokemon.id) {
+              <li class="pick" [attr.data-team]="pick.slot">
+                <span class="pick__number">{{ $index + 1 }}</span>
+                <pdz-pokemon size="inline" [pokemon]="pick.pokemon" />
+                <span class="pick__team">{{ names[pick.slot] }}</span>
+              </li>
+            }
+          </ol>
+        </pdz-card>
+      </li>
+      <li class="step">
+        <h3 class="step__title">Keep It All Season</h3>
+        <p class="step__text">
+          The Pokémon you draft are the only ones you can bring. Some leagues
+          allow trades.
+        </p>
+        <pdz-card class="step__card">
+          <div class="teams">
+            <div class="teams__side">
+              <span class="teams__name">{{ names.team1 }}</span>
+              <pdz-roster-sprites
+                layout="tiers"
+                flipped
+                [name]="names.team1"
+                [pokemon]="rosters.team1"
+              />
+            </div>
+            <div class="teams__side">
+              <span class="teams__name">{{ names.team2 }}</span>
+              <pdz-roster-sprites
+                layout="tiers"
+                tone="team2"
+                [name]="names.team2"
+                [pokemon]="rosters.team2"
+              />
+            </div>
+          </div>
+        </pdz-card>
+      </li>
+      <li class="step">
+        <h3 class="step__title">Play Every Week</h3>
+        <p class="step__text">
+          You battle one coach a week, usually on Pokémon Showdown. The best
+          records make the playoffs.
+        </p>
+        <pdz-matchup
+          class="step__card"
+          label="Week 1"
+          [team1]="side1"
+          [team2]="side2"
+        />
+      </li>
+    </ol>
+  </section>
+
+  <section
+    class="section"
+    id="find-a-league"
+    aria-labelledby="find-a-league-title"
+  >
+    <div class="section__head">
+      <div>
+        <h2 class="section__title" id="find-a-league-title">
+          Find a League, Play the Whole Season Here
+        </h2>
+        <p class="section__text">
+          Sign up once, and everything but the battles happens here, from your
+          first pick to the final. Try it with these two example leagues.
+        </p>
+      </div>
+      <a pdz-button variant="outlined" color="neutral" [routerLink]="findLink"
+        >See All Leagues</a
+      >
+    </div>
+    <ul class="leagues">
+      @for (league of leagues(); track league.leagueSlug) {
+        <li>
+          <pdz-league-card
+            pdzAboutSample
+            [league]="league"
+            [headingLevel]="3"
+            (explore)="tryLeague(league.leagueSlug, $event)"
+          />
+        </li>
+      }
+    </ul>
+    <div class="joined" id="joined-league" tabindex="-1">
+      <pdz-icon
+        class="joined__arrow"
+        aria-hidden="true"
+        name="arrow_downward"
+        [size]="32"
+      />
+      <p class="joined__label" aria-live="polite">{{ joinedLabel() }}</p>
+      <pdz-about-sample-row [row]="joined()" (explore)="show('draft')" />
+      <pdz-about-perks [perks]="joinPerks" />
+    </div>
+  </section>
+
+  <section
+    class="section"
+    id="track-any-league"
+    aria-labelledby="track-any-league-title"
+  >
+    <div class="section__head">
+      <div>
+        <h2 class="section__title" id="track-any-league-title">
+          Track Any League, Hosted Anywhere
+        </h2>
+        <p class="section__text">
+          Your league doesn't have to use DraftZone for you to use DraftZone.
+          Wherever it runs, we support it.
+        </p>
+      </div>
+      <a pdz-button [routerLink]="trackLink">Track a League</a>
+    </div>
+    <pdz-about-track (explore)="show('match')" />
+  </section>
+
+  <section
+    class="section"
+    id="play-in-a-league"
+    aria-labelledby="play-in-a-league-title"
+  >
+    <div>
+      <h2 class="section__title" id="play-in-a-league-title">
+        Play in a League
+      </h2>
+      <p class="section__text">
+        The prep is done before you open the page. These are the real charts, so click around.
+      </p>
+    </div>
+    <pdz-about-prep [(moment)]="moment" />
+  </section>
+
+  <section
+    class="section"
+    id="run-a-league"
+    aria-labelledby="run-a-league-title"
+  >
+    <div class="section__head">
+      <div>
+        <h2 class="section__title" id="run-a-league-title">
+          Run a League Without the Spreadsheet
+        </h2>
+        @if (hostingOpen()) {
+          <p class="section__text">
+            DraftZone does the busywork and you make the decisions.
+          </p>
+        } @else {
+          <p class="section__text">
+            DraftZone does the busywork and you make the decisions. Hosting opens to everyone soon. Until then, ask in the Discord for access.
+          </p>
+        }
+      </div>
+      @if (hostingOpen()) {
+        <a pdz-button [routerLink]="newLeagueLink">Start a League</a>
+      } @else {
+        <a
+          pdz-button
+          target="_blank"
+          rel="noopener noreferrer"
+          [href]="discordUrl"
+          >Request Access</a
+        >
+      }
+    </div>
+    <pdz-about-season />
+  </section>
+
+    <section
+      class="section"
+      id="what-it-costs"
+      aria-labelledby="what-it-costs-title"
+    >
+      <h2 class="section__title" id="what-it-costs-title">What It Costs</h2>
+      <pdz-about-cost />
+    </section>
+
+    <footer class="footer">
+    <p class="footer__text">
+      You can get the same matchup charts without an account. Put any two teams
+      into
+      <a class="footer__link" [routerLink]="quickMatchupLink">Quick Matchup</a>
+      and nothing gets saved. The
+      <a class="footer__link" [routerLink]="plannerLink">planner</a> and other
+      <a class="footer__link" [routerLink]="toolsLink">tools</a> don't need an
+      account either.
+    </p>
+    <nav class="footer__links" aria-label="More links">
+      <a
+        class="footer__link"
+        target="_blank"
+        rel="noopener noreferrer"
+        [href]="discordUrl"
+        >Discord</a
+      >
+      <a
+        class="footer__link"
+        target="_blank"
+        rel="noopener noreferrer"
+        [href]="supportUrl"
+        >Support DraftZone</a
+      >
+      @for (item of legalLinks; track item.label) {
+        <a class="footer__link" [routerLink]="item.link">{{ item.label }}</a>
+      }
+    </nav>
+  </footer>
+</div>

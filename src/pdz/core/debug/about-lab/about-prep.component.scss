@@ -1,0 +1,85 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.prep {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: pdz.space(lg);
+}
+
+.prep__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(md);
+}
+
+.prep__pitch {
+  flex: 1 1 20rem;
+}
+
+.prep__title {
+  @include pdz.text(title);
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.prep__text {
+  @include pdz.text(body);
+  margin: pdz.space(xs) 0 0;
+  color: pdz.color(on-surface-variant);
+}
+
+.prep__chart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: pdz.space(md);
+  min-width: 0;
+}
+
+.plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: pdz.space(md);
+
+  @include pdz.respond-above(medium) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+  }
+}
+
+.plan__list {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+}
+
+.plan__budget {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: pdz.space(xs);
+}
+
+.plan__label {
+  @include pdz.text(body-sm-strong);
+  color: pdz.color(on-surface);
+}
+
+.plan__spent {
+  @include pdz.text(body-sm);
+  @include pdz.numeric;
+  color: pdz.color(on-surface-variant);
+}
+
+.plan__meter {
+  flex: 1 0 100%;
+}

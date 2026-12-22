@@ -1,0 +1,25 @@
+<div class="run">
+  <div>
+    <h3 class="run__title">You Approve, the Table Does the Rest</h3>
+    <p class="run__text">
+      Three scores came in for week 5. Approve them and watch the standings.
+    </p>
+  </div>
+  <pdz-about-organizer />
+
+  <ul class="stages">
+    @for (stage of stages; track stage.title) {
+      <li class="stage">
+        <h3 class="run__title">{{ stage.title }}</h3>
+        <dl class="compare">
+          <dt>Usually</dt>
+          <dd>{{ stage.usually }}</dd>
+          <dt>On DraftZone</dt>
+          <dd>{{ stage.here }}</dd>
+        </dl>
+      </li>
+    }
+  </ul>
+
+  <pdz-about-rules />
+</div>

@@ -1,0 +1,18 @@
+<pdz-card padding="none">
+  <div class="cost">
+    <div class="cost__lead">
+      <span class="cost__price">$0</span>
+      <p class="cost__statement">DraftZone is free and always will be.</p>
+    </div>
+    <pdz-about-perks [perks]="promises" />
+    <div class="cost__support">
+      <div>
+        <h3 class="cost__title">How It's Paid For</h3>
+        <p class="cost__text">
+          Community support helps with the costs, and the developer pays the rest.
+        </p>
+      </div>
+      <a pdz-button [routerLink]="supportLink">Support DraftZone</a>
+    </div>
+  </div>
+</pdz-card>

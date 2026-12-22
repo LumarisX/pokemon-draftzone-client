@@ -1,0 +1,59 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.run {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(lg);
+}
+
+.run__title {
+  @include pdz.text(section-title);
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.run__text {
+  @include pdz.text(body);
+  margin: pdz.space(xs) 0 0;
+  color: pdz.color(on-surface-variant);
+}
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: pdz.space(xl) pdz.space(lg);
+  margin: pdz.space(lg) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+}
+
+.compare {
+  margin: 0;
+
+  dt {
+    @include pdz.text(meta);
+    color: pdz.color(on-surface-muted);
+  }
+
+  dd {
+    @include pdz.text(body-sm);
+    margin: 0 0 pdz.space(sm);
+    color: pdz.color(on-surface-variant);
+  }
+
+  dd:last-child {
+    @include pdz.text(card-title);
+    color: pdz.color(on-surface);
+  }
+}

@@ -1,0 +1,39 @@
+<div class="rules">
+  <div>
+    <h3 class="rules__title">Run It Your Way</h3>
+    <p class="rules__text">
+      You set the rules. These are just three examples of what a league can look
+      like.
+    </p>
+  </div>
+  <ul class="leagues">
+    @for (league of leagues; track league.name) {
+      <li>
+        <pdz-card class="league">
+          <div class="league__body">
+            <div class="league__order">
+              @if (league.order; as order) {
+                <pdz-pick-order-diagram [progression]="order" />
+              } @else {
+                <pdz-icon aria-hidden="true" name="pokeball" [size]="36" />
+              }
+            </div>
+            <h4 class="league__name">{{ league.name }}</h4>
+            <dl class="league__rules">
+              @for (rule of league.rules; track rule.label) {
+                <div>
+                  <dt>{{ rule.label }}</dt>
+                  <dd>{{ rule.text }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+        </pdz-card>
+      </li>
+    }
+  </ul>
+  <p class="rules__more">
+    Bans, tiebreakers, trade limits, required tiers, points per win, forfeit scores, sign-up
+    questions and Discord posts are all yours to set too.
+  </p>
+</div>

@@ -84,6 +84,7 @@ export class TournamentRowComponent {
   private readonly router = inject(Router);
 
   readonly row = input.required<HomeRow>();
+  readonly headingLevel = input(2);
 
   protected readonly ordinal = ordinal;
 

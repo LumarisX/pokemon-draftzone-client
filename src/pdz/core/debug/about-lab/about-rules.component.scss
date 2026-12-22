@@ -1,0 +1,84 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(lg);
+}
+
+.rules__title {
+  @include pdz.text(section-title);
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.rules__text {
+  @include pdz.text(body);
+  margin: pdz.space(xs) 0 0;
+  color: pdz.color(on-surface-variant);
+}
+
+.rules__more {
+  @include pdz.text(body);
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.leagues {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: pdz.space(md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include pdz.respond-above(medium) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.league {
+  height: 100%;
+}
+
+.league__body {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(md);
+}
+
+.league__order {
+  display: flex;
+  align-items: center;
+  height: pdz.control-height(md);
+  color: pdz.color(primary);
+}
+
+.league__name {
+  @include pdz.text(section-title);
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.league__rules {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  margin: 0;
+
+  dt {
+    @include pdz.text(meta);
+    color: pdz.color(on-surface-muted);
+  }
+
+  dd {
+    @include pdz.text(body-sm-strong);
+    margin: 0;
+    color: pdz.color(on-surface);
+  }
+}

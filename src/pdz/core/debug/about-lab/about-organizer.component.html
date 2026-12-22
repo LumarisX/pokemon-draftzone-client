@@ -1,0 +1,59 @@
+<div class="demo">
+  <div class="demo__side">
+    <div class="demo__head">
+      <h4 class="demo__label">Scores to Review</h4>
+      @if (anyApproved()) {
+        <button
+          pdz-button
+          size="sm"
+          variant="ghost"
+          color="neutral"
+          (click)="reset()"
+        >
+          Start Over
+        </button>
+      }
+    </div>
+    <pdz-card>
+      <ul class="reports">
+        @for (report of reports(); track report.index) {
+          <li class="report">
+            <pdz-matchup
+              class="report__match"
+              size="list"
+              [team1]="report.winner"
+              [team2]="report.loser"
+            />
+            <button
+              pdz-button
+              size="sm"
+              [variant]="report.approved ? 'tonal' : 'filled'"
+              [color]="report.approved ? 'neutral' : 'primary'"
+              [disabled]="report.approved"
+              [attr.aria-label]="
+                (report.approved ? 'Approved ' : 'Approve ') +
+                report.winner.name +
+                ' against ' +
+                report.loser.name
+              "
+              (click)="approve(report.index)"
+            >
+              {{ report.approved ? "Approved" : "Approve" }}
+            </button>
+          </li>
+        }
+      </ul>
+    </pdz-card>
+  </div>
+  <div class="demo__side">
+    <div class="demo__head">
+      <h4 class="demo__label">Standings</h4>
+    </div>
+    <pdz-team-standings
+      [standingData]="table()"
+      [rounds]="rounds"
+      [latestRound]="latestRound()"
+      [cuts]="cuts"
+    />
+  </div>
+</div>

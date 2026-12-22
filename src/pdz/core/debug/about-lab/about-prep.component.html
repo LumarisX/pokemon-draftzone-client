@@ -1,0 +1,91 @@
+<div class="prep">
+  <pdz-segmented
+    aria-label="When you need it"
+    [value]="moment()"
+    (valueChange)="moment.set($event ?? 'match')"
+  >
+    <pdz-segmented-option value="draft" label="Before Draft" />
+    <pdz-segmented-option value="match" label="Before Match" />
+    <pdz-segmented-option value="after" label="After Match" />
+  </pdz-segmented>
+
+  <div class="prep__bar">
+    <div class="prep__pitch" aria-live="polite">
+      <h3 class="prep__title">{{ pitch().title }}</h3>
+      <p class="prep__text">{{ pitch().text }}</p>
+    </div>
+    <a pdz-button variant="outlined" color="neutral" [routerLink]="action().link">
+      {{ action().label }}
+    </a>
+  </div>
+
+  @switch (moment()) {
+    @case ("draft") {
+      <div class="plan">
+        <pdz-card>
+          <div class="plan__list">
+            <div class="plan__budget">
+              <span class="plan__label">Budget</span>
+              <span class="plan__spent">{{ spent }} of {{ budget }} pts</span>
+              <pdz-meter
+                class="plan__meter"
+                tone="primary"
+                label="Budget spent"
+                [value]="spent"
+                [max]="budget"
+              />
+            </div>
+            @for (entry of plan; track entry.pokemon.id) {
+              <pdz-pokemon
+                [pokemon]="entry.pokemon"
+                [cost]="entry.cost"
+                [types]="entry.types"
+              />
+            }
+          </div>
+        </pdz-card>
+        <pdz-card class="plan__summary">
+          <pdz-summary-core [summary]="matchup.summary[0]" />
+        </pdz-card>
+      </div>
+    }
+    @case ("match") {
+      <pdz-segmented
+        size="sm"
+        variant="neutral"
+        aria-label="Chart"
+        [value]="chart()"
+        (valueChange)="chart.set($event ?? 'speed')"
+      >
+        <pdz-segmented-option value="speed" label="Speed" />
+        <pdz-segmented-option value="types" label="Types" />
+        <pdz-segmented-option value="coverage" label="Coverage" />
+      </pdz-segmented>
+      <div class="prep__chart">
+        @switch (chart()) {
+          @case ("speed") {
+            <pdz-overview [teams]="matchup.summary" />
+            <pdz-speedchart
+              [speedchart]="matchup.speedchart"
+              [level]="matchup.details.level"
+            />
+          }
+          @case ("types") {
+            <pdz-typechart [typecharts]="matchup.typechart" />
+          }
+          @case ("coverage") {
+            <pdz-coveragechart
+              [coverage]="matchup.coveragechart"
+              [typecharts]="matchup.typechart"
+            />
+          }
+        }
+      </div>
+    }
+    @case ("after") {
+      <pdz-card>
+        <pdz-ko-recap [game]="game" [sideNames]="sideNames" />
+      </pdz-card>
+    }
+  }
+</div>
