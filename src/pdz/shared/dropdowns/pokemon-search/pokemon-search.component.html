@@ -20,8 +20,15 @@
       ></pdz-sprite>
       <span class="pokemon-search__selection-text">
         <span class="pokemon-search__selection-name">{{ value!.name }}</span>
-        @if (detail()) {
-          <span class="pokemon-search__selection-detail">{{ detail() }}</span>
+        @if (detail() || note()) {
+          <span class="pokemon-search__selection-detail">
+            @if (detail()) {
+              <span class="pokemon-search__selection-part">{{ detail() }}</span>
+            }
+            @if (note()) {
+              <span class="pokemon-search__selection-part">{{ note() }}</span>
+            }
+          </span>
         }
       </span>
     </button>
@@ -32,7 +39,8 @@
         size="sm"
         variant="ghost"
         color="neutral"
-        aria-label="Clear selection"
+        class="pokemon-search__clear-selection"
+        [attr.aria-label]="'Remove ' + value!.name"
         [disabled]="disabled"
         (click)="clearSelection($event)"
       >
@@ -90,42 +98,83 @@
   role="listbox"
   [attr.aria-label]="placeholder()"
 >
-  @if (filteredOptions.value.length) {
+  @if (rows.value.length) {
+    @if (currentTier; as tier) {
+      <div class="pokemon-search__tier-bar" role="presentation">
+        <ng-container
+          [ngTemplateOutlet]="tierHeading"
+          [ngTemplateOutletContext]="{ $implicit: tier }"
+        />
+      </div>
+    }
     <cdk-virtual-scroll-viewport
-      [itemSize]="itemSize"
-      minBufferPx="220"
-      maxBufferPx="440"
       class="pokemon-search__viewport"
       [style.height]="listHeight"
       #virtualScroll
+      (scrolledIndexChange)="topIndex = $event"
     >
-      <div
-        *cdkVirtualFor="
-          let option of filteredOptions;
-          let i = index;
-          trackBy: trackByFn
-        "
-        class="pokemon-search__option"
-        role="option"
-        [id]="optionId(i)"
-        [attr.aria-selected]="highlightedIndex === i"
-        [attr.aria-disabled]="isTaken(option) ? true : null"
-        [class.pokemon-search__option--highlighted]="highlightedIndex === i"
-        [class.pokemon-search__option--taken]="isTaken(option)"
-        (mousedown)="$event.preventDefault()"
-        (click)="selectOption(option)"
+      <ng-container
+        *cdkVirtualFor="let row of rows; let i = index; trackBy: trackByFn"
       >
-        @if (costOf(option) !== undefined) {
-          <span class="pokemon-search__option-cost">{{ costOf(option) }}</span>
+        @if (row.option; as option) {
+          <div
+            class="pokemon-search__option"
+            role="option"
+            [id]="optionId(i)"
+            [attr.aria-selected]="highlightedIndex === i"
+            [attr.aria-disabled]="isTaken(option) ? true : null"
+            [attr.aria-description]="isOver(option) ? 'Over budget' : null"
+            [class.pokemon-search__option--highlighted]="highlightedIndex === i"
+            [class.pokemon-search__option--over]="isOver(option)"
+            [class.pokemon-search__option--taken]="isTaken(option)"
+            [attr.data-index]="i"
+            (mousedown)="$event.preventDefault()"
+            (click)="selectOption(option)"
+          >
+            <pdz-sprite
+              size="sm"
+              flipped
+              [pokemon]="option"
+              [state]="isTaken(option) ? 'benched' : null"
+            ></pdz-sprite>
+            <span class="pokemon-search__option-name">{{ option.name }}</span>
+            @if (row.tierLabel) {
+              <span class="pokemon-search__option-tier">{{
+                row.tierLabel
+              }}</span>
+            }
+            @if (row.cost !== undefined) {
+              <span class="pokemon-search__cost">
+                {{ row.cost }}
+                <span class="pokemon-search__cost-unit">pts</span>
+              </span>
+            }
+          </div>
+        } @else if (row.tier) {
+          <div
+            class="pokemon-search__tier-row"
+            role="presentation"
+            (mousedown)="$event.preventDefault()"
+          >
+            <ng-container
+              [ngTemplateOutlet]="tierHeading"
+              [ngTemplateOutletContext]="{ $implicit: row.tier }"
+            />
+          </div>
         }
-        <pdz-sprite size="sm" flipped [pokemon]="option"></pdz-sprite>
-        <span class="pokemon-search__option-name">{{ option.name }}</span>
-        @if (tierOf(option)) {
-          <span class="pokemon-search__option-tier">{{ tierOf(option) }}</span>
-        }
-      </div>
+      </ng-container>
     </cdk-virtual-scroll-viewport>
   } @else {
     <div class="pokemon-search__empty">No Pokémon found</div>
   }
 </div>
+
+<ng-template #tierHeading let-tier>
+  <span class="pokemon-search__tier-name">{{ tier.name }}</span>
+  @if (tier.cost !== undefined) {
+    <span class="pokemon-search__cost">
+      {{ tier.cost }}
+      <span class="pokemon-search__cost-unit">pts</span>
+    </span>
+  }
+</ng-template>

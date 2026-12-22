@@ -53,7 +53,7 @@ type Comparison = {
         title="Compare"
         [subtitle]="comparison() ? comparison()!.base.label + ' → ' + comparison()!.target.label : undefined"
         [backLink]="backLink()"
-        backLabel="Back to the List"
+        backLabel="Tier List"
       >
         <button
           pdz-page-header-actions

@@ -1,135 +1,196 @@
 @if (draftFormGroup) {
   <div class="planner-team">
     @if (context(); as tournament) {
-      <div class="planner-team__controls planner-team__controls--fixed">
-        <span class="planner-team__count">
-          {{ team.length }} of {{ tournament.max }} Pokémon
-        </span>
-      </div>
-    } @else {
-      <div class="planner-team__controls">
-        <div class="planner-team__control">
-          <span class="planner-team__control-label">Size</span>
-          <div class="planner-team__range">
-            <input
-              pdz-input
-              size="sm"
-              class="planner-team__num"
-              type="number"
-              min="0"
-              max="18"
-              aria-label="Minimum team size"
-              [formControl]="draftFormGroup.controls.min"
-            />
-            <span class="planner-team__range-sep">–</span>
-            <input
-              pdz-input
-              size="sm"
-              class="planner-team__num"
-              type="number"
-              min="0"
-              max="18"
-              aria-label="Maximum team size"
-              [formControl]="draftFormGroup.controls.max"
-            />
-          </div>
-        </div>
+      <span class="planner-team__count">
+        {{ team.length }} of {{ tournament.max }} Pokémon
+      </span>
+    }
 
-        <div class="planner-team__control">
-          <span class="planner-team__control-label" id="planner-team-system">
-            Values
-          </span>
-          <pdz-segmented
-            size="sm"
-            variant="neutral"
-            aria-labelledby="planner-team-system"
-            [formControl]="draftFormGroup.controls.system"
-          >
-            <pdz-segmented-option value="points" label="Points" />
-            <pdz-segmented-option value="tiers" label="Tiers" />
-          </pdz-segmented>
-        </div>
-
+    @if (isPoints || unmetRequirements.length) {
+      <div class="planner-team__budget">
         @if (isPoints) {
-          <div class="planner-team__control">
-            <label class="planner-team__control-label" for="planner-team-total">
-              Total
-            </label>
-            <input
-              pdz-input
-              size="sm"
-              class="planner-team__num planner-team__num--wide"
-              id="planner-team-total"
-              type="number"
-              [formControl]="draftFormGroup.controls.totalPoints"
-            />
+          <div class="planner-team__budget-line">
+            <span
+              class="planner-team__budget-left"
+              [class.planner-team__budget-left--over]="remainingPoints < 0"
+            >
+              <span class="planner-team__budget-num">{{ remainingAbs }}</span>
+              <span class="planner-team__budget-unit">
+                {{ remainingPoints < 0 ? "pts over" : "pts left" }}
+              </span>
+              @if (remainingPoints > 0) {
+                <span class="planner-team__budget-note">
+                  avg {{ remainingPoints / remainingPokemon | number: "1.0-1" }}
+                  for {{ remainingPokemon }} more
+                </span>
+              }
+            </span>
+            @if (lockedCount && usedPoints > lockedPoints) {
+              <span class="planner-team__budget-note">
+                {{ usedPoints - lockedPoints }} pts unlocked
+              </span>
+            }
+          </div>
+          <pdz-meter
+            label="Points used"
+            [value]="usedPoints"
+            [max]="draftFormGroup.controls.totalPoints.value"
+            [parts]="budgetParts"
+            [activePart]="activePart"
+            [tone]="remainingPoints < 0 ? 'danger' : 'primary'"
+            (partHover)="onPartHover($event)"
+          />
+        }
+        @if (unmetRequirements.length) {
+          <div class="planner-team__requirements">
+            @for (
+              requirement of unmetRequirements;
+              track requirement.tierName
+            ) {
+              <span class="planner-team__requirement">
+                {{ requirement.tierName }}
+                <span class="planner-team__requirement-count">
+                  {{ requirement.have }} of {{ requirement.required }}
+                </span>
+              </span>
+            }
           </div>
         }
       </div>
     }
 
     <div
+      #list
       class="planner-team__list"
       cdkDropList
       (cdkDropListDropped)="drop($event)"
     >
       @let reservedSlots = reserved;
-      @for (teamCtrl of teamControls; track teamCtrl) {
-        <div
-          class="planner-team__row"
-          [class.planner-team__row--reserve]="$index >= min"
-          [class.planner-team__row--empty]="!teamCtrl.controls.pokemon.value"
-          [class.planner-team__row--locked]="teamCtrl.controls.locked.value"          cdkDrag
-        >
-          <div class="planner-team__drag-preview" *cdkDragPreview>
-            @if (teamCtrl.controls.pokemon.value) {
-              <pdz-sprite
-                size="lg"
-                flipped
-                [pokemon]="teamCtrl.controls.pokemon.value"
-              ></pdz-sprite>
-            }
-          </div>
-
-          <button
-            pdz-button
-            size="sm"
-            variant="ghost"
-            color="neutral"
-            class="planner-team__handle"
-            [attr.aria-label]="'Reorder slot ' + ($index + 1)"
-            cdkDragHandle
+      @for (teamCtrl of rows; track teamCtrl) {
+        @if (teamCtrl === lockLine) {
+          <div
+            class="planner-team__lock-line"
+            [class.planner-team__lock-line--empty]="!lockedCount"
+            cdkDrag
+            cdkDragLockAxis="y"
           >
-            <span class="planner-team__slot">{{ $index + 1 }}</span>
+            <div class="planner-team__lock-preview" *cdkDragPreview>Locked</div>
             <pdz-icon
-              class="planner-team__grip"
-              name="drag_indicator"
+              name="lock"
+              [size]="14"
+              [fill]="lockedCount > 0"
+            ></pdz-icon>
+            <span class="planner-team__lock-label">
+              @if (!lockedCount) {
+                Nothing Locked
+              } @else if (isPoints) {
+                {{ lockedPoints }} pts locked
+              } @else {
+                {{ lockedCount }} locked
+              }
+            </span>
+            <span class="planner-team__lock-rule"></span>
+            <pdz-help
+              label="Locked Picks"
+              text="Drag a pick above this line, or tap its handle."
+              align="end"
+            />
+            <pdz-icon
+              class="planner-team__lock-grip"
+              name="drag_handle"
               [size]="18"
             ></pdz-icon>
-          </button>
+          </div>
+        } @else {
+          @let slot = $index > lockedCount && hasLockLine ? $index - 1 : $index;
+          @let locked = teamCtrl.controls.locked.value;
+          <div
+            class="planner-team__row"
+            [class.planner-team__row--reserve]="slot >= min"
+            [class.planner-team__row--empty]="!teamCtrl.controls.pokemon.value"
+            [class.planner-team__row--locked]="locked"
+            [class.planner-team__row--off-list]="isOffList(teamCtrl)"
+            [class.planner-team__row--active]="hoveredPart() === teamCtrl"
+            cdkDrag
+            (pointerenter)="hoveredRow.set(teamCtrl)"
+            (pointerleave)="hoveredRow.set(null)"
+          >
+            <div class="planner-team__drag-preview" *cdkDragPreview>
+              @if (teamCtrl.controls.pokemon.value) {
+                <pdz-sprite
+                  size="lg"
+                  flipped
+                  [pokemon]="teamCtrl.controls.pokemon.value"
+                ></pdz-sprite>
+              }
+            </div>
 
-          <pdz-pokemon-search
-            class="planner-team__pokemon"
-            mode="select"
-            density="compact"
-            appearance="plain"
-            [placeholder]="
-              reservedSlots[$index]
-                ? 'Add from ' + reservedSlots[$index] + '...'
-                : 'Add Pokémon...'
-            "
-            [locked]="teamCtrl.controls.locked.value"
-            [ruleset]="draftFormGroup.controls.ruleset.value"
-            [options$]="optionsFor(reservedSlots[$index])"
-            [takenIds]="takenIdsFor($index)"
-            [formControl]="teamCtrl.controls.pokemon"
-            [clearable]="false"
-            [detail]="detailFor(teamCtrl)"
-          ></pdz-pokemon-search>
+            @if (teamCtrl.controls.pokemon.value; as pokemon) {
+              <button
+                pdz-button
+                size="sm"
+                variant="ghost"
+                color="neutral"
+                class="planner-team__handle"
+                [attr.aria-label]="'Lock ' + pokemon.name"
+                [attr.aria-pressed]="locked"
+                (click)="toggleLock(slot, $event)"
+                cdkDragHandle
+              >
+                <span class="planner-team__slot">{{ slot + 1 }}</span>
+                <pdz-icon
+                  class="planner-team__grip"
+                  name="drag_indicator"
+                  [size]="18"
+                ></pdz-icon>
+                <pdz-icon
+                  class="planner-team__lock"
+                  [name]="locked ? 'lock_open' : 'lock'"
+                  [size]="18"
+                ></pdz-icon>
+              </button>
+            } @else {
+              <button
+                pdz-button
+                size="sm"
+                variant="ghost"
+                color="neutral"
+                class="planner-team__handle planner-team__handle--open"
+                [attr.aria-label]="'Reorder slot ' + (slot + 1)"
+                cdkDragHandle
+              >
+                <span class="planner-team__slot">{{ slot + 1 }}</span>
+                <pdz-icon
+                  class="planner-team__grip"
+                  name="drag_indicator"
+                  [size]="18"
+                ></pdz-icon>
+              </button>
+            }
 
-          <div class="planner-team__meta">
-            @if (context()) {
-              <div class="planner-team__value planner-team__value--fixed">
+            <pdz-pokemon-search
+              class="planner-team__pokemon"
+              mode="select"
+              density="compact"
+              appearance="plain"
+              [placeholder]="
+                reservedSlots[slot]
+                  ? 'Add from ' + reservedSlots[slot] + '...'
+                  : 'Add Pokémon...'
+              "
+              [locked]="locked"
+              [ruleset]="draftFormGroup.controls.ruleset.value"
+              [options$]="optionsFor(reservedSlots[slot])"
+              [takenIds]="takenIdsFor(slot)"
+              [maxCost]="maxCostFor(teamCtrl)"
+              [formControl]="teamCtrl.controls.pokemon"
+              [detail]="detailFor(teamCtrl)"
+              [note]="noteFor(teamCtrl)"
+              (selectionCleared)="onClear(slot)"
+            ></pdz-pokemon-search>
+
+            <div class="planner-team__value">
+              @if (valuesFixed()) {
                 <span class="planner-team__value-text">
                   @if (isPoints) {
                     {{ teamCtrl.controls.value.value ?? "—" }}
@@ -137,114 +198,36 @@
                     {{ teamCtrl.controls.tier.value || "—" }}
                   }
                 </span>
-                <span class="planner-team__value-unit">
-                  {{ isPoints ? "points" : "tier" }}
-                </span>
-              </div>
-            } @else {
-              <div class="planner-team__value">
-                @if (isPoints) {
-                  <input
-                    class="planner-team__value-input"
-                    type="number"
-                    inputmode="numeric"
-                    placeholder="0"
-                    [readonly]="teamCtrl.controls.locked.value"
-                    [attr.aria-label]="'Points for slot ' + ($index + 1)"
-                    [formControl]="teamCtrl.controls.value"
-                  />
-                } @else {
-                  <input
-                    class="planner-team__value-input"
-                    type="text"
-                    spellcheck="false"
-                    placeholder="—"
-                    [readonly]="teamCtrl.controls.locked.value"
-                    [attr.aria-label]="'Tier for slot ' + ($index + 1)"
-                    [formControl]="teamCtrl.controls.tier"
-                  />
-                }
-                <span class="planner-team__value-unit" aria-hidden="true">
-                  {{ isPoints ? "points" : "tier" }}
-                </span>
-              </div>
-            }
-
-            <button
-              pdz-button
-              iconOnly
-              size="sm"
-              class="planner-team__lock"
-              variant="ghost"
-              [color]="teamCtrl.controls.locked.value ? 'primary' : 'neutral'"
-              [attr.aria-pressed]="teamCtrl.controls.locked.value"
-              [attr.aria-label]="
-                teamCtrl.controls.locked.value ? 'Unlock slot' : 'Lock slot'
-              "
-              (click)="toggle(teamCtrl.controls.locked)"
-            >
-              <pdz-icon
-                [name]="teamCtrl.controls.locked.value ? 'lock' : 'lock_open'"
-                [size]="18"
-                [fill]="teamCtrl.controls.locked.value"
-              ></pdz-icon>
-            </button>
-
-            @if (
-              teamCtrl.controls.pokemon.value && !teamCtrl.controls.locked.value
-            ) {
-              <button
-                pdz-button
-                iconOnly
-                size="sm"
-                class="planner-team__remove"
-                variant="ghost"
-                color="neutral"
-                [attr.aria-label]="
-                  'Remove ' + teamCtrl.controls.pokemon.value.name
-                "
-                (click)="clearRow($index)"
-              >
-                <pdz-icon name="close" [size]="18"></pdz-icon>
-              </button>
-            } @else {
-              <span class="planner-team__remove" aria-hidden="true"></span>
-            }
+              } @else if (isPoints) {
+                <input
+                  class="planner-team__value-input"
+                  type="number"
+                  inputmode="numeric"
+                  placeholder="0"
+                  [readonly]="locked"
+                  [attr.aria-label]="'Points for slot ' + (slot + 1)"
+                  [formControl]="teamCtrl.controls.value"
+                />
+              } @else {
+                <input
+                  class="planner-team__value-input"
+                  type="text"
+                  spellcheck="false"
+                  placeholder="—"
+                  [readonly]="locked"
+                  [attr.aria-label]="'Tier for slot ' + (slot + 1)"
+                  [formControl]="teamCtrl.controls.tier"
+                />
+              }
+            </div>
           </div>
-        </div>
+        }
       }
     </div>
 
-    @if (isPoints || context()) {
-      <dl class="planner-team__totals">
-        @if (isPoints) {
-          <div class="planner-team__total">
-            <dt>Points Remaining</dt>
-            <dd
-              class="planner-team__remaining"
-              [class.planner-team__remaining--left]="remainingPoints > 0"
-              [class.planner-team__remaining--over]="remainingPoints < 0"
-            >
-              {{ remainingPoints }}
-            </dd>
-          </div>
-          <div class="planner-team__total">
-            <dt>Average</dt>
-            <dd>
-              {{ remainingPoints / remainingPokemon | number: "1.0-2" }} ×
-              {{ remainingPokemon }} Pokémon
-            </dd>
-          </div>
-        }
-        @for (requirement of unmetRequirements; track requirement.tierName) {
-          <div class="planner-team__total">
-            <dt>{{ requirement.tierName }}</dt>
-            <dd class="planner-team__remaining planner-team__remaining--short">
-              {{ requirement.have }} of {{ requirement.required }}
-            </dd>
-          </div>
-        }
-        @if (context()?.roster?.length && changes; as diff) {
+    @if (context()?.roster?.length && changes; as diff) {
+      @if (diff.added.length || diff.dropped.length) {
+        <dl class="planner-team__totals">
           @if (diff.added.length) {
             <div class="planner-team__total planner-team__total--sprites">
               <dt>Added</dt>
@@ -276,8 +259,8 @@
               </dd>
             </div>
           }
-        }
-      </dl>
+        </dl>
+      }
     }
   </div>
 }

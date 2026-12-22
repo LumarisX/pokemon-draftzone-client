@@ -39,6 +39,7 @@ import {
   TierListMeta,
   TierPokemon,
 } from '../tier-list.model';
+import { injectPlannerReturn } from '../planner-return';
 import { TierListEditGate } from '../tier-list-edit-gate.service';
 import { tierListBase } from '../tier-list-links';
 import { confirmDraftRulesUnlock } from '../tier-list-lock';
@@ -123,6 +124,7 @@ export class TierListImportComponent implements OnInit {
   private readonly league = inject(LeagueZoneService);
   private readonly dialogs = inject(DialogService);
 
+  protected readonly planner = injectPlannerReturn();
   protected readonly path = TIER_LIST_PATH;
   protected readonly statusLabel = STATUS_LABEL;
   protected readonly statusTone = STATUS_TONE;
@@ -140,8 +142,8 @@ export class TierListImportComponent implements OnInit {
   protected readonly text = signal('');
   protected readonly url = signal('');
   protected readonly fileName = signal('');
-  protected readonly format = signal('');
-  protected readonly ruleset = signal('');
+  protected readonly format = signal(this.planner?.format ?? '');
+  protected readonly ruleset = signal(this.planner?.ruleset ?? '');
 
   protected readonly reading = signal(false);
   protected readonly readError = signal<string | null>(null);
@@ -158,9 +160,18 @@ export class TierListImportComponent implements OnInit {
 
   protected readonly backLink = computed(() => {
     if (this.intoExisting)
-      return [...tierListBase(this.league, this.meta()?.slug ?? this.routedSlug), 'edit'];
-    return ['/', TIER_LIST_PATH, 'new'];
+      return this.router.createUrlTree(
+        [...tierListBase(this.league, this.meta()?.slug ?? this.routedSlug), 'edit'],
+        { queryParams: this.planner?.params },
+      );
+    return this.planner?.back ?? ['/', TIER_LIST_PATH, 'new'];
   });
+
+  protected readonly backLabel = this.intoExisting
+    ? 'Editor'
+    : this.planner
+      ? 'Planner'
+      : 'New Tier List';
 
   protected readonly canRead = computed(() => {
     const hasInput =
@@ -355,7 +366,14 @@ export class TierListImportComponent implements OnInit {
           : `${placed.length} Pokémon placed.`,
         tone: skipped.length ? 'warning' : 'success',
       });
-      if (slug) this.router.navigate([...tierListBase(this.league, slug), 'edit']);
+      if (!slug) return;
+      if (this.planner && !target) {
+        this.planner.finish(slug);
+        return;
+      }
+      this.router.navigate([...tierListBase(this.league, slug), 'edit'], {
+        queryParams: this.planner?.params,
+      });
     };
     const failed = (err: unknown) => {
       this.applying.set(false);

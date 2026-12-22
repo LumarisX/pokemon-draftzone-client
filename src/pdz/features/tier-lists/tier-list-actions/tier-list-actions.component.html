@@ -26,6 +26,13 @@
       [attr.aria-label]="'More for ' + list().name"
       [loading]="busy()"
     ></button>
+    <a
+      pdz-menu-item
+      icon="insights"
+      [routerLink]="planner().path"
+      [queryParams]="planner().queryParams"
+      >Open in Planner</a
+    >
     <button pdz-menu-item icon="content_copy" (click)="copy()">
       Make a Copy
     </button>

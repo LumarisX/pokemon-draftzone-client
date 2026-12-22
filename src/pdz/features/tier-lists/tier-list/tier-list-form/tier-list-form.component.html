@@ -1,9 +1,8 @@
 <pdz-page type="workspace">
   <pdz-page-header
-    [title]="tierListName()"
-    eyebrow="Editing"
-    [backLink]="viewLink()"
-    backLabel="Back to the List"
+    [title]="'Edit ' + tierListName()"
+    [backLink]="planner?.back ?? viewLink()"
+    [backLabel]="planner ? 'Planner' : 'Tier List'"
   >
     @if (hasUnsavedChanges() && !touch()) {
       <pdz-chip pdz-page-header-meta tone="warning" icon="edit">
@@ -29,7 +28,7 @@
         >
           Legality
         </button>
-        <a pdz-button size="sm" variant="ghost" color="neutral" icon="history" [routerLink]="historyLink()">
+        <a pdz-button size="sm" variant="outlined" color="neutral" icon="history" [routerLink]="historyLink()">
           History
         </a>
         <button
@@ -43,6 +42,18 @@
           aria-label="Settings"
           (click)="openSettings()"
         ></button>
+      }
+      @if (planner) {
+        <button
+          pdz-button
+          size="sm"
+          icon="insights"
+          [loading]="isSaving()"
+          [disabledReason]="hasTieredPokemon() ? null : 'Put a Pokémon in a tier first.'"
+          (click)="useInPlan()"
+        >
+          Use in Plan
+        </button>
       }
     </div>
   </pdz-page-header>
@@ -104,6 +115,11 @@
           icon="more_vert"
           aria-label="More actions"
         ></button>
+        @if (planner) {
+          <button pdz-menu-item icon="insights" [disabled]="!hasTieredPokemon()" (click)="useInPlan()">
+            Use in Plan
+          </button>
+        }
         <button pdz-menu-item icon="gavel" [disabled]="!tiers()" (click)="openBans()">
           Banned Moves and Abilities
         </button>
@@ -183,6 +199,7 @@
 
         <button
           pdz-button
+          [variant]="planner ? 'outlined' : 'filled'"
           [disabled]="!hasUnsavedChanges()"
           [loading]="isSaving()"
           (click)="saveTierList()"

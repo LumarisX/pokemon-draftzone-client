@@ -57,6 +57,7 @@ import {
 } from '@pdz/features/tier-lists/tier-list-export.service';
 import { TierListEditGate } from '@pdz/features/tier-lists/tier-list-edit-gate.service';
 import { TierListLegalityComponent } from '@pdz/features/tier-lists/tier-list-legality/tier-list-legality.component';
+import { injectPlannerReturn } from '@pdz/features/tier-lists/planner-return';
 import { tierListBase } from '@pdz/features/tier-lists/tier-list-links';
 import {
   confirmDraftRulesUnlock,
@@ -204,6 +205,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   private readonly exporter = inject(TierListExportService);
   private readonly league = inject(LeagueZoneService);
   private readonly gate = inject(TierListEditGate);
+  readonly planner = injectPlannerReturn();
   readonly behind = computed(() => {
     const tournament = this.meta()?.tournament;
     return tournament?.behind ? tournament : null;
@@ -1140,7 +1142,9 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       if (!leave) return;
       this.hasUnsavedChanges.set(false);
     }
-    this.router.navigate([...this.base(), 'import']);
+    this.router.navigate([...this.base(), 'import'], {
+      queryParams: this.planner?.params,
+    });
   }
 
   openLegality(): void {
@@ -1224,6 +1228,18 @@ export class TierListFormComponent implements OnInit, OnDestroy {
 
   async unlock(): Promise<void> {
     if (await confirmDraftRulesUnlock(this.dialogs)) this.unlocked.set(true);
+  }
+
+  hasTieredPokemon(): boolean {
+    return !!this.tiers()?.some((tier) => tier.pokemon.length);
+  }
+
+  async useInPlan(): Promise<void> {
+    const slug = this.meta()?.slug;
+    if (!this.planner || !slug || this.isSaving()) return;
+    if (this.hasUnsavedChanges()) await this.saveTierList();
+    if (this.hasUnsavedChanges()) return;
+    this.planner.finish(slug);
   }
 
   async saveTierList(): Promise<void> {

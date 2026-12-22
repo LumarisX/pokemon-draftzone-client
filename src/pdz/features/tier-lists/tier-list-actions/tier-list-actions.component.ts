@@ -23,6 +23,7 @@ import {
   StartTournamentData,
   StartTournamentDialogComponent,
 } from '../start-tournament-dialog/start-tournament-dialog.component';
+import { plannerLinkForList } from '../tier-list-links';
 import { TierListCopyService } from '../tier-list-owner/tier-list-copy.service';
 import { TierListSaveButtonComponent } from '../tier-list-save/tier-list-save-button.component';
 import { canEditTierList } from '../tier-list.model';
@@ -58,6 +59,9 @@ export class TierListActionsComponent {
     initialValue: false,
   });
   protected readonly canEdit = computed(() => canEditTierList(this.list().access));
+  protected readonly planner = computed(() =>
+    plannerLinkForList(this.list().slug),
+  );
 
   protected async copy(): Promise<void> {
     if (this.busy()) return;

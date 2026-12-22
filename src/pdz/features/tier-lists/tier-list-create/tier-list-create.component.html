@@ -2,8 +2,8 @@
   <pdz-page-header
     title="New Tier List"
     help="A tier list sets what each Pokémon costs in a draft."
-    [backLink]="['/', tierListPath]"
-    backLabel="Tier Lists"
+    [backLink]="planner?.back ?? ['/', tierListPath]"
+    [backLabel]="planner ? 'Planner' : 'Tier Lists'"
   />
 
   <pdz-choice-cards

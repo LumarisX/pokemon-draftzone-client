@@ -7,8 +7,11 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, map, of, startWith, switchMap } from 'rxjs';
+import { TIER_LIST_PATH } from '@pdz/core/route-paths';
 import { AuthService } from '@pdz/core/services/auth0.service';
+import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { DIALOG_DATA, DialogRef } from '@pdz/shared/dialogs/dialog/dialog.service';
@@ -18,11 +21,13 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
 import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
+import { NewListParams } from '../tier-list-links';
 import { TierListScope, TierListService, TierListSummary } from '../tier-list.service';
 
 export type TierListPickerData = {
   exclude?: string;
   intro?: string;
+  newList?: NewListParams;
 };
 
 export type PickedTierList = Pick<
@@ -46,6 +51,8 @@ const EMPTY_MESSAGES: Partial<Record<TierListScope, string>> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    RouterLink,
+    ButtonComponent,
     ChipComponent,
     EmptyStateComponent,
     FieldComponent,
@@ -58,6 +65,36 @@ const EMPTY_MESSAGES: Partial<Record<TierListScope, string>> = {
   template: `
     @if (data.intro) {
       <p class="picker__intro">{{ data.intro }}</p>
+    }
+    @if (data.newList) {
+      <div class="picker__new">
+        <a
+          pdz-button
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          icon="add"
+          [routerLink]="['/', path, 'new']"
+          [queryParams]="data.newList"
+          [disabledReason]="signedIn() ? null : 'Log in to make a tier list.'"
+          (click)="ref.close()"
+        >
+          New List
+        </a>
+        <a
+          pdz-button
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          icon="upload_file"
+          [routerLink]="['/', path, 'import']"
+          [queryParams]="data.newList"
+          [disabledReason]="signedIn() ? null : 'Log in to import a tier list.'"
+          (click)="ref.close()"
+        >
+          Import a Sheet
+        </a>
+      </div>
     }
     <div class="picker__controls">
       @if (signedIn()) {
@@ -133,6 +170,7 @@ export class TierListPickerComponent {
   protected readonly data = (inject(DIALOG_DATA, { optional: true }) ??
     {}) as TierListPickerData;
   private readonly tierLists = inject(TierListService);
+  protected readonly path = TIER_LIST_PATH;
 
   protected readonly signedIn = toSignal(inject(AuthService).isAuthenticated$, {
     initialValue: false,

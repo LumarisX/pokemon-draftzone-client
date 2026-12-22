@@ -39,7 +39,7 @@ import {
   StartTournamentDialogComponent,
 } from '../start-tournament-dialog/start-tournament-dialog.component';
 import { ExportList, TierListExportService } from '../tier-list-export.service';
-import { tierListBase } from '../tier-list-links';
+import { plannerLink, tierListBase } from '../tier-list-links';
 import {
   ShareDialogData,
   ShareDialogResult,
@@ -207,6 +207,10 @@ export class TierListComponent implements OnInit {
       compare: [...base, 'compare'],
       list: ['/', TIER_LIST_PATH, this.meta()?.slug ?? ''],
     };
+  });
+  protected readonly planner = computed(() => {
+    const slug = this.meta()?.slug;
+    return slug ? plannerLink(this.league, slug) : null;
   });
   private readonly mayChange = computed(() => {
     const tournament = this.meta()?.tournament;

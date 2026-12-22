@@ -5,9 +5,10 @@ import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service
 import { League } from '@pdz/features/league-zone/league.interface';
 import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
 import { tierListBase } from '@pdz/features/tier-lists/tier-list-links';
-import { LeagueTier } from '@pdz/features/tier-lists/tier-list.model';
-import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
-import { PokemonSearchOption } from '@pdz/shared/dropdowns/pokemon-search/pokemon-search.component';
+import {
+  TierListService,
+  TierListView,
+} from '@pdz/features/tier-lists/tier-list.service';
 import {
   BehaviorSubject,
   Observable,
@@ -24,9 +25,9 @@ import { toApiError } from '@pdz/core/services/api-error';
 import {
   PlannerContext,
   PlannerOwner,
-  PlannerTier,
   PlannerTierRequirement,
 } from './planner-context';
+import { tierEntries } from './planner-pool';
 
 type PoolGroup = {
   poolSlug: string | null;
@@ -77,15 +78,7 @@ export class TournamentPlannerService {
             if (!view) return of(null);
             const group = this.viewerPool(pools);
             return this.poolRules(group).pipe(
-              map((rules) =>
-                this.build(
-                  info,
-                  view.tierList,
-                  view.draftCount,
-                  group,
-                  rules,
-                ),
-              ),
+              map((rules) => this.build(info, view, group, rules)),
             );
           }),
         );
@@ -129,34 +122,11 @@ export class TournamentPlannerService {
 
   private build(
     info: League.LeagueInfo,
-    tierList: LeagueTier[],
-    listDraftCount: { min: number; max: number } | undefined,
+    view: TierListView,
     group: PoolGroup | null,
     rules: PoolRules,
   ): PlannerContext {
-    const tiers = new Map<string, PlannerTier>();
-    const options: PokemonSearchOption[] = [];
-
-    tierList.forEach((tier, rank) => {
-      for (const pokemon of tier.pokemon) {
-        if (pokemon.draftBanned || tiers.has(pokemon.id)) continue;
-        tiers.set(pokemon.id, {
-          tier: tier.name,
-          cost: tier.cost ?? null,
-          rank,
-          scores: pokemon.scores,
-          ...(pokemon.banned?.abilities?.length && {
-            bannedAbilities: pokemon.banned.abilities,
-          }),
-        });
-        options.push({
-          id: pokemon.id,
-          name: pokemon.name,
-          tier: tier.name,
-          ...(tier.cost != null ? { cost: tier.cost } : {}),
-        });
-      }
-    });
+    const { tiers, options } = tierEntries(view.tierList);
 
     const myTeam = group?.teams.find((team) => team.isCoach) ?? null;
     const owners = new Map<string, PlannerOwner>();
@@ -170,7 +140,7 @@ export class TournamentPlannerService {
       tiers.set(pokemon.id, {
         tier: pokemon.tier ?? '',
         cost: pokemon.cost ?? null,
-        rank: tierList.length,
+        rank: view.tierList.length,
       });
       options.push({
         id: pokemon.id,
@@ -193,7 +163,7 @@ export class TournamentPlannerService {
     }
 
     const draftCount =
-      info.draftCount ?? listDraftCount ?? DEFAULT_DRAFT_COUNT;
+      info.draftCount ?? view.draftCount ?? DEFAULT_DRAFT_COUNT;
     const roster = (myTeam?.draft ?? []).map((pokemon) => ({
       id: pokemon.id,
       name: pokemon.name,
@@ -203,21 +173,24 @@ export class TournamentPlannerService {
       storageKey: `plannerData:${this.league.leagueSlug()}/${this.league.tournamentSlug()}`,
       name: info.name,
       teamName: myTeam?.name ?? null,
-      format: info.format,
-      ruleset: info.ruleset,
       min: rules.min || draftCount.min,
       max: Math.max(draftCount.max, roster.length),
       totalPoints: rules.points ?? info.pointTotal ?? 0,
-      tiers,
+      pool: {
+        name: view.name ?? '',
+        format: info.format,
+        ruleset: info.ruleset,
+        tiers,
+        options$: new BehaviorSubject<DraftPokemon[]>(options),
+        link: tierListBase(this.league, info.tierListId),
+      },
       owners,
-      options$: new BehaviorSubject<DraftPokemon[]>(options),
       roster,
       tierRequirements: rules.tierRequirements,
       tournament: {
         league: this.league.leagueSlug()!,
         tournament: this.league.tournamentSlug()!,
       },
-      tierListLink: tierListBase(this.league, info.tierListId),
     };
   }
 }

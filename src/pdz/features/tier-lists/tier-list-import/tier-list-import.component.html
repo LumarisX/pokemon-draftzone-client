@@ -4,10 +4,10 @@
     [subtitle]="
       target()
         ? 'Into ' + target()!.name + ' · ' + target()!.format + ' · ' + target()!.ruleset
-        : 'Paste your league’s tier list, upload it, or link the sheet.'
+        : undefined
     "
     [backLink]="backLink()"
-    [backLabel]="intoExisting ? 'Back to Editor' : 'New Tier List'"
+    [backLabel]="backLabel"
   />
 
   @if (intoExisting && targetFailed()) {
@@ -387,7 +387,7 @@
           <div class="import__actions">
             <span class="import__meta">{{ planSummary() }}</span>
             <button pdz-button icon="download_done" [loading]="applying()" [disabled]="!canApply()" (click)="apply()">
-              {{ target() ? 'Import' : 'Create Tier List' }}
+              {{ target() ? 'Import' : planner ? 'Import and Use in Plan' : 'Create Tier List' }}
             </button>
           </div>
         </div>

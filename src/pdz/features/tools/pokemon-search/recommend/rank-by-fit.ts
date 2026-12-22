@@ -312,8 +312,12 @@ export function isAffordable(
   budget: FitBudget | undefined,
 ): boolean {
   if (!budget || candidate.cost == null) return true;
+  return candidate.cost <= maxAffordableCost(budget);
+}
+
+export function maxAffordableCost(budget: FitBudget): number {
   const slotsAfter = Math.max(0, budget.requiredLeft - 1);
-  return budget.left - candidate.cost >= budget.cheapest * slotsAfter;
+  return budget.left - budget.cheapest * slotsAfter;
 }
 
 function evaluate(

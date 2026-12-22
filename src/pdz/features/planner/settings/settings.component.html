@@ -1,13 +1,26 @@
+<ng-template #factList let-facts>
+  @for (fact of facts; track fact.label) {
+    <span
+      class="planner-settings__fact"
+      [class.planner-settings__fact--wide]="fact.wide"
+    >
+      <span class="planner-settings__fact-label">{{ fact.label }}</span>
+      <span class="planner-settings__fact-value">{{ fact.value }}</span>
+    </span>
+  }
+</ng-template>
+
 @if (context(); as tournament) {
   <div class="planner-settings planner-settings--fixed">
     <div class="planner-settings__summary">
       <span class="planner-settings__name">
         {{ tournament.teamName ?? tournament.name }}
       </span>
-      <span class="planner-settings__rules">
-        @for (rule of rules(); track $index) {
-          <span class="planner-settings__rule">{{ rule }}</span>
-        }
+      <span class="planner-settings__facts">
+        <ng-container
+          [ngTemplateOutlet]="factList"
+          [ngTemplateOutletContext]="{ $implicit: tournamentFacts() }"
+        />
       </span>
     </div>
     <a
@@ -16,20 +29,214 @@
       variant="outlined"
       color="neutral"
       icon="format_list_numbered"
-      [routerLink]="tournament.tierListLink"
+      [routerLink]="tournament.pool.link"
     >
       Tier List
     </a>
   </div>
 } @else if (draftFormGroup(); as draftFormGroup) {
-  <div class="planner-settings">
-    <div class="planner-settings__row">
-      <pdz-format-select
-        [formControl]="draftFormGroup.controls.format"
-      ></pdz-format-select>
-      <pdz-ruleset-select
-        [formControl]="draftFormGroup.controls.ruleset"
-      ></pdz-ruleset-select>
+  <pdz-menu
+    #menu
+    class="planner-settings__menu"
+    role="dialog"
+    align="start"
+    aria-label="Plan settings"
+  >
+    <button
+      pdz-button
+      block
+      size="lg"
+      variant="outlined"
+      color="neutral"
+      class="planner-settings__trigger"
+      pdz-menu-trigger
+      pdzTooltip="Plan Settings"
+      pdzTooltipPosition="below"
+      [attr.aria-label]="settingsLabel()"
+    >
+      <span class="planner-settings__facts planner-settings__facts--row">
+        <ng-container
+          [ngTemplateOutlet]="factList"
+          [ngTemplateOutletContext]="{ $implicit: planFacts() }"
+        />
+      </span>
+      <span class="planner-settings__edit">
+        <pdz-icon name="tune" [size]="20"></pdz-icon>
+      </span>
+    </button>
+
+    <div class="planner-settings__panel">
+      @if (tierList(); as list) {
+        <div class="planner-settings planner-settings--fixed">
+          <div class="planner-settings__summary">
+            @if (listStatus() === "unavailable") {
+              <span class="planner-settings__name">
+                {{ list.name || "Tier List" }}
+              </span>
+            } @else {
+              <a
+                class="planner-settings__name planner-settings__name--link"
+                [routerLink]="['/', tierListPath, list.slug]"
+              >
+                {{ list.name || "Tier List" }}
+              </a>
+            }
+            <span class="planner-settings__facts">
+              <ng-container
+                [ngTemplateOutlet]="factList"
+                [ngTemplateOutletContext]="{
+                  $implicit: [
+                    {
+                      label: 'Format',
+                      value: draftFormGroup.controls.format.value,
+                    },
+                    {
+                      label: 'Ruleset',
+                      value: draftFormGroup.controls.ruleset.value,
+                    },
+                  ],
+                }"
+              />
+            </span>
+          </div>
+          <div class="planner-settings__actions">
+            <button
+              pdz-button
+              size="sm"
+              variant="outlined"
+              color="neutral"
+              aria-label="Change tier list"
+              (click)="menu.close(false); chooseList.emit()"
+            >
+              Change
+            </button>
+            <button
+              pdz-button
+              iconOnly
+              size="sm"
+              variant="ghost"
+              color="neutral"
+              icon="close"
+              aria-label="Remove tier list"
+              (click)="removeList.emit()"
+            ></button>
+          </div>
+        </div>
+      } @else {
+        <div class="planner-settings__choose">
+          <button
+            pdz-button
+            block
+            size="sm"
+            variant="outlined"
+            color="neutral"
+            icon="format_list_numbered"
+            (click)="menu.close(false); chooseList.emit()"
+          >
+            Use a Tier List
+          </button>
+          <pdz-help
+            label="Tier List"
+            text="Fills in tiers and costs, and limits the search."
+            align="end"
+          />
+        </div>
+        <pdz-format-select
+          [formControl]="draftFormGroup.controls.format"
+        ></pdz-format-select>
+        <pdz-ruleset-select
+          [formControl]="draftFormGroup.controls.ruleset"
+        ></pdz-ruleset-select>
+      }
+
+      <div class="planner-settings__controls">
+        <div class="planner-settings__control">
+          <span class="planner-settings__label">Picks</span>
+          <div class="planner-settings__range">
+            <input
+              pdz-input
+              size="sm"
+              class="planner-settings__num"
+              type="number"
+              min="0"
+              max="18"
+              aria-label="Minimum team size"
+              [formControl]="draftFormGroup.controls.min"
+            />
+            <span class="planner-settings__range-sep">–</span>
+            <input
+              pdz-input
+              size="sm"
+              class="planner-settings__num"
+              type="number"
+              min="0"
+              max="18"
+              aria-label="Maximum team size"
+              [formControl]="draftFormGroup.controls.max"
+            />
+          </div>
+        </div>
+
+        <div class="planner-settings__control">
+          <span class="planner-settings__label" id="planner-settings-system">
+            Values
+          </span>
+          <pdz-segmented
+            size="sm"
+            variant="neutral"
+            aria-labelledby="planner-settings-system"
+            [formControl]="draftFormGroup.controls.system"
+          >
+            <pdz-segmented-option value="points" label="Points" />
+            <pdz-segmented-option value="tiers" label="Tiers" />
+          </pdz-segmented>
+        </div>
+
+        <div class="planner-settings__control">
+          <label class="planner-settings__label" for="planner-settings-total">
+            Points
+          </label>
+          @if (draftFormGroup.controls.system.value === "points") {
+            <input
+              pdz-input
+              size="sm"
+              class="planner-settings__num"
+              id="planner-settings-total"
+              type="number"
+              [formControl]="draftFormGroup.controls.totalPoints"
+            />
+          } @else {
+            <input
+              pdz-input
+              size="sm"
+              class="planner-settings__num"
+              id="planner-settings-total"
+              type="number"
+              disabled
+              [value]="draftFormGroup.controls.totalPoints.value"
+            />
+          }
+        </div>
+      </div>
     </div>
-  </div>
+  </pdz-menu>
+
+  @if (tierList() && listStatus() === "unavailable") {
+    <span class="planner-settings__problem" role="status">
+      This list is no longer available. Costs are yours to edit.
+    </span>
+  } @else if (tierList() && listStatus() === "failed") {
+    <span class="planner-settings__problem" role="status">
+      The tier list didn't load.
+      <button
+        pdz-button
+        size="xs"
+        variant="outlined"
+        color="neutral"
+        (click)="retryList.emit()"
+      >
+        Try Again
+      </button>
+    </span>
+  }
 }

@@ -12,6 +12,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+import { BehaviorSubject } from 'rxjs';
 import {
   ButtonColor,
   ButtonComponent,
@@ -124,6 +125,10 @@ import { SortHeaderComponent } from '@pdz/shared/data/sort/sort-header.component
 import { Sort, SortDirective } from '@pdz/shared/data/sort/sort.directive';
 import { FormatSelectComponent } from '@pdz/shared/dropdowns/format-select/format.component';
 import { RulesetSelectComponent } from '@pdz/shared/dropdowns/ruleset-select/ruleset.component';
+import {
+  PokemonSearchComponent,
+  PokemonSearchOption,
+} from '@pdz/shared/dropdowns/pokemon-search/pokemon-search.component';
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import {
@@ -232,6 +237,7 @@ const MODE_ATTR = 'pdz-theme-mode';
     FieldComponent,
     FormatSelectComponent,
     RulesetSelectComponent,
+    PokemonSearchComponent,
     InputDirective,
     FormsModule,
     ReactiveFormsModule,
@@ -303,6 +309,12 @@ const MODE_ATTR = 'pdz-theme-mode';
   styleUrl: './debug-components.component.scss',
 })
 export class DebugComponentsComponent {
+  protected readonly meterParts = [
+    { value: 16 },
+    { value: 13 },
+    { value: 12, soft: true },
+    { value: 18, soft: true },
+  ];
   protected readonly countdownSamples = [
     { label: 'Days out', target: isoIn(3 * 24 * 60 + 240) },
     { label: 'Hours out', target: isoIn(5 * 60 + 20) },
@@ -719,6 +731,17 @@ export class DebugComponentsComponent {
   touchRequired() {
     this.requiredCtrl.markAsTouched();
   }
+
+  readonly tierSearchOptions$ = new BehaviorSubject<PokemonSearchOption[]>(
+    [
+      { tier: '20 Points', cost: 20, names: ['Garchomp', 'Rillaboom', 'Incineroar', 'Dragapult', 'Gholdengo'] },
+      { tier: 'A Tier', cost: 15, names: ['Toxapex', 'Tyranitar', 'Excadrill', 'Clefable'] },
+      { tier: 'B Tier', cost: 9, names: ['Amoonguss', 'Azumarill', 'Gengar', 'Scizor', 'Rotom'] },
+      { tier: 'C Tier', cost: 4, names: ['Snorlax', 'Umbreon', 'Arcanine', 'Lapras', 'Gyarados', 'Machamp', 'Starmie'] },
+    ].flatMap(({ tier, cost, names }) =>
+      names.map((name) => ({ id: name.toLowerCase(), name, tier, cost })),
+    ),
+  );
 
   readonly selectValue = signal<unknown>('ou');
 

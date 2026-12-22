@@ -387,7 +387,9 @@ export class TradeManagerComponent implements OnInit {
                     cost: pokemon.cost ?? 0,
                     tier: pokemon.tier ?? '—',
                   }))
-                  .sort((a, b) => a.name.localeCompare(b.name)),
+                  .sort(
+                    (a, b) => b.cost - a.cost || a.name.localeCompare(b.name),
+                  ),
               }))
               .sort((a, b) => a.name.localeCompare(b.name)),
           );
@@ -408,9 +410,7 @@ export class TradeManagerComponent implements OnInit {
               });
             }
           }
-          this.freeAgents.set(
-            freeAgents.sort((a, b) => a.name.localeCompare(b.name)),
-          );
+          this.freeAgents.set(freeAgents);
           this.loading.set(false);
         },
       });

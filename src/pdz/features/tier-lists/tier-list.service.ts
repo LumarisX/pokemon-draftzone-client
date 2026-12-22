@@ -286,7 +286,9 @@ export class TierListService {
   }
 
   getTierListBySlug(slug: string) {
-    return this.apiService.get<TierListView>(`${ROOTPATH}/${slug}`);
+    return this.apiService.get<TierListView>(`${ROOTPATH}/${slug}`, {
+      errorHandlingOptions: { suppressStatuses: [403, 404] },
+    });
   }
 
   getDraftedByPool(): Observable<DraftedPools> {

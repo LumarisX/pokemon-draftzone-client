@@ -77,6 +77,12 @@
   color: pdz.color(on-surface-muted);
 }
 
+.picker__new {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(sm);
+}
+
 .picker__go {
   grid-area: go;
   color: pdz.color(on-surface-muted);

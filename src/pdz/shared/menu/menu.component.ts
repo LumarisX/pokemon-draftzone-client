@@ -159,6 +159,7 @@ export class MenuComponent {
   }
 
   protected onPanelKeydown(event: Event) {
+    if (event.defaultPrevented) return;
     const keyEvent = event as KeyboardEvent;
     const key = keyEvent.key;
 

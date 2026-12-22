@@ -14,7 +14,7 @@ import {
     <pdz-page type="detail">
       <pdz-page-header
         title="Reports"
-        subtitle="Chat messages that people in this tournament have reported. A report stays here until you dismiss it or remove the message."
+        help="Reported chat messages, until you dismiss the report or remove the message."
       />
       <pdz-chat-reports-list [source]="source" />
     </pdz-page>

@@ -44,7 +44,38 @@
   transition: width pdz.duration(slow) pdz.easing(standard);
 }
 
+.pdz-meter__track--parts {
+  display: flex;
+  background: pdz.color(state-strong);
+}
+
+.pdz-meter__part + .pdz-meter__part {
+  border-inline-start: 2px solid pdz.color(ground);
+}
+
+.pdz-meter__part {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  background: var(--pdz-meter-fill);
+  transition:
+    width pdz.duration(slow) pdz.easing(standard),
+    background-color pdz.duration(fast) pdz.easing(standard);
+
+  &--soft {
+    background: color-mix(
+      in srgb,
+      var(--pdz-meter-fill) 45%,
+      #{pdz.color(inset)}
+    );
+  }
+
+  &--active {
+    background: pdz.color(on-surface);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pdz-meter__part,
   .pdz-meter__fill {
     transition: none;
   }

@@ -1,8 +1,11 @@
 @use "pdz-theming" as pdz;
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
   max-width: 100%;
+  padding-inline: pdz.space(sm);
 }
 
 .planner-settings {
@@ -14,7 +17,167 @@
   &--fixed {
     align-items: flex-start;
     justify-content: space-between;
-    padding: 0 pdz.space(sm);
+  }
+
+  &__menu {
+    display: flex;
+    min-width: 0;
+  }
+
+  &__menu &__trigger {
+    gap: 0;
+    min-width: 0;
+    padding-inline: 0;
+    background: pdz.color(field);
+
+    &:hover {
+      background: pdz.color(state-hover);
+    }
+  }
+
+  &__edit {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    align-self: stretch;
+    padding-inline: pdz.space(sm);
+    border-inline-start: 1px solid pdz.color(border-subtle);
+    color: pdz.color(on-surface-variant);
+  }
+
+  &__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: pdz.space(2xs) pdz.space(md);
+    min-width: 0;
+
+    &--row {
+      flex: 1 1 auto;
+      flex-wrap: nowrap;
+      align-self: stretch;
+      gap: 0;
+      container-type: inline-size;
+      container-name: planner-facts;
+    }
+  }
+
+  &__fact {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+
+    &--wide {
+      flex-shrink: 1;
+    }
+  }
+
+  &__facts--row &__fact {
+    flex-grow: 1;
+    justify-content: center;
+    padding-inline: pdz.space(sm);
+
+    &:not(:first-child) {
+      border-inline-start: 1px solid pdz.color(border-subtle);
+    }
+  }
+
+  @container planner-facts (max-width: 17rem) {
+    &__facts--row &__fact {
+      padding-inline: pdz.space(xs);
+    }
+  }
+
+  &__fact-label {
+    color: pdz.color(on-surface-muted);
+    @include pdz.text(meta);
+  }
+
+  &__fact-value {
+    max-width: 100%;
+    overflow: hidden;
+    color: pdz.color(on-surface);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    @include pdz.text(body-sm-strong);
+    @include pdz.numeric;
+  }
+
+  &__panel {
+    display: flex;
+    flex-direction: column;
+    gap: pdz.space(md);
+    width: 19rem;
+    max-width: 100%;
+    padding: pdz.space(sm);
+  }
+
+  &__choose {
+    display: flex;
+    align-items: center;
+    gap: pdz.space(2xs);
+  }
+
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: pdz.space(sm);
+  }
+
+  &__control {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: pdz.space(xs);
+  }
+
+  &__label {
+    color: pdz.color(on-surface-variant);
+    @include pdz.text(field-label);
+  }
+
+  &__num {
+    width: 2.75rem;
+    text-align: center;
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+      margin: 0;
+    }
+  }
+
+  &__range {
+    display: flex;
+    align-items: center;
+    gap: pdz.space(3xs);
+  }
+
+  &__range-sep {
+    color: pdz.color(on-surface-variant);
+  }
+
+  &__actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: pdz.space(2xs);
+  }
+
+  &__problem {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: pdz.space(xs);
+    padding: pdz.space(2xs) pdz.space(xs);
+    border-radius: pdz.shape(corner-sm);
+    background: pdz.color(warning-container);
+    color: pdz.color(on-warning-container);
+    @include pdz.text(meta);
   }
 
   &__summary {
@@ -24,44 +187,23 @@
     min-width: 0;
   }
 
-  &__rules {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: pdz.space(xs);
-  }
-
-  &__rule {
-    white-space: nowrap;
-
-    &:not(:last-child)::after {
-      content: "·";
-      margin-left: pdz.space(xs);
-    }
-  }
-
   &__name {
     overflow: hidden;
     color: pdz.color(on-surface);
     text-overflow: ellipsis;
     white-space: nowrap;
     @include pdz.text(section-title);
-  }
 
-  &__rules {
-    color: pdz.color(on-surface-muted);
-    @include pdz.text(meta);
-  }
+    &--link {
+      text-decoration: none;
 
-  &__row {
-    display: flex;
-    align-items: flex-end;
-    gap: pdz.space(sm);
-    min-width: 0;
-    flex-grow: 1;
-    flex-wrap: wrap;
-    pdz-format-select,
-    pdz-ruleset-select {
-      flex: 1 1 auto;
+      &:hover {
+        text-decoration: underline;
+      }
+
+      &:focus-visible {
+        @include pdz.focus-ring;
+      }
     }
   }
 }

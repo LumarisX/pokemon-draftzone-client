@@ -152,16 +152,16 @@ export class TradeProposeDialogComponent implements OnInit {
         }
 
         this.roster.set(
-          this.data.roster.map((pokemon) => ({
-            id: pokemon.id,
-            name: pokemon.name,
-            cost: costById.get(pokemon.id)?.cost ?? pokemon.cost ?? 0,
-            tier: costById.get(pokemon.id)?.tier ?? pokemon.tier ?? '—',
-          })),
+          this.data.roster
+            .map((pokemon) => ({
+              id: pokemon.id,
+              name: pokemon.name,
+              cost: costById.get(pokemon.id)?.cost ?? pokemon.cost ?? 0,
+              tier: costById.get(pokemon.id)?.tier ?? pokemon.tier ?? '—',
+            }))
+            .sort((a, b) => b.cost - a.cost || a.name.localeCompare(b.name)),
         );
-        this.freeAgents.set(
-          freeAgents.sort((a, b) => a.name.localeCompare(b.name)),
-        );
+        this.freeAgents.set(freeAgents);
         this.loading.set(false);
       });
   }

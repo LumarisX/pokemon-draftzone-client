@@ -14,62 +14,11 @@
   min-height: 0;
   width: 100%;
 
-  &__controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: pdz.space(sm) pdz.space(md);
-    flex-shrink: 0;
-    padding: 0 pdz.space(sm) pdz.space(xs);
-  }
-
-  &__control {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: pdz.space(xs);
-  }
-
-  &__controls--fixed {
-    align-items: center;
-  }
-
   &__count {
+    padding: 0 pdz.space(sm) pdz.space(xs);
     color: pdz.color(on-surface-muted);
     @include pdz.text(meta);
     @include pdz.numeric;
-  }
-
-  &__control-label {
-    color: pdz.color(on-surface-variant);
-    @include pdz.text(field-label);
-  }
-
-  &__num {
-    width: 2.75rem;
-    text-align: center;
-    appearance: textfield;
-
-    &::-webkit-inner-spin-button,
-    &::-webkit-outer-spin-button {
-      appearance: none;
-      margin: 0;
-    }
-
-    &--wide {
-      width: 3.75rem;
-    }
-  }
-
-  &__range {
-    display: flex;
-    align-items: center;
-    gap: pdz.space(3xs);
-  }
-
-  &__range-sep {
-    color: pdz.color(on-surface-variant);
   }
 
   &__list {
@@ -86,7 +35,7 @@
 
   @container planner-rows (max-width: 24rem) {
     .planner-team__value {
-      width: 3.5rem;
+      width: 3rem;
     }
 
     .planner-team__pokemon {
@@ -125,9 +74,21 @@
       border-style: solid;
     }
 
-    &:hover {
+    &:hover,
+    &--active {
       border-color: pdz.color(border-control);
       background: pdz.color(state-hover);
+    }
+
+    &--locked,
+    &--locked:hover,
+    &--locked.planner-team__row--active {
+      background: pdz.color(primary-subtle);
+    }
+
+    &--off-list,
+    &--off-list:hover {
+      background: pdz.color(warning-container);
     }
 
     &.cdk-drag-placeholder {
@@ -166,7 +127,8 @@
     font-size: pdz.font-size(xs);
   }
 
-  &__grip {
+  &__grip,
+  &__lock {
     position: absolute;
     inset: 0;
     display: flex;
@@ -190,6 +152,16 @@
     &__handle:focus-visible &__grip {
       opacity: 1;
     }
+
+    &__handle:not(.planner-team__handle--open):hover &__grip,
+    &__handle:not(.planner-team__handle--open):focus-visible &__grip {
+      opacity: 0;
+    }
+
+    &__handle:hover &__lock,
+    &__handle:focus-visible &__lock {
+      opacity: 1;
+    }
   }
 
   @media (hover: none) {
@@ -207,20 +179,15 @@
     min-width: 0;
   }
 
-  &__meta {
-    display: flex;
-    align-items: center;
-    gap: pdz.space(3xs);
-    margin-left: auto;
-  }
-
   &__value {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    width: 4.5rem;
+    width: 4rem;
+    flex-shrink: 0;
+    margin-left: auto;
     height: var(--planner-row-control);
-    padding: 0 pdz.space(2xs);
+    padding: 0 pdz.space(xs);
     border: 1px solid transparent;
     border-radius: pdz.shape(corner-sm);
     transition:
@@ -239,7 +206,7 @@
     overflow: hidden;
     color: pdz.color(on-surface);
     line-height: 1.15;
-    text-align: center;
+    text-align: end;
     text-overflow: ellipsis;
     white-space: nowrap;
     @include pdz.numeric;
@@ -256,7 +223,7 @@
     font: inherit;
     font-variant-numeric: tabular-nums;
     line-height: 1.15;
-    text-align: center;
+    text-align: end;
     appearance: textfield;
 
     &::-webkit-inner-spin-button,
@@ -270,22 +237,118 @@
     }
   }
 
-  &__value-unit {
+  &__lock-line {
+    display: flex;
     flex-shrink: 0;
-    color: pdz.color(on-surface-variant);
-    text-align: center;
-    @include pdz.text(label);
-    @include pdz.caps;
-    font-size: pdz.font-size(xs);
-    line-height: 1;
-    letter-spacing: 0.04em;
+    align-items: center;
+    gap: pdz.space(xs);
+    padding: 0 pdz.space(xs);
+    border-radius: pdz.shape(corner-sm);
+    color: pdz.color(primary);
+    cursor: grab;
+    touch-action: none;
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    &--empty {
+      color: pdz.color(on-surface-muted);
+    }
+
+    &.cdk-drag-animating {
+      transition: transform pdz.duration(slow) pdz.easing(standard);
+    }
   }
 
-  &__lock,
-  &__remove {
+  &__list.cdk-drop-list-dragging &__lock-line {
+    transition: transform pdz.duration(slow) pdz.easing(standard);
+  }
+
+  &__lock-label {
+    @include pdz.text(meta);
+    @include pdz.numeric;
+  }
+
+  &__lock-rule {
+    flex: 1 1 auto;
+    height: 1px;
+    background: pdz.color(border-control);
+  }
+
+  &__lock-grip {
+    color: pdz.color(on-surface-variant);
+  }
+
+  &__lock-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: pdz.space(2xs) pdz.space(sm);
+    @include pdz.drag-lift;
+    @include pdz.text(body-sm-strong);
+  }
+
+  &__budget {
     flex-shrink: 0;
-    width: 2.25rem;
-    height: var(--planner-row-control);
+    display: flex;
+    flex-direction: column;
+    gap: pdz.space(2xs);
+    padding: 0 pdz.space(sm);
+  }
+
+  &__budget-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: pdz.space(sm);
+  }
+
+  &__budget-left {
+    display: flex;
+    align-items: baseline;
+    gap: pdz.space(2xs);
+
+    .planner-team__budget-note {
+      margin-inline-start: pdz.space(xs);
+    }
+
+    &--over .planner-team__budget-num {
+      color: pdz.color(danger);
+    }
+  }
+
+  &__budget-num {
+    color: pdz.color(on-surface);
+    @include pdz.text(body-sm-strong);
+    @include pdz.numeric;
+  }
+
+  &__budget-unit,
+  &__budget-note {
+    color: pdz.color(on-surface-muted);
+    @include pdz.text(meta);
+  }
+
+  &__budget-note {
+    @include pdz.numeric;
+  }
+
+  &__requirements {
+    display: flex;
+    flex-wrap: wrap;
+    gap: pdz.space(2xs) pdz.space(md);
+  }
+
+  &__requirement {
+    color: pdz.color(on-surface-variant);
+    @include pdz.text(meta);
+  }
+
+  &__requirement-count {
+    color: pdz.color(warning);
+    font-weight: pdz.font-weight(semibold);
+    @include pdz.numeric;
   }
 
   &__totals {
@@ -314,24 +377,6 @@
     dd {
       margin: 0;
       @include pdz.text(body-sm);
-    }
-  }
-
-  &__remaining {
-    @include pdz.numeric;
-    font-weight: pdz.font-weight(semibold);
-    color: pdz.color(on-surface);
-
-    &--left {
-      color: pdz.color(secondary-accent);
-    }
-
-    &--over {
-      color: pdz.color(danger);
-    }
-
-    &--short {
-      color: pdz.color(warning);
     }
   }
 

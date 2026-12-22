@@ -6,7 +6,7 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, UrlTree } from '@angular/router';
 import { HelpComponent } from '@pdz/shared/help/help.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
@@ -94,7 +94,7 @@ export class PageHeaderComponent {
   readonly subtitle = input<string>();
   readonly help = input<string | readonly string[]>();
 
-  readonly backLink = input<string | unknown[]>();
+  readonly backLink = input<string | unknown[] | UrlTree>();
   readonly backLabel = input('Back');
 
   readonly logo = input<string>();

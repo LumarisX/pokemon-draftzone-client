@@ -14,7 +14,7 @@
       message="The planner builds from the tournament's tier list, and the organizers have not connected one yet."
     ></pdz-empty-state>
   } @else if (plannerForm) {
-    <div class="planner" (keydown.enter)="$event.preventDefault()">
+    <div class="planner" (keydown.enter)="onEnter($event)">
       <ng-template #planHeader>
         <div class="planner__drafts">
           @if (renaming()) {
@@ -236,10 +236,17 @@
               <pdz-planner-settings
                 [draftFormGroup]="draftFormGroup"
                 [context]="context()"
+                [tierList]="planList()"
+                [listStatus]="listStatus()"
+                (chooseList)="chooseList()"
+                (removeList)="removeList()"
+                (retryList)="retryList()"
               ></pdz-planner-settings>
               <pdz-planner-team
                 [draftFormGroup]="draftFormGroup"
                 [context]="context()"
+                [pool]="pool()"
+                [valuesFixed]="valuesFixed()"
               ></pdz-planner-team>
             </div>
           </section>
@@ -326,7 +333,7 @@
                   draftFormGroup.controls.ruleset.value || 'Gen9 NatDex'
                 "
                 [takenIds]="takenIds()"
-                [pool]="context()?.tiers ?? null"
+                [pool]="pool()?.tiers ?? null"
                 [owners]="context()?.owners ?? null"
                 [team]="takenIds()"
                 [budget]="fitBudget()"
@@ -372,10 +379,17 @@
               <pdz-planner-settings
                 [draftFormGroup]="draftFormGroup"
                 [context]="context()"
+                [tierList]="planList()"
+                [listStatus]="listStatus()"
+                (chooseList)="chooseList()"
+                (removeList)="removeList()"
+                (retryList)="retryList()"
               ></pdz-planner-settings>
               <pdz-planner-team
                 [draftFormGroup]="draftFormGroup"
                 [context]="context()"
+                [pool]="pool()"
+                [valuesFixed]="valuesFixed()"
               ></pdz-planner-team>
             </div>
           </aside>

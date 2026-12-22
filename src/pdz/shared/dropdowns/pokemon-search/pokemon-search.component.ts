@@ -1,16 +1,20 @@
 import {
   CdkVirtualScrollViewport,
   ScrollingModule,
+  VIRTUAL_SCROLL_STRATEGY,
 } from '@angular/cdk/scrolling';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   booleanAttribute,
   Component,
   ElementRef,
   EventEmitter,
   forwardRef,
   inject,
+  Injector,
   input,
+  NgZone,
   OnDestroy,
   OnInit,
   Output,
@@ -31,14 +35,26 @@ import { BehaviorSubject, combineLatest, Observable, of, Subject } from 'rxjs';
 import {
   debounceTime,
   distinctUntilChanged,
-  map,
   startWith,
   switchMap,
   takeUntil,
 } from 'rxjs/operators';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
+import {
+  PokemonSearchOption,
+  SearchRow,
+  SearchTier,
+  flatRows,
+  tierAt,
+  tierRows,
+  tierStart,
+} from './pokemon-search-rows';
+import { RowScrollStrategy } from './row-scroll-strategy';
 
-const ITEM_SIZE = 44;
+export type { PokemonSearchOption } from './pokemon-search-rows';
+
+const OPTION_HEIGHT = 44;
+const HEADING_HEIGHT = 28;
 const MAX_LIST_HEIGHT = 308;
 const PANEL_GAP = 4;
 const VIEWPORT_MARGIN = 8;
@@ -47,14 +63,10 @@ const MIN_PANEL_HEIGHT = 120;
 
 let nextSearchId = 0;
 
-export type PokemonSearchOption = DraftPokemon & {
-  cost?: number;
-  tier?: string;
-};
-
 @Component({
   selector: 'pdz-pokemon-search',
   imports: [
+    NgTemplateOutlet,
     ScrollingModule,
     ReactiveFormsModule,
     IconComponent,
@@ -69,6 +81,8 @@ export type PokemonSearchOption = DraftPokemon & {
       useExisting: forwardRef(() => PokemonSearchComponent),
       multi: true,
     },
+    { provide: RowScrollStrategy, useFactory: () => new RowScrollStrategy() },
+    { provide: VIRTUAL_SCROLL_STRATEGY, useExisting: RowScrollStrategy },
   ],
 })
 export class PokemonSearchComponent
@@ -77,6 +91,8 @@ export class PokemonSearchComponent
   private readonly dataService = inject(DataService);
   private readonly destroy$ = new Subject<void>();
   private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly zone = inject(NgZone);
   private blurTimeout?: ReturnType<typeof setTimeout>;
   private editTimeout?: ReturnType<typeof setTimeout>;
   private reposition?: () => void;
@@ -91,6 +107,8 @@ export class PokemonSearchComponent
   readonly locked = input(false, { transform: booleanAttribute });
   readonly clearable = input(true, { transform: booleanAttribute });
   readonly detail = input('');
+  readonly note = input('');
+  readonly maxCost = input<number | null>(null);
 
   readonly ruleset = input<string | null>(null);
 
@@ -100,15 +118,15 @@ export class PokemonSearchComponent
   @Output() selectionCleared = new EventEmitter<void>();
 
   query = new FormControl<string>('', { nonNullable: true });
-  filteredOptions = new BehaviorSubject<DraftPokemon[]>([]);
+  rows = new BehaviorSubject<SearchRow[]>([]);
   highlightedIndex = 0;
+  topIndex = 0;
   isOpen = false;
   isEditing = false;
   disabled = false;
   value: DraftPokemon | null = null;
 
-  readonly itemSize = ITEM_SIZE;
-
+  private readonly scroll = inject(RowScrollStrategy);
   private readonly uid = nextSearchId++;
   readonly listboxId = `pdz-pokemon-search-listbox-${this.uid}`;
 
@@ -117,7 +135,7 @@ export class PokemonSearchComponent
   }
 
   get activeOptionId(): string | null {
-    return this.isOpen && this.filteredOptions.value.length
+    return this.isOpen && this.rows.value[this.highlightedIndex]?.option
       ? this.optionId(this.highlightedIndex)
       : null;
   }
@@ -146,16 +164,23 @@ export class PokemonSearchComponent
         distinctUntilChanged(),
       ),
     ])
-      .pipe(
-        map(([options, value]) => this.filter(options, value)),
-        takeUntil(this.destroy$),
-      )
-      .subscribe((filtered) => {
-        this.filteredOptions.next(filtered);
-        this.highlightedIndex = this.firstSelectable(filtered);
-        this.virtualScroll?.scrollToIndex(0, 'instant');
-        if (this.isOpen) queueMicrotask(() => this.position());
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(([options, value]) => {
+        const filtered = this.filter(options, value);
+        const rows = value.trim() ? flatRows(filtered) : tierRows(filtered);
+        this.scroll.setHeights(
+          rows.map((row) => (row.option ? OPTION_HEIGHT : HEADING_HEIGHT)),
+        );
+        this.rows.next(rows);
+        this.moveToStart();
       });
+
+    this.zone.runOutsideAngular(() =>
+      this.panelEl?.nativeElement.addEventListener(
+        'mousemove',
+        this.followPointer,
+      ),
+    );
 
     this.reposition = () => {
       if (this.isOpen) this.position();
@@ -200,20 +225,20 @@ export class PokemonSearchComponent
   }
 
   get listHeight(): string {
-    const count = Math.max(this.filteredOptions.value.length, 1);
-    return `${Math.min(count * ITEM_SIZE, MAX_LIST_HEIGHT)}px`;
+    return `${Math.min(this.scroll.totalHeight, MAX_LIST_HEIGHT)}px`;
   }
 
   isTaken(option: DraftPokemon): boolean {
     return this.takenIds().includes(option.id);
   }
 
-  costOf(option: DraftPokemon): number | undefined {
-    return (option as PokemonSearchOption).cost;
+  isOver(option: PokemonSearchOption): boolean {
+    const max = this.maxCost();
+    return max !== null && option.cost !== undefined && option.cost > max;
   }
 
-  tierOf(option: DraftPokemon): string | undefined {
-    return (option as PokemonSearchOption).tier;
+  get currentTier(): SearchTier | null {
+    return tierAt(this.rows.value, this.topIndex);
   }
 
   setOpen(value: boolean): void {
@@ -226,10 +251,33 @@ export class PokemonSearchComponent
       if (panel && this.document.contains(panel)) {
         panel.showPopover();
         this.position();
+        this.moveToStart();
       }
     } else {
       this.hidePanel();
     }
+  }
+
+  private moveToStart(): void {
+    const rows = this.rows.value;
+    this.highlightedIndex = this.startIndex(rows);
+    const top = tierStart(rows, this.highlightedIndex);
+    this.topIndex = this.scroll.indexAt(
+      Math.min(
+        this.scroll.offsetOf(top),
+        this.scroll.totalHeight - MAX_LIST_HEIGHT,
+      ),
+    );
+    if (!this.isOpen) return;
+    afterNextRender(
+      () => {
+        if (!this.isOpen) return;
+        this.position();
+        this.virtualScroll?.checkViewportSize();
+        this.virtualScroll?.scrollToIndex(top, 'instant');
+      },
+      { injector: this.injector },
+    );
   }
 
   private hidePanel(): void {
@@ -327,8 +375,8 @@ export class PokemonSearchComponent
       return;
     }
 
-    const options = this.filteredOptions.value;
-    if (!options.length) return;
+    const rows = this.rows.value;
+    if (!rows.length) return;
 
     switch (event.key) {
       case 'ArrowDown':
@@ -340,13 +388,13 @@ export class PokemonSearchComponent
         );
         if (next !== undefined) {
           this.highlightedIndex = next;
-          this.scrollToHighlighted();
+          this.scroll.reveal(next);
         }
         break;
       }
       case 'Enter': {
         event.preventDefault();
-        const option = options[this.highlightedIndex];
+        const option = rows[this.highlightedIndex]?.option;
         if (option) this.selectOption(option);
         break;
       }
@@ -354,22 +402,46 @@ export class PokemonSearchComponent
   }
 
   private step(from: number, direction: number): number | undefined {
-    const options = this.filteredOptions.value;
-    if (!options.length) return undefined;
-    for (let i = 1; i <= options.length; i++) {
-      const index =
-        (from + direction * i + options.length * i) % options.length;
-      if (!this.isTaken(options[index])) return index;
+    const rows = this.rows.value;
+    for (let i = 1; i <= rows.length; i++) {
+      const index = (from + direction * i + rows.length * i) % rows.length;
+      if (this.isSelectable(rows[index])) return index;
     }
     return undefined;
   }
 
-  private firstSelectable(options: DraftPokemon[]): number {
-    const index = options.findIndex((option) => !this.isTaken(option));
-    return index === -1 ? 0 : index;
+  private readonly followPointer = (event: MouseEvent): void => {
+    if (!event.movementX && !event.movementY) return;
+    const option = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-index]',
+    );
+    const index = Number(option?.dataset['index'] ?? -1);
+    const row = this.rows.value[index];
+    if (!row || index === this.highlightedIndex || !this.isSelectable(row))
+      return;
+    this.zone.run(() => (this.highlightedIndex = index));
+  };
+
+  private isSelectable({ option }: SearchRow): boolean {
+    return !!option && !this.isTaken(option);
   }
 
-  trackByFn(index: number, item: DraftPokemon): string {
+  private startIndex(rows: SearchRow[]): number {
+    const fits = rows.findIndex(
+      (row) =>
+        !!row.tier &&
+        !!row.option &&
+        this.isSelectable(row) &&
+        !this.isOver(row.option),
+    );
+    if (fits !== -1) return fits;
+    return Math.max(
+      rows.findIndex((row) => this.isSelectable(row)),
+      0,
+    );
+  }
+
+  trackByFn(index: number, item: SearchRow): string {
     return item.id;
   }
 
@@ -397,24 +469,5 @@ export class PokemonSearchComponent
         const bStartsWith = b.name.toLowerCase().startsWith(filterValue);
         return aStartsWith === bStartsWith ? 0 : aStartsWith ? -1 : 1;
       });
-  }
-
-  private scrollToHighlighted(): void {
-    if (!this.virtualScroll) return;
-
-    const viewport = this.virtualScroll;
-    const viewportOffset = viewport.measureScrollOffset();
-    const visibleCount = Math.floor(viewport.getViewportSize() / ITEM_SIZE);
-    const startIndex = Math.floor(viewportOffset / ITEM_SIZE);
-    const endIndex = startIndex + visibleCount - 1;
-
-    if (this.highlightedIndex < startIndex) {
-      viewport.scrollToIndex(this.highlightedIndex, 'instant');
-    } else if (this.highlightedIndex > endIndex) {
-      viewport.scrollToIndex(
-        this.highlightedIndex - visibleCount + 1,
-        'instant',
-      );
-    }
   }
 }

@@ -23,7 +23,7 @@ import { AdminService } from '../admin.service';
       <pdz-page-header
         title="Reports"
         eyebrow="Admin"
-        subtitle="Open reports waiting on a site admin."
+        help="Open reports waiting on a site admin."
       >
         <pdz-admin-nav />
       </pdz-page-header>

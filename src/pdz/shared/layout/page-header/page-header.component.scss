@@ -132,12 +132,20 @@
 }
 
 .pdz-page-header__eyebrow--link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: pdz.space(2xs);
   width: fit-content;
   text-decoration: none;
   transition: color pdz.duration(fast) pdz.easing(standard);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: calc(#{pdz.space(md)} * -1) calc(#{pdz.space(sm)} * -1)
+      calc(#{pdz.space(xs)} * -1);
+  }
 
   &:hover {
     color: pdz.color(primary-accent);

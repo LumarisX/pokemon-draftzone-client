@@ -11,6 +11,8 @@ import { DraftPokemon } from '../drafts/draft.model';
 import { Type } from '@pdz/shared/data';
 import { PlannerTournament } from './planner-context';
 
+export type PlannerSource = PlannerTournament | { tierList: string };
+
 export type Planner = {
   summary: Summary;
   typechart: TypeChart;
@@ -42,9 +44,9 @@ export class PlannerService {
     team: string[],
     format: string,
     ruleset: string,
-    tournament: PlannerTournament | null,
+    source: PlannerSource | null,
   ): Observable<Planner> {
-    const cacheKey = JSON.stringify([format, ruleset, tournament, team]);
+    const cacheKey = JSON.stringify([format, ruleset, source, team]);
     const cachedData = this.cache.find((item) => item && item.key === cacheKey);
     if (cachedData) {
       return of(cachedData.data);
@@ -55,7 +57,7 @@ export class PlannerService {
             team: team.join(','),
             format: format,
             ruleset: ruleset,
-            ...tournament,
+            ...source,
           },
         })
         .pipe(

@@ -4,19 +4,33 @@ import {
   CdkDragHandle,
   CdkDragPreview,
   CdkDropList,
-  moveItemInArray,
 } from '@angular/cdk/drag-drop';
 import { DecimalPipe } from '@angular/common';
-import { Component, Input, input } from '@angular/core';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  Input,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { PokemonSearchComponent } from '@pdz/shared/dropdowns/pokemon-search/pokemon-search.component';
+import { tierNamesCost } from '@pdz/shared/dropdowns/pokemon-search/pokemon-search-rows';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
-import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
-import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
-import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
+import {
+  MeterComponent,
+  MeterPart,
+} from '@pdz/shared/data/meter/meter.component';
+import { HelpComponent } from '@pdz/shared/help/help.component';
 import { DraftPokemon } from '@pdz/features/drafts/draft.model';
+import { maxAffordableCost } from '@pdz/features/tools/pokemon-search/recommend/rank-by-fit';
 import { BehaviorSubject } from 'rxjs';
 import {
   PlannerContext,
@@ -24,7 +38,12 @@ import {
   reservedTiers,
   rosterChanges,
 } from '../planner-context';
+import { LockedSlots, moveAcrossLockLine, toggleLock } from '../planner-lock';
+import { PlannerPool } from '../planner-pool';
 import { DraftFormGroup, TeamFormGroup } from '../planner.component';
+
+const LOCK_LINE = 'lock-line';
+const GLIDE_MS = 220;
 
 @Component({
   selector: 'pdz-planner-team',
@@ -42,23 +61,88 @@ import { DraftFormGroup, TeamFormGroup } from '../planner.component';
     PokemonSearchComponent,
     SpriteComponent,
     ButtonComponent,
-    InputDirective,
-    SegmentedComponent,
-    SegmentedOptionComponent,
+    HelpComponent,
+    MeterComponent,
   ],
 })
 export class PlannerTeamComponent {
   @Input() draftFormGroup?: DraftFormGroup;
 
   readonly context = input<PlannerContext | null>(null);
+  readonly pool = input<PlannerPool | null>(null);
+  readonly valuesFixed = input(false);
 
   private readonly tierOptions = new Map<
     string,
     { source: DraftPokemon[]; options$: BehaviorSubject<DraftPokemon[]> }
   >();
 
+  private readonly injector = inject(Injector);
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+
+  private readonly cheapest = computed(() => {
+    const costs = [...(this.pool()?.tiers.values() ?? [])]
+      .map((entry) => entry.cost)
+      .filter((cost): cost is number => cost !== null);
+    return costs.length ? Math.min(...costs) : null;
+  });
+
+  protected readonly lockLine = LOCK_LINE;
+  protected readonly hoveredRow = signal<TeamFormGroup | null>(null);
+  protected readonly hoveredPart = signal<TeamFormGroup | null>(null);
+
   get teamControls() {
     return this.draftFormGroup?.controls.team.controls ?? [];
+  }
+
+  get lockedCount(): number {
+    return this.teamControls.filter((control) => control.controls.locked.value)
+      .length;
+  }
+
+  get lockedPoints(): number {
+    return this.teamControls.reduce(
+      (sum, control) =>
+        control.controls.locked.value
+          ? sum + (control.controls.value.value ?? 0)
+          : sum,
+      0,
+    );
+  }
+
+  get hasLockLine(): boolean {
+    return this.lockedCount > 0 || this.team.length > 0;
+  }
+
+  get rows(): (TeamFormGroup | typeof LOCK_LINE)[] {
+    const controls = this.teamControls;
+    if (!this.hasLockLine) return controls;
+    const locked = this.lockedCount;
+    return [...controls.slice(0, locked), LOCK_LINE, ...controls.slice(locked)];
+  }
+
+  private get pricedControls(): TeamFormGroup[] {
+    return this.teamControls.filter(
+      (control) => (control.controls.value.value ?? 0) > 0,
+    );
+  }
+
+  get budgetParts(): MeterPart[] {
+    return this.pricedControls.map((control) => ({
+      value: control.controls.value.value ?? 0,
+      soft: !control.controls.locked.value,
+    }));
+  }
+
+  get activePart(): number | null {
+    const active = this.hoveredRow() ?? this.hoveredPart();
+    return active ? this.pricedControls.indexOf(active) : null;
+  }
+
+  onPartHover(index: number | null): void {
+    this.hoveredPart.set(
+      index === null ? null : (this.pricedControls[index] ?? null),
+    );
   }
 
   get min(): number {
@@ -85,12 +169,21 @@ export class PlannerTeamComponent {
     return Math.max(this.min - tiered, 1);
   }
 
-  get remainingPoints(): number {
-    const totalUsed = this.teamControls.reduce(
+  get usedPoints(): number {
+    return this.teamControls.reduce(
       (sum, control) => sum + (control.controls.value.value ?? 0),
       0,
     );
-    return (this.draftFormGroup?.controls.totalPoints.value ?? 0) - totalUsed;
+  }
+
+  get remainingPoints(): number {
+    return (
+      (this.draftFormGroup?.controls.totalPoints.value ?? 0) - this.usedPoints
+    );
+  }
+
+  get remainingAbs(): number {
+    return Math.abs(this.remainingPoints);
   }
 
   get team(): PlannerPokemon[] {
@@ -136,42 +229,95 @@ export class PlannerTeamComponent {
   optionsFor(
     tier: string | null,
   ): BehaviorSubject<DraftPokemon[]> | undefined {
-    const context = this.context();
-    if (!context || !tier) return context?.options$;
-    const source = context.options$.value;
+    const pool = this.pool();
+    if (!pool || !tier) return pool?.options$;
+    const source = pool.options$.value;
     const cached = this.tierOptions.get(tier);
     if (cached?.source === source) return cached.options$;
     const options$ = new BehaviorSubject(
-      source.filter((option) => context.tiers.get(option.id)?.tier === tier),
+      source.filter((option) => pool.tiers.get(option.id)?.tier === tier),
     );
     this.tierOptions.set(tier, { source, options$ });
     return options$;
   }
 
-  detailFor(control: TeamFormGroup): string {
-    const context = this.context();
+  maxCostFor(control: TeamFormGroup): number | null {
+    const cheapest = this.cheapest();
+    if (cheapest === null || !this.isPoints) return null;
+    const { pokemon, value } = control.controls;
+    const others = this.team.length - (pokemon.value?.id ? 1 : 0);
+    return maxAffordableCost({
+      left: this.remainingPoints + (value.value ?? 0),
+      requiredLeft: Math.max(0, this.min - others),
+      cheapest,
+    });
+  }
+
+  isOffList(control: TeamFormGroup): boolean {
     const id = control.controls.pokemon.value?.id;
-    if (!context || !id) return '';
+    const pool = this.pool();
+    return !!id && !!pool && !pool.tiers.has(id);
+  }
 
-    const parts: string[] = [];
-    if (this.isPoints && control.controls.tier.value)
-      parts.push(control.controls.tier.value);
+  detailFor(control: TeamFormGroup): string {
+    const { pokemon, tier, value } = control.controls;
+    if (!pokemon.value?.id || !this.valuesFixed() || !this.isPoints) return '';
+    return tierNamesCost(tier.value, value.value) ? '' : tier.value;
+  }
 
+  noteFor(control: TeamFormGroup): string {
+    const id = control.controls.pokemon.value?.id;
+    if (!id || !this.valuesFixed()) return '';
+    if (this.isOffList(control)) return 'Not on the tier list';
+
+    const context = this.context();
+    if (!context) return '';
     const owner = context.owners.get(id);
+    if (owner) return `From ${owner.teamName}`;
     const onRoster = context.roster.some((pokemon) => pokemon.id === id);
-    if (owner) parts.push(`From ${owner.teamName}`);
-    else if (context.roster.length && !onRoster) parts.push('Added');
-
-    return parts.join(' · ');
+    return context.roster.length && !onRoster ? 'Added' : '';
   }
 
-  clearRow(index: number): void {
-    this.teamControls[index].controls.pokemon.setValue(null);
-    this.onClear(index);
+  toggleLock(slot: number, event: Event): void {
+    const handle = event.currentTarget as HTMLElement;
+    this.glide(() =>
+      this.applySlots(toggleLock(this.teamControls, this.lockedCount, slot)),
+    );
+    afterNextRender(() => handle.focus({ preventScroll: true }), {
+      injector: this.injector,
+    });
   }
 
-  toggle(control: FormControl<boolean>): void {
-    control.setValue(!control.value);
+  private applySlots({ slots, locked }: LockedSlots<TeamFormGroup>): void {
+    const team = this.draftFormGroup?.controls.team;
+    if (!team) return;
+    team.controls.splice(0, team.controls.length, ...slots);
+    slots.forEach((slot, index) =>
+      slot.controls.locked.setValue(index < locked, { emitEvent: false }),
+    );
+    team.updateValueAndValidity();
+  }
+
+  private glide(change: () => void): void {
+    const rows = Array.from(this.list()?.nativeElement.children ?? []);
+    const before = rows.map((row) => row.getBoundingClientRect().top);
+    change();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    afterNextRender(
+      () =>
+        rows.forEach((row, index) => {
+          const offset = before[index] - row.getBoundingClientRect().top;
+          if (!row.isConnected || !offset) return;
+          row.animate(
+            [
+              { transform: `translateY(${offset}px)` },
+              { transform: 'translateY(0)' },
+            ],
+            { duration: GLIDE_MS, easing: 'ease-out' },
+          );
+        }),
+      { injector: this.injector },
+    );
   }
 
   onClear(index: number): void {
@@ -236,12 +382,15 @@ export class PlannerTeamComponent {
   }
 
   drop(event: CdkDragDrop<unknown>): void {
-    if (!this.draftFormGroup) return;
-    moveItemInArray(
-      this.draftFormGroup.controls.team.controls,
-      event.previousIndex,
-      event.currentIndex,
+    if (!this.hasLockLine || event.previousIndex === event.currentIndex) return;
+    this.applySlots(
+      moveAcrossLockLine(
+        this.teamControls,
+        this.lockedCount,
+        event.previousIndex,
+        event.currentIndex,
+        (slot) => !!slot.controls.pokemon.value?.id,
+      ),
     );
-    this.draftFormGroup.controls.team.updateValueAndValidity();
   }
 }

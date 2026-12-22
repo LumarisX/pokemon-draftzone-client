@@ -79,7 +79,8 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   muted. The hero scoreboard keeps team-colored numerals with a small W/L box under each.
 - **`pdz-meter`** `[value] [max] [label] [segments] tone="secondary|primary|neutral|warning|danger"
   size="md|sm"`: secondary by default; primary when it is yours; danger when over a limit
-  that blocks you; `segments` for equal steps.
+  that blocks you; `segments` for equal steps; `[parts]` (`{ value, soft }[]`) for one share per
+  thing that uses up the total, with `[activePart]` and `(partHover)` to link shares to rows.
 - **`pdz-stat-table`** `[sort] (sortChange) [neutral] [lead] [trailLabel] [trailSort]
   fit="scroll|collapse"` around `pdz-stat-table-row [entry] clickable (activated)
   [selected]`, each projecting `[pdz-stat-table-sprite]`, plus `[pdz-stat-table-lead]` and
@@ -101,6 +102,9 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   like Add a League.
 - **`pdz-help`** `[label] [text]`: `text` takes a string, paragraphs or projected content.
   Every settings node carries one (`help` is required on `NodeFor`).
+- **`pdz-pokemon-search`** `[options$] [takenIds] [maxCost]`: options with a `tier` group
+  under headings in the order given, so pass them in tier order; typing flattens the list.
+  Anything over `maxCost` is muted but pickable, and the list opens at the first tier within it.
 - **`pdz-select`**: `searchable` adds a filter box; `showGroupInTrigger` (default true);
   `collapsibleGroups` (`openGroups="all"` to open all); `descriptions="help"` moves each
   description into a tooltip; `disabled` is a `model()`, so `[disabled]="true"`.

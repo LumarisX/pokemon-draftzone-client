@@ -22,12 +22,27 @@ out its banned abilities; Find drops them too through the pool's `bannedAbilitie
 (`plannerData:<league>/<tournament>`) through `safeStorage`. Anything added to one mode
 should work in the other unless it needs the tournament.
 
+**A free plan can hold a tier list** (`tierList: { slug, name }`), at its latest version. The
+list sets format and ruleset, so attaching one replaces those two fields. Read the current
+list through `pool()`, which covers both modes; `context()` is only for what needs a tournament.
+A list loads after the planner opens, and one that is gone leaves the saved costs editable.
+A Pokémon off the list stays in the plan with a warning row, never removed. New List and
+Import a Sheet leave for the real pages and return through `injectPlannerReturn()`; pass its
+`params` on every link between those pages, and never attach a list with no Pokémon in a tier.
+
 **Layout.** A plan picker (the current plan's name, opening a menu of every plan with its
 sprites) heads the editor column; the ⋮ beside **+** holds every plan action (rename,
-duplicate, delete, reset to roster, clear, Track League from Plan), so the settings and team
-rows carry no buttons. The Analysis / Find switcher heads the analysis column, with the
+duplicate, delete, reset to roster, clear, Track League from Plan), and the plan's
+settings are one bordered button under it (`pdz-planner-settings`) of labeled values, never dot-joined, that opens every field in a popover. The Analysis / Find switcher heads the analysis column, with the
 save state as an icon beside it. **Compare** is hidden until it is built (2026-11-27).
 
 Planner rows are a box that is already the control's frame: fields inside go plain
-(`appearance="plain"` on `pdz-pokemon-search`, `[clearable]="false"`, the row owns the
-remove button and passes a muted line under the name through `detail`).
+(`appearance="plain"` on `pdz-pokemon-search`, a muted line under the name through
+`detail` for the tier and `note` for its status). Remove is the search's own X beside the name, shown on hover, and
+`(selectionCleared)` resets the row's value. Lock is a state, not a delete guard: a
+locked row is tinted, keeps its pick and value, survives Clear Team, and still drags.
+Lock is a place, not a button: locked slots always come first, above a lock line that is
+itself a row in the drop list (`planner-lock.ts`), so any code that locks a slot must keep
+them first. Dragging a row across it or tapping a row's number locks or unlocks it, dragging
+the line does several, and an empty slot never locks. The budget meter has a share per pick, solid when locked.
+The budget and unmet tier requirements sit above the rows.

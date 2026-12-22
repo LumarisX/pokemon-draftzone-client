@@ -52,7 +52,28 @@ import {
   of,
   switchMap,
 } from 'rxjs';
-import { PlannerContext, PlannerTournament, reservedTiers } from './planner-context';
+import { toApiError } from '@pdz/core/services/api-error';
+import {
+  PLANNER_PLAN_PARAM,
+  PLANNER_TIER_LIST_PARAM,
+  PlanRef,
+  planParam,
+  readPlanParam,
+} from '@pdz/features/tier-lists/tier-list-links';
+import {
+  PickedTierList,
+  TierListPickerComponent,
+  TierListPickerData,
+} from '@pdz/features/tier-lists/tier-list-picker/tier-list-picker.component';
+import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
+import { PlannerContext, reservedTiers } from './planner-context';
+import {
+  PlanListState,
+  PlannerPool,
+  PlanTierList,
+  poolFromTierList,
+  readPlanTierList,
+} from './planner-pool';
 import { TournamentPlannerService } from './tournament-planner.service';
 import { DraftPokemon } from '../drafts/draft.model';
 import {
@@ -68,7 +89,8 @@ import {
 import { PlannerMoveCoverageComponent } from './coverage/move-coverage.component';
 import { PlannerTeamCoverageComponent } from './coverage/team-coverage.component';
 import { MoveComponent } from './moves/moves.component';
-import { PlannerService } from './planner.service';
+import { lockedFirst } from './planner-lock';
+import { PlannerService, PlannerSource } from './planner.service';
 import { PlannerSettingsComponent } from './settings/settings.component';
 import { PlannerSummaryComponent } from './summary/summary.component';
 import { withPoolScores } from './pool-scores';
@@ -95,6 +117,7 @@ export interface LSDraftData {
   totalPoints: number;
   team: LSTeamData[];
   baseline?: string[];
+  tierList?: PlanTierList;
 }
 
 type PlannerView = 'analysis' | 'find';
@@ -109,12 +132,14 @@ type DetailsRequest = {
   team: string[];
   format: string;
   ruleset: string;
-  tournament: PlannerTournament | null;
+  source: PlannerSource | null;
 };
 
 const FREE_STORAGE_KEY = 'plannerData';
 
 const MAX_DRAFTS = 9;
+const PLANNER_FULL = `The planner holds ${MAX_DRAFTS} plans. Delete one, then try again.`;
+const LIST_GONE_STATUSES = [403, 404];
 const AUTOSAVE_DEBOUNCE_MS = 800;
 const ADD_FEEDBACK_MS = 2500;
 const LARGE_SCREEN_QUERY = '(min-width: 1024px)';
@@ -164,6 +189,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
   private readonly plannerSync = inject(PlannerSyncService);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(DialogService);
+  private readonly tierLists = inject(TierListService);
 
   readonly maxDrafts = MAX_DRAFTS;
   readonly isTournament = this.route.snapshot.data['planner'] === 'tournament';
@@ -171,6 +197,29 @@ export class PlannerComponent implements OnInit, OnDestroy {
   context = signal<PlannerContext | null>(null);
   loadState = signal<LoadState>(this.isTournament ? 'loading' : 'ready');
   analysisFailed = signal(false);
+
+  readonly planList = signal<PlanTierList | null>(null);
+  private readonly listStates = signal<ReadonlyMap<string, PlanListState>>(
+    new Map(),
+  );
+  private readonly listState = computed((): PlanListState | null => {
+    const list = this.planList();
+    return list
+      ? (this.listStates().get(list.slug) ?? { status: 'loading' })
+      : null;
+  });
+  readonly listStatus = computed(() => this.listState()?.status ?? null);
+  readonly pool = computed((): PlannerPool | null => {
+    const state = this.listState();
+    return (
+      this.context()?.pool ?? (state?.status === 'ready' ? state.pool : null)
+    );
+  });
+  readonly valuesFixed = computed(() => {
+    const status = this.listStatus();
+    return !!this.context() || (!!status && status !== 'unavailable');
+  });
+  private launchedList: string | null = null;
 
   private readonly detailsRequest$ = new Subject<DetailsRequest | null>();
   private readonly subscriptions = new Subscription();
@@ -181,7 +230,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
   typechart = signal<TypeChart>({ team: [] });
   private readonly rawSummary = signal<Summary | undefined>(undefined);
   readonly summary = computed(() =>
-    withPoolScores(this.rawSummary(), this.context()?.tiers),
+    withPoolScores(this.rawSummary(), this.pool()?.tiers),
   );
   movechart = signal<MoveChart | undefined>(undefined);
   coverage = signal<Coverage | undefined>(undefined);
@@ -273,7 +322,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
                 request.team,
                 request.format,
                 request.ruleset,
-                request.tournament,
+                request.source,
               )
               .pipe(
                 map((planner) => ({ planner })),
@@ -337,8 +386,9 @@ export class PlannerComponent implements OnInit, OnDestroy {
         .pipe(catchError(() => EMPTY))
         .subscribe((context) => {
           if (!context) return;
-          current.options$.next(context.options$.value);
-          const next = { ...context, options$: current.options$ };
+          const { options$ } = current.pool;
+          options$.next(context.pool.options$.value);
+          const next = { ...context, pool: { ...context.pool, options$ } };
           this.context.set(next);
           for (const group of this.draftArray.controls)
             this.applyContext(group, next);
@@ -361,19 +411,64 @@ export class PlannerComponent implements OnInit, OnDestroy {
   }
 
   private initialDrafts(): Partial<LSDraftData>[] {
-    const importedDraft = this.takeImportedDraft();
+    const params = this.route.snapshot.queryParamMap;
+    const listSlug = params.get(PLANNER_TIER_LIST_PARAM);
+    const importedDraft = this.readImportedDraft(params.get('draft'));
+    const planRef = readPlanParam(params.get(PLANNER_PLAN_PARAM));
+    if (listSlug || planRef || params.has('draft')) this.clearQueryParams();
+
     const storedData = this.getStoredPlannerData().filter(
       (draft) => Object.keys(draft).length > 0,
     );
+    const returning = planRef ? this.findPlan(storedData, planRef) : -1;
+    if (returning !== -1) {
+      this.selectedDraft.set(returning);
+      if (!listSlug) return storedData;
+      return storedData.map((draft, index) =>
+        index === returning
+          ? { ...draft, tierList: { slug: listSlug, name: '' } }
+          : draft,
+      );
+    }
+    if (listSlug) return this.draftsWithList(storedData, listSlug);
     if (!importedDraft) return storedData.length ? storedData : [{}];
 
     const importedName = normalizeName(importedDraft.draftName);
-    return [
-      importedDraft,
-      ...storedData.filter(
-        (stored) => normalizeName(stored.draftName) !== importedName,
-      ),
-    ];
+    const kept = storedData.filter(
+      (stored) => normalizeName(stored.draftName) !== importedName,
+    );
+    if (kept.length >= MAX_DRAFTS) {
+      this.toast.error(PLANNER_FULL);
+      return storedData;
+    }
+    return [importedDraft, ...kept];
+  }
+
+  private findPlan(
+    stored: Partial<LSDraftData>[],
+    { index, name }: PlanRef,
+  ): number {
+    const matches = (draft?: Partial<LSDraftData>) =>
+      !!draft && (draft.draftName ?? '') === name;
+    return matches(stored[index]) ? index : stored.findIndex(matches);
+  }
+
+  private draftsWithList(
+    stored: Partial<LSDraftData>[],
+    slug: string,
+  ): Partial<LSDraftData>[] {
+    const existing = stored.findIndex((draft) => draft.tierList?.slug === slug);
+    if (existing !== -1) {
+      this.selectedDraft.set(existing);
+      return stored;
+    }
+    if (stored.length >= MAX_DRAFTS) {
+      this.toast.error(PLANNER_FULL);
+      return stored;
+    }
+    this.launchedList = slug;
+    this.selectedDraft.set(stored.length);
+    return [...stored, { tierList: { slug, name: '' } }];
   }
 
   private buildForm(drafts: Partial<LSDraftData>[]): void {
@@ -443,6 +538,10 @@ export class PlannerComponent implements OnInit, OnDestroy {
     this.mainView.set(view);
   }
 
+  onEnter(event: Event): void {
+    if (event.target instanceof HTMLInputElement) event.preventDefault();
+  }
+
   togglePanel(): void {
     this.panelOpen.update((open) => !open);
   }
@@ -451,8 +550,9 @@ export class PlannerComponent implements OnInit, OnDestroy {
     this.panelOpen.set(false);
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    if (event.defaultPrevented) return;
     if (document.querySelector('.cdk-overlay-pane')) return;
     this.closePanel();
   }
@@ -469,7 +569,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
       context?.tierRequirements ?? [],
       this.draftFormGroup.controls.min.value ?? 0,
     );
-    const tier = context?.tiers.get(pokemon.id)?.tier;
+    const tier = this.pool()?.tiers.get(pokemon.id)?.tier;
     const isOpen = (index: number) =>
       !controls[index].controls.locked.value &&
       !controls[index].controls.pokemon.value?.id;
@@ -546,18 +646,138 @@ export class PlannerComponent implements OnInit, OnDestroy {
   copyToNew(index: number): void {
     if (this.isAtDraftLimit) return;
     const draftCopy = this.draftArray.at(index).clone();
-    const copyName = `${draftCopy.controls.draftName.value} Copy`.trim();
-    const nameTaken = this.draftArray.controls.some(
-      (group) =>
-        normalizeName(group.controls.draftName.value) ===
-        normalizeName(copyName),
-    );
     draftCopy.controls.draftName.setValue(
-      nameTaken ? this.unusedName(copyName) : copyName,
+      this.availableName(`${draftCopy.controls.draftName.value} Copy`.trim()),
     );
     this.setDraftFormGroupSubscriptions(draftCopy);
     this.draftArray.push(draftCopy);
     this.selectDraft(this.draftSize - 1);
+  }
+
+  async chooseList(): Promise<void> {
+    this.flushPendingSave();
+    const group = this.draftFormGroup;
+    const current = group.controls.tierList.value;
+    const picked = await this.dialog.open<
+      TierListPickerComponent,
+      PickedTierList,
+      TierListPickerData
+    >(TierListPickerComponent, {
+      heading: current ? 'Change Tier List' : 'Use a Tier List',
+      size: 'md',
+      data: {
+        exclude: current?.slug,
+        newList: {
+          plan: planParam({
+            index: this.selectedDraft(),
+            name: group.controls.draftName.value,
+          }),
+          format: group.controls.format.value,
+          ruleset: group.controls.ruleset.value,
+        },
+      },
+    }).closed;
+    if (!picked) return;
+
+    const { slug, name, format, ruleset } = picked;
+    this.forgetFailedList(slug);
+    group.controls.tierList.setValue({ slug, name });
+    group.controls.format.setValue(format);
+    group.controls.ruleset.setValue(ruleset);
+    const state = this.listStates().get(slug);
+    if (state?.status === 'ready') this.applyPool(group, slug, state.pool);
+    group.updateValueAndValidity();
+    this.updateDetails();
+  }
+
+  removeList(): void {
+    this.draftFormGroup.controls.tierList.setValue(null);
+    this.updateDetails();
+  }
+
+  retryList(): void {
+    const slug = this.planList()?.slug;
+    if (!slug) return;
+    this.forgetFailedList(slug);
+    this.updateDetails();
+  }
+
+  private forgetFailedList(slug: string): void {
+    if (this.listStates().get(slug)?.status === 'ready') return;
+    this.listStates.update((states) => {
+      const next = new Map(states);
+      next.delete(slug);
+      return next;
+    });
+  }
+
+  private setListState(slug: string, state: PlanListState): void {
+    this.listStates.update((states) => new Map(states).set(slug, state));
+  }
+
+  private loadList(slug: string): void {
+    if (this.listStates().has(slug)) return;
+    this.setListState(slug, { status: 'loading' });
+    this.subscriptions.add(
+      this.tierLists.getTierListBySlug(slug).subscribe({
+        next: (view) => this.useList(slug, poolFromTierList(slug, view)),
+        error: (error) => {
+          const gone = LIST_GONE_STATUSES.includes(
+            toApiError(error)?.status ?? 0,
+          );
+          this.setListState(slug, { status: gone ? 'unavailable' : 'failed' });
+          this.updateDetails();
+        },
+      }),
+    );
+  }
+
+  private useList(slug: string, pool: PlannerPool): void {
+    this.setListState(slug, { status: 'ready', pool });
+    let changed = false;
+    for (const group of this.draftArray.controls) {
+      if (group.controls.tierList.value?.slug !== slug) continue;
+      if (this.launchedList === slug && group.controls.draftName.pristine) {
+        group.controls.draftName.setValue(this.availableName(pool.name), {
+          emitEvent: false,
+        });
+        this.launchedList = null;
+        changed = true;
+      }
+      changed = this.applyPool(group, slug, pool) || changed;
+    }
+    if (changed) this.draftArray.updateValueAndValidity();
+    this.updateDetails();
+  }
+
+  private applyPool(
+    group: DraftFormGroup,
+    slug: string,
+    pool: PlannerPool,
+  ): boolean {
+    const { tierList, format, ruleset } = group.controls;
+    let changed = false;
+    if (tierList.value?.name !== pool.name) {
+      tierList.setValue({ slug, name: pool.name }, { emitEvent: false });
+      changed = true;
+    }
+    if (pool.format && format.value !== pool.format) {
+      format.setValue(pool.format, { emitEvent: false });
+      changed = true;
+    }
+    if (pool.ruleset && ruleset.value !== pool.ruleset) {
+      ruleset.setValue(pool.ruleset, { emitEvent: false });
+      changed = true;
+    }
+    return this.applyTiers(group, pool) || changed;
+  }
+
+  private poolFor(group: DraftFormGroup): PlannerPool | null {
+    const context = this.context();
+    if (context) return context.pool;
+    const slug = group.controls.tierList.value?.slug;
+    const state = slug ? this.listStates().get(slug) : undefined;
+    return state?.status === 'ready' ? state.pool : null;
   }
 
   onPanelResizeStart(event: PointerEvent): void {
@@ -627,6 +847,12 @@ export class PlannerComponent implements OnInit, OnDestroy {
   }
 
   updateDetails(): void {
+    const list = this.context()
+      ? null
+      : this.draftFormGroup.controls.tierList.value;
+    this.planList.set(list);
+    if (list) this.loadList(list.slug);
+
     const team = this.teamFormArray.controls
       .filter(
         (group) =>
@@ -639,16 +865,27 @@ export class PlannerComponent implements OnInit, OnDestroy {
     this.takenIds.set(team);
     this.fitBudget.set(this.budgetFor(team.length));
 
+    if (team.length && this.listStatus() === 'loading') return;
+
     this.detailsRequest$.next(
       team.length
         ? {
             team,
             format: this.draftFormGroup.controls.format.value,
             ruleset: this.draftFormGroup.controls.ruleset.value,
-            tournament: this.context()?.tournament ?? null,
+            source: this.analysisSource(),
           }
         : null,
     );
+  }
+
+  private analysisSource(): PlannerSource | null {
+    const context = this.context();
+    if (context) return context.tournament;
+    const list = this.planList();
+    return list && this.listStatus() === 'ready'
+      ? { tierList: list.slug }
+      : null;
   }
 
   private budgetFor(picked: number): SearchBudget | null {
@@ -668,8 +905,9 @@ export class PlannerComponent implements OnInit, OnDestroy {
     const context = this.context();
     const max = context?.max ?? data?.max ?? 12;
     const group = new DraftFormGroup({
-      format: context?.format ?? data?.format,
-      ruleset: context?.ruleset ?? data?.ruleset,
+      format: context?.pool.format ?? data?.format,
+      ruleset: context?.pool.ruleset ?? data?.ruleset,
+      tierList: context ? null : data?.tierList,
       draftName: data?.draftName ?? this.unusedName(context ? 'Plan' : 'Draft'),
       min: context?.min ?? data?.min,
       max,
@@ -686,17 +924,30 @@ export class PlannerComponent implements OnInit, OnDestroy {
       ),
     });
     group.baseline = data?.baseline ?? [];
+    this.sortLockedFirst(group);
     this.setDraftFormGroupSubscriptions(group);
+    const pool = this.poolFor(group);
     if (context) this.applyContext(group, context);
+    else if (pool) this.applyPool(group, data.tierList!.slug, pool);
     return group;
   }
 
-  private unusedName(prefix: string): string {
-    const taken = new Set(
+  private takenNames(): Set<string> {
+    return new Set(
       (this.plannerForm?.controls.drafts.controls ?? []).map((group) =>
         normalizeName(group.controls.draftName.value),
       ),
     );
+  }
+
+  private availableName(name: string): string {
+    return this.takenNames().has(normalizeName(name))
+      ? this.unusedName(name)
+      : name;
+  }
+
+  private unusedName(prefix: string): string {
+    const taken = this.takenNames();
     let number = 1;
     while (taken.has(normalizeName(`${prefix} ${number}`))) number++;
     return `${prefix} ${number}`;
@@ -727,30 +978,48 @@ export class PlannerComponent implements OnInit, OnDestroy {
       );
       slot.controls.locked.setValue(true, { emitEvent: false });
     }
+    this.sortLockedFirst(group);
     group.baseline = context.roster.map((pokemon) => pokemon.id);
     group.controls.totalPoints.setValue(context.totalPoints, {
       emitEvent: false,
     });
-    this.applyTiers(group, context);
+    this.applyTiers(group, context.pool);
   }
 
-  private applyTiers(group: DraftFormGroup, context: PlannerContext): void {
+  private sortLockedFirst(group: DraftFormGroup): void {
+    const { team } = group.controls;
+    const sorted = lockedFirst(
+      team.controls,
+      (slot) => slot.controls.locked.value,
+    );
+    if (sorted.every((slot, index) => slot === team.controls[index])) return;
+    team.controls.splice(0, team.controls.length, ...sorted);
+    team.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private applyTiers(group: DraftFormGroup, pool: PlannerPool): boolean {
+    let changed = false;
     for (const control of group.controls.team.controls) {
       const id = control.controls.pokemon.value?.id;
-      const entry = id ? context.tiers.get(id) : undefined;
+      const entry = id ? pool.tiers.get(id) : undefined;
       const tier = entry?.tier ?? '';
       const value = entry?.cost ?? null;
-      if (control.controls.tier.value !== tier)
+      if (control.controls.tier.value !== tier) {
         control.controls.tier.setValue(tier, { emitEvent: false });
-      if (control.controls.value.value !== value)
+        changed = true;
+      }
+      if (control.controls.value.value !== value) {
         control.controls.value.setValue(value, { emitEvent: false });
+        changed = true;
+      }
     }
+    return changed;
   }
 
   private setDraftFormGroupSubscriptions(group: DraftFormGroup): void {
     group.controls.team.valueChanges.subscribe(() => {
-      const context = this.context();
-      if (context) this.applyTiers(group, context);
+      const pool = this.poolFor(group);
+      if (pool) this.applyTiers(group, pool);
     });
 
     group.controls.max.valueChanges
@@ -803,8 +1072,17 @@ export class PlannerComponent implements OnInit, OnDestroy {
     );
   }
 
-  private takeImportedDraft(): Partial<LSDraftData> | null {
-    const draftParam = this.route.snapshot.queryParamMap.get('draft');
+  private clearQueryParams(): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {},
+      replaceUrl: true,
+    });
+  }
+
+  private readImportedDraft(
+    draftParam: string | null,
+  ): Partial<LSDraftData> | null {
     if (!draftParam) return null;
 
     let importedDraft: Partial<LSDraftData> | null = null;
@@ -819,12 +1097,6 @@ export class PlannerComponent implements OnInit, OnDestroy {
       console.warn('Invalid draft query param:', err);
     }
 
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: {},
-      replaceUrl: true,
-    });
-
     return importedDraft;
   }
 
@@ -838,7 +1110,9 @@ export class PlannerComponent implements OnInit, OnDestroy {
   }
 
   private sanitizeDraftData(data: any): Partial<LSDraftData> {
+    const tierList = readPlanTierList(data.tierList);
     return {
+      ...(tierList ? { tierList } : {}),
       format: ensureString(data.format),
       ruleset: ensureString(data.ruleset),
       draftName: ensureString(data.draftName),
@@ -900,6 +1174,7 @@ export class PlannerComponent implements OnInit, OnDestroy {
               pokemonData.id !== '' && this.isValidTeamData(pokemonData),
           ),
         ...(this.isTournament ? { baseline: group.baseline } : {}),
+        ...(draft.tierList ? { tierList: draft.tierList } : {}),
       };
     });
     const json = JSON.stringify(lsData);
@@ -983,6 +1258,7 @@ export class DraftFormGroup extends FormGroup<{
   max: FormControl<number>;
   system: FormControl<string>;
   totalPoints: FormControl<number>;
+  tierList: FormControl<PlanTierList | null>;
   team: FormArray<TeamFormGroup>;
 }> {
   baseline: string[] = [];
@@ -995,6 +1271,7 @@ export class DraftFormGroup extends FormGroup<{
     max?: number;
     system?: string;
     totalPoints?: number;
+    tierList?: PlanTierList | null;
     team: FormArray<TeamFormGroup>;
   }) {
     super({
@@ -1028,6 +1305,7 @@ export class DraftFormGroup extends FormGroup<{
       totalPoints: new FormControl(data?.totalPoints ?? 100, {
         nonNullable: true,
       }),
+      tierList: new FormControl<PlanTierList | null>(data?.tierList ?? null),
       team: data.team,
     });
   }
@@ -1041,6 +1319,7 @@ export class DraftFormGroup extends FormGroup<{
       max: this.controls.max.value,
       system: this.controls.system.value,
       totalPoints: this.controls.totalPoints.value,
+      tierList: this.controls.tierList.value,
       team: new FormArray(
         this.controls.team.controls.map((pokemon) => pokemon.clone()),
       ),

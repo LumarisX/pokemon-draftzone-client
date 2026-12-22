@@ -50,6 +50,20 @@
             </a>
           }
         }
+        @if (planner(); as link) {
+          @if (!phone()) {
+            <a
+              pdz-button
+              variant="outlined"
+              color="neutral"
+              icon="insights"
+              [routerLink]="link.path"
+              [queryParams]="link.queryParams"
+            >
+              Open in Planner
+            </a>
+          }
+        }
         @if (canShare() && !phone()) {
           <button pdz-button variant="outlined" color="neutral" icon="share" (click)="share()">
             Share
@@ -75,6 +89,18 @@
             [loading]="exporting() || (phone() && forking())"
             [disabled]="!tiers()"
           ></button>
+          @if (planner(); as link) {
+            @if (phone()) {
+              <a
+                pdz-menu-item
+                icon="insights"
+                [routerLink]="link.path"
+                [queryParams]="link.queryParams"
+              >
+                Open in Planner
+              </a>
+            }
+          }
           @if (phone() && canShare()) {
             <button pdz-menu-item icon="share" (click)="share()">Share</button>
           }

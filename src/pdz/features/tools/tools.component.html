@@ -1,9 +1,6 @@
 <pdz-page type="hub">
   <div class="tools">
-    <pdz-page-header
-      title="Tools"
-      subtitle="Utilities for planning, scouting and running your leagues."
-    />
+    <pdz-page-header title="Tools" />
     <nav class="tools__grid" aria-label="Tools">
       @for (tool of tools; track tool.link) {
         <a pdz-card class="tool" [routerLink]="tool.link">

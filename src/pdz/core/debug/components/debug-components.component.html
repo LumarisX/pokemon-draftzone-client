@@ -499,6 +499,7 @@
     <pdz-meter size="sm" [value]="4" [max]="10" label="Tier taken" />
     <pdz-meter [value]="27" [max]="99" [segments]="11" label="Round 4 of 11" />
     <pdz-meter tone="primary" [value]="99" [max]="99" [segments]="11" label="All 11 rounds done" />
+    <pdz-meter tone="primary" [value]="59" [max]="100" [parts]="meterParts" label="Points used by Pokémon" />
   </div>
 </section>
 
@@ -720,6 +721,16 @@
         <pdz-option group="Doubles" value="vgc" label="VGC Reg H" />
         <pdz-option group="Doubles" value="dou" label="Doubles OU" />
       </pdz-select>
+    </div>
+
+    <div pdz-field label="Pokémon Search" hint="tier options, maxCost 12">
+      <pdz-pokemon-search
+        mode="select"
+        placeholder="Add Pokémon..."
+        [options$]="tierSearchOptions$"
+        [takenIds]="['amoonguss']"
+        [maxCost]="12"
+      />
     </div>
 
     <div pdz-field label="Searchable" hint="searchable — filters as you type">

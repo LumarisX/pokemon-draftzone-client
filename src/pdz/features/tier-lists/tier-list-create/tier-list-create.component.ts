@@ -16,6 +16,7 @@ import { FieldHintDirective } from '@pdz/shared/inputs/field/field-message.direc
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import { injectPlannerReturn } from '../planner-return';
 import {
   PickedTierList,
   TierListPickerComponent,
@@ -52,6 +53,7 @@ export class TierListCreateComponent {
   private readonly router = inject(Router);
   private readonly dialogs = inject(DialogService);
 
+  protected readonly planner = injectPlannerReturn();
   protected readonly tierListPath = TIER_LIST_PATH;
   protected readonly saving = signal(false);
   protected readonly start = signal<Start>('scratch');
@@ -62,14 +64,22 @@ export class TierListCreateComponent {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
     description: ['', Validators.maxLength(500)],
-    format: ['', Validators.required],
-    ruleset: ['', Validators.required],
+    format: [this.planner?.format ?? '', Validators.required],
+    ruleset: [this.planner?.ruleset ?? '', Validators.required],
   });
+
+  private openEditor(slug: string): void {
+    this.router.navigate(['/', TIER_LIST_PATH, slug, 'edit'], {
+      queryParams: this.planner?.params,
+    });
+  }
 
   protected choose(start: Start): void {
     this.start.set(start);
     if (start === 'import') {
-      this.router.navigate(['/', TIER_LIST_PATH, 'import']);
+      this.router.navigate(['/', TIER_LIST_PATH, 'import'], {
+        queryParamsHandling: 'preserve',
+      });
       return;
     }
     if (start === 'copy' && !this.source()) this.pickSource();
@@ -101,9 +111,7 @@ export class TierListCreateComponent {
     }
     this.saving.set(true);
     this.tierListService.fork(source.slug, { name }).subscribe({
-      next: (created) => {
-        this.router.navigate(['/', TIER_LIST_PATH, created.slug, 'edit']);
-      },
+      next: (created) => this.openEditor(created.slug),
       error: (err) => {
         this.saving.set(false);
         this.toasts.error(apiErrorMessage(err, 'Could not copy that tier list.'));
@@ -128,9 +136,7 @@ export class TierListCreateComponent {
         ruleset: value.ruleset,
       })
       .subscribe({
-        next: (created) => {
-          this.router.navigate(['/', TIER_LIST_PATH, created.slug, 'edit']);
-        },
+        next: (created) => this.openEditor(created.slug),
         error: (err) => {
           this.saving.set(false);
           this.toasts.error(apiErrorMessage(err, 'Could not create that tier list.'));

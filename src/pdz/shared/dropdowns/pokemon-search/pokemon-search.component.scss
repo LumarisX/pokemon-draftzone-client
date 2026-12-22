@@ -34,6 +34,18 @@
       &:focus-within {
         background: pdz.color(field);
       }
+
+      @media (hover: hover) {
+        .pokemon-search__clear-selection {
+          opacity: 0;
+          transition: opacity pdz.duration(fast) pdz.easing(standard);
+        }
+
+        &:hover .pokemon-search__clear-selection,
+        &:focus-within .pokemon-search__clear-selection {
+          opacity: 1;
+        }
+      }
     }
 
     &--disabled {
@@ -95,13 +107,15 @@
   }
 
   &__selection-name,
-  &__selection-detail {
+  &__selection-part {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   &__selection-detail {
+    display: flex;
+    gap: pdz.space(md);
     color: pdz.color(on-surface-muted);
     @include pdz.text(meta);
   }
@@ -131,11 +145,46 @@
     overflow: hidden;
 
     &:popover-open {
-      display: block;
+      display: flex;
+      flex-direction: column;
     }
   }
 
+  &__tier-bar,
+  &__tier-row {
+    display: flex;
+    align-items: center;
+    gap: pdz.space(sm);
+    height: 28px;
+    padding: 0 pdz.space(sm);
+    border-bottom: 1px solid pdz.color(border-subtle);
+    color: pdz.color(on-surface-muted);
+  }
+
+  &__tier-bar {
+    flex-shrink: 0;
+    overflow: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--pdz-scrollbar-thumb-idle) transparent;
+    scrollbar-gutter: stable;
+  }
+
+  &__tier-row {
+    border-top: 1px solid pdz.color(border-subtle);
+  }
+
+  &__tier-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    @include pdz.text(label-caps);
+  }
+
   &__viewport {
+    flex: 0 1 auto;
+    min-height: 0;
     width: 100%;
     scrollbar-width: thin;
     scrollbar-color: var(--pdz-scrollbar-thumb-idle) transparent;
@@ -166,19 +215,18 @@
     color: pdz.color(on-surface);
     transition: background-color pdz.duration(fast) pdz.easing(standard);
 
-    &:hover,
     &--highlighted {
       background: pdz.color(state-hover);
     }
 
+    &--over {
+      color: pdz.color(on-surface-muted);
+    }
+
     &--taken {
       cursor: default;
-      background: pdz.color(primary-subtle);
-      color: pdz.color(on-primary-container);
-
-      &:hover {
-        background: pdz.color(primary-subtle);
-      }
+      background: transparent;
+      color: pdz.color(on-surface-disabled);
     }
   }
 
@@ -189,24 +237,26 @@
     white-space: nowrap;
   }
 
-  &__option-cost {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.75rem;
-    height: 1.5rem;
-    padding: 0 pdz.space(xs);
-    border-radius: pdz.shape(corner-xs);
-    background: pdz.color(primary-container);
-    color: pdz.color(on-primary-container);
-    @include pdz.text(label-strong, $family: false);
+  &__cost {
     flex-shrink: 0;
+    text-align: right;
+    @include pdz.text(body-sm);
+    @include pdz.numeric;
+  }
+
+  &__cost-unit,
+  &__option-tier {
+    color: pdz.color(on-surface-muted);
   }
 
   &__option-tier {
-    color: pdz.color(on-surface-variant);
-    @include pdz.text(label, $family: false);
     flex-shrink: 0;
+    @include pdz.text(body-sm);
+  }
+
+  &__option--taken &__cost-unit,
+  &__option--taken &__option-tier {
+    color: inherit;
   }
 
   &__empty {

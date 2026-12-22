@@ -8,9 +8,4 @@ export const routes: Routes = [
     component: PlannerComponent,
     resolve: { plannerSync: plannerSyncResolver },
   },
-  {
-    path: ':tierListId',
-    component: PlannerComponent,
-    resolve: { plannerSync: plannerSyncResolver },
-  },
 ];
