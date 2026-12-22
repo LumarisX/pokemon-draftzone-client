@@ -378,11 +378,12 @@ describe('AccountSettingsComponent', () => {
       fixture.detectChanges();
     }
 
-    it('links the privacy policy and terms', async () => {
+    it('links the privacy policy, terms and AI use policy', async () => {
       create();
       await settle();
       expect(el().querySelector('a[href="/privacy"]')).not.toBeNull();
       expect(el().querySelector('a[href="/terms"]')).not.toBeNull();
+      expect(el().querySelector('a[href="/ai-policy"]')).not.toBeNull();
     });
 
     it('confirms, schedules the deletion and logs out', async () => {

@@ -2,7 +2,7 @@ import { LegalDocument } from './legal-document';
 
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Privacy Policy',
-  updated: 'December 4, 2026',
+  updated: 'December 22, 2026',
   intro:
     'Pokémon DraftZone ("DraftZone", "we") is a fan-made site for running and tracking Pokémon draft leagues. This policy explains what we collect, why, who can see it, and how to delete it.',
   sections: [
@@ -44,7 +44,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         },
         {
           kind: 'p',
-          text: 'Technical data. We use Amazon CloudWatch RUM to measure page speed and catch errors; it records the pages you visit, your browser and device type, and errors you run into. When something breaks, an error report with the page address and your browser type is sent to our team. Our server sees your IP address with each request and uses it to limit abuse; apart from uploads, it is not stored.',
+          text: 'Technical data. When something breaks, an error report with the page address and your browser type is sent to our team. Our server sees your IP address with each request and uses it to limit abuse. Our web server keeps connection logs, which can include IP addresses, for about 14 days.',
         },
         {
           kind: 'p',
@@ -86,7 +86,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         },
         {
           kind: 'p',
-          text: 'We share data with the services that run DraftZone: Auth0 for sign-in, Amazon Web Services for hosting, image storage and error tracking, our database host, and Discord for the bot. They handle it only to provide their service to us. We will also disclose information if the law requires it.',
+          text: 'We share data with the services that run DraftZone: Auth0 for sign-in, Amazon Web Services for hosting and image storage, our database host, and Discord for the bot. They handle it only to provide their service to us. We will also disclose information if the law requires it.',
         },
       ],
     },

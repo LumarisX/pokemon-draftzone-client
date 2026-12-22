@@ -4,6 +4,7 @@ import { AuthGuard } from '@auth0/auth0-angular';
 import {
   ABOUT_PATH,
   ADMIN_PATH,
+  AI_POLICY_PATH,
   DASHBOARD_PATH,
   DEBUG_PATH,
   DELETION_PATH,
@@ -190,6 +191,14 @@ export const routes: Routes = [
       {
         path: PRIVACY_PATH,
         data: { document: 'privacy' },
+        loadComponent: () =>
+          import('@pdz/features/pages/legal/legal-page.component').then(
+            (c) => c.LegalPageComponent,
+          ),
+      },
+      {
+        path: AI_POLICY_PATH,
+        data: { document: 'ai' },
         loadComponent: () =>
           import('@pdz/features/pages/legal/legal-page.component').then(
             (c) => c.LegalPageComponent,

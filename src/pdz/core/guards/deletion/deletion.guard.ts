@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateChildFn, Router } from '@angular/router';
 import {
+  AI_POLICY_PATH,
   DELETION_PATH,
   PRIVACY_PATH,
   SETTINGS_PATH,
@@ -13,6 +14,7 @@ const ALLOWED = [
   `/${SETTINGS_PATH}/${DELETION_PATH}`,
   `/${PRIVACY_PATH}`,
   `/${TERMS_PATH}`,
+  `/${AI_POLICY_PATH}`,
 ];
 
 export const deletionGuard: CanActivateChildFn = (_route, state) => {

@@ -12,6 +12,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  AI_POLICY_PATH,
   PRIVACY_PATH,
   SETTINGS_PATH,
   TERMS_PATH,
@@ -164,6 +165,7 @@ export class AccountSettingsComponent implements OnInit, GuardsUnsavedChanges {
   protected readonly deletionBlockers = signal<BlockerView[]>([]);
   protected readonly privacyLink = ['/', PRIVACY_PATH];
   protected readonly termsLink = ['/', TERMS_PATH];
+  protected readonly aiPolicyLink = ['/', AI_POLICY_PATH];
 
   protected readonly signInMethod = toSignal(
     this.auth.user$.pipe(map((user) => signInMethodLabel(user?.sub))),

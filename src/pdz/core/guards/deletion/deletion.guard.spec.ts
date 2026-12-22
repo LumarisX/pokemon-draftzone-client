@@ -50,6 +50,7 @@ describe('deletionGuard', () => {
     '/settings/deletion?x=1',
     '/privacy',
     '/terms#data',
+    '/ai-policy',
   ])('lets a scheduled account reach %s', async (url) => {
     expect(await run(scheduled, url)).toBe(true);
   });

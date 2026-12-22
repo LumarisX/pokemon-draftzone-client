@@ -3,6 +3,7 @@ export const LEGAL_CONTACT_EMAIL = 'pokemondraftzone@outlook.com';
 export type LegalBlock =
   | { kind: 'p'; text: string }
   | { kind: 'list'; items: string[] }
+  | { kind: 'link'; text: string; link: string[]; label: string }
   | { kind: 'contact'; text: string };
 
 export interface LegalSection {
@@ -18,4 +19,4 @@ export interface LegalDocument {
   sections: LegalSection[];
 }
 
-export type LegalDocumentKey = 'privacy' | 'terms';
+export type LegalDocumentKey = 'privacy' | 'terms' | 'ai';

@@ -30,6 +30,7 @@ export const SETTINGS_PATH = 'settings';
 export const DISCORD_CALLBACK_PATH = 'discord';
 export const PRIVACY_PATH = 'privacy';
 export const TERMS_PATH = 'terms';
+export const AI_POLICY_PATH = 'ai-policy';
 export const DELETION_PATH = 'deletion';
 
 export function profileLink(profileId: string): string[] {

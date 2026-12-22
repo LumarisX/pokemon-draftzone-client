@@ -28,6 +28,15 @@
                   }
                 </ul>
               }
+              @case ("link") {
+                <p class="legal__text">
+                  {{ block.text }}
+                  <a class="legal__link" [routerLink]="block.link">{{
+                    block.label
+                  }}</a
+                  >.
+                </p>
+              }
               @case ("contact") {
                 <p class="legal__text">
                   {{ block.text }}

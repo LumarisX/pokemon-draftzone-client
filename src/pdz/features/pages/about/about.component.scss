@@ -9,6 +9,7 @@
 .about__legal {
   @include pdz.text(body-sm);
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: pdz.space(sm);
   margin: 0;
