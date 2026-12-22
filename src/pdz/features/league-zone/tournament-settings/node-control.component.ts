@@ -15,6 +15,7 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { DurationInputComponent } from '@pdz/shared/inputs/duration/duration-input.component';
 import { CustomSlotComponent } from './custom-slot.component';
+import { PickOrderDiagramComponent } from './pick-order-diagram.component';
 import { AnyControlSpec, ChoiceOption } from './settings-schema';
 import { TournamentSettingsStore } from './tournament-settings.store';
 
@@ -31,6 +32,7 @@ import { TournamentSettingsStore } from './tournament-settings.store';
     DurationInputComponent,
     SelectComponent,
     SelectOptionComponent,
+    PickOrderDiagramComponent,
     CustomSlotComponent,
   ],
   template: `
@@ -100,24 +102,35 @@ import { TournamentSettingsStore } from './tournament-settings.store';
           <div pdz-field [label]="control.label">
             <div class="node-control__choices">
               @for (option of control.options; track option.value) {
-                <span class="node-control__choice">
-                  <label pdz-check>
-                    <input
-                      pdz-radio
-                      type="radio"
-                      [name]="control.key"
-                      [value]="option.value"
-                      [disabled]="disabled() || unavailable(option)"
-                      [ngModel]="text()"
-                      (ngModelChange)="set($event)"
-                      [ngModelOptions]="{ standalone: true }"
-                    />
-                    <span>{{ option.label }}</span>
-                  </label>
-                  @if (option.help) {
-                    <pdz-help [label]="option.label" [text]="option.help" />
+                <div class="node-control__option">
+                  <span class="node-control__choice">
+                    <label pdz-check>
+                      <input
+                        pdz-radio
+                        type="radio"
+                        [id]="optionId(option)"
+                        [name]="control.key"
+                        [value]="option.value"
+                        [disabled]="disabled() || unavailable(option)"
+                        [ngModel]="text()"
+                        (ngModelChange)="set($event)"
+                        [ngModelOptions]="{ standalone: true }"
+                      />
+                      <span>{{ option.label }}</span>
+                    </label>
+                    @if (option.help) {
+                      <pdz-help [label]="option.label" [text]="option.help" />
+                    }
+                  </span>
+                  @if (option.pickOrder; as progression) {
+                    <label
+                      class="node-control__diagram"
+                      [attr.for]="optionId(option)"
+                    >
+                      <pdz-pick-order-diagram [progression]="progression" />
+                    </label>
                   }
-                </span>
+                </div>
               }
             </div>
           </div>
@@ -194,6 +207,17 @@ import { TournamentSettingsStore } from './tournament-settings.store';
         flex-wrap: wrap;
         gap: var(--pdz-space-md);
       }
+      .node-control__option {
+        display: flex;
+        flex-direction: column;
+        gap: var(--pdz-space-xs);
+      }
+      .node-control__diagram {
+        cursor: pointer;
+      }
+      .node-control__option:has(input:disabled) .node-control__diagram {
+        cursor: not-allowed;
+      }
       .node-control__choice {
         display: inline-flex;
         align-items: center;
@@ -228,6 +252,10 @@ export class NodeControlComponent {
     const key = this.key();
     return key ? !!this.store.read<boolean>(key, this.poolId()) : false;
   });
+
+  protected optionId(option: ChoiceOption): string {
+    return [this.poolId(), this.key(), option.value].filter(Boolean).join('-');
+  }
 
   protected unavailable(option: ChoiceOption): boolean {
     return !!option.unavailable?.(this.store.draft());

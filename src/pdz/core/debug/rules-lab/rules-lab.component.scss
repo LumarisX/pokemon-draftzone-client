@@ -1,0 +1,76 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.lab__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(sm) pdz.space(md);
+}
+
+.lab__panes {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.lab__settings,
+.lab__rules {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.lab__settings {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xl);
+}
+
+.lab__panes[data-pane="rules"] .lab__settings,
+.lab__panes[data-pane="settings"] .lab__rules {
+  display: none;
+}
+
+@include pdz.respond-above(medium) {
+  .lab__switch {
+    display: none;
+  }
+
+  .lab__panes {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: pdz.space(lg);
+  }
+
+  .lab__panes[data-pane] .lab__settings {
+    display: flex;
+  }
+
+  .lab__panes[data-pane] .lab__rules {
+    display: block;
+  }
+}
+
+.lab__section {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+}
+
+.lab__title {
+  @include pdz.text(section-title);
+  color: pdz.color(on-surface);
+}
+
+.lab__remove {
+  margin-top: pdz.space(md);
+}

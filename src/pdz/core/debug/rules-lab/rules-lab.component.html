@@ -1,0 +1,136 @@
+<pdz-page type="workspace">
+  <pdz-page-header
+    title="Rules Lab"
+    subtitle="Change a setting and watch the Rules page. Nothing saves."
+  >
+    <div pdz-page-header-actions>
+      <button
+        pdz-button
+        size="sm"
+        variant="outlined"
+        color="neutral"
+        icon="restart_alt"
+        (click)="reset()"
+      >
+        Reset
+      </button>
+    </div>
+    <div class="lab__controls">
+      <pdz-segmented
+        size="sm"
+        aria-label="Sample tier list"
+        [value]="store.list()"
+        (valueChange)="setList($event)"
+      >
+        <pdz-segmented-option value="points" label="Points List" />
+        <pdz-segmented-option value="tiers" label="Tiers List" />
+        <pdz-segmented-option value="none" label="No List" />
+      </pdz-segmented>
+      <label pdz-check>
+        <input
+          pdz-checkbox
+          type="checkbox"
+          [checked]="written()"
+          (change)="written.set(!written())"
+        />
+        <span>Organizer's written rules</span>
+      </label>
+      <label pdz-check>
+        <input
+          pdz-checkbox
+          type="checkbox"
+          [checked]="store.bracketOnly()"
+          (change)="store.bracketOnly.set(!store.bracketOnly())"
+        />
+        <span>Bracket only</span>
+      </label>
+      <pdz-segmented
+        class="lab__switch"
+        size="sm"
+        aria-label="Show"
+        [value]="pane()"
+        (valueChange)="setPane($event)"
+      >
+        <pdz-segmented-option value="settings" label="Settings" />
+        <pdz-segmented-option value="rules" label="Rules" />
+      </pdz-segmented>
+    </div>
+  </pdz-page-header>
+
+  <div class="lab__panes" [attr.data-pane]="pane()">
+    <div class="lab__settings" role="region" aria-label="Settings" tabindex="0">
+      @for (section of beforePools(); track section.id) {
+        <ng-container
+          [ngTemplateOutlet]="nodes"
+          [ngTemplateOutletContext]="{ $implicit: section }"
+        />
+      }
+
+      <section class="lab__section" aria-labelledby="lab-pools">
+        <h2 class="lab__title" id="lab-pools">Draft Pools</h2>
+        <pdz-tab-nav label="Draft Pools">
+          @for (entry of store.pools(); track entry.id) {
+            <button
+              pdz-tab-link
+              type="button"
+              [active]="entry.id === pool().id"
+              (click)="selectPool(entry.id)"
+            >
+              {{ entry.name }}
+            </button>
+          }
+          <button pdz-tab-link type="button" (click)="addPool()">
+            <pdz-icon name="add" [size]="16" aria-hidden="true" />
+            Add Pool
+          </button>
+        </pdz-tab-nav>
+        <pdz-card padding="lg">
+          @for (node of poolNodes(); track node.id) {
+            <pdz-settings-node [node]="node" [poolId]="pool().id" />
+          }
+          @if (store.poolCount() > 1) {
+            <button
+              pdz-button
+              class="lab__remove"
+              size="sm"
+              variant="ghost"
+              color="danger"
+              (click)="store.removePool(pool().id)"
+            >
+              Delete Pool
+            </button>
+          }
+        </pdz-card>
+      </section>
+
+      @for (section of afterPools(); track section.id) {
+        <ng-container
+          [ngTemplateOutlet]="nodes"
+          [ngTemplateOutletContext]="{ $implicit: section }"
+        />
+      }
+    </div>
+
+    <div class="lab__rules" role="region" aria-label="Rules" tabindex="0">
+      <pdz-rules-blocks
+        [blocks]="blocks()"
+        [settings]="store.rulesSettings()"
+      />
+    </div>
+  </div>
+</pdz-page>
+
+<ng-template #nodes let-section>
+  <section class="lab__section" [attr.aria-labelledby]="'lab-' + section.id">
+    <h2 class="lab__title" [id]="'lab-' + section.id">{{ section.label }}</h2>
+    <pdz-card padding="lg">
+      @for (entry of section.nodes; track entry.node.id) {
+        <pdz-settings-node
+          [node]="entry.node"
+          [disabled]="entry.gated"
+          [gateReason]="entry.gated ? gateReason : null"
+        />
+      }
+    </pdz-card>
+  </section>
+</ng-template>

@@ -369,6 +369,7 @@ export type ChoiceOption = {
   value: string;
   label: string;
   help?: string;
+  pickOrder?: OrderProgression;
   unavailable?: (tournament: SettingsValue) => boolean;
 };
 
@@ -552,16 +553,23 @@ export interface SettingsContext {
 }
 
 const DRAFT_ORDERS: readonly ChoiceOption[] = [
-  { value: 'snake', label: 'Snake', help: 'The order reverses every round.' },
+  {
+    value: 'snake',
+    label: 'Snake',
+    help: 'The order reverses every round.',
+    pickOrder: 'snake',
+  },
   {
     value: 'linear',
     label: 'Linear',
     help: 'Every round runs in the same order.',
+    pickOrder: 'linear',
   },
   {
     value: 'thuemorse',
     label: 'Thue–Morse',
     help: 'The mathematically fairest order, so no team keeps an early edge.',
+    pickOrder: 'thuemorse',
   },
 ];
 

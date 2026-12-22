@@ -1,7 +1,9 @@
 <pdz-page type="hub">
   <pdz-page-header
     title="Find a League"
-    subtitle="Draft leagues hosted on Pokémon DraftZone."
+    help="Draft leagues hosted on Pokémon DraftZone."
+    [backLink]="isAuthenticated() ? ['/', leaguesPath] : undefined"
+    backLabel="Leagues"
   >
     <div pdz-page-header-actions class="actions">
       <button
@@ -37,7 +39,7 @@
               aria-label="Search leagues"
               placeholder="Search league, format or ruleset"
               [ngModel]="query()"
-              (ngModelChange)="query.set($event)"
+              (ngModelChange)="setQuery($event)"
             />
           </div>
           <pdz-segmented
@@ -67,7 +69,17 @@
             kind="empty"
             heading="No leagues match"
             message="Try a different search or status."
-          />
+          >
+            <button
+              pdz-empty-state-actions
+              pdz-button
+              variant="outlined"
+              color="neutral"
+              (click)="clearFilters()"
+            >
+              Clear Filters
+            </button>
+          </pdz-empty-state>
         }
       } @else {
         <pdz-empty-state
