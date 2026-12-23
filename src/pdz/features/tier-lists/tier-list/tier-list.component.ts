@@ -354,6 +354,7 @@ export class TierListComponent implements OnInit {
         slug: meta.slug,
         visibility: meta.visibility,
         editableBy: meta.editableBy,
+        inTournament: !!meta.tournament || meta.usedBy.length > 0,
       },
     }).closed;
     if (!result) return;

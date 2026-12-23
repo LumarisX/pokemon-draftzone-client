@@ -80,6 +80,11 @@
       description="Only members and people with your link."
     />
   </pdz-choice-cards>
+  @if (store.phase() === "setup") {
+    <p class="part__note">
+      Only organizers can see it until you open sign-ups.
+    </p>
+  }
   <pdz-card padding="lg">
     @if (value().visibility === "private") {
       <pdz-tournament-invite-row [viewing]="true" />

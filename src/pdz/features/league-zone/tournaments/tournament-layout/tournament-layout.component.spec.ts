@@ -75,11 +75,23 @@ describe('TournamentLayoutComponent private tournaments', () => {
     expect(el.querySelector('pdz-empty-state')).toBeNull();
   });
 
-  it('keeps the shell for other failures so pages show their own errors', () => {
+  it('says the tournament is unavailable when it is missing or still in setup', () => {
     const error = new ApiError(
       new HttpErrorResponse({
         status: 404,
         error: { error: { code: 'TRN-006', message: 'Missing' } },
+      }),
+    );
+    const el: HTMLElement = setup(throwError(() => error)).nativeElement;
+    expect(el.textContent).toContain("This tournament isn't available");
+    expect(el.querySelector('router-outlet')).toBeNull();
+  });
+
+  it('keeps the shell for other failures so pages show their own errors', () => {
+    const error = new ApiError(
+      new HttpErrorResponse({
+        status: 500,
+        error: { error: { code: 'SYS-001', message: 'Down' } },
       }),
     );
     const fixture = setup(throwError(() => error));

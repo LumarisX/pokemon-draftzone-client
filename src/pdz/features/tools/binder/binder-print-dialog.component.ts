@@ -1,4 +1,3 @@
-import { Clipboard } from '@angular/cdk/clipboard';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { DialogRef } from '@pdz/shared/dialogs/dialog/dialog.service';
@@ -160,7 +159,6 @@ import { BinderStore, CARDS_PER_SHEET } from './binder-store';
 export class BinderPrintDialogComponent {
   protected readonly store = inject(BinderStore);
   protected readonly ref = inject(DialogRef) as DialogRef<boolean>;
-  private readonly clipboard = inject(Clipboard);
   private readonly toast = inject(ToastService);
   protected readonly perSheet = CARDS_PER_SHEET;
 
@@ -174,12 +172,13 @@ export class BinderPrintDialogComponent {
     this.store.setPrintRange(parse(from), parse(to));
   }
 
-  protected copy(): void {
-    if (this.clipboard.copy(this.store.checklistText())) {
+  protected async copy(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.store.checklistText());
       this.toast.success(
         `Copied ${this.store.printTargets().length} cards to the clipboard.`,
       );
-    } else {
+    } catch {
       this.toast.error('Could not copy the list. Try Download instead.');
     }
   }

@@ -38,8 +38,10 @@ import {
 
 export const PRIVATE_TOURNAMENT_CODE = 'TRN-036';
 
-export interface PrivateTournament {
-  tournamentName: string | undefined;
+export interface UnavailableTournament {
+  title: string;
+  heading: string;
+  message: string;
   leagueSlug: string;
 }
 
@@ -76,7 +78,7 @@ export class TournamentLayoutComponent {
   readonly leagueZonePath = LEAGUE_ZONE_PATH;
   readonly navOpen = signal(false);
   readonly checking = signal(true);
-  readonly privateTournament = signal<PrivateTournament | null>(null);
+  readonly unavailable = signal<UnavailableTournament | null>(null);
 
   constructor() {
     const tournamentKey = computed(
@@ -89,16 +91,16 @@ export class TournamentLayoutComponent {
         switchMap(() => {
           this.checking.set(true);
           return this.leagueService
-            .getLeagueInfo({ suppressStatuses: [403] })
+            .getLeagueInfo({ suppressStatuses: [403, 404] })
             .pipe(
               map(() => null),
-              catchError((err) => of(this.privateFrom(err))),
+              catchError((err) => of(this.unavailableFrom(err))),
             );
         }),
         takeUntilDestroyed(),
       )
-      .subscribe((hidden) => {
-        this.privateTournament.set(hidden);
+      .subscribe((unavailable) => {
+        this.unavailable.set(unavailable);
         this.checking.set(false);
       });
 
@@ -116,18 +118,27 @@ export class TournamentLayoutComponent {
       close: () => this.closeNav(),
     };
     effect(() => {
-      if (this.privateTournament()) this.navContext.clear(drawer);
+      if (this.unavailable()) this.navContext.clear(drawer);
       else this.navContext.set(drawer);
     });
     inject(DestroyRef).onDestroy(() => this.navContext.clear(drawer));
   }
 
-  private privateFrom(err: unknown): PrivateTournament | null {
+  private unavailableFrom(err: unknown): UnavailableTournament | null {
     const error = toApiError(err);
+    if (error?.status === 404)
+      return {
+        title: 'Tournament',
+        heading: "This tournament isn't available",
+        message: "It may not be open yet, or the link is wrong.",
+        leagueSlug: this.leagueService.leagueSlug() ?? '',
+      };
     if (error?.code !== PRIVATE_TOURNAMENT_CODE) return null;
     const details = error.details ?? {};
     return {
-      tournamentName: asText(details['tournamentName']),
+      title: asText(details['tournamentName']) ?? 'Private Tournament',
+      heading: 'This tournament is private',
+      message: 'Ask an organizer for the invite link.',
       leagueSlug:
         asText(details['leagueSlug']) ?? this.leagueService.leagueSlug() ?? '',
     };

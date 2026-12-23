@@ -254,6 +254,8 @@
           >
         }
       </pdz-setting-row>
+    }
+    @if (value().teamTrades || value().freeAgents) {
       <pdz-setting-row
         heading="Trade Limit"
         [quietLock]="true"

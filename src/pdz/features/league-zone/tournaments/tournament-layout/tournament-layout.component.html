@@ -1,13 +1,13 @@
 @if (checking()) {
   <pdz-skeleton-layout layout="list" />
-} @else if (privateTournament(); as hidden) {
+} @else if (unavailable(); as hidden) {
   <pdz-page type="form">
-    <pdz-page-header [title]="hidden.tournamentName ?? 'Private Tournament'" />
+    <pdz-page-header [title]="hidden.title" />
     <pdz-empty-state
       bordered
       kind="no-access"
-      heading="This tournament is private"
-      message="Ask an organizer for the invite link."
+      [heading]="hidden.heading"
+      [message]="hidden.message"
     >
       <a
         pdz-empty-state-actions

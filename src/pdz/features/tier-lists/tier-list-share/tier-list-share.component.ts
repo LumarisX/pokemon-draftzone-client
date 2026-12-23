@@ -1,4 +1,3 @@
-import { Clipboard } from '@angular/cdk/clipboard';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -21,6 +20,7 @@ export type ShareDialogData = {
   slug: string;
   visibility: TierListVisibility;
   editableBy: EditingLeague | null;
+  inTournament: boolean;
 };
 
 export type ShareDialogResult = {
@@ -50,7 +50,6 @@ export class TierListShareComponent {
   protected readonly data = inject<ShareDialogData>(DIALOG_DATA);
   private readonly tierLists = inject(TierListService);
   private readonly toasts = inject(ToastService);
-  private readonly clipboard = inject(Clipboard);
 
   protected readonly onlyYou = ONLY_YOU;
   protected readonly visibility = signal<TierListVisibility>(this.data.visibility);
@@ -83,7 +82,10 @@ export class TierListShareComponent {
   );
   protected readonly privateHint = computed(() => {
     const league = this.editableBy();
-    return league ? `Only you and ${league.name}'s organizers.` : 'Only you.';
+    const people = league ? `Only you and ${league.name}'s organizers` : 'Only you';
+    return this.data.inTournament
+      ? `${people}. Tournaments using it still show it.`
+      : `${people}.`;
   });
 
   protected readonly listLink = `${location.origin}/${TIER_LIST_PATH}/${this.data.slug}`;
@@ -123,8 +125,12 @@ export class TierListShareComponent {
       });
   }
 
-  protected copyLink(): void {
-    this.clipboard.copy(this.listLink);
-    this.toasts.success('Link copied.');
+  protected async copyLink(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.listLink);
+      this.toasts.success('Link copied.');
+    } catch {
+      this.toasts.error('Could not copy the link.');
+    }
   }
 }

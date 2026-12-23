@@ -740,7 +740,7 @@ export function nextSteps(context: SettingsContext): NextStep[] {
       icon: 'how_to_reg',
       label: 'Open sign-ups',
       detail:
-        'Sign-ups are closed. Pick when they close and let coaches apply.',
+        'Only organizers can see this tournament until you do.',
       action: 'Open Sign-Ups',
       target: { kind: 'phase', action: 'open-signups' },
     });

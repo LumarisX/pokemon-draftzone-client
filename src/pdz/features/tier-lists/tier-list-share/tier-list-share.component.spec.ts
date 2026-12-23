@@ -11,6 +11,7 @@ type Internals = {
   leagues(): { slug: string; name: string }[];
   privateHint(): string;
   save(): void;
+  copyLink(): Promise<void>;
 };
 
 describe('TierListShareComponent', () => {
@@ -18,6 +19,7 @@ describe('TierListShareComponent', () => {
   let updateSettings: jest.Mock;
   let close: jest.Mock;
   let getOwnedLeagues: jest.Mock;
+  let toasts: { error: jest.Mock; success: jest.Mock };
 
   function open(data: Partial<ShareDialogData> = {}): {
     fixture: ComponentFixture<TierListShareComponent>;
@@ -27,12 +29,12 @@ describe('TierListShareComponent', () => {
       providers: [
         {
           provide: DIALOG_DATA,
-          useValue: { slug: 'ou', visibility: 'private', editableBy: null, ...data },
+          useValue: { slug: 'ou', visibility: 'private', editableBy: null, inTournament: false, ...data },
         },
         { provide: DialogRef, useValue: { close } },
         { provide: TierListService, useValue: { updateSettings } },
         { provide: LeagueZoneService, useValue: { getOwnedLeagues } },
-        { provide: ToastService, useValue: { error: jest.fn(), success: jest.fn() } },
+        { provide: ToastService, useValue: toasts },
       ],
     });
     const fixture = TestBed.createComponent(TierListShareComponent);
@@ -43,6 +45,7 @@ describe('TierListShareComponent', () => {
   beforeEach(() => {
     updateSettings = jest.fn().mockReturnValue(of({}));
     close = jest.fn();
+    toasts = { error: jest.fn(), success: jest.fn() };
     getOwnedLeagues = jest.fn().mockReturnValue(
       of({
         leagues: [
@@ -76,6 +79,25 @@ describe('TierListShareComponent', () => {
 
     expect(updateSettings).toHaveBeenCalledWith({ editableBy: null }, 'ou');
     expect(close).toHaveBeenCalledWith({ visibility: 'private', editableBy: null });
+  });
+
+  it('says a tournament still shows a private list it uses', () => {
+    const { share } = open({ inTournament: true });
+    expect(share.privateHint()).toBe('Only you. Tournaments using it still show it.');
+  });
+
+  it('copies the link, and says so when the browser refuses', async () => {
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { share } = open({ visibility: 'unlisted' });
+
+    await share.copyLink();
+    expect(writeText).toHaveBeenCalledWith(`${location.origin}/tier-lists/ou`);
+    expect(toasts.success).toHaveBeenCalled();
+
+    writeText.mockRejectedValue(new Error('denied'));
+    await share.copyLink();
+    expect(toasts.error).toHaveBeenCalledWith('Could not copy the link.');
   });
 
   it('hides the choice when you run no league, or they fail to load', () => {
