@@ -2,7 +2,7 @@
   <div class="week__title-block">
     <span class="week__eyebrow">
       <pdz-icon name="event" [size]="16" aria-hidden="true" />
-      Week {{ index() + 1 }} of {{ draft().rounds.length }}
+      Round {{ index() + 1 }} of {{ draft().rounds.length }}
       @if (live()) {
         <span class="week__live">Live</span>
       }
@@ -27,12 +27,12 @@
         [disabled]="!canSetCurrentRound()"
         [title]="
           canSetCurrentRound()
-            ? 'The week coaches see as current'
-            : 'Save the schedule before changing the live week'
+            ? 'The round coaches see as current'
+            : 'Save the schedule before changing the live round'
         "
         (click)="toggleLive()"
       >
-        {{ live() ? "Live Week" : "Make Live" }}
+        {{ live() ? "Live Round" : "Make Live" }}
       </button>
       <button
         pdz-button
@@ -44,7 +44,7 @@
       >
         Name and Deadlines
       </button>
-      <pdz-menu aria-label="Week actions">
+      <pdz-menu aria-label="Round actions">
         <button
           pdz-button
           pdz-menu-trigger
@@ -56,10 +56,10 @@
           [attr.aria-label]="'Options for ' + round()?.name"
         ></button>
         <button pdz-menu-item icon="add" (click)="insert(0)">
-          Insert Week Before
+          Insert Round Before
         </button>
         <button pdz-menu-item icon="add" (click)="insert(1)">
-          Insert Week After
+          Insert Round After
         </button>
         <button
           pdz-menu-item
@@ -68,7 +68,7 @@
           [disabled]="!canDelete()"
           (click)="remove()"
         >
-          {{ hasResults() ? "Delete Week (Has Results)" : "Delete Week" }}
+          {{ hasResults() ? "Delete Round (Has Results)" : "Delete Round" }}
         </button>
       </pdz-menu>
     </div>
@@ -124,11 +124,11 @@
 } @empty {
   <pdz-empty-state
     kind="empty"
-    heading="Nothing scheduled this week"
+    heading="Nothing scheduled this round"
     [message]="
       editable()
-        ? 'Start a stage here, or move one into this week from its settings.'
-        : 'No matches are scheduled for this week.'
+        ? 'Start a stage here, or move one into this round from its settings.'
+        : 'No matches are scheduled for this round.'
     "
   >
     @if (editable()) {

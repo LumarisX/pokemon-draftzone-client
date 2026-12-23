@@ -92,7 +92,8 @@ $round-width: 5rem;
   white-space: nowrap;
 }
 
-.match__forfeit {
+.match__forfeit,
+.match__late {
   @include pdz.text(meta);
   color: pdz.color(on-warning-container);
 }

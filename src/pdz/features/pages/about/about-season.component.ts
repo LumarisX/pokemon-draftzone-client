@@ -22,7 +22,7 @@ export class AboutSeasonComponent {
       here: 'The bot pings them, the clock runs and coaches can queue picks ahead',
     },
     {
-      title: 'Weekly Matches',
+      title: 'Matches',
       usually: 'Chase scores and count KOs by hand',
       here: 'Coaches send the replay, the KOs are counted and you approve it',
     },

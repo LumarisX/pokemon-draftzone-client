@@ -59,7 +59,7 @@
   <div class="elevation__text">
     <span class="elevation__text-ink">Cerulean Surfers</span>
     <span class="elevation__text-variant">misty_w · joined Aug 12</span>
-    <span class="elevation__text-muted">Pool A · week 3</span>
+    <span class="elevation__text-muted">Pool A · round 3</span>
     <span class="elevation__muted">on-surface · variant · muted</span>
   </div>
 
@@ -74,7 +74,7 @@
           <input pdz-input type="text" placeholder="Fields fill with the card color" />
         </label>
         <pdz-card tone="raised-high" padding="sm">
-          <strong>Week 3</strong>
+          <strong>Round 3</strong>
           <p class="elevation__muted">raised-high · a card inside a card</p>
         </pdz-card>
         <pdz-segmented aria-label="View" [value]="'roster'">
@@ -1844,7 +1844,7 @@
 
     <pdz-page-header title="Trades">
       <div pdz-page-header-meta>
-        <pdz-chip tone="primary" icon="play_arrow">Week 4</pdz-chip>
+        <pdz-chip tone="primary" icon="play_arrow">Round 4</pdz-chip>
         <pdz-chip icon="sync_alt">12 trades</pdz-chip>
       </div>
     </pdz-page-header>
@@ -2714,19 +2714,19 @@
   </h3>
   <div class="matchups">
     <pdz-matchup size="hero" [team1]="matchupHero.team1" [team2]="matchupHero.team2">
-      <span pdz-matchup-center class="matchups__meta">Week 4 · Final</span>
+      <span pdz-matchup-center class="matchups__meta">Round 4 · Final</span>
     </pdz-matchup>
     <pdz-matchup size="hero" [team1]="matchupUpcoming.team1" [team2]="matchupUpcoming.team2">
       <span pdz-matchup-center class="matchups__meta">Fri 8:00 PM</span>
     </pdz-matchup>
     <div class="matchups__cards">
-      <pdz-matchup label="Week 4" [team1]="matchupHero.team1" [team2]="matchupHero.team2">
+      <pdz-matchup label="Round 4" [team1]="matchupHero.team1" [team2]="matchupHero.team2">
         <span pdz-matchup-actions class="matchups__actions">
           <a pdz-button size="xs" variant="ghost" pill [routerLink]="['.']">View</a>
           <a pdz-button size="xs" variant="ghost" color="neutral" pill icon="play_circle" href="https://replay.pokemonshowdown.com">Replay</a>
         </span>
       </pdz-matchup>
-      <pdz-matchup label="Week 5" [team1]="matchupUpcoming.team1" [team2]="matchupUpcoming.team2">
+      <pdz-matchup label="Round 5" [team1]="matchupUpcoming.team1" [team2]="matchupUpcoming.team2">
         <span pdz-matchup-actions class="matchups__actions">
           <a pdz-button size="xs" variant="ghost" pill [routerLink]="['.']">View</a>
           <a pdz-button size="xs" variant="ghost" color="neutral" pill [routerLink]="['.']">Breakdown</a>
@@ -2739,7 +2739,7 @@
     </div>
     <div class="matchups__rows">
       <pdz-matchup size="row" [team1]="matchupHero.team1" [team2]="matchupHero.team2" />
-      <pdz-matchup size="row" label="Week 5" [team1]="matchupUpcoming.team1" [team2]="matchupUpcoming.team2" />
+      <pdz-matchup size="row" label="Round 5" [team1]="matchupUpcoming.team1" [team2]="matchupUpcoming.team2" />
       <pdz-matchup size="list" [team1]="matchupHero.team1" [team2]="matchupHero.team2" />
     </div>
   </div>

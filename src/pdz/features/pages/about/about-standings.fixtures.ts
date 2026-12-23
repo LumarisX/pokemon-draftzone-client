@@ -45,8 +45,8 @@ export const REPORTS: readonly SampleMatch[] = [
   match(4, STARMIES, MANECTRICS, 4),
 ];
 
-export const SAMPLE_ROUNDS = [1, 2, 3, 4, 5].map((week) => ({
-  name: `Week ${week}`,
+export const SAMPLE_ROUNDS = [1, 2, 3, 4, 5].map((round) => ({
+  name: `Round ${round}`,
 }));
 
 export const SAMPLE_CUTS: readonly League.StandingsCut[] = [

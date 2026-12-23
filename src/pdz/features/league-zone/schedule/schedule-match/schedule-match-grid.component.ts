@@ -30,7 +30,7 @@ import { ScheduleMatchComponent } from './schedule-match.component';
         />
       } @empty {
         <p class="grid__empty">
-          {{ editable() ? "No matches this week. Use Add Match to start one." : "No matches this week." }}
+          {{ editable() ? "No matches this round. Use Add Match to start one." : "No matches this round." }}
         </p>
       }
     </div>

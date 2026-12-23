@@ -40,8 +40,8 @@
 
       @switch (format()) {
         @case ("round-robin") {
-          <p class="add-stage__hint">One match a week, rotating opponents. Builds standings.</p>
-          <label pdz-field label="Weeks" [hint]="weeksHint()">
+          <p class="add-stage__hint">One match a round, rotating opponents. Builds standings.</p>
+          <label pdz-field label="Rounds" [hint]="weeksHint()">
             <input
               pdz-input
               class="add-stage__weeks"
@@ -99,7 +99,7 @@
         }
         @case ("custom") {
           <p class="add-stage__hint">
-            Starts empty. Add matches week by week and set both sides of each.
+            Starts empty. Add matches round by round and set both sides of each.
           </p>
         }
       }
@@ -134,6 +134,35 @@
           }
         </pdz-select>
       </div>
+      @if (needsDeadlines()) {
+        <div class="add-stage__pace">
+          @if (needsFirst()) {
+            <label
+              pdz-field
+              label="First Deadline"
+              hint="Leave empty to set deadlines later."
+            >
+              <input
+                pdz-input
+                type="datetime-local"
+                [value]="firstDeadline()"
+                (input)="setFirstDeadline($any($event.target).value)"
+              />
+            </label>
+          }
+          <label pdz-field label="Days per Round" [hint]="daysHint()">
+            <input
+              pdz-input
+              class="add-stage__weeks"
+              type="number"
+              min="1"
+              [max]="maxDays"
+              [value]="days()"
+              (change)="setDays($any($event.target).value)"
+            />
+          </label>
+        </div>
+      }
       <label
         pdz-check
         label="Visible to everyone"
@@ -157,7 +186,7 @@
     </p>
     @if (format() === "custom") {
       <p class="add-stage__hint">
-        Custom stages start empty. After adding it, use Add Match in each week
+        Custom stages start empty. After adding it, use Add Match in each round
         and set both sides.
       </p>
     } @else if (entrants().length < minimum()) {
@@ -169,7 +198,9 @@
         <div class="add-stage__week">
           <div class="add-stage__week-head">
             <span>{{ week.label }}</span>
-            <span>{{ week.matches.length }}</span>
+            @if (week.due) {
+              <span class="add-stage__due">Due {{ week.due }}</span>
+            }
           </div>
           @for (match of week.matches; track $index) {
             <div class="add-stage__match">

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -10,8 +11,12 @@ import {
   DialogRef,
   DialogService,
 } from '@pdz/shared/dialogs/dialog/dialog.service';
+import { CheckComponent } from '@pdz/shared/inputs/choice/check.component';
+import { ChoiceDirective } from '@pdz/shared/inputs/choice/choice.directive';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
+import { fromLocalInput, toLocalInput } from '@pdz/shared/time/local-input';
+import { plural } from '../schedule-format';
 
 export interface RoundSettings {
   name: string;
@@ -19,30 +24,27 @@ export interface RoundSettings {
   tradeDeadline: string | null;
 }
 
-function toLocalInput(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const pad = (n: number) => `${n}`.padStart(2, '0');
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
-    `T${pad(date.getHours())}:${pad(date.getMinutes())}`
-  );
+export interface RoundSettingsData extends RoundSettings {
+  laterRounds: number;
 }
 
-function fromLocalInput(value: string): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+export interface RoundSettingsResult extends RoundSettings {
+  moveLater: boolean;
 }
 
 @Component({
   selector: 'pdz-round-settings-dialog',
-  imports: [ButtonComponent, FieldComponent, InputDirective],
+  imports: [
+    ButtonComponent,
+    CheckComponent,
+    ChoiceDirective,
+    FieldComponent,
+    InputDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="round-settings">
-      <label pdz-field label="Week Name">
+      <label pdz-field label="Round Name">
         <input
           pdz-input
           type="text"
@@ -58,6 +60,20 @@ function fromLocalInput(value: string): string | null {
           (input)="matchDeadline.set($any($event.target).value)"
         />
       </label>
+      @if (canMoveLater()) {
+        <label
+          pdz-check
+          label="Move later deadlines too"
+          [description]="laterText"
+        >
+          <input
+            pdz-checkbox
+            type="checkbox"
+            [checked]="moveLater()"
+            (change)="moveLater.set($any($event.target).checked)"
+          />
+        </label>
+      }
       <label pdz-field label="Trade Deadline">
         <input
           pdz-input
@@ -72,7 +88,7 @@ function fromLocalInput(value: string): string | null {
       <button pdz-button variant="ghost" color="neutral" (click)="ref.close()">
         Cancel
       </button>
-      <button pdz-button (click)="save()">Save Week</button>
+      <button pdz-button (click)="save()">Save Round</button>
     </div>
   `,
   styles: `
@@ -84,28 +100,48 @@ function fromLocalInput(value: string): string | null {
   `,
 })
 export class RoundSettingsDialogComponent {
-  private readonly data = inject(DIALOG_DATA) as RoundSettings;
-  protected readonly ref = inject(DialogRef) as DialogRef<RoundSettings>;
+  private readonly data = inject(DIALOG_DATA) as RoundSettingsData;
+  protected readonly ref = inject(DialogRef) as DialogRef<RoundSettingsResult>;
 
   protected readonly name = signal(this.data.name);
   protected readonly matchDeadline = signal(toLocalInput(this.data.matchDeadline));
   protected readonly tradeDeadline = signal(toLocalInput(this.data.tradeDeadline));
+
+  protected readonly moveLater = signal(false);
+
+  protected readonly laterText = `${plural(this.data.laterRounds, 'later round')} ${
+    this.data.laterRounds === 1 ? 'moves' : 'move'
+  } by the same amount.`;
+
+  protected readonly canMoveLater = computed(
+    () =>
+      this.data.laterRounds > 0 &&
+      !!this.data.matchDeadline &&
+      !!this.matchDeadline() &&
+      this.matchDeadline() !== toLocalInput(this.data.matchDeadline),
+  );
 
   protected save(): void {
     this.ref.close({
       name: this.name().trim() || this.data.name,
       matchDeadline: fromLocalInput(this.matchDeadline()),
       tradeDeadline: fromLocalInput(this.tradeDeadline()),
+      moveLater: this.canMoveLater() && this.moveLater(),
     });
   }
 }
 
 export function editRoundSettings(
   dialogs: DialogService,
-  data: RoundSettings,
-): Promise<RoundSettings | undefined> {
-  return dialogs.open<RoundSettingsDialogComponent, RoundSettings, RoundSettings>(
+  data: RoundSettingsData,
+): Promise<RoundSettingsResult | undefined> {
+  return dialogs.open<
     RoundSettingsDialogComponent,
-    { heading: `${data.name} Settings`, size: 'sm', data },
-  ).closed;
+    RoundSettingsResult,
+    RoundSettingsData
+  >(RoundSettingsDialogComponent, {
+    heading: `${data.name} Settings`,
+    size: 'sm',
+    data,
+  }).closed;
 }

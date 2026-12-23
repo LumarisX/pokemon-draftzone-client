@@ -34,6 +34,7 @@ import {
   toUpdatePayload,
 } from './schedule.adapter';
 import { ScheduleComponent } from './schedule.component';
+import { applyDeadlines } from './schedule-deadlines';
 import { ScheduleContext } from './schedule-entrants';
 import { plural } from './schedule-format';
 import { validateSchedule } from './schedule-validate';
@@ -188,11 +189,14 @@ export class ScheduleManagePageComponent implements GuardsUnsavedChanges {
     });
     if (!result) return;
     this.onDraftChange(
-      padRounds({
-        ...draft,
-        stages: [...draft.stages, result.stage],
-        matches: [...draft.matches, ...result.matches],
-      }),
+      applyDeadlines(
+        padRounds({
+          ...draft,
+          stages: [...draft.stages, result.stage],
+          matches: [...draft.matches, ...result.matches],
+        }),
+        result.deadlines,
+      ),
     );
     this.schedule()?.selectStage(result.stage.key);
   }
@@ -232,7 +236,7 @@ export class ScheduleManagePageComponent implements GuardsUnsavedChanges {
       },
       error: (err) => {
         this.settingRound.set(false);
-        this.toast.error(apiErrorMessage(err, 'Could not change the live week.'));
+        this.toast.error(apiErrorMessage(err, 'Could not change the live round.'));
       },
     });
   }

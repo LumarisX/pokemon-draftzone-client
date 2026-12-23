@@ -99,6 +99,30 @@ describe('results model', () => {
     ]);
   });
 
+  it('takes a match off the list until its own new deadline passes', () => {
+    const view = toResultRounds(
+      rounds(
+        [
+          [
+            match('m1', { deadline: '2026-12-10T00:00:00Z', late: true }),
+            match('m2', {
+              deadline: '2026-12-20T12:00:00Z',
+              ownDeadline: true,
+            }),
+          ],
+        ],
+        ['2026-12-10T00:00:00Z'],
+      ),
+    );
+    expect(view[0].rows.map((row) => row.meta)).toEqual([
+      'm1 · Late',
+      'm2 · Due Dec 20',
+    ]);
+    expect(slugs(todoGroups(view, 0, NOW))).toEqual([['r0', ['m1']]]);
+    const later = new Date('2026-12-21T00:00:00Z').getTime();
+    expect(slugs(todoGroups(view, 0, later))).toEqual([['r0', ['m1', 'm2']]]);
+  });
+
   it('falls back to the first unfinished week when no week is live', () => {
     const view = toResultRounds(
       rounds([[match('m1', { winner: 'draw' })], [match('m2')], [match('m3')]]),

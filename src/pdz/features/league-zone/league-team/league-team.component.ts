@@ -34,13 +34,14 @@ import {
   getTeamLogoSrc,
 } from '@pdz/features/league-zone/league.util';
 import { MatchupCardSlot } from '@pdz/features/league-zone/matchup-card/matchup-card.model';
+import { matchTimeText } from '@pdz/features/league-zone/matchup-card/matchup-card.model';
 import { scheduleMatchupToCard } from '@pdz/features/league-zone/matchup-card/schedule-matchup.adapter';
 import { orderForViewer } from '@pdz/core/utils/versus';
 import {
   MatchupComponent,
   MatchupTeam,
 } from '@pdz/shared/data/matchup/matchup.component';
-import { formatExactTime, formatMatchTime } from '@pdz/shared/time/timezone';
+import { formatExactTime } from '@pdz/shared/time/timezone';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import {
   identityPayload,
@@ -205,7 +206,7 @@ export class LeagueTeamComponent implements OnInit {
           return {
             round: round.name,
             when: card.when
-              ? formatMatchTime(card.when.date, card.when.exact)
+              ? matchTimeText(card.when, card.late)
               : known
                 ? 'Not Scheduled'
                 : null,

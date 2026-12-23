@@ -77,6 +77,8 @@ export type MatchupDetail = {
   label?: string;
   notes?: string;
   scheduledDate?: string;
+  deadline?: string | null;
+  late?: boolean;
   stage: { id: string; slug: string; name: string };
   round: { name: string; matchDeadline?: string } | null;
   viewer: MatchupViewer;

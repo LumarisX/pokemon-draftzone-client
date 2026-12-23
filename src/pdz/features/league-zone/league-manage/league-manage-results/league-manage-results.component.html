@@ -55,12 +55,12 @@
                 (valueChange)="view.set($any($event))"
               >
                 <pdz-segmented-option value="todo" label="To Do" />
-                <pdz-segmented-option value="week" label="By Week" />
+                <pdz-segmented-option value="week" label="By Round" />
               </pdz-segmented>
               @if (view() === "week") {
                 <pdz-select
                   size="sm"
-                  aria-label="Week"
+                  aria-label="Round"
                   [value]="weekIndex()"
                   (valueChange)="pickedWeek.set(+$any($event))"
                 >
@@ -139,7 +139,7 @@
               [locked]="completed()"
               (settled)="onSettled(row.slug)"
               (outdated)="load()"
-              (rulingChanged)="load()"
+              (matchChanged)="load()"
             />
           } @empty {
             <pdz-empty-state

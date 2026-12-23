@@ -57,6 +57,18 @@
     color: pdz.color(on-surface-muted);
   }
 
+  &__pace {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: pdz.space(md);
+  }
+
+  &__due {
+    @include pdz.text(meta);
+    @include pdz.numeric;
+  }
+
   &__weeks {
     max-width: 6rem;
   }

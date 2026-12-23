@@ -72,12 +72,14 @@ export function toScheduleDraft(bracket: TournamentBracket): ScheduleDraft {
     ...(match.advances ? { advances: match.advances } : {}),
     ...(match.label ? { label: match.label } : {}),
     ...(match.scheduledDate ? { scheduledDate: match.scheduledDate } : {}),
+    ...(match.ownDeadline ? { ownDeadline: match.deadline } : {}),
+    ...(match.late ? { late: true } : {}),
   }));
 
   return padRounds({
     rounds: rounds.length
       ? rounds
-      : [{ key: 'round-initial', name: 'Week 1', auto: true }],
+      : [{ key: 'round-initial', name: 'Round 1', auto: true }],
     stages,
     matches,
   });

@@ -24,7 +24,7 @@ export interface StageSettings {
 }
 
 interface StageSettingsData extends StageSettings {
-  weeks: { index: number; label: string }[];
+  rounds: { index: number; label: string }[];
 }
 
 @Component({
@@ -59,8 +59,8 @@ interface StageSettingsData extends StageSettings {
           [value]="start()"
           (valueChange)="start.set($any($event))"
         >
-          @for (week of data.weeks; track week.index) {
-            <pdz-option [value]="week.index" [label]="week.label" />
+          @for (round of data.rounds; track round.index) {
+            <pdz-option [value]="round.index" [label]="round.label" />
           }
         </pdz-select>
       </div>

@@ -197,7 +197,7 @@ export const SAMPLE_TRACKED: HomeRow = {
       matchup: {
         slug: null,
         id: 'sample',
-        round: 'Week 5',
+        round: 'Round 5',
         opponent: {
           name: TEAM_NAMES.team2,
           coach: null,

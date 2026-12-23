@@ -16,8 +16,20 @@
 
 .detail__place {
   @include pdz.text(body-sm);
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  column-gap: pdz.space(md);
   min-width: 0;
   color: pdz.color(on-surface-muted);
+}
+
+.detail__due {
+  @include pdz.numeric;
+}
+
+.detail__due--late {
+  color: pdz.color(on-warning-container);
 }
 
 .detail__section,

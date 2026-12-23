@@ -21,6 +21,8 @@ export interface ResultRow {
   roundIndex: number;
   roundName: string;
   deadline: string | null;
+  ownDeadline: boolean;
+  late: boolean;
   state: ResultState;
   outcome: string | null;
   meta: string;
@@ -135,13 +137,19 @@ function toRow(
     stage: stageName,
     roundIndex,
     roundName: round.name,
-    deadline: round.matchDeadline ?? null,
+    deadline: matchup.deadline ?? round.matchDeadline ?? null,
+    ownDeadline: !!matchup.ownDeadline,
+    late: !!matchup.late,
     state,
     outcome,
     meta: [
       sharedRound ? stageName : null,
       label,
       outcome ?? when,
+      matchup.ownDeadline && state === 'missing'
+        ? `Due ${formatDeadline(matchup.deadline)}`
+        : null,
+      matchup.late ? 'Late' : null,
       state === 'report' ? 'Needs review' : null,
     ]
       .filter(Boolean)
@@ -242,7 +250,8 @@ export function todoGroups(
     const rows = round.rows.filter(
       (row) =>
         row.state === 'missing' &&
-        (roundIsDue || isPast(row.matchup.scheduledDate, now)),
+        ((row.ownDeadline ? isPast(row.deadline, now) : roundIsDue) ||
+          isPast(row.matchup.scheduledDate, now)),
     );
     return rows.length
       ? [roundGroup(round, rows, `${rows.length} missing`, now)]

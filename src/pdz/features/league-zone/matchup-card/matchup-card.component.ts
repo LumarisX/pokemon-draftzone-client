@@ -14,12 +14,16 @@ import {
   MatchupTeam,
 } from '@pdz/shared/data/matchup/matchup.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
-import { formatExactTime, formatMatchTime } from '@pdz/shared/time/timezone';
+import { formatExactTime } from '@pdz/shared/time/timezone';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
-import { MatchupCard, MatchupCardSlot } from './matchup-card.model';
+import {
+  MatchupCard,
+  MatchupCardSlot,
+  matchTimeText,
+} from './matchup-card.model';
 
 type CardStatus = {
-  kind: 'forfeit' | 'done' | 'scheduled' | 'unscheduled';
+  kind: 'forfeit' | 'done' | 'late' | 'scheduled' | 'unscheduled';
   icon: string;
   label: string;
   tooltip: string | null;
@@ -89,9 +93,9 @@ export class MatchupCardComponent {
     }
     if (card.when) {
       return {
-        kind: 'scheduled',
+        kind: card.late ? 'late' : 'scheduled',
         icon: 'schedule',
-        label: formatMatchTime(card.when.date, card.when.exact),
+        label: matchTimeText(card.when, card.late),
         tooltip: card.when.exact ? formatExactTime(card.when.date) : null,
       };
     }

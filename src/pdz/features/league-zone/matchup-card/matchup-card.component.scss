@@ -24,7 +24,8 @@
     color: pdz.color(on-surface-variant);
   }
 
-  &[data-kind="forfeit"] {
+  &[data-kind="forfeit"],
+  &[data-kind="late"] {
     color: pdz.color(on-warning-container);
   }
 }

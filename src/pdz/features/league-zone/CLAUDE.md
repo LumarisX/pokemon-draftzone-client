@@ -58,8 +58,8 @@ Results, Trades, Reports, Settings.
   only when it blocks the next phase, never for a setting with a default.
 - Results (2026-12-17) is a match list beside the selected match (`?match=slug`; one pane at a
   time when narrow). To Do holds coach reports, oldest first, then missing results only for
-  weeks that are due (`todoGroups` in `results.model.ts`: the live week and earlier, or a
-  passed deadline or match time); future weeks are never to-dos. Approving or recording
+  rounds that are due (`todoGroups` in `results.model.ts`: the live round and earlier, or a
+  passed deadline or match time); future rounds are never to-dos. Approving or recording
   opens the next to-do. A report shows its games (`pdz-matchup-games`, shared with the
   matchup page) so nobody approves a score blind. A completed tournament is read-only.
 - Pool rules are shared (`setShared`), and a pool holds only what it changes (`setOwn`,
@@ -102,6 +102,13 @@ Results, Trades, Reports, Settings.
   through `disabledReason` (the server's reason on hover, focus or tap) when not allowed,
   and behind a typed-name confirm when it is. Nothing that
   has been played can be deleted; an abandoned season gets completed instead.
+
+## Rounds and deadlines (2026-12-23)
+
+Say "round", never "week" (rounds can be 3 or 5 days); name new ones with
+`defaultRoundName()`. Deadline maths (pace, moving later rounds) is `schedule-deadlines.ts`, in
+local wall-clock time. A match's `deadline`, `ownDeadline` and `late` come from the server
+(`stage/domain/match-deadline.ts`); never compare a round's deadline with now to call a match late.
 
 ## Withdrawing a sign-up (2026-12-13)
 

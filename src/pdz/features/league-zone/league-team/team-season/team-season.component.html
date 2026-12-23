@@ -155,6 +155,9 @@
         }"
       />
     } @else if (row.when) {
+      @if (row.late) {
+        <span class="match__late">Late</span>
+      }
       <span class="match__when">{{ dateLabel(row.when, row.exactTime) }}</span>
     }
   </span>

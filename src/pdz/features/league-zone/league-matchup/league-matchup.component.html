@@ -163,8 +163,10 @@
             @switch (phase()) {
               @case ("unscheduled") {
                 <span class="face__vs">VS</span>
-                @if (dayLabel(m.round?.matchDeadline); as due) {
-                  <span class="face__date">Due {{ due }}</span>
+                @if (dayLabel(m.deadline ?? m.round?.matchDeadline); as due) {
+                  <span class="face__date" [class.face__date--late]="m.late"
+                    >{{ m.late ? "Late, due" : "Due" }} {{ due }}</span
+                  >
                 }
                 @if (m.viewer.canSchedule) {
                   <button
@@ -182,6 +184,11 @@
               }
               @case ("scheduled") {
                 <span class="face__vs">VS</span>
+                @if (m.late) {
+                  <span class="face__date face__date--late"
+                    >Late, due {{ dayLabel(m.deadline) }}</span
+                  >
+                }
                 @if (m.viewer.canSchedule) {
                   <button
                     type="button"

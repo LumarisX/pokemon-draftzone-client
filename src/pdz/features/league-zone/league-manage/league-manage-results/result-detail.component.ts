@@ -30,6 +30,8 @@ import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { formatMatchTime } from '@pdz/shared/time/timezone';
+import { formatDeadlineLong } from '@pdz/features/league-zone/schedule/schedule-format';
+import { chooseMatchDeadline } from './match-deadline-dialog.component';
 import { ResultRow } from './results.model';
 
 type Decision = 'approve' | 'reject';
@@ -59,7 +61,7 @@ export class ResultDetailComponent implements OnInit {
 
   readonly settled = output<void>();
   readonly outdated = output<void>();
-  readonly rulingChanged = output<void>();
+  readonly matchChanged = output<void>();
 
   private readonly leagueService = inject(LeagueZoneService);
   private readonly manageService = inject(LeagueManageService);
@@ -73,6 +75,7 @@ export class ResultDetailComponent implements OnInit {
   private readonly formOpen = signal(false);
   protected readonly deciding = signal<Decision | null>(null);
   protected readonly ruling = signal(false);
+  protected readonly movingDeadline = signal(false);
   protected readonly actionError = signal<string | null>(null);
 
   readonly dirty = computed(() => this.form()?.dirty() ?? false);
@@ -88,6 +91,12 @@ export class ResultDetailComponent implements OnInit {
   protected readonly place = computed(() => {
     const { roundName, stage, label } = this.row();
     return [roundName, stage, label].filter(Boolean).join(' · ');
+  });
+
+  protected readonly dueText = computed(() => {
+    const { state, deadline, late } = this.row();
+    const due = state === 'missing' ? formatDeadlineLong(deadline) : '';
+    return due ? `${late ? 'Late, due' : 'Due'} ${due}` : null;
   });
 
   protected readonly matchupLink = computed(() => [
@@ -199,6 +208,33 @@ export class ResultDetailComponent implements OnInit {
       });
   }
 
+  protected async changeDeadline(): Promise<void> {
+    const { slug, team1, team2, deadline, ownDeadline } = this.row();
+    const result = await chooseMatchDeadline(this.dialogs, {
+      teams: `${team1.name} vs ${team2.name}`,
+      deadline,
+      ownDeadline,
+    });
+    if (!result) return;
+    this.movingDeadline.set(true);
+    this.actionError.set(null);
+    this.manageService
+      .setMatchupDeadline(slug, result.deadline, result.reason)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.movingDeadline.set(false);
+          this.matchChanged.emit();
+        },
+        error: (error) => {
+          this.movingDeadline.set(false);
+          this.actionError.set(
+            apiErrorMessage(error, 'Could not change the deadline.'),
+          );
+        },
+      });
+  }
+
   protected setRuling(value: string): void {
     const advances =
       value === 'side1' || value === 'side2' || value === 'none' ? value : null;
@@ -212,7 +248,7 @@ export class ResultDetailComponent implements OnInit {
       .subscribe({
         next: () => {
           this.ruling.set(false);
-          this.rulingChanged.emit();
+          this.matchChanged.emit();
         },
         error: (error) => {
           this.ruling.set(false);

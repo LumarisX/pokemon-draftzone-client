@@ -1,3 +1,5 @@
+import { formatMatchTime } from '@pdz/shared/time/timezone';
+
 export type MatchupCardSlotStatus = 'winner' | 'loser' | 'undecided';
 
 export interface MatchupCardSlot {
@@ -23,4 +25,14 @@ export interface MatchupCard {
   breakdownLink: string[] | null;
   replays: string[];
   when?: { date: string; exact: boolean } | null;
+  late?: boolean;
+}
+
+export function matchTimeText(
+  when: { date: string; exact: boolean },
+  late?: boolean,
+): string {
+  const text = formatMatchTime(when.date, when.exact);
+  if (!late) return text;
+  return `Late, ${when.exact ? text : text.replace(/^Due/, 'due')}`;
 }

@@ -70,8 +70,8 @@ import { ScheduleDraft, stageKeyOf } from '../schedule.model';
               Swap Sides
             </button>
           }
-          <button pdz-menu-item icon="event" (click)="moveWeek()">
-            Move to Week
+          <button pdz-menu-item icon="event" (click)="moveRound()">
+            Move to Round
           </button>
           @if (!played()) {
             <button pdz-menu-item icon="delete" tone="danger" (click)="remove()">
@@ -120,7 +120,8 @@ export class ScheduleMatchComponent {
       !this.editable() && base?.length && match.slug && slots.every((s) => !s.pending)
         ? [...base, 'matchups', match.slug]
         : null;
-    const deadline = this.draft().rounds[match.round]?.matchDeadline;
+    const deadline =
+      match.ownDeadline ?? this.draft().rounds[match.round]?.matchDeadline;
     return {
       id: match.id,
       label: this.labels().get(match.id) ?? match.label ?? 'Match',
@@ -138,6 +139,7 @@ export class ScheduleMatchComponent {
         : deadline
           ? { date: deadline, exact: false }
           : null,
+      late: !!match.late,
     };
   });
 
@@ -255,10 +257,10 @@ export class ScheduleMatchComponent {
     this.emit(swapSides(this.draft(), this.match().id));
   }
 
-  protected async moveWeek(): Promise<void> {
+  protected async moveRound(): Promise<void> {
     const match = this.match();
-    const value = await chooseOne(this.dialogs, 'Move to Week', {
-      label: 'Week',
+    const value = await chooseOne(this.dialogs, 'Move to Round', {
+      label: 'Round',
       options: this.draft().rounds.map((round, index) => ({
         value: String(index),
         label: round.name,

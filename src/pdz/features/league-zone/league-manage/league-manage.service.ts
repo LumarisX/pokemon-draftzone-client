@@ -72,6 +72,17 @@ export class LeagueManageService {
     );
   }
 
+  setMatchupDeadline(
+    matchupSlug: string,
+    deadline: string | null,
+    reason?: string,
+  ) {
+    return this.apiService.post<{ message: string; deadline: string | null }>(
+      `leagues/${this.leagueZoneService.leagueSlug()}/tournaments/${this.leagueZoneService.tournamentSlug()}/matchups/${matchupSlug}/deadline`,
+      { deadline, ...(reason ? { reason } : {}) },
+    );
+  }
+
   setRoundPick(
     teamId: string,
     round: number,

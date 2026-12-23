@@ -69,8 +69,8 @@ export const DEMO_TOURS: Record<DemoTourKey, readonly DemoTourStep[]> = {
       stage: 'mid-season',
       page: 'schedule',
       target: 'match-week-5-4',
-      title: 'Your Weekly Match',
-      text: 'You play one coach a week.',
+      title: 'Your Next Match',
+      text: 'You play one coach a round.',
     },
     {
       stage: 'mid-season',

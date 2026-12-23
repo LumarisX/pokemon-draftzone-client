@@ -42,6 +42,7 @@ import {
 import { ScheduleMatchGridComponent } from '../schedule-match/schedule-match-grid.component';
 import { ScheduleMatchComponent } from '../schedule-match/schedule-match.component';
 import {
+  defaultRoundName,
   BRACKET_GROUP_TITLES,
   BracketGroup,
   ScheduleDraft,
@@ -138,9 +139,9 @@ export class ScheduleStageComponent {
   protected readonly weeksText = computed(() => {
     const { first, last } = this.span();
     const rounds = this.draft().rounds;
-    const start = rounds[first]?.name ?? `Week ${first + 1}`;
+    const start = rounds[first]?.name ?? defaultRoundName(rounds, first + 1);
     if (first === last) return start;
-    return `${start} – ${rounds[last]?.name ?? `Week ${last + 1}`}`;
+    return `${start} – ${rounds[last]?.name ?? defaultRoundName(rounds, last + 1)}`;
   });
 
   protected readonly meta = computed(() => {
@@ -191,7 +192,7 @@ export class ScheduleStageComponent {
       const round = draft.rounds[index];
       sections.push({
         index,
-        name: round?.name ?? `Week ${index + 1}`,
+        name: round?.name ?? defaultRoundName(draft.rounds, index + 1),
         due: round?.matchDeadline
           ? `Matches due ${formatDeadline(round.matchDeadline)}`
           : 'No deadline',
@@ -221,7 +222,7 @@ export class ScheduleStageComponent {
           title: group ? BRACKET_GROUP_TITLES[group] : null,
           columns: indexes.map((index) => ({
             index,
-            name: rounds[index]?.name ?? `Week ${index + 1}`,
+            name: rounds[index]?.name ?? defaultRoundName(rounds, index + 1),
             live: index === this.currentRoundIndex(),
             matches: inGroup.filter((match) => match.round === index),
           })),
@@ -260,9 +261,12 @@ export class ScheduleStageComponent {
       name: stage.name,
       start: this.span().first,
       public: stage.public,
-      weeks: [
+      rounds: [
         ...draft.rounds.map((round, index) => ({ index, label: round.name })),
-        { index: draft.rounds.length, label: `Week ${draft.rounds.length + 1} (new)` },
+        {
+          index: draft.rounds.length,
+          label: `${defaultRoundName(draft.rounds, draft.rounds.length + 1)} (new)`,
+        },
       ],
     });
     if (!result) return;

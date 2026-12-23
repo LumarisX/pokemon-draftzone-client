@@ -126,6 +126,9 @@ export namespace League {
       };
     }[];
     scheduledDate?: string | null;
+    deadline?: string | null;
+    ownDeadline?: boolean;
+    late?: boolean;
     notes?: string;
     winner?: MatchupWinner;
     advances?: 'side1' | 'side2' | 'none' | null;

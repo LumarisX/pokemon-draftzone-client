@@ -85,6 +85,9 @@ export interface TournamentBracketMatch {
   advances?: 'side1' | 'side2' | 'none' | null;
   score?: [number, number];
   scheduledDate?: string | null;
+  deadline?: string | null;
+  ownDeadline?: boolean;
+  late?: boolean;
   replay?: string;
   replays?: string[];
 }

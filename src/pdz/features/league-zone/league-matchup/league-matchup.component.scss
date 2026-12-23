@@ -180,6 +180,10 @@
   color: pdz.color(on-surface-muted);
 }
 
+.face__date--late {
+  color: pdz.color(on-warning-container);
+}
+
 .face__note {
   @include pdz.text(body-sm);
   max-width: 16rem;

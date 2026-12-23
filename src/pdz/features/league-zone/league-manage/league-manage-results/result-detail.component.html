@@ -4,7 +4,27 @@
     [attr.aria-label]="row().team1.name + ' vs ' + row().team2.name"
   >
     <header class="detail__bar">
-      <span class="detail__place">{{ place() }}</span>
+      <span class="detail__place">
+        <span>{{ place() }}</span>
+        @if (dueText(); as due) {
+          <span class="detail__due" [class.detail__due--late]="row().late">{{
+            due
+          }}</span>
+        }
+      </span>
+      @if (row().state === "missing" && canEdit()) {
+        <button
+          pdz-button
+          type="button"
+          size="sm"
+          variant="ghost"
+          color="neutral"
+          [loading]="movingDeadline()"
+          (click)="changeDeadline()"
+        >
+          Change Deadline
+        </button>
+      }
       @if (row().playable) {
         <a
           pdz-button

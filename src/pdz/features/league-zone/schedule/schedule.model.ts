@@ -228,6 +228,16 @@ export function bracketGroups(
   return groups;
 }
 
+export function defaultRoundName(
+  rounds: readonly { name: string }[],
+  number: number,
+): string {
+  const word = rounds.some((round) => /^Week \d+$/.test(round.name))
+    ? 'Week'
+    : 'Round';
+  return `${word} ${number}`;
+}
+
 export function padRounds(draft: ScheduleDraft): ScheduleDraft {
   const needed = Math.max(
     draft.matches.reduce((max, match) => Math.max(max, match.round + 1), 0),
@@ -238,7 +248,7 @@ export function padRounds(draft: ScheduleDraft): ScheduleDraft {
   while (rounds.length < needed) {
     rounds.push({
       key: nextLocalKey('round'),
-      name: `Week ${rounds.length + 1}`,
+      name: defaultRoundName(rounds, rounds.length + 1),
       auto: true,
     });
   }
@@ -284,7 +294,7 @@ export function insertRound(draft: ScheduleDraft, index: number): ScheduleDraft 
   const rounds = [...draft.rounds];
   rounds.splice(at, 0, {
     key: nextLocalKey('round'),
-    name: `Week ${draft.rounds.length + 1}`,
+    name: defaultRoundName(draft.rounds, draft.rounds.length + 1),
   });
   return {
     rounds,

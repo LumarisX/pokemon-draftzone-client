@@ -9,7 +9,7 @@
         aria-hidden="true"
         [style.grid-row]="'1 / ' + (lanes().count + 3)"
       ></div>
-      <span class="timeline__corner">Weeks</span>
+      <span class="timeline__corner">Rounds</span>
 
       @for (week of weeks(); track week.key) {
         <div
@@ -41,8 +41,8 @@
         <button
           type="button"
           class="timeline__add-week"
-          aria-label="Add a week"
-          title="Add a week"
+          aria-label="Add a round"
+          title="Add a round"
           [style.grid-column]="weeks().length + 2"
           (click)="addRound.emit()"
         >

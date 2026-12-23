@@ -144,7 +144,7 @@ export class LeagueManageResultsComponent implements GuardsUnsavedChanges {
       return { icon: 'search_off', message: 'No team or coach matches that.' };
     if (this.view() === 'todo')
       return { icon: 'task_alt', message: 'Every result due so far is in.' };
-    return { icon: 'event_busy', message: 'No matches this week.' };
+    return { icon: 'event_busy', message: 'No matches this round.' };
   });
 
   protected readonly active = computed<ResultRow | null>(() => {

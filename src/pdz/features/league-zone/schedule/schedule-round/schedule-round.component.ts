@@ -14,6 +14,7 @@ import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
 import { MenuComponent } from '@pdz/shared/menu/menu.component';
 import { editRoundSettings } from '../dialogs/round-settings-dialog.component';
+import { hasDeadline, moveLaterDeadlines } from '../schedule-deadlines';
 import { ScheduleContext } from '../schedule-entrants';
 import { addMatch } from '../schedule-edits';
 import { formatDeadline, formatDeadlineLong, plural } from '../schedule-format';
@@ -115,13 +116,26 @@ export class ScheduleRoundComponent {
       name: round.name,
       matchDeadline: round.matchDeadline ?? null,
       tradeDeadline: round.tradeDeadline ?? null,
+      laterRounds: this.draft()
+        .rounds.slice(this.index() + 1)
+        .filter(hasDeadline).length,
     });
     if (!result) return;
+    const { moveLater, ...settings } = result;
     const draft = this.draft();
+    const rounds =
+      moveLater && round.matchDeadline && settings.matchDeadline
+        ? moveLaterDeadlines(
+            draft.rounds,
+            this.index(),
+            round.matchDeadline,
+            settings.matchDeadline,
+          )
+        : draft.rounds;
     this.draftChange.emit({
       ...draft,
-      rounds: draft.rounds.map((r, i) =>
-        i === this.index() ? { ...claimRound(r), ...result } : r,
+      rounds: rounds.map((r, i) =>
+        i === this.index() ? { ...claimRound(r), ...settings } : r,
       ),
     });
   }
@@ -141,8 +155,8 @@ export class ScheduleRoundComponent {
     const count = draft.matches.filter((match) => match.round === index).length;
     if (count > 0) {
       const confirmed = await this.dialogs.confirm(`Delete ${this.round()?.name}?`, {
-        message: `Its ${plural(count, 'match', 'matches')} are deleted too when you save. Later weeks move up one.`,
-        confirmLabel: 'Delete Week',
+        message: `Its ${plural(count, 'match', 'matches')} are deleted too when you save. Later rounds move up one.`,
+        confirmLabel: 'Delete Round',
         confirmColor: 'danger',
       });
       if (!confirmed) return;

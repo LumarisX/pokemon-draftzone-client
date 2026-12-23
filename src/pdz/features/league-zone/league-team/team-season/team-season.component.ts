@@ -50,6 +50,7 @@ export interface SeasonRow {
   score: { mine: number; theirs: number } | null;
   when: string | null;
   exactTime: boolean;
+  late?: boolean;
   link: string[] | null;
   roster: DraftPokemon[];
   games: SeasonGame[];
@@ -141,7 +142,12 @@ export function seasonRows(
           score: result
             ? { mine: mine.score ?? 0, theirs: theirs.score ?? 0 }
             : null,
-          when: matchup.scheduledDate ?? round.matchDeadline ?? null,
+          when:
+            matchup.scheduledDate ??
+            matchup.deadline ??
+            round.matchDeadline ??
+            null,
+          late: !!matchup.late,
           exactTime: !!matchup.scheduledDate,
           link: known ? [...base, 'matchups', matchup.slug] : null,
           roster: known ? (theirs.draft ?? []) : [],

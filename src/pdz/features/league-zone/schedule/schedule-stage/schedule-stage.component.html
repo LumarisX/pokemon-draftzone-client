@@ -27,7 +27,7 @@
         (valueChange)="setLayout($any($event))"
       >
         <pdz-segmented-option value="bracket" label="Bracket" icon="account_tree" />
-        <pdz-segmented-option value="rounds" label="By Week" icon="view_agenda" />
+        <pdz-segmented-option value="rounds" label="By Round" icon="view_agenda" />
       </pdz-segmented>
     }
     @if (editable()) {
@@ -246,7 +246,7 @@
     }
   </div>
   @if (editable()) {
-    <p class="stage__hint">Switch to By Week to add matches.</p>
+    <p class="stage__hint">Switch to By Round to add matches.</p>
   }
 } @else {
   @for (round of rounds(); track round.index) {

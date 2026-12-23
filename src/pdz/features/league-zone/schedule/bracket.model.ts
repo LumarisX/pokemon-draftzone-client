@@ -28,4 +28,6 @@ export interface FlexBracketMatch {
   advances?: 'side1' | 'side2' | 'none' | null;
   label?: string;
   scheduledDate?: string | null;
+  ownDeadline?: string | null;
+  late?: boolean;
 }

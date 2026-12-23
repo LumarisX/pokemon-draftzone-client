@@ -42,6 +42,7 @@ export function scheduleMatchupToCard(
   deadline?: string | null,
 ): MatchupCard {
   const decided = !!matchup.winner;
+  const due = matchup.deadline ?? deadline;
   const bothKnown = !!matchup.team1.slug && !!matchup.team2.slug;
   const viewLink = bothKnown ? [...base, 'matchups', matchup.slug] : null;
 
@@ -59,8 +60,9 @@ export function scheduleMatchupToCard(
     replays: matchup.matches.map((match) => match.link).filter(Boolean),
     when: matchup.scheduledDate
       ? { date: matchup.scheduledDate, exact: true }
-      : deadline
-        ? { date: deadline, exact: false }
+      : due
+        ? { date: due, exact: false }
         : null,
+    late: !!matchup.late,
   };
 }

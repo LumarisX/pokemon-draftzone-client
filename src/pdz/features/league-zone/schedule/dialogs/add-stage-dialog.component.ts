@@ -20,6 +20,13 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
 import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
+import { fromLocalInput, toLocalInput } from '@pdz/shared/time/local-input';
+import {
+  DEFAULT_ROUND_DAYS,
+  MAX_ROUND_DAYS,
+  paceDeadlines,
+  suggestedDeadline,
+} from '../schedule-deadlines';
 import { formatDeadline, plural } from '../schedule-format';
 import { EntrantListComponent } from '../entrant-list/entrant-list.component';
 import {
@@ -38,6 +45,7 @@ import {
   ScheduleStageType,
   ScheduleTeam,
   STAGE_FORMATS,
+  defaultRoundName,
   ordinal,
 } from '../schedule.model';
 
@@ -66,10 +74,12 @@ export interface AddStageData {
 export interface AddStageResult {
   stage: ScheduleStage;
   matches: FlexBracketMatch[];
+  deadlines: ReadonlyMap<number, string>;
 }
 
-interface PreviewWeek {
+interface PreviewRound {
   label: string;
+  due: string;
   matches: { label: string; tag: string | null; a: string; b: string }[];
 }
 
@@ -139,8 +149,8 @@ export class AddStageDialogComponent {
     if (full < 1) return 'Add entrants to see how long a full rotation takes.';
     if (weeks === full) return 'Everyone plays everyone once.';
     if (weeks < full)
-      return `Not everyone meets. A full rotation is ${plural(full, 'week')}.`;
-    return `Opponents repeat after ${plural(full, 'week')}, sides swapped.`;
+      return `Not everyone meets. A full rotation is ${plural(full, 'round')}.`;
+    return `Opponents repeat after ${plural(full, 'round')}, sides swapped.`;
   });
 
   protected readonly templates = computed(() =>
@@ -162,40 +172,102 @@ export class AddStageDialogComponent {
           ? `${round.name} · ${formatDeadline(round.matchDeadline)}`
           : round.name,
       })),
-      { index: rounds.length, label: `Week ${rounds.length + 1} (new)` },
+      { index: rounds.length, label: `${this.roundName(rounds.length)} (new)` },
     ];
   });
 
   protected readonly runsHint = computed(() => {
     const weeks = this.weeks();
-    if (!weeks) return 'Takes one week until you add matches.';
+    if (!weeks) return 'Takes one round until you add matches.';
     const end = this.start() + weeks - 1;
     const added = Math.max(0, end - (this.data.draft.rounds.length - 1));
     return (
-      `Runs ${weeks} ${weeks === 1 ? 'week' : 'weeks'}, through Week ${end + 1}.` +
-      (added ? ` Adds ${added} new ${added === 1 ? 'week' : 'weeks'} to the season.` : '')
+      `Runs ${plural(weeks, 'round')}, through ${this.roundName(end)}.` +
+      (added ? ` Adds ${plural(added, 'new round')} to the season.` : '')
     );
   });
+
+  protected readonly days = signal(DEFAULT_ROUND_DAYS);
+  protected readonly maxDays = MAX_ROUND_DAYS;
+  private readonly firstChoice = signal<string | null>(null);
+
+  private readonly startDeadline = computed(
+    () => this.data.draft.rounds[this.start()]?.matchDeadline ?? null,
+  );
+
+  protected readonly needsFirst = computed(() => !this.startDeadline());
+
+  protected readonly needsDeadlines = computed(() => {
+    const rounds = this.data.draft.rounds;
+    const count = Math.max(1, this.weeks());
+    return Array.from(
+      { length: count },
+      (_, offset) => rounds[this.start() + offset],
+    ).some((round) => !round?.matchDeadline);
+  });
+
+  protected readonly firstDeadline = computed(
+    () =>
+      this.firstChoice() ??
+      toLocalInput(
+        suggestedDeadline(this.data.draft.rounds, this.start(), this.days()),
+      ),
+  );
+
+  protected readonly deadlines = computed(() =>
+    paceDeadlines(
+      this.data.draft.rounds,
+      this.start(),
+      Math.max(1, this.weeks()),
+      fromLocalInput(this.firstDeadline()),
+      this.days(),
+    ),
+  );
+
+  protected readonly daysHint = computed(() => {
+    const deadline = this.startDeadline();
+    return deadline
+      ? `Counts from ${this.roundName(this.start())}, due ${formatDeadline(deadline)}.`
+      : undefined;
+  });
+
+  private roundName(index: number): string {
+    const { rounds } = this.data.draft;
+    return rounds[index]?.name ?? defaultRoundName(rounds, index + 1);
+  }
+
+  protected setFirstDeadline(value: string): void {
+    this.firstChoice.set(value);
+  }
+
+  protected setDays(value: string): void {
+    const days = Math.floor(Number(value));
+    if (days >= 1) this.days.set(Math.min(days, MAX_ROUND_DAYS));
+  }
 
   protected readonly summary = computed(() => {
     const count = this.templates().length;
     const weeks = Math.max(1, this.weeks());
-    return `${count} ${count === 1 ? 'match' : 'matches'} over ${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
+    return `${count} ${count === 1 ? 'match' : 'matches'} over ${plural(weeks, 'round')}`;
   });
 
-  protected readonly preview = computed<PreviewWeek[]>(() => {
+  protected readonly preview = computed<PreviewRound[]>(() => {
     const templates = this.templates();
     const sorted = templates.slice().sort((a, b) => a.depth! - b.depth!);
     const labels = new Map<string, string>();
     let n = 1;
     for (const t of sorted) labels.set(t.key, t.label ?? `M${n++}`);
     const groups = this.previewTags(templates);
+    const deadlines = this.deadlines();
 
-    const weeks: PreviewWeek[] = [];
+    const rounds: PreviewRound[] = [];
     for (let depth = 1; depth <= this.weeks(); depth++) {
       const index = this.start() + depth - 1;
-      weeks.push({
-        label: this.data.draft.rounds[index]?.name ?? `Week ${index + 1}`,
+      rounds.push({
+        label: this.roundName(index),
+        due: formatDeadline(
+          deadlines.get(index) ?? this.data.draft.rounds[index]?.matchDeadline,
+        ),
         matches: sorted
           .filter((t) => t.depth === depth)
           .map((t) => ({
@@ -206,7 +278,7 @@ export class AddStageDialogComponent {
           })),
       });
     }
-    return weeks;
+    return rounds;
   });
 
   private previewTags(templates: StageTemplate[]): Map<string, string> {
@@ -278,6 +350,7 @@ export class AddStageDialogComponent {
     this.ref.close({
       stage,
       matches: placeStage(this.templates(), stage.key, this.start()),
+      deadlines: this.deadlines(),
     });
   }
 
