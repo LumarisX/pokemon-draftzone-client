@@ -1,0 +1,52 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.demo-bar {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(md);
+  padding: pdz.space(xs) pdz.space(md);
+  border-bottom: 1px solid pdz.color(border-subtle);
+  background-color: pdz.color(raised);
+}
+
+.demo-bar__name {
+  display: none;
+  margin: 0;
+  white-space: nowrap;
+
+  @include pdz.text(label-strong);
+
+  @include pdz.respond-above(medium) {
+    display: block;
+  }
+}
+
+.demo-bar__views,
+.demo-bar__stages {
+  display: none;
+
+  @include pdz.respond-above(medium) {
+    display: block;
+  }
+}
+
+.demo-bar__select {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  @include pdz.respond-above(medium) {
+    display: none;
+  }
+}
+
+.demo-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  margin-inline-start: auto;
+}

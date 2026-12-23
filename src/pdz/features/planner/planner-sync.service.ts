@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { ActivatedRouteSnapshot, ResolveFn } from '@angular/router';
+import { isDemoLeague } from '@pdz/core/demo/demo-league';
 import { toApiError } from '@pdz/core/services/api-error';
 import { ApiService } from '@pdz/core/services/api.service';
 import { AuthService } from '@pdz/core/services/auth0.service';
@@ -95,6 +96,11 @@ export function plannerKeyFor(route: ActivatedRouteSnapshot): string {
   return `${FREE_PLANNER_KEY}:${params['leagueSlug']}/${params['tournamentSlug']}`;
 }
 
+export function isDemoPlannerKey(key: string): boolean {
+  const [area, place = ''] = key.split(':');
+  return area === FREE_PLANNER_KEY && isDemoLeague(place.split('/')[0]);
+}
+
 export const plannerSyncResolver: ResolveFn<boolean> = (route) =>
   inject(PlannerSyncService).reconcile(plannerKeyFor(route));
 
@@ -115,6 +121,11 @@ export class PlannerSyncService {
   private readonly queued = new Map<string, string>();
 
   reconcile(key: string): Observable<boolean> {
+    if (isDemoPlannerKey(key)) {
+      this.sub = null;
+      this.signedIn.set(false);
+      return of(true);
+    }
     return combineLatest([this.auth.isAuthenticated$, this.auth.user$]).pipe(
       take(1),
       switchMap(([authenticated, user]) => {

@@ -15,6 +15,7 @@ import {
   throwError,
 } from 'rxjs';
 import { ErrorService } from '@pdz/layout/error/error.service';
+import { DEMO_ERROR_CODE } from '@pdz/core/demo/demo-league';
 import { ApiError, toApiError } from './api-error';
 import { environment } from '@pdz/environments/environment';
 
@@ -176,6 +177,7 @@ export class ApiService {
       const apiError = new ApiError(error);
       const shouldSuppress =
         options.suppressErrorReporting ||
+        apiError.code === DEMO_ERROR_CODE ||
         options.suppressStatuses?.includes(apiError.status);
 
       if (!shouldSuppress) {

@@ -159,7 +159,7 @@
             </div>
           }
 
-          <div class="face__center">
+          <div class="face__center" data-tour="match-time">
             @switch (phase()) {
               @case ("unscheduled") {
                 <span class="face__vs">VS</span>
@@ -328,7 +328,7 @@
               >Hover or tap an arrow with a dot to see how.</span
             >
           }
-          <pdz-card padding="none">
+          <pdz-card padding="none" data-tour="match-games">
             <pdz-matchup-games [matchup]="m" [games]="games()" />
           </pdz-card>
         </pdz-section>

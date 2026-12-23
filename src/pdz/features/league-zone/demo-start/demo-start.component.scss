@@ -1,0 +1,30 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.choices {
+  display: grid;
+  gap: pdz.layout(stack);
+
+  @include pdz.respond-above(medium) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(2xs);
+}
+
+.choice__title {
+  @include pdz.text(card-title);
+}
+
+.choice__text {
+  color: pdz.color(on-surface-muted);
+
+  @include pdz.text(body-sm);
+}

@@ -12,7 +12,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
-import { AuthService } from '@pdz/core/services/auth0.service';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import {
@@ -20,6 +19,7 @@ import {
   ScheduleRoundView,
 } from '@pdz/features/league-zone/league-widgets/league-schedule-widget/league-schedule-widget.component';
 import { podiumPlaces } from '@pdz/features/league-zone/hall-of-fame/final-placements';
+import { injectLeagueSignedIn } from '@pdz/features/league-zone/league-viewer';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
 import {
@@ -98,7 +98,7 @@ const STANDINGS_PREVIEW_ROWS = 8;
 })
 export class TournamentLandingComponent implements OnInit {
   private readonly leagueService = inject(LeagueZoneService);
-  private readonly auth = inject(AuthService);
+  private readonly signedIn$ = injectLeagueSignedIn();
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialogs = inject(DialogService);
   private readonly toast = inject(ToastService);
@@ -401,7 +401,7 @@ export class TournamentLandingComponent implements OnInit {
 
     this.loadStandings();
 
-    this.auth.isAuthenticated$
+    this.signedIn$
       .pipe(
         switchMap((isAuthenticated) =>
           isAuthenticated

@@ -136,6 +136,7 @@
 
     @for (entry of pending(); track entry.applicationId) {
       <pdz-signup-row
+        data-tour="applicant"
         [entry]="entry"
         [selected]="isSelected(entry.applicationId)"
       >

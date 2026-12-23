@@ -1,0 +1,7 @@
+@use "pdz-theming" as pdz;
+
+.finish {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(sm);
+}

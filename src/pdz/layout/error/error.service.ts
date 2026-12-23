@@ -1,9 +1,11 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
+import { DEMO_ERROR_CODE } from '@pdz/core/demo/demo-league';
 import { ApiError, toApiError } from '@pdz/core/services/api-error';
 import { RumService } from '@pdz/core/services/rum.service';
 import { SiteStatusService } from '@pdz/core/services/site-status.service';
 import { environment } from '@pdz/environments/environment';
+import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { Observable } from 'rxjs';
 
 const OUTAGE_STATUSES = new Set([0, 502, 503, 504]);
@@ -58,6 +60,7 @@ export class ErrorService {
   private rumService = inject(RumService);
   private siteStatus = inject(SiteStatusService);
   private http = inject(HttpClient);
+  private toast = inject(ToastService);
   private readonly MAX_ERRORS = 5;
   private readonly errorList = signal<ClientError[]>([]);
   private errorIdCounter = 0;
@@ -97,6 +100,10 @@ export class ErrorService {
 
   reportError(error: unknown): void {
     const clientError = this.toClientError(error);
+    if (clientError.error?.code === DEMO_ERROR_CODE) {
+      this.toast.info(clientError.message);
+      return;
+    }
     if (this.siteStatus.active() && OUTAGE_STATUSES.has(clientError.status ?? -1))
       return;
     const current = this.errorList();

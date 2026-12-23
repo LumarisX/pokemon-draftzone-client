@@ -9,8 +9,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
-import { AuthService } from '@pdz/core/services/auth0.service';
 import { LeagueManageService } from '@pdz/features/league-zone/league-manage/league-manage.service';
+import { injectLeagueSignedIn } from '@pdz/features/league-zone/league-viewer';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
 import {
@@ -38,7 +38,6 @@ import { myTeamRoute, tournamentLinkGroups } from '../tournament-links';
 })
 export class TournamentNavComponent {
   private readonly leagueService = inject(LeagueZoneService);
-  private readonly authService = inject(AuthService);
   private readonly manageService = inject(LeagueManageService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -101,7 +100,7 @@ export class TournamentNavComponent {
       )
       .subscribe((league) => this.leagueName.set(league?.name ?? null));
 
-    this.authService.isAuthenticated$
+    injectLeagueSignedIn()
       .pipe(
         switchMap((isAuthenticated) => {
           if (!isAuthenticated) {

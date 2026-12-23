@@ -5,6 +5,7 @@ import {
   POOLS_PATH,
   TOURNAMENTS_PATH,
 } from '@pdz/core/route-paths';
+import { isDemoLeague } from '@pdz/core/demo/demo-league';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { catchError, map, of, switchMap, take } from 'rxjs';
@@ -27,7 +28,10 @@ export const tournamentDraftRedirect: CanActivateFn = (route) => {
     POOLS_PATH,
   ];
 
-  return inject(AuthService).isAuthenticated$.pipe(
+  const signedIn$ = isDemoLeague(leagueSlug)
+    ? of(true)
+    : inject(AuthService).isAuthenticated$;
+  return signedIn$.pipe(
     take(1),
     switchMap((isAuthenticated) =>
       isAuthenticated

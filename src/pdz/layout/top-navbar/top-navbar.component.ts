@@ -17,6 +17,7 @@ import {
   TIER_LIST_PATH,
   TOOLS_PATH,
 } from '@pdz/core/route-paths';
+import { DEMO_PATH } from '@pdz/core/demo/demo-league';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { NavContextService } from '@pdz/core/services/nav-context.service';
 import { RoleService } from '@pdz/core/services/role.service';
@@ -85,7 +86,12 @@ export class TopNavbarComponent {
       route: this.signedIn()
         ? `/${LEAGUE_ZONE_PATH}`
         : `/${LEAGUE_ZONE_PATH}/${FIND_PATH}`,
-      also: [`/${LEAGUE_ZONE_PATH}`, `/${DASHBOARD_PATH}`, `/${PROFILE_PATH}`],
+      also: [
+        `/${LEAGUE_ZONE_PATH}`,
+        `/${DASHBOARD_PATH}`,
+        `/${PROFILE_PATH}`,
+        `/${DEMO_PATH}`,
+      ],
     },
     {
       title: 'Tier Lists',

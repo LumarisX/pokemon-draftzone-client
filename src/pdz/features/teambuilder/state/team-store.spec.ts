@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { AuthService } from '@pdz/core/services/auth0.service';
 import { createSet, getStatSystem, PokemonSet } from '@pdz/sets';
-import { of, throwError } from 'rxjs';
+import { defer, of, throwError } from 'rxjs';
 import type { SpeciesBuildData, Team } from '../data/teambuilder.models';
 import { TeambuilderService } from '../data/teambuilder.service';
 import { TeamStore } from './team-store';
@@ -38,9 +40,13 @@ function team(sets: PokemonSet[], slug = 'abc123'): Team {
 describe('TeamStore', () => {
   let service: jest.Mocked<TeambuilderService>;
   let store: TeamStore;
+  let router: { url: string };
+  let signedIn: boolean;
 
   beforeEach(() => {
     localStorage.clear();
+    router = { url: '/leagues/pdbl' };
+    signedIn = true;
     service = {
       getSpecies: jest.fn(),
       getLearnset: jest.fn(),
@@ -55,9 +61,39 @@ describe('TeamStore', () => {
     } as unknown as jest.Mocked<TeambuilderService>;
 
     TestBed.configureTestingModule({
-      providers: [TeamStore, { provide: TeambuilderService, useValue: service }],
+      providers: [
+        TeamStore,
+        { provide: TeambuilderService, useValue: service },
+        { provide: Router, useValue: router },
+        {
+          provide: AuthService,
+          useValue: { isAuthenticated$: defer(() => of(signedIn)) },
+        },
+      ],
     });
     store = TestBed.inject(TeamStore);
+  });
+
+  describe('without saving', () => {
+    async function buildsUnsaved() {
+      await store.load({ type: 'matchup', id: 'm1' }, 'Gen9 NatDex', 100);
+      store.addSet('garchomp');
+      await store.flush();
+      expect(store.sets()).toHaveLength(1);
+      expect(store.status()).toBe('idle');
+      expect(service.listTeams).not.toHaveBeenCalled();
+      expect(service.createTeam).not.toHaveBeenCalled();
+    }
+
+    it('works signed out', async () => {
+      signedIn = false;
+      await buildsUnsaved();
+    });
+
+    it('works in the demo', async () => {
+      router.url = '/demo/leagues/mid-season/matchups/week-5-4/breakdown';
+      await buildsUnsaved();
+    });
   });
 
   describe('load', () => {

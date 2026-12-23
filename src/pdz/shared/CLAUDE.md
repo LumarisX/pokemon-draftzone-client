@@ -7,7 +7,7 @@ When you add or change a primitive, update the gallery at `/debug/components`
 Inventory: buttons, data (badge, card, chip, meter, record, result-box, diff, grade, podium, season-mvp,
 team-roster, skeleton, sort, stat-table, stat-strip, pokemon-type, pokemon, team, matchup),
 dialogs, dropdowns (select, pokemon-search, format, ruleset), feedback (empty-state,
-save-bar, toast), images (icon, sprite, team-logo, roster-sprites, roster-pattern, loading),
+save-bar, toast, tour), images (icon, sprite, team-logo, roster-sprites, roster-pattern, loading),
 inputs (field, choice, choice-cards, segmented, slide-toggle, slider, duration), layout (page,
 page-header, page-sections, section, tab-nav, widget, disclosure, masonry), help, menu, pipes,
 time, tooltip, widgets.
@@ -25,6 +25,10 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
 
 ## Primitive notes
 
+- **`pdz-tour`** `steps` (`target`, optional `fallback` target, `title`, `text`), `index`, `(stepChange)`, `(ended)`, slot
+  `[pdz-tour-finish]` on the last step. The parent owns the index. Mark targets with
+  `data-tour="name"`, never match text or classes. It never locks the page, docks on phones,
+  and shows centered when a target is missing.
 - **`pdz-section`** `heading`, slots `[pdz-section-title]` (a control as the title, such as
   the draft board's team dropdown, used when `heading` is unset), `[pdz-section-subtitle]`
   and `[pdz-section-trailing]`: a page section's title sits on the page above its card, never

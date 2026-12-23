@@ -3,10 +3,13 @@
     <pdz-overview [teams]="matchupData().summary" />
     <pdz-summary [summaries]="matchupData().summary" style="list-style: none" />
     <pdz-speedchart
+      data-tour="speed-chart"
       [speedchart]="matchupData().speedchart"
       [level]="matchupData().details.level"
     />
-    <pdz-typechart [typecharts]="matchupData().typechart" />
+    <pdz-typechart
+      data-tour="type-chart"
+      [typecharts]="matchupData().typechart" />
     <pdz-movechart [teams]="matchupData().movechart" />
     <pdz-coveragechart
       [coverage]="matchupData().coveragechart"

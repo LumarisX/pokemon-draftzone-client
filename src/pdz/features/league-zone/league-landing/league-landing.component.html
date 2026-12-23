@@ -48,6 +48,10 @@
       }
     </pdz-page-header>
 
+    @if (demoView(); as view) {
+      <pdz-demo-start [view]="view.key" />
+    }
+
     @if (current().length === 0 && past().length === 0) {
       <pdz-empty-state
         bordered

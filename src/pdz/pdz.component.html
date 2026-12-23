@@ -1,6 +1,12 @@
 <div>
   <pdz-top-navbar></pdz-top-navbar>
   <pdz-site-notice />
+  @if (inDemo()) {
+    @defer (on immediate) {
+      <pdz-demo-bar />
+      <pdz-demo-tour />
+    }
+  }
   <main>
     <router-outlet pdzRouteEnter></router-outlet>
   </main>

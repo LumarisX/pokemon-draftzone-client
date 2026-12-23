@@ -2125,6 +2125,32 @@
 </section>
 
 <section class="section">
+  <h2 class="section__title">Tour</h2>
+  <p class="section__note">
+    Steps through things on a page. Mark each one with
+    <code>data-tour</code>. A step whose target is missing shows centered.
+  </p>
+  <div class="row">
+    <button pdz-button data-tour="gallery-start" (click)="tourStep.set(0)">
+      Start Tour
+    </button>
+    <pdz-chip data-tour="gallery-chip">Second Stop</pdz-chip>
+  </div>
+  @if (tourStep() !== null) {
+    <pdz-tour
+      [steps]="tourSteps"
+      [index]="tourStep()!"
+      (stepChange)="tourStep.set($event)"
+      (ended)="tourStep.set(null)"
+    >
+      <a pdz-tour-finish pdz-button size="sm" routerLink="../sprites"
+        >Open Sprite Browser</a
+      >
+    </pdz-tour>
+  }
+</section>
+
+<section class="section">
   <h2 class="section__title">Disclosure</h2>
   <pdz-disclosure heading="Round 1" tone="panel">
     <div>Panel body — collapses to content height.</div>

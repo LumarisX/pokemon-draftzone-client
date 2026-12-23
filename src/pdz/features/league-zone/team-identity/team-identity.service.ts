@@ -1,13 +1,17 @@
 import { Injectable, inject } from '@angular/core';
+import { isDemoLeague } from '@pdz/core/demo/demo-league';
 import { ApiService } from '@pdz/core/services/api.service';
-import { Observable } from 'rxjs';
+import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
+import { Observable, of } from 'rxjs';
 import { IdentityPack, SavedIdentity } from './team-identity.model';
 
 @Injectable({ providedIn: 'root' })
 export class TeamIdentityService {
   private readonly api = inject(ApiService);
+  private readonly league = inject(LeagueZoneService);
 
   packs(): Observable<IdentityPack[]> {
+    if (this.inDemo()) return of([]);
     return this.api.get<IdentityPack[]>('team-identities');
   }
 
@@ -22,8 +26,13 @@ export class TeamIdentityService {
   }
 
   mine(): Observable<SavedIdentity[]> {
+    if (this.inDemo()) return of([]);
     return this.api.get<SavedIdentity[]>(['team-identities', 'mine'], {
       errorHandlingOptions: { suppressStatuses: [401] },
     });
+  }
+
+  private inDemo(): boolean {
+    return isDemoLeague(this.league.leagueSlug());
   }
 }

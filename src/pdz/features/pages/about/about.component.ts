@@ -1,140 +1,211 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Location } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { demoPageLink } from '@pdz/core/demo/demo-league';
+import { tourStepLink } from '@pdz/core/demo/demo-tours';
 import {
   AI_POLICY_PATH,
+  FIND_PATH,
+  LEAGUE_ZONE_PATH,
   PLANNER_PATH,
   PRIVACY_PATH,
   TERMS_PATH,
+  TOOLS_PATH,
 } from '@pdz/core/route-paths';
+import { draftLinks } from '@pdz/features/drafts/draft-area';
+import { LeagueCardComponent } from '@pdz/features/league-zone/league-card/league-card.component';
+import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
+import { TournamentRowComponent } from '@pdz/features/leagues-home/tournament-row/tournament-row.component';
+import { injectCanCreateLeague } from '@pdz/features/league-zone/hosting-access';
+import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
+import {
+  MatchupComponent,
+  MatchupTeam,
+} from '@pdz/shared/data/matchup/matchup.component';
+import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
+import { IconComponent } from '@pdz/shared/images/icon/icon.component';
+import { RosterSpritesComponent } from '@pdz/shared/images/roster-sprites/roster-sprites.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import {
+  ROSTERS,
+  SAMPLE_JOINED,
+  SAMPLE_LEAGUES,
+  SAMPLE_PICKS,
+  TEAM_NAMES,
+  teamLogo,
+} from './about.fixtures';
+import { AboutCostComponent } from './about-cost.component';
+import { AboutPerk, AboutPerksComponent } from './about-perks.component';
+import { AboutPrepComponent } from './about-prep.component';
+import { AboutSampleDirective } from './about-sample.directive';
+import { AboutSeasonComponent } from './about-season.component';
+import { AboutTrackComponent } from './about-track.component';
 
-interface Feature {
-  id: string;
-  heading: string;
-  intro: string;
-  items: { term: string; text: string }[];
-  image: string;
-  alt: string;
-  tall?: boolean;
-  plannerLink?: boolean;
-}
+const JOINED_SLUG = SAMPLE_LEAGUES[0].leagueSlug;
 
 @Component({
   selector: 'pdz-about',
-  imports: [CardComponent, PageComponent, PageHeaderComponent, RouterLink],
+  imports: [
+    AboutCostComponent,
+    AboutPerksComponent,
+    AboutPrepComponent,
+    AboutSampleDirective,
+    AboutSeasonComponent,
+    AboutTrackComponent,
+    ButtonComponent,
+    CardComponent,
+    IconComponent,
+    LeagueCardComponent,
+    MatchupComponent,
+    PageComponent,
+    PageHeaderComponent,
+    PokemonComponent,
+    RosterSpritesComponent,
+    RouterLink,
+    TournamentRowComponent,
+  ],
   templateUrl: './about.component.html',
   styleUrl: './about.component.scss',
+  host: { '(click)': 'keepPlace($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AboutComponent {
-  readonly plannerLink = ['/', PLANNER_PATH];
-  readonly privacyLink = ['/', PRIVACY_PATH];
-  readonly termsLink = ['/', TERMS_PATH];
-  readonly aiPolicyLink = ['/', AI_POLICY_PATH];
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
 
-  readonly features: Feature[] = [
+  protected readonly canHost = injectCanCreateLeague();
+
+  protected readonly demoLink = demoPageLink('coach', null, '');
+  protected readonly tours = {
+    new: tourStepLink({ tour: 'new', index: 0 }),
+    league: tourStepLink({ tour: 'league', index: 0 }),
+    organizer: tourStepLink({ tour: 'organizer', index: 0 }),
+  };
+
+  protected readonly discordUrl = 'https://discord.gg/sQUEBW4UVx';
+  protected readonly supportUrl =
+    'https://shop.pokemondraftzone.com/pages/join-support';
+  protected readonly findLink = ['/', LEAGUE_ZONE_PATH, FIND_PATH];
+  protected readonly trackLink = draftLinks('').create;
+  protected readonly newLeagueLink = ['/', LEAGUE_ZONE_PATH, 'new'];
+  protected readonly toolsLink = ['/', TOOLS_PATH];
+  protected readonly quickMatchupLink = ['/', TOOLS_PATH, 'quick-matchup'];
+  protected readonly plannerLink = ['/', PLANNER_PATH];
+  protected readonly legalLinks = [
+    { label: 'Privacy Policy', link: ['/', PRIVACY_PATH] },
+    { label: 'Terms of Service', link: ['/', TERMS_PATH] },
+    { label: 'AI Use Policy', link: ['/', AI_POLICY_PATH] },
+  ];
+
+  protected readonly jumps = [
+    { id: 'how-draft-works', label: 'New to Draft' },
+    { id: 'find-a-league', label: 'Find a League' },
+    { id: 'track-any-league', label: 'Track Any League' },
+    { id: 'play-in-a-league', label: 'Play in a League' },
+    { id: 'run-a-league', label: 'Run a League' },
+    { id: 'what-it-costs', label: 'What It Costs' },
+  ];
+
+  private readonly signedUp = signal<readonly string[]>([]);
+
+  protected readonly leagues = computed(() =>
+    SAMPLE_LEAGUES.map((league) => ({
+      ...league,
+      tournaments: league.tournaments.map((tournament) => ({
+        ...tournament,
+        applied: this.signedUp().includes(league.leagueSlug),
+      })),
+    })),
+  );
+
+  protected readonly joined = SAMPLE_JOINED;
+
+  protected readonly joinedLabel = computed(() =>
+    this.signedUp().includes(JOINED_SLUG)
+      ? `You're in ${SAMPLE_JOINED.leagueName}, and it's your pick`
+      : "Once you're in, it looks like this",
+  );
+
+  protected readonly joinPerks: readonly AboutPerk[] = [
     {
-      id: 'drafts',
-      heading: 'Drafts',
-      intro:
-        "Keep every draft in one place. Whether you're mid-season or looking back at an archived league, DraftZone keeps your teams and progress organized.",
-      items: [
-        {
-          term: 'Current and archived drafts',
-          text: 'Open a live draft or revisit an old one. Everything you need for an upcoming match or a look back at past results is in one place.',
-        },
-        {
-          term: 'Team statistics',
-          text: 'See which Pokémon carry your team and which ones need a rethink, with kills, deaths and usage tracked across the season.',
-        },
-        {
-          term: 'Every generation and format',
-          text: 'From older generations to the latest VGC rules, including National Dex, in Singles or Doubles.',
-        },
-      ],
-      image: '/assets/screenshots/about/draftoverview.webp',
-      alt: 'The draft overview page listing current drafts',
+      title: 'Draft Live From Anywhere',
+      text: "Picks show up the moment they're made. Queue yours ahead and it drafts for you.",
     },
     {
-      id: 'opponents',
-      heading: 'Track Opponents',
-      intro:
-        "Follow your opponents' teams week by week, from their draft picks to your recorded results.",
-      items: [
-        {
-          term: 'Match overview',
-          text: 'See upcoming matches and past results at a glance, with scores, teams and outcomes.',
-        },
-        {
-          term: 'Scores and results',
-          text: 'Record scores, kills, deaths and pastes to track how you perform across the league.',
-        },
-        {
-          term: 'Scheduled match times',
-          text: 'Set match times, convert them across time zones and get reminders so nothing slips.',
-        },
-      ],
-      image: '/assets/screenshots/about/oppoverview.webp',
-      alt: 'The opponent overview page with a list of matchups',
+      title: 'A Page for Every Match',
+      text: 'Prep for it, chat with your opponent and send in the score, all in one spot.',
     },
     {
-      id: 'prepare',
-      heading: 'Prepare for Matches',
-      intro:
-        'The matchup page gathers the tools you need to plan for your next opponent.',
-      items: [
-        {
-          term: 'Overview',
-          text: "Compare your team's makeup with your opponent's and spot where each side is strong or thin.",
-        },
-        {
-          term: 'Summary',
-          text: 'Dig into base stats, typing and abilities for every Pokémon on both teams.',
-        },
-        {
-          term: 'Speed chart',
-          text: 'See how natures, Choice Scarf, Tailwind and other effects change who moves first.',
-        },
-        {
-          term: 'Defensive type chart',
-          text: "Find each team's weak spots, and toggle Pokémon on and off to see how coverage shifts.",
-        },
-        {
-          term: 'Learned moves',
-          text: 'Spot setup, hazard control and status moves so you can plan around them.',
-        },
-        {
-          term: 'Move coverage',
-          text: "See which moves each Pokémon brings, and which targets your chosen moves can't hit well.",
-        },
-        {
-          term: 'Share your matchup',
-          text: "Send a link to teammates or friends so they can review the matchup, even without a DraftZone account.",
-        },
-      ],
-      image: '/assets/screenshots/about/matchup_2.webp',
-      alt: 'The matchup page showing both teams side by side',
-      tall: true,
-    },
-    {
-      id: 'plan',
-      heading: 'Plan Your Draft',
-      intro: 'Organize your picks and strategy before the draft begins.',
-      items: [
-        {
-          term: 'Draft planning',
-          text: "Build a draft board, rank Pokémon and know what you'll take in each round.",
-        },
-        {
-          term: 'Team building',
-          text: 'Try different combinations, simulate draft scenarios and line up backup plans.',
-        },
-      ],
-      image: '/assets/screenshots/about/planner2.webp',
-      alt: 'The draft planner with a team in progress',
-      plannerLink: true,
+      title: 'Wins That Stick Around',
+      text: 'Achievements, career stats and a Hall of Fame outlast the season.',
     },
   ];
+
+  protected readonly names = TEAM_NAMES;
+  protected readonly rosters = ROSTERS;
+  protected readonly picks = SAMPLE_PICKS;
+  protected readonly side1: MatchupTeam = {
+    name: TEAM_NAMES.team1,
+    logo: getTeamLogoSrc(teamLogo(TEAM_NAMES.team1)),
+    score: 2,
+    result: 'win',
+  };
+  protected readonly side2: MatchupTeam = {
+    name: TEAM_NAMES.team2,
+    logo: getTeamLogoSrc(teamLogo(TEAM_NAMES.team2)),
+    score: 0,
+    result: 'loss',
+  };
+
+  constructor() {
+    const fragment = inject(ActivatedRoute).snapshot.fragment;
+    afterNextRender(() => {
+      if (fragment) document.getElementById(fragment)?.scrollIntoView();
+    });
+  }
+
+  protected tryLeague(slug: string, href: string | null): void {
+    if (href?.endsWith('/sign-up')) {
+      this.signedUp.update((slugs) => [...slugs, slug]);
+      if (slug !== JOINED_SLUG) return;
+    }
+    this.jump('joined-league');
+    document.getElementById('joined-league')?.focus({ preventScroll: true });
+  }
+
+  protected keepPlace(event: Event): void {
+    const link = (event.target as Element).closest('a:not([target])');
+    const section = link?.closest('section[id]');
+    if (section) this.returnTo(section.id);
+  }
+
+  private returnTo(id: string): void {
+    const [path] = this.location.path().split('#');
+    this.location.replaceState(`${path}#${id}`, '', this.location.getState());
+  }
+
+  protected openPrep(): void {
+    this.returnTo('track-any-league');
+    this.router.navigate(
+      demoPageLink('coach', 'mid-season', 'matchups/week-5-4/breakdown'),
+    );
+  }
+
+  protected jump(id: string): void {
+    const reduce = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  }
 }

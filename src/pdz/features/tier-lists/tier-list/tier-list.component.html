@@ -431,6 +431,7 @@
         @let visiblePokemon = getVisiblePokemon(tier);
         <div
           class="tier"
+          [attr.data-tour]="tier.cost && !isBanTier(tier) ? 'tier' : null"
           [class.tier--banned]="isBanTier(tier)"
           [class.tier--expanded]="isTierExpanded(tier)"
           [class.tier--over]="isOverBudget(tier)"
@@ -483,6 +484,7 @@
                 <button
                   type="button"
                   class="pokemon-tile"
+                  [attr.data-tour]="isPokemonDrafted(pokemon) ? 'taken-pokemon' : null"
                   [class.is-drafted]="isPokemonDrafted(pokemon)"
                   [class.is-on-plan]="isOnPlan(pokemon)"
                   [pdzTooltip]="pokemon.name"
@@ -501,7 +503,11 @@
               }
             } @else {
               @for (pokemon of visiblePokemon; track pokemon.id) {
-                <div class="pokemon-row" [class.is-on-plan]="isOnPlan(pokemon)">
+                <div
+                  class="pokemon-row"
+                  [attr.data-tour]="isPokemonDrafted(pokemon) ? 'taken-pokemon' : null"
+                  [class.is-on-plan]="isOnPlan(pokemon)"
+                >
                   <button
                     type="button"
                     class="pokemon-entry"

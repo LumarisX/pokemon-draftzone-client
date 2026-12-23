@@ -80,7 +80,7 @@
       @if (team) {
         @let view = roster();
         @let editable = queueEditable();
-        <pdz-section class="roster">
+        <pdz-section class="roster" data-tour="draft-roster">
           <pdz-menu
             pdz-section-title
             class="roster__menu"
@@ -192,6 +192,7 @@
                         <div
                           class="plan"
                           role="list"
+                          [attr.data-tour]="row.choices.length ? 'pick-queue' : null"
                           cdkDropList
                           cdkDropListLockAxis="y"
                           [cdkDropListData]="row.slot"
@@ -363,7 +364,11 @@
 
       <div class="board__main">
         @if (board.sequentialTurns) {
-          <pdz-section class="order" heading="Draft Order">
+          <pdz-section
+            class="order"
+            heading="Draft Order"
+            data-tour="pick-order"
+          >
             @if (board.orderHidden) {
               <span pdz-section-trailing class="order__meta">
                 @if (board.orderRevealAt; as at) {

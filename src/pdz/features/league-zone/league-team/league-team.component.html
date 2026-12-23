@@ -159,7 +159,10 @@
         </pdz-section>
       }
 
-      <pdz-team-roster class="team-body__roster" [lines]="rosterLines()">
+      <pdz-team-roster
+        class="team-body__roster"
+        data-tour="team-roster"
+        [lines]="rosterLines()">
         @if (poolLink(); as link) {
           <a
             pdz-team-roster-actions

@@ -50,7 +50,12 @@
   </div>
 
   @for (row of rows(); track row.team.id) {
-    <div class="standings__row" role="row" [class.standings__row--you]="row.you">
+    <div
+      class="standings__row"
+      role="row"
+      [attr.data-tour]="row.you ? 'your-standing' : null"
+      [class.standings__row--you]="row.you"
+    >
       <span class="cell--rank" role="cell">
         <span class="rank">
           <span class="rank__number">{{ row.rank }}</span>

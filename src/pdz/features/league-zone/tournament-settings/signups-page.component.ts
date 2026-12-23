@@ -99,7 +99,7 @@ export class SignupsPageComponent implements GuardsUnsavedChanges {
   }
 
   protected save(): void {
-    this.store.saveApplicants().subscribe();
+    this.store.saveApplicants().subscribe({ error: () => undefined });
   }
 
   protected revert(): void {

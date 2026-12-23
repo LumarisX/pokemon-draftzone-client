@@ -15,6 +15,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { ApiError } from '@pdz/core/services/api-error';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
+import { isDemoLeague } from '@pdz/core/demo/demo-league';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { RoleService } from '@pdz/core/services/role.service';
 import {
@@ -60,6 +61,7 @@ import {
   Subject,
   tap,
 } from 'rxjs';
+import { injectLeagueSignedIn } from '@pdz/features/league-zone/league-viewer';
 import { LeagueZoneService } from '../league-zone.service';
 import { waitingMessage } from '../tournament-milestones';
 import {
@@ -147,11 +149,11 @@ export class PowerRankingsComponent {
   private readonly me = toSignal(inject(RoleService).me$, { initialValue: null });
 
   protected readonly shareProfileId = computed(() => {
-    const me = this.me();
+    const me = isDemoLeague(this.leagueZone.leagueSlug()) ? null : this.me();
     return me?.profileId && !me.privateProfile ? me.profileId : null;
   });
 
-  protected readonly signedIn = toSignal(this.auth.isAuthenticated$, {
+  protected readonly signedIn = toSignal(injectLeagueSignedIn(), {
     initialValue: false,
   });
   private readonly info = toSignal(

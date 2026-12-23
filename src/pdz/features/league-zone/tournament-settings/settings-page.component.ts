@@ -341,7 +341,7 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
   }
 
   protected save(): void {
-    this.store.saveSettings().subscribe();
+    this.store.saveSettings().subscribe({ error: () => undefined });
   }
 
   protected revert(): void {

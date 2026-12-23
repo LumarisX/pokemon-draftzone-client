@@ -5,7 +5,7 @@ import {
   inject,
   provideAppInitializer,
 } from '@angular/core';
-import { provideRouter, withRouterConfig } from '@angular/router';
+import { UrlSerializer, provideRouter, withRouterConfig } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAuth0, authHttpInterceptorFn } from '@auth0/auth0-angular';
 import { MARKED_OPTIONS, provideMarkdown } from 'ngx-markdown';
@@ -13,6 +13,8 @@ import { MARKED_OPTIONS, provideMarkdown } from 'ngx-markdown';
 import { routes } from '@pdz/pdz.routes';
 import { DISCORD_CALLBACK_PATH, SETTINGS_PATH } from '@pdz/core/route-paths';
 import { environment } from '@pdz/environments/environment';
+import { demoLeagueInterceptor } from '@pdz/core/demo/demo-league.interceptor';
+import { DemoUrlSerializer } from '@pdz/core/demo/demo-url-serializer';
 import { authRecoveryInterceptor } from '@pdz/core/interceptors/auth-recovery.interceptor';
 import { AuthRecoveryService } from '@pdz/core/services/auth-recovery.service';
 import { PdzErrorHandler } from '@pdz/core/services/pdz-error-handler';
@@ -27,8 +29,13 @@ export const pdzConfig: ApplicationConfig = {
       routes,
       withRouterConfig({ paramsInheritanceStrategy: 'always' }),
     ),
+    { provide: UrlSerializer, useClass: DemoUrlSerializer },
     provideHttpClient(
-      withInterceptors([authRecoveryInterceptor, authHttpInterceptorFn]),
+      withInterceptors([
+        demoLeagueInterceptor,
+        authRecoveryInterceptor,
+        authHttpInterceptorFn,
+      ]),
     ),
 
     provideAuth0({

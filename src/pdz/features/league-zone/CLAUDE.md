@@ -143,6 +143,19 @@ list's "Used in" links and other people's Leagues home. Its direct URL is refuse
 `TournamentSetupGuard` answers every `leagues/:l/tournaments/:t/...` route with
 `TRN-006` unless the caller is the owner or an organizer.
 
+## Demo league
+
+`/demo/leagues/<stage>` (a coach's view) and `/demo/organizer/<stage>` (the organizer's) run
+these same pages on recorded answers (`@pdz/core/demo/`, files in `assets/demo/`), never the
+server. When a page here reads a new endpoint, query or
+field, re-record with `npm run record:demo-league` in the server repo (and add new paths to
+its `record.ts`). Ask whether the viewer is signed in through `injectLeagueSignedIn()`, not
+`AuthService`, and guard a route the demo opens with `signedInOrDemo`, not `AuthGuard`.
+
+Its guided tours are data in `core/demo/demo-tours.ts`, pointing at `data-tour` marks in the
+page templates; `demo-tours.spec.ts` fails when a mark is removed, so move the mark along with
+the thing it names.
+
 ## League Directory
 
 `league-directory/` is **Find a League** (`/leagues/find`), the only way to discover a

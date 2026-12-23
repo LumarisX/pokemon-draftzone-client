@@ -39,6 +39,7 @@ import { LeagueLandingComponent } from './league-landing/league-landing.componen
 import { LeagueMatchupComponent } from './league-matchup/league-matchup.component';
 import { LeagueOrganizersComponent } from './league-organizers/league-organizers.component';
 import { leagueRoleGuard } from './league-role.guard';
+import { signedInOrDemo } from './signed-in-or-demo.guard';
 import { LeagueRulesOverviewComponent } from './league-rules-overview/league-rules-overview.component';
 import { LeagueSignUpComponent } from './league-sign-up/league-sign-up.component';
 import { LeagueStandingsComponent } from './league-standings/league-standings.component';
@@ -79,12 +80,12 @@ export const routes: Routes = [
   {
     path: ':leagueSlug/edit',
     component: LeagueEditComponent,
-    canActivate: [AuthGuard],
+    canActivate: [signedInOrDemo],
   },
   {
     path: `:leagueSlug/${LEAGUE_ORGANIZERS_PATH}`,
     component: LeagueOrganizersComponent,
-    canActivate: [AuthGuard],
+    canActivate: [signedInOrDemo],
   },
   {
     path: ':leagueSlug/admins',
@@ -168,7 +169,7 @@ export const routes: Routes = [
       {
         path: 'sign-up',
         component: LeagueSignUpComponent,
-        canActivate: [AuthGuard],
+        canActivate: [signedInOrDemo],
       },
       {
         path: 'schedule',

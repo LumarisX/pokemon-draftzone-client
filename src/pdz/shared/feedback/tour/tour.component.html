@@ -1,0 +1,51 @@
+<div #ring class="tour__ring" aria-hidden="true"></div>
+@if (step(); as step) {
+  <section
+    #card
+    class="tour__card"
+    role="dialog"
+    tabindex="-1"
+    aria-labelledby="pdz-tour-title"
+    aria-describedby="pdz-tour-text"
+    (keydown.escape)="ended.emit()"
+  >
+    <div class="tour__head">
+      <h2 class="tour__title" id="pdz-tour-title">{{ step.title }}</h2>
+      <span class="tour__count">{{ index() + 1 }} of {{ steps().length }}</span>
+    </div>
+    <p class="tour__text" id="pdz-tour-text">{{ step.text }}</p>
+    @if (last()) {
+      <div class="tour__finish">
+        <ng-content select="[pdz-tour-finish]" />
+      </div>
+    }
+    <div class="tour__actions">
+      <button
+        pdz-button
+        size="sm"
+        variant="ghost"
+        color="neutral"
+        (click)="ended.emit()"
+      >
+        End Tour
+      </button>
+      <span class="tour__steps">
+        <button
+          pdz-button
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          [disabled]="index() === 0"
+          (click)="stepChange.emit(index() - 1)"
+        >
+          Back
+        </button>
+        @if (!last()) {
+          <button pdz-button size="sm" (click)="stepChange.emit(index() + 1)">
+            Next
+          </button>
+        }
+      </span>
+    </div>
+  </section>
+}

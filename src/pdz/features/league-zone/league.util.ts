@@ -1,21 +1,21 @@
 import { DEFAULT_TEAM_LOGO } from '@pdz/shared/images/team-logo/team-logo.component';
 
 const BUCKETPATH = 'pokemondraftzone-public.s3.us-east-2.amazonaws.com';
+const READY_URL = /^(https?:\/\/|\/assets\/)/i;
 
 export function getLogoUrl(logoId: string | undefined) {
-  if (!logoId) return DEFAULT_TEAM_LOGO;
-  return `https://${BUCKETPATH}/${logoId}`;
+  return getTeamLogoSrc(logoId) ?? DEFAULT_TEAM_LOGO;
 }
 
 export function getTeamLogoSrc(logoId: string | null | undefined) {
   if (!logoId) return undefined;
-  if (/^https?:\/\//i.test(logoId)) return logoId;
+  if (READY_URL.test(logoId)) return logoId;
   return `https://${BUCKETPATH}/${logoId}`;
 }
 
 export function getLeagueLogoUrl(logoId: string | undefined): string | undefined {
   if (!logoId) return undefined;
-  if (/^https?:\/\//i.test(logoId)) return logoId;
+  if (READY_URL.test(logoId)) return logoId;
   if (logoId.includes('/')) return `https://${BUCKETPATH}/${logoId}`;
   return `https://${BUCKETPATH}/league-uploads/${logoId}`;
 }

@@ -1,0 +1,93 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  color: pdz.color(on-surface);
+  pointer-events: none;
+}
+
+.tour__ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  border: 2px solid pdz.color(primary);
+  border-radius: pdz.shape(corner-md);
+}
+
+.tour__card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  box-sizing: border-box;
+  width: calc(100% - 2 * #{pdz.space(md)});
+  max-width: 22rem;
+  padding: pdz.space(md);
+  border: 1px solid pdz.color(border-subtle);
+  border-radius: pdz.shape(corner-lg);
+  background-color: pdz.color(floating);
+  box-shadow: var(--pdz-elevation-3);
+  pointer-events: auto;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.tour__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: pdz.space(md);
+}
+
+.tour__title {
+  margin: 0;
+
+  @include pdz.text(card-title);
+}
+
+.tour__count {
+  flex: none;
+  color: pdz.color(on-surface-muted);
+
+  @include pdz.text(meta);
+  @include pdz.numeric;
+}
+
+.tour__text {
+  margin: 0;
+
+  @include pdz.text(body);
+}
+
+.tour__finish:empty {
+  display: none;
+}
+
+.tour__actions,
+.tour__steps {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+}
+
+.tour__actions {
+  justify-content: space-between;
+}

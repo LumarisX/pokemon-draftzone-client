@@ -48,7 +48,7 @@
 
         @if (entries(); as list) {
           @if (list.length) {
-            <ol class="log__list">
+            <ol class="log__list" data-tour="log-entries">
               @for (entry of list; track entry.seq) {
                 <li class="log__entry">
                   <div class="log__row">

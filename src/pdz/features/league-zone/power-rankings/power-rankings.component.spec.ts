@@ -58,7 +58,10 @@ describe('PowerRankingsComponent', () => {
             }
           : provideAuthStub(),
         { provide: PowerRankingsService, useValue: service },
-        { provide: LeagueZoneService, useValue: { getLeagueInfo: () => of(null) } },
+        {
+          provide: LeagueZoneService,
+          useValue: { leagueSlug: () => 'pdbl', getLeagueInfo: () => of(null) },
+        },
       ],
     });
     harness = await RouterTestingHarness.create();

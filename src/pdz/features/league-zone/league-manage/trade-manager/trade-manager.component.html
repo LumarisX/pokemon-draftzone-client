@@ -214,6 +214,7 @@
           @for (trade of round.trades; track trade.id ?? $index) {
             <div class="round__trade">
               <pdz-trade-card
+                [attr.data-tour]="trade.status === 'PENDING' ? 'pending-trade' : null"
                 [trade]="trade"
                 [currentRoundIndex]="currentRoundIndex()"
               >

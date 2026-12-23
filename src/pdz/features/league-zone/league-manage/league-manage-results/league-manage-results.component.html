@@ -91,6 +91,7 @@
                       <button
                         type="button"
                         class="row"
+                        [attr.data-tour]="row.state === 'report' ? 'score-report-row' : null"
                         [class.row--selected]="row.slug === active()?.slug"
                         [attr.aria-current]="
                           row.slug === active()?.slug ? 'true' : null
@@ -134,6 +135,7 @@
           @for (row of activeRows(); track row.slug + ":" + revision()) {
             <pdz-result-detail
               [row]="row"
+              [attr.data-tour]="row.state === 'report' ? 'score-report' : null"
               [locked]="completed()"
               (settled)="onSettled(row.slug)"
               (outdated)="load()"

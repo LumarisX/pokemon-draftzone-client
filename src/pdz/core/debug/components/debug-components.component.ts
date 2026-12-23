@@ -89,6 +89,7 @@ import { StatTableComponent } from '@pdz/shared/data/stat-table/stat-table.compo
 import { StatTableFootComponent } from '@pdz/shared/data/stat-table/stat-table-foot.component';
 import { StatTableRowComponent } from '@pdz/shared/data/stat-table/stat-table-row.component';
 import { TeamComponent } from '@pdz/shared/data/team/team.component';
+import { TourComponent, TourStep } from '@pdz/shared/feedback/tour/tour.component';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
@@ -259,6 +260,7 @@ const MODE_ATTR = 'pdz-theme-mode';
     TabNavLinkComponent,
     RouterLink,
     RouterLinkActive,
+    TourComponent,
     TooltipDirective,
     DialogComponent,
     WidgetComponent,
@@ -377,6 +379,25 @@ export class DebugComponentsComponent {
     { length: 6 },
     (_, index) => 5 - index,
   );
+
+  protected readonly tourStep = signal<number | null>(null);
+  protected readonly tourSteps: readonly TourStep[] = [
+    {
+      target: 'gallery-start',
+      title: 'First Stop',
+      text: 'The ring marks what the card is about.',
+    },
+    {
+      target: 'gallery-chip',
+      title: 'Second Stop',
+      text: 'Back, Next and End Tour are always here.',
+    },
+    {
+      target: 'gallery-missing',
+      title: 'Missing Target',
+      text: 'Nothing is marked, so the card is centered.',
+    },
+  ];
 
   protected readonly spriteBasic = { id: 'charizard', name: 'Charizard' };
   protected readonly spriteSizes: SpriteSize[] = ['xs', 'sm', 'md', 'lg', 'xl'];

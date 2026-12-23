@@ -1,0 +1,59 @@
+<section class="demo-bar" aria-label="Demo league">
+  <p class="demo-bar__name">Demo League</p>
+  <pdz-segmented
+    class="demo-bar__views"
+    size="sm"
+    variant="neutral"
+    aria-label="View as"
+    [value]="view()"
+    (valueChange)="openView($event)"
+  >
+    @for (option of views; track option.key) {
+      <pdz-segmented-option [value]="option.key" [label]="option.name" />
+    }
+  </pdz-segmented>
+  <pdz-segmented
+    class="demo-bar__stages"
+    size="sm"
+    variant="neutral"
+    aria-label="Season stage"
+    [value]="stage()"
+    (valueChange)="openStage($event)"
+  >
+    @for (option of stages; track option.key) {
+      <pdz-segmented-option [value]="option.key" [label]="option.name" />
+    }
+  </pdz-segmented>
+  <pdz-select
+    class="demo-bar__select"
+    size="sm"
+    placeholder="Pick a Stage"
+    aria-label="View and season stage"
+    [value]="place()"
+    (valueChange)="openPlace($event)"
+  >
+    @for (role of views; track role.key) {
+      @for (option of stages; track option.key) {
+        <pdz-option
+          [value]="role.key + '/' + option.key"
+          [label]="option.name"
+          [group]="role.name"
+        />
+      }
+    }
+  </pdz-select>
+  <span class="demo-bar__actions">
+    @if (tour.paused(); as place) {
+      <button pdz-button size="sm" variant="tonal" (click)="tour.go(place)">
+        Resume Tour
+      </button>
+    } @else if (!tour.running() && !atStart()) {
+      <a pdz-button size="sm" variant="tonal" [routerLink]="start()"
+        >Take the Tour</a
+      >
+    }
+    <a pdz-button size="sm" variant="ghost" color="neutral" [routerLink]="leave"
+      >Leave Demo</a
+    >
+  </span>
+</section>

@@ -36,6 +36,7 @@
           <section
             class="settings__section"
             [id]="anchor(block)"
+            [attr.data-tour]="block.kind === 'nodes' && block.section === 'draft' ? 'draft-rules' : null"
             [attr.aria-labelledby]="anchor(block) + '-title'"
           >
             <div class="settings__head">

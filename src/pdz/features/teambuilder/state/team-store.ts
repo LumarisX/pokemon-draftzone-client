@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   createSet,
   getStatSystem,
@@ -22,6 +23,8 @@ import {
   withPoints,
   withTargetStat,
 } from '@pdz/sets';
+import { parseDemoUrl } from '@pdz/core/demo/demo-league';
+import { AuthService } from '@pdz/core/services/auth0.service';
 import { getNameByPid } from '@pdz/shared/data/namedex';
 import { firstValueFrom } from 'rxjs';
 import type {
@@ -48,10 +51,13 @@ const MAX_SETS = 24;
 @Injectable()
 export class TeamStore {
   private readonly service = inject(TeambuilderService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   private readonly context = signal<TeamContext | null>(null);
   private readonly slug = signal<string | null>(null);
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private saves = true;
   private loadKey: string | null = null;
   private loading: Promise<void> | null = null;
 
@@ -147,6 +153,14 @@ export class TeamStore {
     this.ruleset.set(ruleset);
     this.level.set(level);
 
+    this.saves =
+      !parseDemoUrl(this.router.url) &&
+      (await firstValueFrom(this.auth.isAuthenticated$));
+    if (!this.saves) {
+      this.startEmpty();
+      return;
+    }
+
     await this.migrateLegacy(ruleset, level);
 
     const teams = await firstValueFrom(
@@ -154,9 +168,7 @@ export class TeamStore {
     );
     const team = teams[0] ?? null;
     if (!team) {
-      this.slug.set(null);
-      this.sets.set([]);
-      this.activeIndex.set(0);
+      this.startEmpty();
       return;
     }
 
@@ -166,6 +178,12 @@ export class TeamStore {
       this.sets.set(pending.payload.sets.map((set) => createSet(set)));
       this.queueSave();
     }
+  }
+
+  private startEmpty(): void {
+    this.slug.set(null);
+    this.sets.set([]);
+    this.activeIndex.set(0);
   }
 
   addSet(id: string, options: Partial<PokemonSet> = {}): number {
@@ -314,6 +332,7 @@ export class TeamStore {
   }
 
   queueSave(): void {
+    if (!this.saves) return;
     if (this.saveTimer !== null) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
       this.saveTimer = null;
@@ -322,7 +341,7 @@ export class TeamStore {
   }
 
   async flush(): Promise<void> {
-    if (!this.context()) return;
+    if (!this.context() || !this.saves) return;
     const payload = this.payload();
     const slug = this.slug();
     this.status.set('saving');

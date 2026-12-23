@@ -6,7 +6,7 @@ import {
   inject,
   LOCALE_ID,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import {
   LEAGUE_HALL_OF_FAME_PATH,
@@ -14,6 +14,8 @@ import {
   LEAGUE_ZONE_PATH,
   TOURNAMENTS_PATH,
 } from '@pdz/core/route-paths';
+import { demoViewOf } from '@pdz/core/demo/demo-league';
+import { DemoStartComponent } from '@pdz/features/league-zone/demo-start/demo-start.component';
 import { LeagueCardHeadComponent } from '@pdz/features/league-zone/league-card/league-card-head.component';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
@@ -35,7 +37,7 @@ import { TeamLogoComponent } from '@pdz/shared/images/team-logo/team-logo.compon
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { SectionComponent } from '@pdz/shared/layout/section/section.component';
-import { catchError, of } from 'rxjs';
+import { catchError, of, switchMap } from 'rxjs';
 
 const SEPARATOR = ' · ';
 
@@ -56,6 +58,7 @@ const CURRENT_ORDER: League.DirectoryStatus[] = [
     ButtonComponent,
     CardComponent,
     ChipComponent,
+    DemoStartComponent,
     EmptyStateComponent,
     LeagueCardHeadComponent,
     SkeletonLayoutComponent,
@@ -74,10 +77,18 @@ export class LeagueLandingComponent {
   readonly organizersPath = LEAGUE_ORGANIZERS_PATH;
   readonly hallOfFamePath = LEAGUE_HALL_OF_FAME_PATH;
 
+  private readonly leagues = inject(LeagueZoneService);
+
   readonly league = toSignal(
-    inject(LeagueZoneService)
-      .getLeague()
-      .pipe(catchError(() => of(null))),
+    toObservable(this.leagues.leagueSlug).pipe(
+      switchMap((slug) =>
+        this.leagues.getLeague(slug).pipe(catchError(() => of(null))),
+      ),
+    ),
+  );
+
+  protected readonly demoView = computed(() =>
+    demoViewOf(this.league()?.leagueSlug),
   );
 
   private readonly rows = computed(() => {

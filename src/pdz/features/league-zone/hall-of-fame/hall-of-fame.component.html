@@ -52,7 +52,7 @@
                   <p class="hall__meta">{{ entry.organizers }}</p>
                 }
               </div>
-              <pdz-podium [places]="entry.places" />
+              <pdz-podium data-tour="champion" [places]="entry.places" />
             </section>
           } @empty {
             <pdz-empty-state

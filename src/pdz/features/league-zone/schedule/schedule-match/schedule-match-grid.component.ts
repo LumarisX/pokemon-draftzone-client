@@ -18,6 +18,7 @@ import { ScheduleMatchComponent } from './schedule-match.component';
       @for (match of matches(); track match.id) {
         <pdz-schedule-match
           [attr.data-match-id]="match.id"
+          [attr.data-tour]="match.slug ? 'match-' + match.slug : null"
           [match]="match"
           [draft]="draft()"
           [context]="context()"

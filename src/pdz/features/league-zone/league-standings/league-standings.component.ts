@@ -17,8 +17,8 @@ import {
   STANDINGS_PATH,
   STANDINGS_POKEMON_PATH,
 } from '@pdz/core/route-paths';
-import { AuthService } from '@pdz/core/services/auth0.service';
 import { podiumPlaces } from '@pdz/features/league-zone/hall-of-fame/final-placements';
+import { injectLeagueSignedIn } from '@pdz/features/league-zone/league-viewer';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
 import { PowerRankingsService } from '@pdz/features/league-zone/power-rankings/power-rankings.service';
@@ -80,7 +80,6 @@ type StandingsState =
 export class LeagueStandingsComponent {
   private readonly leagueService = inject(LeagueZoneService);
   private readonly rankings = inject(PowerRankingsService);
-  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
 
@@ -126,7 +125,7 @@ export class LeagueStandingsComponent {
   );
 
   private readonly profile = toSignal(
-    this.auth.isAuthenticated$.pipe(
+    injectLeagueSignedIn().pipe(
       switchMap((isAuthenticated) =>
         isAuthenticated
           ? this.leagueService

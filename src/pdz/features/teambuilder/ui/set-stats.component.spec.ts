@@ -1,3 +1,4 @@
+import { provideAuthStub } from '@pdz/core/testing/auth-stub';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { calcStat, getStatSystem } from '@pdz/sets';
 import { of } from 'rxjs';
@@ -60,7 +61,7 @@ describe('SetStatsComponent HP constraints', () => {
 
     await TestBed.configureTestingModule({
       imports: [SetStatsComponent],
-      providers: [
+      providers: [provideAuthStub(), 
         TeamStore,
         { provide: TeambuilderService, useValue: service },
       ],

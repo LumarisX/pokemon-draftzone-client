@@ -31,6 +31,7 @@ import {
 } from '@pdz/features/league-zone/league.model';
 import { Observable } from 'rxjs';
 import { filter, map, tap } from 'rxjs/operators';
+import { isDemoLeague } from '@pdz/core/demo/demo-league';
 import { ApiService } from '@pdz/core/services/api.service';
 import { EventStreamService } from '@pdz/core/services/event-stream.service';
 import { TeamIdentityPayload } from '@pdz/features/league-zone/team-identity/team-identity.model';
@@ -84,7 +85,7 @@ export class LeagueZoneService {
     effect(() => {
       const leagueSlug = this.leagueSlug();
       const tournamentSlug = this.tournamentSlug();
-      if (leagueSlug && tournamentSlug)
+      if (leagueSlug && tournamentSlug && !isDemoLeague(leagueSlug))
         this.eventStream.open(
           `${ROOTPATH}/${leagueSlug}/tournaments/${tournamentSlug}/draft-events`,
         );
