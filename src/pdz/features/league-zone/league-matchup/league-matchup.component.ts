@@ -18,6 +18,11 @@ import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { Pokemon } from '@pdz/core/utils/pokemon';
 import { TeamSlot, VersusSide, orderForViewer } from '@pdz/core/utils/versus';
 import { LeagueChatComponent } from '@pdz/features/league-zone/league-chat/league-chat.component';
+import {
+  DropReasonDialogComponent,
+  DropReasonDialogData,
+  DropReasonDialogResult,
+} from '@pdz/features/league-zone/dialogs/drop-reason-dialog/drop-reason-dialog.component';
 import { League } from '@pdz/features/league-zone/league.interface';
 import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
@@ -28,6 +33,7 @@ import {
   gradeSpread,
 } from '@pdz/features/league-zone/power-rankings/power-rankings.model';
 import { PowerRankingsService } from '@pdz/features/league-zone/power-rankings/power-rankings.service';
+import { formatDeadlineLong } from '@pdz/features/league-zone/schedule/schedule-format';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { GradeComponent } from '@pdz/shared/data/grade/grade.component';
@@ -192,6 +198,25 @@ export class LeagueMatchupComponent {
     if (phase === 'final' && m.viewer.isOrganizer)
       return { text: 'Need to fix the result?', label: 'Edit Result' };
     return null;
+  });
+
+  readonly canReadNotes = computed(() => {
+    const m = this.matchup();
+    if (!m) return false;
+    return (
+      m.viewer.canReview || !!m.viewer.opponentApproval || !!m.report?.forfeit
+    );
+  });
+
+  readonly reviewNote = computed<string | null>(() => {
+    const m = this.matchup();
+    if (!m?.report || !m.viewer.side) return null;
+    if (m.report.reviewer !== 'opponent')
+      return m.viewer.isOrganizer ? null : 'Waiting on an organizer';
+    const due = formatDeadlineLong(m.deadline);
+    if (m.viewer.canApprove && !m.viewer.canReport)
+      return `Check it by ${due}`;
+    return m.viewer.isOrganizer ? null : `Your opponent has until ${due}`;
   });
 
   readonly finalLabel = computed(() => {
@@ -409,7 +434,7 @@ export class LeagueMatchupComponent {
       .reviewMatchupReport(
         this.matchupSlug,
         decision,
-        this.matchup()?.report?.submittedAt,
+        this.matchup()?.report,
       )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -421,6 +446,45 @@ export class LeagueMatchupComponent {
           this.reviewing.set(false);
           this.reviewError.set(
             apiErrorMessage(error, 'Could not review the report.'),
+          );
+          if (error instanceof ApiError && error.status === 409) this.load();
+        },
+      });
+  }
+
+  async dispute(): Promise<void> {
+    const submittedAt = this.matchup()?.report?.submittedAt;
+    if (!submittedAt || this.reviewing()) return;
+    const result = await this.dialogs.open<
+      DropReasonDialogComponent,
+      DropReasonDialogResult,
+      DropReasonDialogData
+    >(DropReasonDialogComponent, {
+      heading: 'Dispute This Result?',
+      size: 'sm',
+      data: {
+        message: 'An organizer will decide the result.',
+        confirmLabel: 'Dispute Result',
+        cancelLabel: 'Cancel',
+        hint: 'Your opponent and the organizers see it.',
+      },
+    }).closed;
+    if (!result) return;
+
+    this.reviewing.set(true);
+    this.reviewError.set(null);
+    this.leagueService
+      .disputeMatchupReport(this.matchupSlug, submittedAt, result.reason)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.reviewing.set(false);
+          this.load();
+        },
+        error: (error) => {
+          this.reviewing.set(false);
+          this.reviewError.set(
+            apiErrorMessage(error, 'Could not dispute the result.'),
           );
           if (error instanceof ApiError && error.status === 409) this.load();
         },

@@ -265,6 +265,9 @@ export interface SettingsValue {
   enforceTierLimits: boolean;
   tradePointLimitEnabled: boolean;
   tradePointLimit: number;
+  teamTrades: boolean;
+  freeAgents: boolean;
+  tradesBy: League.TradeApprover;
 
   clockMode: League.ClockMode;
   onTimeout: League.TimeoutAction;
@@ -297,6 +300,8 @@ export interface SettingsValue {
   forfeitPokemonDiff: number;
   matchupChat: boolean;
   coachReporting: boolean;
+  opponentApproval: boolean;
+  requireReplays: boolean;
 
   discordGuildId: string;
   discordCoachRoleId: string;
@@ -554,7 +559,13 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
   {
     id: 'draft.trades',
     section: 'draft',
-    keys: ['tradePointLimitEnabled', 'tradePointLimit'],
+    keys: [
+      'teamTrades',
+      'freeAgents',
+      'tradesBy',
+      'tradePointLimitEnabled',
+      'tradePointLimit',
+    ],
   },
   { id: 'clock.mode', section: 'clock', keys: ['clockMode'] },
   {
@@ -603,7 +614,12 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
   {
     id: 'season.reporting',
     section: 'season',
-    keys: ['coachReporting', 'matchupChat'],
+    keys: [
+      'coachReporting',
+      'opponentApproval',
+      'requireReplays',
+      'matchupChat',
+    ],
   },
   {
     id: 'standings.points',

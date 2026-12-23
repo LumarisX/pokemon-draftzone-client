@@ -142,7 +142,28 @@ export namespace League {
       winner?: 'side1' | 'side2' | 'draw';
       forfeit?: boolean;
       notes?: string;
+      reviewer?: ReportReviewer | null;
+      dispute?: ReportDispute | null;
     };
+  };
+
+  export type ReportReviewer = 'opponent' | 'organizers';
+
+  export type ReportDispute = { at: string; reason: string };
+
+  export type MatchSettings = {
+    chat: boolean;
+    coachReporting: boolean;
+    opponentApproval: boolean;
+    requireReplays: boolean;
+  };
+
+  export type TradeApprover = 'organizers' | 'coaches';
+
+  export type TradeSettings = {
+    teams: boolean;
+    freeAgents: boolean;
+    approvedBy: TradeApprover;
   };
 
   export type Stage = {
@@ -840,6 +861,7 @@ export type TradeData = {
   side1: TradeSide;
   side2: TradeSide;
   roundIndex: number;
+  asCoach?: boolean;
 };
 
 export type TradeLog = {
@@ -849,4 +871,5 @@ export type TradeLog = {
   side2: TradeParticipant;
   timestamp: Date;
   status: TradeStatus;
+  awaitingTeamId?: string | null;
 };

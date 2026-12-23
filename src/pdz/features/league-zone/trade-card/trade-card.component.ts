@@ -65,12 +65,22 @@ export class TradeCardComponent {
       if (trade.status === 'REJECTED')
         return { label: 'Rejected', tone: 'danger' };
       if (trade.status === 'PENDING')
-        return { label: 'Pending', tone: 'warning' };
+        return { label: this.waitingLabel(trade), tone: 'warning' };
       return trade.activeRound <= this.currentRoundIndex()
         ? { label: 'Approved', tone: 'success' }
         : { label: 'Upcoming', tone: 'info' };
     },
   );
+
+  private waitingLabel(trade: TradeLog): string {
+    const teamId = trade.awaitingTeamId;
+    if (!teamId) return 'Pending';
+    if (teamId === this.viewerTeamId()) return 'Waiting on You';
+    const team = [trade.side1, trade.side2].find(
+      (side) => side.team?.id === teamId,
+    )?.team;
+    return `Waiting on ${team?.name ?? 'a Coach'}`;
+  }
 
   protected readonly tradePoints = computed(() => {
     const trade = this.trade();

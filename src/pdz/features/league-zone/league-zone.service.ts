@@ -201,6 +201,7 @@ export class LeagueZoneService {
         trades: TradeLog[];
       }[];
       currentRoundIndex: number;
+      settings?: League.TradeSettings;
       tradePoints: {
         limit: number | null;
         byTeam: { teamId: string; teamName: string; spent: number }[];
@@ -216,7 +217,11 @@ export class LeagueZoneService {
   }
 
   sendTrade(tradeData: TradeData) {
-    return this.apiService.post<{ message: string; status: TradeStatus }>(
+    return this.apiService.post<{
+      message: string;
+      status: TradeStatus;
+      awaitingTeamId?: string | null;
+    }>(
       `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/trades`,
       tradeData,
     );
@@ -233,6 +238,13 @@ export class LeagueZoneService {
     }>(
       `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/trades/${tradeId}`,
       patch,
+    );
+  }
+
+  answerTrade(tradeId: string, answer: 'accept' | 'decline') {
+    return this.apiService.post<{ message: string; status: TradeStatus }>(
+      `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/trades/${tradeId}/${answer}`,
+      {},
     );
   }
 
@@ -716,11 +728,23 @@ export class LeagueZoneService {
   reviewMatchupReport(
     matchupSlug: string,
     decision: 'approve' | 'reject',
-    submittedAt?: string,
+    seen?: { submittedAt: string; dispute?: League.ReportDispute | null },
   ): Observable<{ message: string; status: string }> {
     return this.apiService.post(
       `${this.matchupPath(matchupSlug)}/report/${decision}`,
-      submittedAt ? { submittedAt } : {},
+      seen ? { submittedAt: seen.submittedAt, disputed: !!seen.dispute } : {},
+      { invalidateCache: [this.matchupPath(matchupSlug)] },
+    );
+  }
+
+  disputeMatchupReport(
+    matchupSlug: string,
+    submittedAt: string,
+    reason: string,
+  ): Observable<{ message: string; status: string }> {
+    return this.apiService.post(
+      `${this.matchupPath(matchupSlug)}/report/dispute`,
+      { submittedAt, reason },
       { invalidateCache: [this.matchupPath(matchupSlug)] },
     );
   }

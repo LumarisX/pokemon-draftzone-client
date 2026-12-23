@@ -89,6 +89,9 @@ export const EMPTY_SETTINGS: SettingsValue = {
   enforceTierLimits: true,
   tradePointLimitEnabled: false,
   tradePointLimit: 0,
+  teamTrades: true,
+  freeAgents: true,
+  tradesBy: 'organizers',
   clockMode: 'turn',
   onTimeout: 'skip',
   skipPenalty: 'half',
@@ -115,6 +118,8 @@ export const EMPTY_SETTINGS: SettingsValue = {
   forfeitPokemonDiff: 0,
   matchupChat: true,
   coachReporting: true,
+  opponentApproval: false,
+  requireReplays: false,
   autoStartDrafts: false,
   autoStartRounds: false,
   startRoundsEarly: false,
@@ -595,6 +600,9 @@ export class TournamentSettingsStore {
       })),
       tradePointLimitEnabled: settings.tradePointLimit != null,
       tradePointLimit: settings.tradePointLimit ?? 0,
+      teamTrades: settings.tradeSettings?.teams !== false,
+      freeAgents: settings.tradeSettings?.freeAgents !== false,
+      tradesBy: settings.tradeSettings?.approvedBy ?? 'organizers',
       clockMode: settings.draftClock?.mode ?? 'turn',
       onTimeout: settings.draftClock?.onTimeout ?? 'skip',
       skipPenalty: settings.draftClock?.skipPenalty ?? 'half',
@@ -629,6 +637,8 @@ export class TournamentSettingsStore {
       forfeitPokemonDiff: settings.forfeit?.pokemonDiff ?? 0,
       matchupChat: settings.matchSettings?.chat !== false,
       coachReporting: settings.matchSettings?.coachReporting !== false,
+      opponentApproval: settings.matchSettings?.opponentApproval === true,
+      requireReplays: settings.matchSettings?.requireReplays === true,
       autoStartDrafts: settings.autoStart?.drafts === true,
       autoStartRounds: settings.autoStart?.rounds === true,
       startRoundsEarly: settings.autoStart?.roundsEarly === true,
@@ -1161,6 +1171,15 @@ export class TournamentSettingsStore {
               : null,
           }
         : {}),
+      ...(touched('teamTrades', 'freeAgents', 'tradesBy')
+        ? {
+            tradeSettings: {
+              teams: v.teamTrades,
+              freeAgents: v.freeAgents,
+              approvedBy: v.tradesBy,
+            },
+          }
+        : {}),
       ...(touched('tierRequirements')
         ? {
             tierRequirements: v.tierRequirements
@@ -1207,11 +1226,18 @@ export class TournamentSettingsStore {
             },
           }
         : {}),
-      ...(touched('matchupChat', 'coachReporting')
+      ...(touched(
+        'matchupChat',
+        'coachReporting',
+        'opponentApproval',
+        'requireReplays',
+      )
         ? {
             matchSettings: {
               chat: v.matchupChat,
               coachReporting: v.coachReporting,
+              opponentApproval: v.opponentApproval,
+              requireReplays: v.requireReplays,
             },
           }
         : {}),
@@ -1625,7 +1651,10 @@ type CoachesResponse = {
 };
 
 type TradesResponse = {
-  rounds: { name: string; trades: { status: string }[] }[];
+  rounds: {
+    name: string;
+    trades: { status: string; awaitingTeamId?: string | null }[];
+  }[];
 };
 
 type ScheduleResponse = {
@@ -1812,7 +1841,12 @@ function countPendingReports(schedule: ScheduleResponse | null): number {
   for (const round of schedule.rounds) {
     for (const stage of round.stages ?? []) {
       for (const matchup of stage.matchups ?? []) {
-        if (matchup.report && matchup.status !== 'approved') count += 1;
+        if (
+          matchup.report &&
+          matchup.report.reviewer !== 'opponent' &&
+          matchup.status !== 'approved'
+        )
+          count += 1;
       }
     }
   }
@@ -1823,7 +1857,10 @@ function countPendingTrades(trades: TradesResponse | null): number {
   if (!trades?.rounds?.length) return 0;
   return trades.rounds.reduce(
     (sum, round) =>
-      sum + round.trades.filter((trade) => trade.status === 'PENDING').length,
+      sum +
+      round.trades.filter(
+        (trade) => trade.status === 'PENDING' && !trade.awaitingTeamId,
+      ).length,
     0,
   );
 }

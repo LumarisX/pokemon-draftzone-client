@@ -23,6 +23,8 @@ export interface ResultRow {
   deadline: string | null;
   ownDeadline: boolean;
   late: boolean;
+  withOpponent: boolean;
+  disputed: boolean;
   state: ResultState;
   outcome: string | null;
   meta: string;
@@ -140,6 +142,8 @@ function toRow(
     deadline: matchup.deadline ?? round.matchDeadline ?? null,
     ownDeadline: !!matchup.ownDeadline,
     late: !!matchup.late,
+    withOpponent: report?.reviewer === 'opponent',
+    disputed: !!report?.dispute,
     state,
     outcome,
     meta: [
@@ -150,7 +154,13 @@ function toRow(
         ? `Due ${formatDeadline(matchup.deadline)}`
         : null,
       matchup.late ? 'Late' : null,
-      state === 'report' ? 'Needs review' : null,
+      !report
+        ? null
+        : report.dispute
+          ? 'Disputed'
+          : report.reviewer === 'opponent'
+            ? 'With opponent'
+            : 'Needs review',
     ]
       .filter(Boolean)
       .join(' · '),
@@ -237,11 +247,18 @@ export function todoGroups(
 ): ResultGroup[] {
   const reports = rounds
     .flatMap((round) => round.rows)
-    .filter((row) => row.state === 'report')
+    .filter((row) => row.state === 'report' && !row.withOpponent)
     .sort((a, b) => submittedAt(a) - submittedAt(b))
     .map((row) => ({
       ...row,
-      meta: [row.roundName, row.label, row.outcome].filter(Boolean).join(' · '),
+      meta: [
+        row.roundName,
+        row.label,
+        row.outcome,
+        row.disputed ? 'Disputed' : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
     }));
 
   const missing = rounds.flatMap((round) => {

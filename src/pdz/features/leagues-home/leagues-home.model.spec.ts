@@ -101,6 +101,25 @@ describe('describeItem', () => {
     expect(view.action?.link.route).toEqual([...base, 'matchups', 'm1']);
   });
 
+  it('links a score to check and a trade offer', () => {
+    const score = describeItem(
+      item({
+        kind: 'approveScore',
+        tier: 'now',
+        matchup: { slug: 'm1', id: null, round: 'Round 6', opponent },
+      }),
+      row(),
+    );
+    expect(score.label).toBe('Check the score vs Rivals');
+    expect(score.action?.link.route).toEqual([...base, 'matchups', 'm1']);
+    const offer = describeItem(
+      item({ kind: 'answerTrade', tier: 'now', count: 1 }),
+      row(),
+    );
+    expect(offer.label).toBe('A trade offer for you');
+    expect(offer.action?.link.route).toEqual([...base, 'teams', 'kq']);
+  });
+
   it('counts organizer work and links the manage page', () => {
     const view = describeItem(
       item({ kind: 'approveSignUps', tier: 'now', count: 1 }),

@@ -29,6 +29,8 @@ export type SetupStepId =
 export type HomeItemKind =
   | 'pick'
   | 'reportScore'
+  | 'approveScore'
+  | 'answerTrade'
   | 'approveSignUps'
   | 'reviewScores'
   | 'approveTrades'
@@ -216,6 +218,7 @@ type Links = {
   base: unknown[] | null;
   manage: (...path: string[]) => ItemLink | null;
   draft: ItemLink | null;
+  team: ItemLink | null;
   matchup: (item: HomeItem) => ItemLink | null;
 };
 
@@ -226,6 +229,7 @@ function linksFor(row: HomeRow, team: HomeTeam | null): Links {
       base: null,
       manage: () => null,
       draft: null,
+      team: null,
       matchup: (item) =>
         item.matchup?.id ? { route: external.matchup(item.matchup.id) } : null,
     };
@@ -242,6 +246,7 @@ function linksFor(row: HomeRow, team: HomeTeam | null): Links {
         ? [...base, 'pools', poolSlug, 'draft']
         : [...base, 'draft'],
     },
+    team: team?.slug ? { route: teamLink(row, team) } : null,
     matchup: (item) =>
       item.matchup?.slug
         ? { route: [...base, 'matchups', item.matchup.slug] }
@@ -371,6 +376,17 @@ export function describeItem(item: HomeItem, row: HomeRow): ItemView {
         when: null,
         action: act('Report Score', links.matchup(item)),
       });
+    case 'approveScore':
+      return view(item, `Check the score ${vs(item)}`.trim(), {
+        detail: item.matchup?.round ?? null,
+        action: act('Review Score', links.matchup(item)),
+      });
+    case 'answerTrade':
+      return view(
+        item,
+        count === 1 ? 'A trade offer for you' : `${count} trade offers for you`,
+        { action: act('See Offers', links.team) },
+      );
     case 'match': {
       const opponent = item.matchup?.opponent ?? null;
       return view(item, vs(item) || (item.matchup?.round ?? 'Next match'), {

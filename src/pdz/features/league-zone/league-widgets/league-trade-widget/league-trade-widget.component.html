@@ -1,6 +1,6 @@
 @if (tradeRounds(); as rounds) {
-  @if (withdrawError()) {
-    <p class="trades__error" role="alert">{{ withdrawError() }}</p>
+  @if (actionError()) {
+    <p class="trades__error" role="alert">{{ actionError() }}</p>
   }
   @for (round of rounds; track round.name) {
     <section class="round">
@@ -13,14 +13,34 @@
             [currentRoundIndex]="currentRoundIndex()"
             [viewerTeamId]="withdrawableTeamId()"
           >
-            <div tradeActions>
+            <div tradeActions class="trades__actions">
+              @if (canAnswer(tradeLog)) {
+                <button
+                  pdz-button
+                  size="xs"
+                  [disabled]="workingTradeId() === tradeLog.id"
+                  (click)="answer(tradeLog, 'accept')"
+                >
+                  Accept
+                </button>
+                <button
+                  pdz-button
+                  size="xs"
+                  color="danger"
+                  variant="outlined"
+                  [disabled]="workingTradeId() === tradeLog.id"
+                  (click)="answer(tradeLog, 'decline')"
+                >
+                  Decline
+                </button>
+              }
               @if (canWithdraw(tradeLog)) {
                 <button
                   pdz-button
                   size="xs"
                   color="danger"
                   variant="outlined"
-                  [loading]="withdrawingTradeId() === tradeLog.id"
+                  [loading]="workingTradeId() === tradeLog.id"
                   (click)="withdraw(tradeLog)"
                 >
                   Withdraw

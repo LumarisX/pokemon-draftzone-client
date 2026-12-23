@@ -109,13 +109,32 @@ export class MatchupReportComponent implements OnInit {
     this.recordsDirectly() ? 'Saving…' : 'Sending…',
   );
 
+  private readonly opponentReads = computed(
+    () => !!this.matchup().viewer.opponentApproval,
+  );
+
+  protected readonly replayProblem = computed(() => {
+    if (!this.matchup().viewer.requireReplays || this.recordsDirectly())
+      return null;
+    if (this.state().forfeit) return null;
+    const { matches } = koReportPayload(this.state(), this.sideMap(), {
+      pastes: this.pastes(),
+    });
+    if (!matches.length) return 'Enter each game and its replay link.';
+    return matches.some((match) => !match.link)
+      ? 'Add a replay link to every game.'
+      : null;
+  });
+
   protected readonly showNotes = computed(
     () => !this.recordsDirectly() || !!this.state().forfeit,
   );
 
   protected readonly notesLabel = computed(() =>
     !this.state().forfeit
-      ? 'Notes for the organizers (optional)'
+      ? this.opponentReads()
+        ? 'Notes (optional)'
+        : 'Notes for the organizers (optional)'
       : this.recordsDirectly()
         ? 'Why did this end in a forfeit? (optional)'
         : 'Why did this end in a forfeit? (required)',
@@ -124,7 +143,9 @@ export class MatchupReportComponent implements OnInit {
   protected readonly notesPlaceholder = computed(() =>
     this.state().forfeit
       ? 'Both coaches and the organizers see this.'
-      : 'Anything the organizers should know…',
+      : this.opponentReads()
+        ? 'Your opponent and the organizers see this.'
+        : 'Anything the organizers should know…',
   );
 
   protected readonly needsForfeitReason = computed(
@@ -147,7 +168,8 @@ export class MatchupReportComponent implements OnInit {
   }
 
   protected async submit(): Promise<void> {
-    if (this.saving() || this.needsForfeitReason()) return;
+    if (this.saving() || this.needsForfeitReason() || this.replayProblem())
+      return;
     const warnings = koMatchWarnings(this.state(), this.sideNames(), {
       expectedSheet: SHEET_SIZE,
     });

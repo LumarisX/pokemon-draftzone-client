@@ -224,7 +224,9 @@
           <span pdz-section-trailing class="team-body__trades-note">
             Trades open once the schedule is posted.
           </span>
-        } @else if (team.isCoach && !team.tournamentCompleted) {
+        } @else if (
+          team.isCoach && !team.tournamentCompleted && tradingAllowed()
+        ) {
           <button
             pdz-section-trailing
             pdz-button
@@ -242,7 +244,8 @@
           <pdz-league-trade-widget
             [teamId]="team.id"
             [withdrawableTeamId]="team.isCoach ? team.id : undefined"
-            (summaryChange)="tradeCount.set($event.total)"
+            (summaryChange)="onTrades($event)"
+            (settled)="loadTeam()"
           />
         </pdz-card>
       </pdz-section>

@@ -4,6 +4,45 @@
   } @else if (loadError(); as error) {
     <p class="trade-form__error" role="alert">{{ error }}</p>
   } @else {
+    @if (canChoosePartner() || rounds().length > 1) {
+      <div class="trade-setup">
+        @if (canChoosePartner()) {
+          <div pdz-field label="Trade With">
+            <pdz-select
+              searchable
+              placeholder="Select a team…"
+              aria-label="Trade with"
+              [value]="partnerId()"
+              (valueChange)="setPartner($any($event))"
+            >
+              @if (settings().freeAgents) {
+                <pdz-option [value]="freeAgentsValue" label="Free Agents" />
+              }
+              @for (team of partners(); track team.id) {
+                <pdz-option
+                  [value]="team.id"
+                  [label]="team.name"
+                  [description]="team.coachName"
+                />
+              }
+            </pdz-select>
+          </div>
+        }
+        @if (rounds().length > 1) {
+          <div pdz-field label="Takes Effect In">
+            <pdz-select
+              aria-label="Takes effect in"
+              [value]="roundIndex()"
+              (valueChange)="roundIndex.set(+$any($event))"
+            >
+              @for (round of rounds(); track round.index) {
+                <pdz-option [value]="round.index" [label]="round.name" />
+              }
+            </pdz-select>
+          </div>
+        }
+      </div>
+    }
     <div class="trade-form">
       <ng-template #pickList let-picks let-side="side">
         <ul class="pick-list">
@@ -62,12 +101,14 @@
       >
         <header class="trade-side__header">
           <h2 class="trade-side__title" id="trade-receive">
-            Free Agency Sends
+            {{ partner() ? partner()!.name + " Sends" : "You Receive" }}
           </h2>
           <span class="trade-side__cost">{{ receiveCost() }} pts</span>
         </header>
         <pdz-pokemon-search
-          placeholder="Search available Pokémon…"
+          [placeholder]="
+            partner() ? 'Search their roster…' : 'Search available Pokémon…'
+          "
           [options$]="receiveOptions$"
           (pokemonSelected)="addReceive($event)"
         />
@@ -102,16 +143,15 @@
         </div>
       }
       <p class="trade-summary__note">
-        @if (data.roundName) {
-          Takes effect in {{ data.roundName }} once an organizer approves it.
-        } @else {
-          Takes effect once an organizer approves it.
-        }
+        {{ outcome() }}
       </p>
       @if (overBudget()) {
         <p class="trade-summary__warning" role="alert">
           This puts you {{ newRosterCost() - (data.pointTotal ?? 0) }} points
-          over the limit. An organizer is likely to reject it.
+          over the limit.
+          @if (!coachesDecide()) {
+            An organizer is likely to reject it.
+          }
         </p>
       }
     </footer>

@@ -22,6 +22,9 @@ import {
   PokemonSearchComponent,
   PokemonSearchOption,
 } from '@pdz/shared/dropdowns/pokemon-search/pokemon-search.component';
+import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
+import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
+import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
@@ -33,17 +36,31 @@ export interface TradeProposeDialogData {
   roster: League.LeaguePokemon[];
   rosterCost: number;
   pointTotal?: number;
-  roundIndex: number;
-  roundName?: string;
 }
 
 export interface TradeProposeDialogResult {
   send: { id: string; tera: boolean }[];
   receive: { id: string; tera: boolean }[];
+  partnerId?: string;
   roundIndex: number;
 }
 
 type TradeOption = PokemonSearchOption & { cost: number; tier: string };
+
+type Partner = {
+  id: string;
+  name: string;
+  coachName: string;
+  roster: TradeOption[];
+};
+
+const FREE_AGENTS = 'free-agents';
+
+const DEFAULT_SETTINGS: League.TradeSettings = {
+  teams: true,
+  freeAgents: true,
+  approvedBy: 'organizers',
+};
 
 const sumCost = (options: TradeOption[]) =>
   options.reduce((total, pokemon) => total + pokemon.cost, 0);
@@ -57,6 +74,9 @@ const sumCost = (options: TradeOption[]) =>
     NgTemplateOutlet,
     PokemonSearchComponent,
     PokemonComponent,
+    FieldComponent,
+    SelectComponent,
+    SelectOptionComponent,
   ],
   templateUrl: './trade-propose-dialog.component.html',
   styleUrl: './trade-propose-dialog.component.scss',
@@ -76,11 +96,42 @@ export class TradeProposeDialogComponent implements OnInit {
   readonly sendOptions$ = new BehaviorSubject<DraftPokemon[]>([]);
   readonly receiveOptions$ = new BehaviorSubject<DraftPokemon[]>([]);
 
+  readonly freeAgentsValue = FREE_AGENTS;
+  readonly partners = signal<Partner[]>([]);
+  readonly partnerId = signal('');
+  readonly rounds = signal<{ index: number; name: string }[]>([]);
+  readonly roundIndex = signal(0);
+  readonly settings = signal(DEFAULT_SETTINGS);
+
+  readonly partner = computed(
+    () => this.partners().find((team) => team.id === this.partnerId()) ?? null,
+  );
+  readonly canChoosePartner = computed(() => this.partners().length > 0);
+  readonly coachesDecide = computed(
+    () => this.settings().approvedBy === 'coaches',
+  );
+  readonly outcome = computed(() => {
+    const partner = this.partner();
+    const round = this.rounds().find(
+      ({ index }) => index === this.roundIndex(),
+    )?.name;
+    const takes = round ? `Takes effect in ${round}` : 'Takes effect';
+    if (this.coachesDecide())
+      return partner ? `${takes} once ${partner.name} agrees.` : `${takes}.`;
+    return partner
+      ? `${takes} once ${partner.name} agrees and an organizer approves it.`
+      : `${takes} once an organizer approves it.`;
+  });
+
   readonly send = signal<TradeOption[]>([]);
   readonly receive = signal<TradeOption[]>([]);
 
   private readonly roster = signal<TradeOption[]>([]);
   private readonly freeAgents = signal<TradeOption[]>([]);
+  private readonly available = computed(() => {
+    if (this.partnerId() === FREE_AGENTS) return this.freeAgents();
+    return this.partner()?.roster ?? [];
+  });
 
   readonly sendCost = computed(() => sumCost(this.send()));
   readonly receiveCost = computed(() => sumCost(this.receive()));
@@ -95,7 +146,9 @@ export class TradeProposeDialogComponent implements OnInit {
   );
   readonly canSubmit = computed(
     () =>
-      !this.loading() && (this.send().length > 0 || this.receive().length > 0),
+      !this.loading() &&
+      !!this.partnerId() &&
+      (this.send().length > 0 || this.receive().length > 0),
   );
 
   constructor() {
@@ -104,7 +157,7 @@ export class TradeProposeDialogComponent implements OnInit {
       const received = new Set(this.receive().map((p) => p.id));
       this.sendOptions$.next(this.roster().filter((p) => !sent.has(p.id)));
       this.receiveOptions$.next(
-        this.freeAgents().filter((p) => !received.has(p.id)),
+        this.available().filter((p) => !received.has(p.id)),
       );
     });
   }
@@ -116,12 +169,13 @@ export class TradeProposeDialogComponent implements OnInit {
         .pipe(catchError(() => of(null))),
       teams: this.leagueService
         .getTournamentTeams()
-        .pipe(catchError(() => of({ teams: [] }))),
+        .pipe(catchError(() => of(null))),
+      trades: this.leagueService.getTrades().pipe(catchError(() => of(null))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ tierList, teams }) => {
-        if (!tierList) {
-          this.loadError.set('Could not load the tier list.');
+      .subscribe(({ tierList, teams, trades }) => {
+        if (!tierList || !teams || !trades) {
+          this.loadError.set('Could not load the tier list and teams.');
           this.loading.set(false);
           return;
         }
@@ -130,10 +184,11 @@ export class TradeProposeDialogComponent implements OnInit {
         const ownPoolSlug =
           teams.teams.find((team) => team.id === this.data.teamId)?.pool
             ?.poolSlug ?? null;
+        const poolTeams = teams.teams.filter(
+          (team) => (team.pool?.poolSlug ?? null) === ownPoolSlug,
+        );
         const drafted = new Set(
-          teams.teams
-            .filter((team) => (team.pool?.poolSlug ?? null) === ownPoolSlug)
-            .flatMap((team) => team.roster.map((p) => p.id)),
+          poolTeams.flatMap((team) => team.roster.map((p) => p.id)),
         );
 
         const freeAgents: TradeOption[] = [];
@@ -151,19 +206,54 @@ export class TradeProposeDialogComponent implements OnInit {
           }
         }
 
-        this.roster.set(
-          this.data.roster
+        const toOptions = (
+          roster: { id: string; name: string; cost?: number; tier?: string }[],
+        ): TradeOption[] =>
+          roster
             .map((pokemon) => ({
               id: pokemon.id,
               name: pokemon.name,
               cost: costById.get(pokemon.id)?.cost ?? pokemon.cost ?? 0,
               tier: costById.get(pokemon.id)?.tier ?? pokemon.tier ?? '—',
             }))
-            .sort((a, b) => b.cost - a.cost || a.name.localeCompare(b.name)),
+            .sort((a, b) => b.cost - a.cost || a.name.localeCompare(b.name));
+
+        const settings = trades.settings ?? DEFAULT_SETTINGS;
+        const current = Math.max(trades.currentRoundIndex, 0);
+        this.settings.set(settings);
+        this.rounds.set(
+          trades.rounds
+            .map(({ name }, index) => ({ index, name }))
+            .slice(current),
         );
+        this.roundIndex.set(current);
+        this.partners.set(
+          settings.teams
+            ? poolTeams
+                .filter(
+                  (team) =>
+                    team.id !== this.data.teamId && team.status !== 'dropped',
+                )
+                .map((team) => ({
+                  id: team.id,
+                  name: team.teamName,
+                  coachName: team.coachName,
+                  roster: toOptions(team.roster),
+                }))
+                .sort((a, b) => a.name.localeCompare(b.name))
+            : [],
+        );
+        this.partnerId.set(settings.freeAgents ? FREE_AGENTS : '');
+        this.roster.set(toOptions(this.data.roster));
         this.freeAgents.set(freeAgents);
         this.loading.set(false);
       });
+  }
+
+  setPartner(partnerId: string): void {
+    if (partnerId === this.partnerId()) return;
+    this.partnerId.set(partnerId);
+    this.receive.set([]);
   }
 
   addSend(option: DraftPokemon): void {
@@ -173,7 +263,7 @@ export class TradeProposeDialogComponent implements OnInit {
   }
 
   addReceive(option: DraftPokemon): void {
-    const match = this.freeAgents().find((p) => p.id === option.id);
+    const match = this.available().find((p) => p.id === option.id);
     if (!match || this.receive().some((p) => p.id === option.id)) return;
     this.receive.update((list) => [...list, match]);
   }
@@ -188,7 +278,8 @@ export class TradeProposeDialogComponent implements OnInit {
     this.ref.close({
       send: this.send().map((p) => ({ id: p.id, tera: false })),
       receive: this.receive().map((p) => ({ id: p.id, tera: false })),
-      roundIndex: this.data.roundIndex,
+      partnerId: this.partner()?.id,
+      roundIndex: this.roundIndex(),
     });
   }
 }

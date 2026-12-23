@@ -114,6 +114,13 @@ Automatic rounds: the server decides when the next round starts and why it waits
 (`stage/domain/round-start.ts`), and sends organizers `roundStart` with the bracket; render it,
 never work it out here. A live round set by hand is never undone by an automatic start.
 
+## Who acts on reports and trades (2026-12-23)
+
+Whose job a held report is (`report.reviewer`, from the match deadline), what the viewer may do
+(`canApprove`, `canDispute`) and which team a trade waits on (`awaitingTeamId`) come from the
+server (`stage/domain/report-review.ts`, `trades.ts`); never work them out here. The opponent can
+always dispute, whatever the settings, and the other coach must always agree to a trade.
+
 ## Withdrawing a sign-up (2026-12-13)
 
 A pending or waitlisted applicant sees their status ("Applied" or "Waitlisted") and

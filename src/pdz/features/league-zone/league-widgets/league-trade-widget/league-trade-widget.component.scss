@@ -33,3 +33,8 @@
   background: pdz.color(danger-container);
   color: pdz.color(on-danger-container);
 }
+
+.trades__actions {
+  display: flex;
+  gap: pdz.space(xs);
+}

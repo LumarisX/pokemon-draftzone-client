@@ -17,6 +17,7 @@ export interface DropReasonDialogData {
   message: string;
   confirmLabel: string;
   cancelLabel: string;
+  hint?: string;
 }
 
 export interface DropReasonDialogResult {
@@ -34,7 +35,7 @@ export const DROP_REASON_MAX = 300;
       <label
         pdz-field
         label="Reason"
-        hint="Organizers see it."
+        [hint]="data.hint ?? 'Organizers see it.'"
         required
         [error]="showError() ? 'Give a reason.' : null"
       >

@@ -135,6 +135,26 @@ export class ResultDetailComponent implements OnInit {
       : this.detail()?.forfeitReason;
   });
 
+  protected readonly dispute = computed(() => {
+    const report = this.row().matchup.report;
+    if (this.row().state !== 'report' || !report?.dispute) return null;
+    const { at, reason } = report.dispute;
+    return {
+      reason,
+      lead:
+        new Date(at) < new Date(report.submittedAt)
+          ? 'Disputed before this version was sent.'
+          : 'Disputed by the opponent.',
+    };
+  });
+
+  protected readonly waiting = computed(() => {
+    const row = this.row();
+    return row.withOpponent
+      ? `The opponent has until ${formatDeadlineLong(row.deadline)} to approve it.`
+      : null;
+  });
+
   protected readonly games = computed(() => {
     const detail = this.detail();
     if (!detail) return [];
@@ -191,7 +211,7 @@ export class ResultDetailComponent implements OnInit {
     this.actionError.set(null);
     const { slug, matchup } = this.row();
     this.leagueService
-      .reviewMatchupReport(slug, decision, matchup.report?.submittedAt)
+      .reviewMatchupReport(slug, decision, matchup.report)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.settled.emit(),

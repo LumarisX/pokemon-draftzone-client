@@ -66,6 +66,31 @@ const slugs = (groups: ReturnType<typeof todoGroups>) =>
   groups.map((group) => [group.id, group.rows.map((row) => row.slug)]);
 
 describe('results model', () => {
+  it("leaves a report with the opponent out of To Do until it's the organizers'", () => {
+    const withReviewer = (
+      slug: string,
+      report: Partial<NonNullable<League.Matchup['report']>>,
+    ) => {
+      const base = reported('2026-12-15T00:00:00Z');
+      return match(slug, { ...base, report: { ...base.report!, ...report } });
+    };
+    const view = toResultRounds(
+      rounds([
+        [
+          withReviewer('m1', { reviewer: 'opponent' }),
+          withReviewer('m2', {
+            reviewer: 'organizers',
+            dispute: { at: '2026-12-16T00:00:00Z', reason: 'Wrong score' },
+          }),
+        ],
+      ]),
+    );
+    const groups = todoGroups(view, 0, NOW);
+    expect(slugs(groups)).toEqual([['reports', ['m2']]]);
+    expect(groups[0].rows[0].meta).toContain('Disputed');
+    expect(view[0].rows[0].meta).toContain('With opponent');
+  });
+
   it('puts reports first, oldest first, from any week', () => {
     const view = toResultRounds(
       rounds([

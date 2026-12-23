@@ -47,6 +47,10 @@ export type MatchupViewer = {
   canChat: boolean;
   canReport: boolean;
   canReview: boolean;
+  canApprove?: boolean;
+  canDispute?: boolean;
+  opponentApproval?: boolean;
+  requireReplays?: boolean;
   canSchedule: boolean;
 };
 
@@ -60,6 +64,8 @@ export type MatchupReport = {
   notes?: string;
   side1Paste?: string;
   side2Paste?: string;
+  reviewer?: League.ReportReviewer | null;
+  dispute?: League.ReportDispute | null;
   matches: MatchupGame[];
 };
 

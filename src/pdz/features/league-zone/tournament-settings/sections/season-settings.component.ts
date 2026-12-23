@@ -55,6 +55,10 @@ export class SeasonSettingsComponent {
     () => this.store.artifacts().tierList.name !== null,
   );
 
+  protected readonly playedElsewhere = computed(() =>
+    this.value().platforms.some((platform) => platform !== 'showdown'),
+  );
+
   private readonly tiebreakersSet = computed(
     () =>
       this.store.tiebreakersCustomized() ||

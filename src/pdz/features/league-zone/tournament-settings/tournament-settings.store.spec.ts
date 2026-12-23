@@ -246,6 +246,37 @@ describe('TournamentSettingsStore standings rules', () => {
     );
   });
 
+  it('keeps results and trades as they were until a switch is changed', async () => {
+    const { store, manage } = setup({});
+    expect(store.draft()).toMatchObject({
+      opponentApproval: false,
+      requireReplays: false,
+      teamTrades: true,
+      freeAgents: true,
+      tradesBy: 'organizers',
+    });
+
+    store.write('opponentApproval', true);
+    store.write('tradesBy', 'coaches');
+    await firstValueFrom(store.saveSettings());
+
+    expect(manage.updateTournamentSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        matchSettings: {
+          chat: true,
+          coachReporting: true,
+          opponentApproval: true,
+          requireReplays: false,
+        },
+        tradeSettings: {
+          teams: true,
+          freeAgents: true,
+          approvedBy: 'coaches',
+        },
+      }),
+    );
+  });
+
   it('starts nothing automatically until asked, and sends the switches together', async () => {
     const { store, manage } = setup({});
     expect(store.draft().autoStartDrafts).toBe(false);

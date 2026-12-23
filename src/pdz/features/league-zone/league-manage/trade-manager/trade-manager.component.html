@@ -236,6 +236,11 @@
                       pdz-button
                       size="xs"
                       [disabled]="resolvingTradeId() === trade.id"
+                      [disabledReason]="
+                        trade.awaitingTeamId
+                          ? 'The other coach has to agree first.'
+                          : null
+                      "
                       (click)="resolveTrade(trade, 'APPROVED')"
                     >
                       Approve

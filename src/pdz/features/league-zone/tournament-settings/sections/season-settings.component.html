@@ -64,6 +64,41 @@
         (checkedChange)="set('coachReporting', $event)"
       />
     </pdz-setting-row>
+    @if (value().coachReporting) {
+      <pdz-setting-row
+        heading="Opponent Can Approve"
+        help="Their approval is enough, so you don't have to review it."
+      >
+        <pdz-slide-toggle
+          size="sm"
+          aria-label="Opponent Can Approve"
+          [checked]="value().opponentApproval"
+          (checkedChange)="set('opponentApproval', $event)"
+        />
+        @if (value().opponentApproval) {
+          <span settingDetail class="part__note"
+            >Disputed results come to you, and so does any left unanswered by the
+            match deadline.</span
+          >
+        }
+      </pdz-setting-row>
+      <pdz-setting-row
+        heading="Require Replays"
+        help="Every game a coach reports needs one. Organizers can skip it."
+      >
+        <pdz-slide-toggle
+          size="sm"
+          aria-label="Require Replays"
+          [checked]="value().requireReplays"
+          (checkedChange)="set('requireReplays', $event)"
+        />
+        @if (value().requireReplays && playedElsewhere()) {
+          <span settingDetail class="part__note"
+            >Only Pokémon Showdown games have replays.</span
+          >
+        }
+      </pdz-setting-row>
+    }
     <pdz-setting-row
       heading="Matchup Chat"
       help="Adds a chat to each matchup page."
@@ -170,34 +205,88 @@
   }
   <pdz-card padding="lg">
     <pdz-setting-row
-      heading="Trade Limit"
+      heading="Trades Between Teams"
       [quietLock]="true"
-      [locked]="store.isLocked('trades') || !hasTierList()"
-      help="Caps the trade points each team can spend all season."
+      [locked]="store.isLocked('trades')"
+      help="Lets two teams swap Pokémon after the draft."
     >
-      @if (value().tradePointLimitEnabled) {
-        <input
-          pdz-input
-          size="sm"
-          class="part__number"
-          type="number"
-          min="0"
-          aria-label="Trade points per team"
-          [ngModel]="value().tradePointLimit"
-          (ngModelChange)="set('tradePointLimit', count($event))"
-        />
-        <span class="part__word">points</span>
-      }
       <pdz-slide-toggle
         size="sm"
-        aria-label="Trade Limit"
-        [checked]="value().tradePointLimitEnabled"
-        (checkedChange)="set('tradePointLimitEnabled', $event)"
+        aria-label="Trades Between Teams"
+        [checked]="value().teamTrades"
+        (checkedChange)="set('teamTrades', $event)"
       />
-      @if (!hasTierList()) {
-        <span settingDetail class="part__note">Choose a tier list first.</span>
-      }
     </pdz-setting-row>
+    <pdz-setting-row
+      heading="Free Agents"
+      [quietLock]="true"
+      [locked]="store.isLocked('trades')"
+      help="Lets a team swap a Pokémon for an undrafted one."
+    >
+      <pdz-slide-toggle
+        size="sm"
+        aria-label="Free Agents"
+        [checked]="value().freeAgents"
+        (checkedChange)="set('freeAgents', $event)"
+      />
+    </pdz-setting-row>
+    @if (value().teamTrades || value().freeAgents) {
+      <pdz-setting-row
+        heading="Approved By"
+        [quietLock]="true"
+        [locked]="store.isLocked('trades')"
+        help="Both coaches have to agree to a trade either way."
+      >
+        <pdz-segmented
+          size="sm"
+          aria-label="Trades approved by"
+          [value]="value().tradesBy"
+          (valueChange)="set('tradesBy', $event ?? 'organizers')"
+        >
+          <pdz-segmented-option value="organizers" label="Organizers" />
+          <pdz-segmented-option value="coaches" label="Coaches Only" />
+        </pdz-segmented>
+        @if (value().tradesBy === "coaches" && value().freeAgents) {
+          <span settingDetail class="part__note"
+            >Free agent moves go through right away.</span
+          >
+        }
+      </pdz-setting-row>
+      <pdz-setting-row
+        heading="Trade Limit"
+        [quietLock]="true"
+        [locked]="store.isLocked('trades') || !hasTierList()"
+        help="Caps the trade points each team can spend all season."
+      >
+        @if (value().tradePointLimitEnabled) {
+          <input
+            pdz-input
+            size="sm"
+            class="part__number"
+            type="number"
+            min="0"
+            aria-label="Trade points per team"
+            [ngModel]="value().tradePointLimit"
+            (ngModelChange)="set('tradePointLimit', count($event))"
+          />
+          <span class="part__word">points</span>
+        }
+        <pdz-slide-toggle
+          size="sm"
+          aria-label="Trade Limit"
+          [checked]="value().tradePointLimitEnabled"
+          (checkedChange)="set('tradePointLimitEnabled', $event)"
+        />
+        @if (value().tradePointLimitEnabled && value().tradesBy === "coaches") {
+          <span settingDetail class="part__note"
+            >Only trades you enter yourself have trade points.</span
+          >
+        }
+        @if (!hasTierList()) {
+          <span settingDetail class="part__note">Choose a tier list first.</span>
+        }
+      </pdz-setting-row>
+    }
   </pdz-card>
 </pdz-section>
 <pdz-card padding="sm">

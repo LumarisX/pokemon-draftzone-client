@@ -190,6 +190,11 @@
   color: pdz.color(on-surface-muted);
 }
 
+.face__disputed {
+  @include pdz.text(body-sm-strong);
+  color: pdz.color(on-warning-container);
+}
+
 .face__error {
   margin: 0;
   @include pdz.text(body-sm);

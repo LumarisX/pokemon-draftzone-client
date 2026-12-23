@@ -26,7 +26,10 @@ import {
   DropReasonDialogData,
   DropReasonDialogResult,
 } from '@pdz/features/league-zone/dialogs/drop-reason-dialog/drop-reason-dialog.component';
-import { LeagueTradeWidgetComponent } from '@pdz/features/league-zone/league-widgets/league-trade-widget/league-trade-widget.component';
+import {
+  LeagueTradeWidgetComponent,
+  TradeSummary,
+} from '@pdz/features/league-zone/league-widgets/league-trade-widget/league-trade-widget.component';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
 import {
@@ -180,6 +183,13 @@ export class LeagueTeamComponent implements OnInit {
   readonly teamsLink = computed(() => [...this.tournamentBase(), 'teams']);
 
   readonly tradeCount = signal<number | null>(null);
+  private readonly tradeSettings = signal<League.TradeSettings | undefined>(
+    undefined,
+  );
+  readonly tradingAllowed = computed(() => {
+    const settings = this.tradeSettings();
+    return !settings || settings.teams || settings.freeAgents;
+  });
 
   readonly upNext = computed<UpNext | null>(() => {
     const team = this.teamData();
@@ -401,7 +411,6 @@ export class LeagueTeamComponent implements OnInit {
     const team = this.teamData();
     if (!team?.isCoach) return;
 
-    const roundIndex = this.currentRoundIndex();
     const result = await this.dialogs.open<
       TradeProposeDialogComponent,
       TradeProposeDialogResult,
@@ -415,8 +424,6 @@ export class LeagueTeamComponent implements OnInit {
         roster: team.draft,
         rosterCost: this.rosterCost(),
         pointTotal: team.pointTotal,
-        roundIndex,
-        roundName: this.scheduleRounds()?.[roundIndex]?.name,
       },
     }).closed;
 
@@ -432,7 +439,12 @@ export class LeagueTeamComponent implements OnInit {
     this.loadTeam();
   }
 
-  private loadTeam(): void {
+  protected onTrades(summary: TradeSummary): void {
+    this.tradeCount.set(summary.total);
+    this.tradeSettings.set(summary.settings);
+  }
+
+  protected loadTeam(): void {
     this.leagueService
       .getTeam()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -463,17 +475,18 @@ export class LeagueTeamComponent implements OnInit {
     this.leagueService
       .sendTrade({
         side1: { team: teamId, pokemon: result.send },
-        side2: { pokemon: result.receive },
+        side2: { team: result.partnerId, pokemon: result.receive },
         roundIndex: result.roundIndex,
+        asCoach: true,
       })
       .pipe(
         finalize(() => this.saving.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => {
-          this.toast.success('Trade submitted for approval.');
+        next: ({ status }) => {
           this.tradeWidget()?.reload();
+          if (status === 'APPROVED') this.loadTeam();
         },
         error: (error) =>
           this.toast.error(apiErrorMessage(error, 'Could not submit the trade.')),

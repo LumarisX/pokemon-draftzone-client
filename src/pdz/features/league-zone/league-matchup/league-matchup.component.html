@@ -222,33 +222,60 @@
                   <span class="face__date"
                     >Reported by {{ report.submittedByName }}</span
                   >
-                  @if (m.viewer.canReview && report.notes) {
+                  @if (canReadNotes() && report.notes) {
                     <span class="face__note">“{{ report.notes }}”</span>
                   }
+                  @if (report.dispute; as dispute) {
+                    <span class="face__note"
+                      ><strong class="face__disputed">Disputed</strong> “{{
+                        dispute.reason
+                      }}”</span
+                    >
+                  }
                 }
-                @if (m.viewer.canReview) {
+                @if (reviewNote(); as note) {
+                  <span class="face__date">{{ note }}</span>
+                }
+                @if (
+                  m.viewer.canReview ||
+                  m.viewer.canApprove ||
+                  m.viewer.canDispute
+                ) {
                   <div class="face__review">
-                    <button
-                      pdz-button
-                      size="sm"
-                      [disabled]="reviewing()"
-                      (click)="review('approve')"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      pdz-button
-                      size="sm"
-                      variant="outlined"
-                      color="neutral"
-                      [disabled]="reviewing()"
-                      (click)="review('reject')"
-                    >
-                      Reject
-                    </button>
+                    @if (m.viewer.canReview || m.viewer.canApprove) {
+                      <button
+                        pdz-button
+                        size="sm"
+                        [disabled]="reviewing()"
+                        (click)="review('approve')"
+                      >
+                        Approve
+                      </button>
+                    }
+                    @if (m.viewer.canReview) {
+                      <button
+                        pdz-button
+                        size="sm"
+                        variant="outlined"
+                        color="neutral"
+                        [disabled]="reviewing()"
+                        (click)="review('reject')"
+                      >
+                        Reject
+                      </button>
+                    } @else if (m.viewer.canDispute) {
+                      <button
+                        pdz-button
+                        size="sm"
+                        variant="outlined"
+                        color="neutral"
+                        [disabled]="reviewing()"
+                        (click)="dispute()"
+                      >
+                        Dispute
+                      </button>
+                    }
                   </div>
-                } @else if (m.viewer.side) {
-                  <span class="face__date">Waiting on an organizer</span>
                 }
               }
               @case ("final") {

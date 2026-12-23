@@ -48,6 +48,13 @@
             @if (note(); as text) {
               <p class="detail__note">“{{ text }}”</p>
             }
+            @if (dispute(); as dispute) {
+              <p class="detail__dispute">{{ dispute.lead }}</p>
+              <p class="detail__note">“{{ dispute.reason }}”</p>
+            }
+            @if (waiting(); as text) {
+              <p class="detail__note">{{ text }}</p>
+            }
           </div>
 
           @if (canEdit()) {

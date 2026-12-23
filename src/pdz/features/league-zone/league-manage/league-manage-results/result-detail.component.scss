@@ -88,3 +88,9 @@
   @include pdz.text(body-sm);
   color: pdz.color(danger);
 }
+
+.detail__dispute {
+  @include pdz.text(body-sm-strong);
+  margin: 0;
+  color: pdz.color(on-warning-container);
+}

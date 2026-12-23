@@ -334,7 +334,8 @@ export class LeagueManageService {
       tradePointLimit?: number;
       tierRequirements: { tierId: string; required: number; max?: number }[];
       prizeSplit?: { place: number; percent: number }[];
-      matchSettings?: { chat: boolean; coachReporting: boolean };
+      matchSettings?: Partial<League.MatchSettings>;
+      tradeSettings?: League.TradeSettings;
       autoStart?: League.AutoStart;
       draftClock?: League.DraftClock;
       poolRules?: PoolRulesPayload;
@@ -389,7 +390,8 @@ export class LeagueManageService {
     tradePointLimit?: number | null;
     tierRequirements?: { tierId: string; required: number; max?: number }[];
     prizeSplit?: { place: number; percent: number }[];
-    matchSettings?: { chat: boolean; coachReporting: boolean };
+    matchSettings?: League.MatchSettings;
+    tradeSettings?: League.TradeSettings;
     autoStart?: League.AutoStart;
     draftClock?: League.DraftClockChange;
     unlocked?: ('draft' | 'standings')[];
