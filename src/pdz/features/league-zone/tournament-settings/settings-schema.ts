@@ -2,8 +2,7 @@ import { TierListMeta } from '@pdz/features/tier-lists/tier-list.model';
 import { League } from '../league.interface';
 import { discordInviteUrl } from '../league.util';
 
-export type Tiebreaker =
-  'headToHead' | 'gameDiff' | 'pokemonDiff' | 'strengthOfSchedule';
+export type Tiebreaker = League.Tiebreaker;
 
 export const TIEBREAKER_OPTIONS: readonly {
   value: Tiebreaker;
@@ -30,21 +29,17 @@ export const TIEBREAKER_OPTIONS: readonly {
     label: 'Strength of Schedule',
     help: 'Total points of every opponent faced.',
   },
+  {
+    value: 'laterDraftPosition',
+    label: 'Later Draft Position',
+    help: 'The later first-round pick wins, within the same pool.',
+  },
 ];
 
 export function defaultTiebreakers(diffMode: 'pokemon' | 'game'): Tiebreaker[] {
   return diffMode === 'game'
     ? ['gameDiff', 'pokemonDiff', 'headToHead']
     : ['pokemonDiff', 'gameDiff', 'headToHead'];
-}
-
-export function withEveryTiebreaker(order: Tiebreaker[]): Tiebreaker[] {
-  return [
-    ...order,
-    ...TIEBREAKER_OPTIONS.map((option) => option.value).filter(
-      (value) => !order.includes(value),
-    ),
-  ];
 }
 
 export type Lifecycle = League.TournamentLifecyclePhase;
@@ -396,8 +391,6 @@ export interface SignUpValue {
   experience: string;
   signedUpAt: string;
   discordConnected: boolean;
-  inDiscordServer: boolean;
-  hasDiscordRole: boolean;
 }
 
 export interface DraftPoolValue {

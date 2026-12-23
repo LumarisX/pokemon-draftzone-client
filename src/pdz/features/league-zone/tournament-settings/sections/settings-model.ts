@@ -4,8 +4,6 @@ import {
   SignUpQuestionValue,
   TIEBREAKER_OPTIONS,
   Tiebreaker,
-  defaultTiebreakers,
-  withEveryTiebreaker,
 } from '../settings-schema';
 
 const DAY = 24 * 60;
@@ -68,14 +66,6 @@ export function movePoints(
         pointsLoss: next,
       };
   }
-}
-
-export function usualTiebreakers(mode: SettingsValue['diffMode']) {
-  return withEveryTiebreaker(defaultTiebreakers(mode));
-}
-
-export function customTiebreakers(value: SettingsValue): boolean {
-  return value.tiebreakers.join() !== usualTiebreakers(value.diffMode).join();
 }
 
 export function tiebreakerOption(tiebreaker: Tiebreaker) {

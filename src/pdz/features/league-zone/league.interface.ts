@@ -255,8 +255,6 @@ export namespace League {
     logo?: string;
     signedUpAt: Date;
     poolSlug?: string;
-    hasDiscordRole?: boolean;
-    inDiscordServer?: boolean;
     discordConnected?: boolean;
     hasValidTeam?: boolean;
   };
@@ -306,7 +304,8 @@ export namespace League {
     | 'headToHead'
     | 'gameDiff'
     | 'pokemonDiff'
-    | 'strengthOfSchedule';
+    | 'strengthOfSchedule'
+    | 'laterDraftPosition';
 
   export type StandingsRules = {
     points: { win: number; draw: number; loss: number };

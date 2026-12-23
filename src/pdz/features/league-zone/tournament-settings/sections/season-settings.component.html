@@ -190,7 +190,7 @@
         <pdz-segmented-option value="game" label="Games" />
       </pdz-segmented>
       <span settingDetail class="part__note">
-        Ties are split by {{ tiebreakerText() }}.
+        Ties are split by {{ tiebreakerText() }}, then a coin toss.
       </span>
     </pdz-setting-row>
   </pdz-card>
@@ -336,9 +336,50 @@
                 [disabled]="last"
                 (click)="moveTiebreaker(i, 1)"
               ></button>
+              <button
+                pdz-button
+                iconOnly
+                size="sm"
+                variant="ghost"
+                color="neutral"
+                icon="close"
+                [attr.aria-label]="'Remove ' + tie.label"
+                [disabledReason]="
+                  first && last ? 'Keep at least one tiebreaker.' : null
+                "
+                (click)="removeTiebreaker(tie.value)"
+              ></button>
             </li>
           }
+          <li class="ties__row">
+            <span class="ties__rank">{{ tiebreakers().length + 1 }}</span>
+            <span class="ties__text">
+              Coin Toss
+              <span class="part__note">
+                Always last, for teams still tied after everything else.
+              </span>
+            </span>
+          </li>
         </ol>
+        @if (unusedTiebreakers().length) {
+          <pdz-menu settingDetail align="start" aria-label="Add a tiebreaker">
+            <button
+              pdz-button
+              pdz-menu-trigger
+              size="sm"
+              variant="outlined"
+              color="neutral"
+              icon="add"
+            >
+              Add Tiebreaker
+            </button>
+            @for (option of unusedTiebreakers(); track option.value) {
+              <button pdz-menu-item (click)="addTiebreaker(option.value)">
+                {{ option.label }}
+              </button>
+            }
+          </pdz-menu>
+        }
       </pdz-setting-row>
       <pdz-setting-row
         heading="Forfeit Score"

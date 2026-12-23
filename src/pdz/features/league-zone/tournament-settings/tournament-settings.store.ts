@@ -63,7 +63,6 @@ import {
   sectionById,
   sectionLock,
   settingsErrors,
-  withEveryTiebreaker,
 } from './settings-schema';
 
 export const EMPTY_SETTINGS: SettingsValue = {
@@ -113,7 +112,7 @@ export const EMPTY_SETTINGS: SettingsValue = {
   pointsWin: 3,
   pointsDraw: 1,
   pointsLoss: 0,
-  tiebreakers: withEveryTiebreaker(defaultTiebreakers('pokemon')),
+  tiebreakers: defaultTiebreakers('pokemon'),
   forfeitGameDiff: 0,
   forfeitPokemonDiff: 0,
   matchupChat: true,
@@ -229,6 +228,27 @@ export class TournamentSettingsStore {
     status: 'idle',
   });
   readonly discordTargets = this.discordTargetsValue.asReadonly();
+
+  private readonly discordMembersValue = signal<ReadonlyMap<
+    string,
+    { hasRole: boolean }
+  > | null>(null);
+  readonly discordMembers = this.discordMembersValue.asReadonly();
+
+  private loadDiscordMembers(): void {
+    if (!this.savedValue().discordGuildId) {
+      this.discordMembersValue.set(null);
+      return;
+    }
+    optional(this.league.getSignUpsDiscord()).subscribe((response) => {
+      const members = response?.members;
+      this.discordMembersValue.set(
+        members
+          ? new Map(members.map((entry) => [entry.applicationId, entry]))
+          : null,
+      );
+    });
+  }
 
   ensureDiscordTargets(): void {
     if (this.discordTargetsValue().status === 'idle') this.loadDiscordTargets();
@@ -552,6 +572,7 @@ export class TournamentSettingsStore {
             details,
           );
           this.loading.set(false);
+          this.loadDiscordMembers();
         },
         error: (err) => {
           this.loadError.set(
@@ -639,10 +660,9 @@ export class TournamentSettingsStore {
       pointsWin: settings.standingsRules?.points.win ?? 3,
       pointsDraw: settings.standingsRules?.points.draw ?? 1,
       pointsLoss: settings.standingsRules?.points.loss ?? 0,
-      tiebreakers: withEveryTiebreaker(
+      tiebreakers:
         settings.standingsRules?.tiebreakers ??
-          defaultTiebreakers(settings.diffMode ?? 'pokemon'),
-      ),
+        defaultTiebreakers(settings.diffMode ?? 'pokemon'),
       forfeitGameDiff: settings.forfeit?.gameDiff ?? 0,
       forfeitPokemonDiff: settings.forfeit?.pokemonDiff ?? 0,
       matchupChat: settings.matchSettings?.chat !== false,
@@ -738,6 +758,7 @@ export class TournamentSettingsStore {
         this.draftPools.set(clone(withTeams(this.draftPools())));
         this.savedSignUps.set(signUps);
         this.draftSignUps.set(clone(signUps));
+        this.loadDiscordMembers();
       }),
     );
   }
@@ -1774,8 +1795,6 @@ function buildRoster(
     experience: entry.experience,
     signedUpAt: toLocalInput(entry.signedUpAt),
     discordConnected: entry.discordConnected ?? Boolean(entry.discordName),
-    inDiscordServer: entry.inDiscordServer ?? false,
-    hasDiscordRole: entry.hasDiscordRole ?? false,
   }));
 
   const detailBySlug = new Map(

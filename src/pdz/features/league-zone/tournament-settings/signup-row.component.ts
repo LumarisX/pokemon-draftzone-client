@@ -80,7 +80,12 @@ export class SignUpRowComponent {
   });
 
   protected readonly discordChecked = computed(
-    () => !!this.store.saved().discordGuildId,
+    () =>
+      !!this.store.saved().discordGuildId &&
+      this.store.discordMembers() !== null,
+  );
+  protected readonly discordMember = computed(() =>
+    this.store.discordMembers()?.get(this.entry().applicationId),
   );
 
   protected readonly discordIssue = computed<DiscordIssue | null>(() => {
@@ -93,13 +98,13 @@ export class SignUpRowComponent {
         text: 'No Discord account linked',
         warn: false,
       };
-    if (!entry.inDiscordServer)
+    if (!this.discordMember())
       return { icon: 'warning', text: 'Not in the Discord server', warn: true };
     if (
       entry.teamId &&
       entry.status === 'approved' &&
       this.store.saved().discordCoachRoleId &&
-      !entry.hasDiscordRole
+      !this.discordMember()?.hasRole
     )
       return { icon: 'warning', text: 'Missing the coach role', warn: true };
     return null;

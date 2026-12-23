@@ -164,10 +164,7 @@
         }
         @if (discordChecked() && entry().discordConnected) {
           <span class="signup-row__muted">
-            ·
-            {{
-              entry().inDiscordServer ? "In the server" : "Not in the server"
-            }}
+            {{ discordMember() ? "In the server" : "Not in the server" }}
           </span>
         }
       </dd>

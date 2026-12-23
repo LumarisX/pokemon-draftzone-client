@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, of, throwError } from 'rxjs';
+import { Subject, firstValueFrom, of, throwError } from 'rxjs';
 import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
 import {
   DiscordSettingsResponse,
@@ -42,6 +42,9 @@ function settingsWith(discordSettings?: DiscordSettingsResponse) {
 }
 
 describe('TournamentSettingsStore Discord link', () => {
+  let discordMembers: Subject<{
+    members: { applicationId: string; hasRole: boolean }[] | null;
+  }>;
   let store: TournamentSettingsStore;
   let manage: {
     getTournamentSettings: jest.Mock;
@@ -52,6 +55,7 @@ describe('TournamentSettingsStore Discord link', () => {
   };
 
   beforeEach(() => {
+    discordMembers = new Subject();
     manage = {
       getTournamentSettings: jest.fn(() => of(settingsWith(LINKED))),
       unlinkDiscord: jest.fn(() => of({ message: 'Discord server unlinked.' })),
@@ -68,6 +72,7 @@ describe('TournamentSettingsStore Discord link', () => {
           provide: LeagueZoneService,
           useValue: {
             getSignUps: () => throwError(() => new Error('none')),
+            getSignUpsDiscord: () => discordMembers,
             getRules: () => throwError(() => new Error('none')),
           },
         },
@@ -79,6 +84,20 @@ describe('TournamentSettingsStore Discord link', () => {
     });
     store = TestBed.inject(TournamentSettingsStore);
     store.load();
+  });
+
+  it('is ready before Discord says who is in the server', () => {
+    expect(store.loading()).toBe(false);
+    expect(store.discordMembers()).toBeNull();
+
+    discordMembers.next({ members: [{ applicationId: 'a1', hasRole: true }] });
+    expect(store.discordMembers()?.get('a1')?.hasRole).toBe(true);
+    expect(store.discordMembers()?.has('a2')).toBe(false);
+  });
+
+  it('knows nobody is checked when Discord does not answer', () => {
+    discordMembers.next({ members: null });
+    expect(store.discordMembers()).toBeNull();
   });
 
   it('exposes the linked server after loading', () => {
@@ -206,7 +225,7 @@ describe('TournamentSettingsStore standings rules', () => {
     return { store, manage };
   }
 
-  it('loads the points and lists every tiebreaker, the chosen ones first', () => {
+  it('loads the points and only the chosen tiebreakers', () => {
     const { store } = setup({
       standingsRules: {
         points: { win: 2, draw: 1, loss: 0 },
@@ -219,8 +238,6 @@ describe('TournamentSettingsStore standings rules', () => {
     expect(store.read<string[]>('tiebreakers')).toEqual([
       'headToHead',
       'gameDiff',
-      'pokemonDiff',
-      'strengthOfSchedule',
     ]);
     expect(store.tiebreakersCustomized()).toBe(true);
   });

@@ -28,8 +28,6 @@ function applicant(overrides: Partial<SignUpValue>): SignUpValue {
     experience: '',
     signedUpAt: '',
     discordConnected: true,
-    inDiscordServer: false,
-    hasDiscordRole: false,
     ...overrides,
   };
 }
@@ -67,6 +65,7 @@ describe('ApplicantsPanelComponent', () => {
               discordCoachRoleId: '',
             }),
             applicantsDirtyCount: signal(0),
+            discordMembers: signal(new Map()),
             stagedSignUpIds: signal(new Set<string>()),
             saving: signal(false),
             setSignUpChoice,

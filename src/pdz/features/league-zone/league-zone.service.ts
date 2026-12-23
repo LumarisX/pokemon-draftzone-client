@@ -462,6 +462,14 @@ export class LeagueZoneService {
     );
   }
 
+  getSignUpsDiscord(): Observable<{
+    members: { applicationId: string; hasRole: boolean }[] | null;
+  }> {
+    return this.apiService.get(
+      `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/coaches/discord`,
+    );
+  }
+
   getLeagueOrganizers(leagueSlug: string): Observable<League.LeagueOrganizers> {
     return this.apiService.get([ROOTPATH, leagueSlug, 'organizers']);
   }

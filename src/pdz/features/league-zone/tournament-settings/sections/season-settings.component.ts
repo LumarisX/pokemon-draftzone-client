@@ -15,16 +15,19 @@ import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.compo
 import { SlideToggleComponent } from '@pdz/shared/inputs/slide-toggle/slide-toggle.component';
 import { DisclosureComponent } from '@pdz/shared/layout/disclosure/disclosure.component';
 import { SectionComponent } from '@pdz/shared/layout/section/section.component';
-import { SettingsValue } from '../settings-schema';
+import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
+import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
+import { MenuComponent } from '@pdz/shared/menu/menu.component';
+import {
+  SettingsValue,
+  TIEBREAKER_OPTIONS,
+  Tiebreaker,
+  defaultTiebreakers,
+} from '../settings-schema';
 import { TournamentSettingsStore } from '../tournament-settings.store';
 import { LockButtonComponent } from './lock-button.component';
 import { SettingRowComponent } from './setting-row.component';
-import {
-  MatchPoints,
-  movePoints,
-  tiebreakerOption,
-  usualTiebreakers,
-} from './settings-model';
+import { MatchPoints, movePoints, tiebreakerOption } from './settings-model';
 
 @Component({
   selector: 'pdz-season-settings',
@@ -35,6 +38,9 @@ import {
     FormsModule,
     InputDirective,
     LockButtonComponent,
+    MenuComponent,
+    MenuItemComponent,
+    MenuTriggerDirective,
     NgTemplateOutlet,
     RouterLink,
     SectionComponent,
@@ -67,10 +73,13 @@ export class SeasonSettingsComponent {
   private readonly order = computed(() =>
     this.tiebreakersSet()
       ? this.value().tiebreakers
-      : usualTiebreakers(this.value().diffMode),
+      : defaultTiebreakers(this.value().diffMode),
   );
   protected readonly tiebreakers = computed(() =>
     this.order().map(tiebreakerOption),
+  );
+  protected readonly unusedTiebreakers = computed(() =>
+    TIEBREAKER_OPTIONS.filter(({ value }) => !this.order().includes(value)),
   );
   protected readonly tiebreakerText = computed(() =>
     this.tiebreakers()
@@ -102,5 +111,16 @@ export class SeasonSettingsComponent {
     const order = [...this.order()];
     order.splice(index + step, 0, ...order.splice(index, 1));
     this.set('tiebreakers', order);
+  }
+
+  protected addTiebreaker(tiebreaker: Tiebreaker): void {
+    this.set('tiebreakers', [...this.order(), tiebreaker]);
+  }
+
+  protected removeTiebreaker(tiebreaker: Tiebreaker): void {
+    this.set(
+      'tiebreakers',
+      this.order().filter((value) => value !== tiebreaker),
+    );
   }
 }
