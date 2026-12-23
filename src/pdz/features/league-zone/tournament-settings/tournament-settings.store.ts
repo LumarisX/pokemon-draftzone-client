@@ -17,12 +17,27 @@ import {
 } from '@pdz/features/tier-lists/tier-list.model';
 import { TierListService } from '@pdz/features/tier-lists/tier-list.service';
 import {
+  PoolRulesChange,
   DiscordSettingsResponse,
   DiscordTargets,
   LeagueManageService,
 } from '../league-manage/league-manage.service';
 import { LeagueZoneService } from '../league-zone.service';
 import { League } from '../league.interface';
+import {
+  DEFAULT_SHARED,
+  DEFAULT_TIMER_MINUTES,
+  POOL_ROW_KEYS,
+  PoolRowKey,
+  PoolRulesPayload,
+  SHARED_KEYS,
+  SharedKey,
+  SharedPool,
+  appliesTo,
+  differingKeys,
+  fixedInPool,
+  sharedFrom,
+} from './pool-rules';
 import {
   ArtifactState,
   DraftPoolValue,
@@ -175,6 +190,10 @@ export class TournamentSettingsStore {
   private readonly draftValue = signal<SettingsValue>(EMPTY_SETTINGS);
   private readonly savedPools = signal<DraftPoolValue[]>([]);
   private readonly draftPools = signal<DraftPoolValue[]>([]);
+  private readonly savedShared = signal<SharedPool>(DEFAULT_SHARED);
+  private readonly draftShared = signal<SharedPool>(DEFAULT_SHARED);
+  private readonly savedOwn = signal<OwnRules>({});
+  private readonly draftOwn = signal<OwnRules>({});
   private readonly savedSignUps = signal<SignUpValue[]>([]);
   private readonly draftSignUps = signal<SignUpValue[]>([]);
   private readonly artifactState = signal<ArtifactState>(EMPTY_ARTIFACTS);
@@ -238,6 +257,17 @@ export class TournamentSettingsStore {
     const clearChannel = (pool: DraftPoolValue) => ({ ...pool, channelId: '' });
     this.savedPools.update((pools) => pools.map(clearChannel));
     this.draftPools.update((pools) => pools.map(clearChannel));
+    this.savedShared.update((rules) => ({ ...rules, channelId: '' }));
+    this.draftShared.update((rules) => ({ ...rules, channelId: '' }));
+    const clearOwn = (own: OwnRules): OwnRules =>
+      Object.fromEntries(
+        Object.entries(own).map(([id, keys]) => [
+          id,
+          keys.filter((key) => key !== 'channelId'),
+        ]),
+      );
+    this.savedOwn.update(clearOwn);
+    this.draftOwn.update(clearOwn);
   }
 
   readonly pendingReports = signal(0);
@@ -256,6 +286,90 @@ export class TournamentSettingsStore {
 
   readonly poolCount = computed(() => this.pools().length);
   readonly collapsed = computed(() => this.poolCount() <= 1);
+
+  readonly shared = computed(() =>
+    sharedRules(this.pools(), this.draftShared()),
+  );
+  private readonly sharedBefore = computed(() =>
+    sharedRules(this.savedPools(), this.savedShared()),
+  );
+  readonly sharedDirtyKeys = computed(() =>
+    differingKeys(this.shared(), this.sharedBefore()),
+  );
+  readonly separateChannels = computed(() =>
+    this.pools().some((pool) => this.ownKeys(pool).includes('channelId')),
+  );
+
+  private ownKeys(pool: DraftPoolValue): readonly SharedKey[] {
+    if (this.collapsed()) return [];
+    return this.draftOwn()[pool.id] ?? differingKeys(pool, this.draftShared());
+  }
+
+  private ownKeysBefore(pool: DraftPoolValue): readonly SharedKey[] {
+    if (this.savedPools().length <= 1) return [];
+    return this.savedOwn()[pool.id] ?? differingKeys(pool, this.savedShared());
+  }
+
+  visibleOwnKeys(pool: DraftPoolValue): PoolRowKey[] {
+    const { clockMode } = this.draftValue();
+    const own = this.ownKeys(pool);
+    return POOL_ROW_KEYS.filter(
+      (key) => own.includes(key) && appliesTo(key, pool, clockMode),
+    );
+  }
+
+  setShared<K extends SharedKey>(key: K, value: SharedPool[K]): void {
+    const following = this.pools().filter(
+      (pool) => !this.ownKeys(pool).includes(key) && !fixedInPool(key, pool),
+    );
+    this.pinOwn();
+    this.draftShared.set({ ...this.shared(), [key]: value });
+    for (const pool of following) this.patchPool(pool.id, { [key]: value });
+  }
+
+  setOwn<K extends SharedKey>(
+    poolId: string,
+    key: K,
+    value: SharedPool[K],
+  ): void {
+    this.pinOwn();
+    this.draftOwn.update((own) => ({
+      ...own,
+      [poolId]: [...new Set([...(own[poolId] ?? []), key])],
+    }));
+    this.patchPool(poolId, { [key]: value });
+  }
+
+  followShared(poolId: string, key: SharedKey): void {
+    this.pinOwn();
+    this.draftOwn.update((own) => ({
+      ...own,
+      [poolId]: (own[poolId] ?? []).filter((kept) => kept !== key),
+    }));
+    this.patchPool(poolId, { [key]: this.draftShared()[key] });
+  }
+
+  setSeparateChannels(separate: boolean): void {
+    if (separate) {
+      for (const pool of this.pools())
+        this.setOwn(pool.id, 'channelId', pool.channelId);
+      this.setShared('channelId', '');
+      return;
+    }
+    const channel =
+      this.pools().find((pool) => pool.channelId)?.channelId ?? '';
+    for (const pool of this.pools()) this.followShared(pool.id, 'channelId');
+    this.setShared('channelId', channel);
+  }
+
+  private pinOwn(): void {
+    if (this.collapsed()) return;
+    this.draftOwn.set(
+      Object.fromEntries(
+        this.pools().map((pool) => [pool.id, this.ownKeys(pool)]),
+      ),
+    );
+  }
 
   private readonly phaseValue = signal<Phase>('setup');
   readonly phase = this.phaseValue.asReadonly();
@@ -313,14 +427,7 @@ export class TournamentSettingsStore {
     );
   });
 
-  readonly selectedPoolId = signal<string | null>(null);
-
-  readonly selectedPool = computed<DraftPoolValue | null>(() => {
-    const pools = this.pools();
-    if (!pools.length) return null;
-    const id = this.selectedPoolId();
-    return pools.find((pool) => pool.id === id) ?? pools[0];
-  });
+  readonly addedPoolId = signal<string | null>(null);
 
   readonly dirtyKeys = computed(() => {
     const saved = this.savedValue();
@@ -333,8 +440,7 @@ export class TournamentSettingsStore {
   readonly errors = computed<NodeIssue[]>(() => {
     const draft = this.draftValue();
     if (draft.completed) return [];
-    const cleared =
-      !!this.savedValue().signUpDeadline && !draft.signUpDeadline;
+    const cleared = !!this.savedValue().signUpDeadline && !draft.signUpDeadline;
     return [
       ...settingsErrors(draft),
       ...(cleared
@@ -559,7 +665,14 @@ export class TournamentSettingsStore {
     this.draftPools.set(clone(pools));
     this.savedSignUps.set(signUps);
     this.draftSignUps.set(clone(signUps));
-    this.selectedPoolId.set(pools[0]?.id ?? null);
+    const shared = settings.poolRules
+      ? sharedValue(settings.poolRules)
+      : sharedFrom(pools[0] ?? DEFAULT_SHARED);
+    this.savedShared.set(shared);
+    this.draftShared.set(shared);
+    this.savedOwn.set({});
+    this.draftOwn.set({});
+    this.addedPoolId.set(null);
   }
 
   refreshRoster(): void {
@@ -626,6 +739,32 @@ export class TournamentSettingsStore {
     );
   }
 
+  readonly sharedDatesError = computed(() => {
+    const following = new Set(
+      this.pools()
+        .filter((pool) => {
+          const own = this.ownKeys(pool);
+          return !own.includes('draftStart') && !own.includes('draftEnd');
+        })
+        .map(({ id }) => id),
+    );
+    return (
+      this.errors().find(
+        ({ nodeId, poolId }) =>
+          nodeId === 'pool.window' && !!poolId && following.has(poolId),
+      )?.message ?? null
+    );
+  });
+
+  poolError(pool: DraftPoolValue): string | null {
+    const own = this.ownKeys(pool);
+    const ownDates = own.includes('draftStart') || own.includes('draftEnd');
+    return (
+      (ownDates ? this.errorFor('pool.window', pool.id) : null) ??
+      this.errorFor('pool.reveal', pool.id)
+    );
+  }
+
   write(key: string, value: unknown, poolId?: string | null): void {
     if (poolId) {
       this.patchPool(poolId, { [key]: value } as Partial<DraftPoolValue>);
@@ -644,12 +783,12 @@ export class TournamentSettingsStore {
     );
   }
 
-  poolHasErrors(poolId: string): boolean {
-    return this.errors().some((entry) => entry.poolId === poolId);
-  }
-
   readonly settingsDirtyCount = computed(
-    () => this.dirtyKeys().length + this.poolDirtyCount(),
+    () =>
+      this.dirtyKeys().length +
+      this.sharedDirtyKeys().length +
+      this.pools().filter((pool) => this.changedPoolKeys(pool.id).length)
+        .length,
   );
 
   readonly settingsHaveErrors = computed(() => this.errors().length > 0);
@@ -713,21 +852,15 @@ export class TournamentSettingsStore {
     const saved = this.savedPools().find((pool) => pool.id === poolId);
     const draft = this.pools().find((pool) => pool.id === poolId);
     if (!saved || !draft) return [];
+    const own = new Set<string>([
+      ...this.ownKeys(draft),
+      ...this.ownKeysBefore(saved),
+    ]);
+    const shared = new Set<string>(SHARED_KEYS);
     return (Object.keys(draft) as (keyof DraftPoolValue)[]).filter(
-      (key) => !equal(saved[key], draft[key]),
+      (key) =>
+        !equal(saved[key], draft[key]) && (!shared.has(key) || own.has(key)),
     );
-  }
-
-  private poolDirtyCount(): number {
-    const saved = new Map(this.savedPools().map((pool) => [pool.id, pool]));
-    return this.pools().filter((pool) => !equal(saved.get(pool.id), pool))
-      .length;
-  }
-
-  poolDirty(poolId: string): boolean {
-    const saved = this.savedPools().find((pool) => pool.id === poolId);
-    const draft = this.pools().find((pool) => pool.id === poolId);
-    return !equal(saved, draft);
   }
 
   saveSettings(): Observable<unknown> {
@@ -737,7 +870,6 @@ export class TournamentSettingsStore {
     const requests: Observable<unknown>[] = [];
     const settings = {
       ...(this.settingsPatch() ?? {}),
-      ...this.derivedWindowPatch(),
     };
     if (Object.keys(settings).length) {
       const unlocked = this.unlockedWithChanges();
@@ -754,7 +886,14 @@ export class TournamentSettingsStore {
     if (assignments.length) {
       requests.push(this.league.updateSignUps(assignments));
     }
-    requests.push(...this.poolRequests());
+    const rules = this.poolRulesPatch();
+    if (rules) {
+      const reason = this.logNote().trim();
+      requests.push(
+        this.manage.updatePoolRules({ ...rules, ...(reason && { reason }) }),
+      );
+    }
+    requests.push(...this.orderRequests());
 
     const work = requests.length ? forkJoin(requests) : of([]);
     return work.pipe(
@@ -766,7 +905,11 @@ export class TournamentSettingsStore {
           )
             this.tiebreakersCustomizedValue.set(true);
           this.savedValue.set(clone(this.draftValue()));
+          this.draftShared.set(this.shared());
+          this.savedShared.set(this.draftShared());
           this.savedPools.set(clone(this.draftPools()));
+          this.savedOwn.set({});
+          this.draftOwn.set({});
           this.logNote.set('');
           this.relock();
           this.saving.set(false);
@@ -784,6 +927,8 @@ export class TournamentSettingsStore {
   revertSettings(): void {
     this.draftValue.set(clone(this.savedValue()));
     this.draftPools.set(clone(this.savedPools()));
+    this.draftShared.set(this.savedShared());
+    this.draftOwn.set(this.savedOwn());
     this.logNote.set('');
     this.relock();
   }
@@ -868,9 +1013,7 @@ export class TournamentSettingsStore {
   completeTournament(visibility?: TournamentVisibility): Observable<unknown> {
     this.saving.set(true);
     this.saveError.set(null);
-    return this.manage
-      .transitionPhase('complete', undefined, visibility)
-      .pipe(
+    return this.manage.transitionPhase('complete', undefined, visibility).pipe(
       tap({
         next: () => {
           const apply = (value: SettingsValue): SettingsValue => ({
@@ -932,38 +1075,6 @@ export class TournamentSettingsStore {
           },
         }),
       );
-  }
-
-  private derivedWindowPatch(): {
-    draftStart?: Date;
-    draftEnd?: Date;
-  } {
-    const saved = new Map(this.savedPools().map((pool) => [pool.id, pool]));
-    const changed = this.pools().some((pool) => {
-      const before = saved.get(pool.id);
-      return (
-        !before ||
-        before.draftStart !== pool.draftStart ||
-        before.draftEnd !== pool.draftEnd
-      );
-    });
-    if (!changed) return {};
-
-    const starts = this.pools()
-      .map((pool) => fromLocalInput(pool.draftStart))
-      .filter((date): date is Date => !!date);
-    const ends = this.pools()
-      .map((pool) => fromLocalInput(pool.draftEnd))
-      .filter((date): date is Date => !!date);
-
-    return {
-      draftStart: starts.length
-        ? new Date(Math.min(...starts.map((date) => date.getTime())))
-        : undefined,
-      draftEnd: ends.length
-        ? new Date(Math.max(...ends.map((date) => date.getTime())))
-        : undefined,
-    };
   }
 
   private settingsPatch():
@@ -1210,79 +1321,54 @@ export class TournamentSettingsStore {
     return map;
   }
 
-  private poolRequests(): Observable<unknown>[] {
+  private poolRulesPatch(): PoolRulesChange | null {
+    const sharedKeys = this.sharedDirtyKeys();
     const saved = new Map(this.savedPools().map((pool) => [pool.id, pool]));
-    const requests: Observable<unknown>[] = [];
-
-    for (const pool of this.pools()) {
+    const pools = this.pools().flatMap((pool) => {
       const before = saved.get(pool.id);
-      if (!before || equal(before, pool)) continue;
+      if (!before) return [];
+      const own = this.ownKeys(pool);
+      const ownBefore = this.ownKeysBefore(before);
+      const keys = SHARED_KEYS.filter((key) => {
+        const moved = before[key] !== pool[key];
+        if (own.includes(key)) return moved || sharedKeys.includes(key);
+        return ownBefore.includes(key) && moved;
+      });
+      const change: PoolRulesChange['pools'][number] = {
+        poolSlug: pool.slug,
+        ...(keys.length && { rules: rulesPayload(keys, pool) }),
+        ...(before.name !== pool.name && { name: pool.name }),
+        ...(before.orderRevealAt !== pool.orderRevealAt && {
+          orderRevealAt:
+            fromLocalInput(pool.orderRevealAt)?.toISOString() ?? null,
+        }),
+      };
+      return Object.keys(change).length > 1 ? [change] : [];
+    });
+    if (!sharedKeys.length && !pools.length) return null;
+    return { shared: rulesPayload(sharedKeys, this.shared()), pools };
+  }
 
-      const preDraft = draftNotStarted(pool.status);
-      const settings: Record<string, unknown> = {};
-      if (before.name !== pool.name) settings['name'] = pool.name;
-      if (before.channelId !== pool.channelId) {
-        settings['channelId'] = pool.channelId || null;
-      }
-      if (before.picksVisibleTo !== pool.picksVisibleTo) {
-        settings['picksVisibleTo'] = pool.picksVisibleTo;
-      }
-      if (before.allowRemovals !== pool.allowRemovals) {
-        settings['allowRemovals'] = pool.allowRemovals;
-      }
-      if (before.draftStart !== pool.draftStart) {
-        settings['draftStart'] =
-          fromLocalInput(pool.draftStart)?.toISOString() ?? null;
-      }
-      if (before.draftEnd !== pool.draftEnd) {
-        settings['draftEnd'] =
-          fromLocalInput(pool.draftEnd)?.toISOString() ?? null;
-      }
-      if (before.orderRevealAt !== pool.orderRevealAt) {
-        settings['orderRevealAt'] =
-          fromLocalInput(pool.orderRevealAt)?.toISOString() ?? null;
-      }
-      if (preDraft) {
-        if (before.orderProgression !== pool.orderProgression) {
-          settings['orderProgression'] = pool.orderProgression;
-        }
-        if (before.sequentialTurns !== pool.sequentialTurns) {
-          settings['sequentialTurns'] = pool.sequentialTurns;
-        }
-        if (before.allowDuplicates !== pool.allowDuplicates) {
-          settings['allowDuplicates'] = pool.allowDuplicates;
-        }
-        if (before.pickTimerMinutes !== pool.pickTimerMinutes) {
-          settings['timerLength'] = Math.round(pool.pickTimerMinutes * 60);
-        }
-      }
-      if (Object.keys(settings).length) {
-        requests.push(this.manage.updateDraftSettingsFor(pool.slug, settings));
-      }
-
-      if (before.pickTimerEnabled !== pool.pickTimerEnabled) {
-        requests.push(
-          this.manage.setNoTimerFor(pool.slug, !pool.pickTimerEnabled),
-        );
-      }
-
-      const orderChanged =
-        before.useRandomSeeding !== pool.useRandomSeeding ||
-        !equal(before.teams, pool.teams);
-      if (preDraft && orderChanged) {
-        const order = pool.teams
-          .map((id) => this.signUpById(id)?.teamId)
-          .filter((id): id is string => !!id);
-        requests.push(
-          this.manage.setDraftOrderFor(pool.slug, {
-            useRandomSeeding: pool.useRandomSeeding,
-            ...(pool.useRandomSeeding ? {} : { order }),
-          }),
-        );
-      }
-    }
-
-    return requests;
+  private orderRequests(): Observable<unknown>[] {
+    const saved = new Map(this.savedPools().map((pool) => [pool.id, pool]));
+    return this.pools().flatMap((pool) => {
+      const before = saved.get(pool.id);
+      if (!before || !draftNotStarted(pool.status)) return [];
+      if (
+        before.useRandomSeeding === pool.useRandomSeeding &&
+        equal(before.teams, pool.teams)
+      )
+        return [];
+      const order = pool.teams
+        .map((id) => this.signUpById(id)?.teamId)
+        .filter((id): id is string => !!id);
+      return [
+        this.manage.setDraftOrderFor(pool.slug, {
+          useRandomSeeding: pool.useRandomSeeding,
+          ...(pool.useRandomSeeding ? {} : { order }),
+        }),
+      ];
+    });
   }
 
   nextPoolName(): string {
@@ -1300,29 +1386,29 @@ export class TournamentSettingsStore {
     return this.manage.createPool({ name }).pipe(
       tap({
         next: (created) => {
+          const before = this.sharedBefore();
+          const current = this.shared();
+          this.pinOwn();
+          this.savedShared.set(before);
+          this.draftShared.set(current);
           const pool: DraftPoolValue = {
+            ...before,
             id: created.poolSlug,
             slug: created.poolSlug,
             name: created.name,
-            channelId: '',
             status: 'PRE_DRAFT',
-            draftStart: '',
-            draftEnd: '',
-            orderProgression: 'snake',
-            sequentialTurns: true,
-            pickTimerEnabled: true,
-            pickTimerMinutes: DEFAULT_TIMER_MINUTES,
             useRandomSeeding: true,
             orderRevealAt: '',
             orderDrawnAt: null,
-            picksVisibleTo: 'everyone',
-            allowDuplicates: false,
-            allowRemovals: false,
             teams: [],
           };
           this.savedPools.update((pools) => [...pools, clone(pool)]);
-          this.draftPools.update((pools) => [...pools, pool]);
-          this.selectedPoolId.set(pool.id);
+          this.draftPools.update((pools) => [
+            ...pools,
+            { ...pool, ...current },
+          ]);
+          this.draftOwn.update((own) => ({ ...own, [pool.id]: [] }));
+          this.addedPoolId.set(pool.id);
           this.saving.set(false);
         },
         error: (err) => {
@@ -1348,7 +1434,6 @@ export class TournamentSettingsStore {
             pools.filter((entry) => entry.id !== poolId);
           this.savedPools.update(without);
           this.draftPools.update(without);
-          this.selectedPoolId.set(this.pools()[0]?.id ?? null);
           this.saving.set(false);
         },
         error: (err) => {
@@ -1387,18 +1472,6 @@ export class TournamentSettingsStore {
         }
         return { ...pool, teams: [...without, signUpId] };
       }),
-    );
-  }
-
-  applyWindowToAllPools(sourcePoolId: string): void {
-    const source = this.pools().find((pool) => pool.id === sourcePoolId);
-    if (!source) return;
-    this.draftPools.update((pools) =>
-      pools.map((pool) => ({
-        ...pool,
-        draftStart: source.draftStart,
-        draftEnd: source.draftEnd,
-      })),
     );
   }
 
@@ -1565,7 +1638,49 @@ type DraftDetailsResponse = {
   draftEnd?: string;
 };
 
-const DEFAULT_TIMER_MINUTES = 60;
+type OwnRules = Record<string, readonly SharedKey[]>;
+
+function sharedRules(
+  pools: readonly DraftPoolValue[],
+  shared: SharedPool,
+): SharedPool {
+  return pools.length === 1 ? sharedFrom(pools[0]) : shared;
+}
+
+function sharedValue(rules: PoolRulesPayload): SharedPool {
+  return {
+    pickTimerEnabled: !rules.noTimer,
+    pickTimerMinutes: secondsToMinutes(rules.timerLength),
+    sequentialTurns: rules.sequentialTurns ?? DEFAULT_SHARED.sequentialTurns,
+    orderProgression: rules.orderProgression ?? DEFAULT_SHARED.orderProgression,
+    draftStart: toLocalInput(rules.draftStart),
+    draftEnd: toLocalInput(rules.draftEnd),
+    allowDuplicates: rules.allowDuplicates ?? DEFAULT_SHARED.allowDuplicates,
+    allowRemovals: rules.allowRemovals ?? DEFAULT_SHARED.allowRemovals,
+    picksVisibleTo: rules.picksVisibleTo ?? DEFAULT_SHARED.picksVisibleTo,
+    channelId: rules.channelId ?? '',
+  };
+}
+
+function rulesPayload(
+  keys: readonly SharedKey[],
+  rules: SharedPool,
+): PoolRulesPayload {
+  const date = (value: string) => fromLocalInput(value)?.toISOString() ?? null;
+  const all: Record<SharedKey, PoolRulesPayload> = {
+    pickTimerEnabled: { noTimer: !rules.pickTimerEnabled },
+    pickTimerMinutes: { timerLength: Math.round(rules.pickTimerMinutes * 60) },
+    sequentialTurns: { sequentialTurns: rules.sequentialTurns },
+    orderProgression: { orderProgression: rules.orderProgression },
+    draftStart: { draftStart: date(rules.draftStart) },
+    draftEnd: { draftEnd: date(rules.draftEnd) },
+    allowDuplicates: { allowDuplicates: rules.allowDuplicates },
+    allowRemovals: { allowRemovals: rules.allowRemovals },
+    picksVisibleTo: { picksVisibleTo: rules.picksVisibleTo },
+    channelId: { channelId: rules.channelId || null },
+  };
+  return Object.assign({}, ...keys.map((key) => all[key]));
+}
 
 function buildRoster(
   coaches: CoachesResponse | null,
@@ -1626,9 +1741,7 @@ function buildRoster(
       draftEnd: toLocalInput(detail?.draftEnd),
       orderProgression: detail?.orderProgression ?? 'snake',
       sequentialTurns: detail?.sequentialTurns ?? true,
-      pickTimerEnabled: detail
-        ? !(detail.poolNoTimer ?? detail.noTimer)
-        : true,
+      pickTimerEnabled: detail ? !(detail.poolNoTimer ?? detail.noTimer) : true,
       pickTimerMinutes: secondsToMinutes(detail?.timerLength),
       useRandomSeeding: detail?.useRandomSeeding ?? true,
       orderRevealAt: toLocalInput(detail?.orderRevealAt),

@@ -7,10 +7,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
-import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
@@ -25,12 +23,10 @@ import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.compo
 import { SlideToggleComponent } from '@pdz/shared/inputs/slide-toggle/slide-toggle.component';
 import { DisclosureComponent } from '@pdz/shared/layout/disclosure/disclosure.component';
 import { SectionComponent } from '@pdz/shared/layout/section/section.component';
-import { TabNavLinkComponent } from '@pdz/shared/layout/tab-nav/tab-nav-link.component';
-import { TabNavComponent } from '@pdz/shared/layout/tab-nav/tab-nav.component';
 import { PickOrderDiagramComponent } from '../pick-order-diagram.component';
 import { PoolOrderComponent } from '../pool-order.component';
+import { SharedKey, SharedPool } from '../pool-rules';
 import {
-  DraftPoolValue,
   SettingsValue,
   TIMEZONES,
   TierRequirement,
@@ -42,6 +38,7 @@ import { TournamentSettingsStore } from '../tournament-settings.store';
 import { ClockDiagramComponent } from './clock-diagram.component';
 import { LockButtonComponent } from './lock-button.component';
 import { PauseBarComponent } from './pause-bar.component';
+import { PoolRulesRowComponent } from './pool-rules-row.component';
 import { SettingRowComponent } from './setting-row.component';
 import {
   RangeEdge,
@@ -72,7 +69,7 @@ import {
     PauseBarComponent,
     PickOrderDiagramComponent,
     PoolOrderComponent,
-    RouterLink,
+    PoolRulesRowComponent,
     SectionComponent,
     SegmentedComponent,
     SegmentedOptionComponent,
@@ -80,8 +77,6 @@ import {
     SelectOptionComponent,
     SettingRowComponent,
     SlideToggleComponent,
-    TabNavComponent,
-    TabNavLinkComponent,
     TierListPanelComponent,
   ],
   templateUrl: './draft-settings.component.html',
@@ -90,26 +85,29 @@ import {
 })
 export class DraftSettingsComponent {
   protected readonly store = inject(TournamentSettingsStore);
-  private readonly dialog = inject(DialogService);
 
   protected readonly timezones = TIMEZONES;
-  protected readonly orderFixed =
-    "Pick order can't change once the draft starts.";
+  protected readonly orderFixed = computed(() =>
+    this.split()
+      ? 'A pool has started. Change the others under Pools.'
+      : "Pick order can't change once the draft starts.",
+  );
   protected readonly clockFixed =
     "The clock type can't change once a draft starts.";
 
   protected readonly value = this.store.draft;
-  protected readonly pool = this.store.selectedPool;
+  protected readonly rules = this.store.shared;
+  protected readonly hasPools = computed(() => this.store.poolCount() > 0);
+  protected readonly split = computed(() => !this.store.collapsed());
+  protected readonly pool = computed(() =>
+    this.split() ? null : (this.store.pools()[0] ?? null),
+  );
   protected readonly advancedOpen = signal(false);
   protected readonly teamsOpen = signal<boolean | null>(null);
 
   protected readonly draftStarted = computed(() =>
     this.store.pools().some((pool) => !draftNotStarted(pool.status)),
   );
-  protected readonly started = computed(() => {
-    const pool = this.pool();
-    return !!pool && !draftNotStarted(pool.status);
-  });
 
   protected readonly spots = computed(() => rosterSpots(this.value()));
   private readonly required = computed(() => requiredPicks(this.value()));
@@ -180,14 +178,14 @@ export class DraftSettingsComponent {
   );
   protected readonly hasAdvanced = computed(
     () =>
-      (this.store.collapsed() && !!this.pool()) ||
+      this.hasPools() ||
       this.value().pointTotalEnabled ||
       this.limited() ||
       this.clockRules(),
   );
 
   protected readonly skips = computed(() =>
-    skipLengths(this.pool()?.pickTimerMinutes ?? 0, this.value().skipPenalty),
+    skipLengths(this.rules().pickTimerMinutes, this.value().skipPenalty),
   );
   protected readonly turnHelp = computed(() =>
     this.value().onTimeout === 'skip'
@@ -214,12 +212,16 @@ export class DraftSettingsComponent {
     if (value !== null) this.store.write(key, value);
   }
 
-  protected setPool<K extends keyof DraftPoolValue>(
+  protected setShared<K extends SharedKey>(
     key: K,
-    value: DraftPoolValue[K] | null,
+    value: SharedPool[K] | null,
   ): void {
+    if (value !== null) this.store.setShared(key, value);
+  }
+
+  protected setRevealAt(value: string): void {
     const pool = this.pool();
-    if (pool && value !== null) this.store.write(key, value, pool.id);
+    if (pool) this.store.write('orderRevealAt', value, pool.id);
   }
 
   protected count(value: string | number | null): number {
@@ -274,19 +276,5 @@ export class DraftSettingsComponent {
 
   protected addPool(): void {
     this.store.addPool(this.store.nextPoolName()).subscribe();
-  }
-
-  protected async removePool(): Promise<void> {
-    const pool = this.pool();
-    if (!pool) return;
-    const teams = pool.teams.length;
-    const confirmed = await this.dialog.confirm(`Delete ${pool.name}?`, {
-      message: teams
-        ? `Its ${teams} ${teams === 1 ? 'team goes' : 'teams go'} back to the unassigned list. Their rosters are not deleted.`
-        : undefined,
-      confirmLabel: 'Delete Pool',
-      confirmColor: 'danger',
-    });
-    if (confirmed) this.store.removePool(pool.id).subscribe();
   }
 }

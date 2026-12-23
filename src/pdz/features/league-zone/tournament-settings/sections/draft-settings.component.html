@@ -240,7 +240,9 @@
         </pdz-setting-row>
       </pdz-card>
     }
-    @if (value().clockMode !== "none" && store.collapsed() && pool()) {
+    @if (
+      value().clockMode !== "none" && hasPools() && rules().sequentialTurns
+    ) {
       <pdz-card padding="lg">
         <ng-container [ngTemplateOutlet]="poolClock" />
       </pdz-card>
@@ -248,26 +250,26 @@
   </pdz-section>
 }
 
-@if (pool(); as current) {
-  @if (store.collapsed()) {
-    <pdz-section
-      id="pools"
-      heading="Pick Order"
-      help="Which team picks first in each round."
-    >
-      @if (started() && !store.readOnly()) {
-        <span pdz-section-trailing class="part__locked"
-          ><ng-container
-            [ngTemplateOutlet]="fixedNote"
-            [ngTemplateOutletContext]="{ $implicit: orderFixed }"
-        /></span>
-      }
-      <pdz-card padding="lg"
-        ><ng-container [ngTemplateOutlet]="takeTurns"
-      /></pdz-card>
-      <ng-container [ngTemplateOutlet]="pickOrder" />
-    </pdz-section>
-    <pdz-section heading="Dates and Teams">
+@if (hasPools()) {
+  <pdz-section
+    [id]="split() ? 'order' : 'pools'"
+    heading="Pick Order"
+    help="Which team picks first in each round."
+  >
+    @if (draftStarted() && !store.readOnly()) {
+      <span pdz-section-trailing class="part__locked"
+        ><ng-container
+          [ngTemplateOutlet]="fixedNote"
+          [ngTemplateOutletContext]="{ $implicit: orderFixed() }"
+      /></span>
+    }
+    <pdz-card padding="lg"
+      ><ng-container [ngTemplateOutlet]="takeTurns"
+    /></pdz-card>
+    <ng-container [ngTemplateOutlet]="pickOrder" />
+  </pdz-section>
+  <pdz-section id="dates" [heading]="split() ? 'Dates' : 'Dates and Teams'">
+    @if (!split()) {
       <button
         pdz-section-trailing
         pdz-button
@@ -281,18 +283,20 @@
       >
         Split Into Pools
       </button>
+    }
+    @if (!split()) {
       <ng-container [ngTemplateOutlet]="unassigned" />
-      <pdz-card padding="lg"
-        ><ng-container [ngTemplateOutlet]="datesAndTeams"
-      /></pdz-card>
-    </pdz-section>
-    <ng-container [ngTemplateOutlet]="advanced" />
-  } @else {
-    <ng-container [ngTemplateOutlet]="advanced" />
+    }
+    <pdz-card padding="lg"
+      ><ng-container [ngTemplateOutlet]="datesAndTeams"
+    /></pdz-card>
+  </pdz-section>
+  <ng-container [ngTemplateOutlet]="advanced" />
+  @if (split()) {
     <pdz-section
       id="pools"
       heading="Pools"
-      help="Each pool is its own draft with its own teams."
+      help="Every pool uses the settings above unless you change one here."
     >
       <button
         pdz-section-trailing
@@ -308,99 +312,14 @@
         Add Pool
       </button>
       <ng-container [ngTemplateOutlet]="unassigned" />
-      <pdz-card padding="lg">
-        <div class="part__groups part__groups--pool">
-          <pdz-tab-nav label="Pools">
-            @for (entry of store.pools(); track entry.id) {
-              <button
-                pdz-tab-link
-                type="button"
-                [active]="entry.id === current.id"
-                (click)="store.selectedPoolId.set(entry.id)"
-              >
-                {{ entry.name }}
-                @if (store.poolHasErrors(entry.id)) {
-                  <pdz-icon
-                    class="part__bad"
-                    name="error"
-                    role="img"
-                    aria-label="Has a problem"
-                    [size]="16"
-                  />
-                } @else if (store.poolDirty(entry.id)) {
-                  <span
-                    class="part__dot"
-                    role="img"
-                    aria-label="Unsaved"
-                  ></span>
-                }
-              </button>
-            }
-          </pdz-tab-nav>
-          <div>
-            <pdz-setting-row heading="Name">
-              <input
-                pdz-input
-                size="sm"
-                class="part__pick"
-                type="text"
-                maxlength="60"
-                aria-label="Pool name"
-                [ngModel]="current.name"
-                (ngModelChange)="setPool('name', $event)"
-              />
-            </pdz-setting-row>
-            @if (value().clockMode !== "none" && current.sequentialTurns) {
-              <ng-container [ngTemplateOutlet]="poolClock" />
-            }
-          </div>
-          <div>
-            <div class="part__group-row">
-              <h3 class="part__group">Pick Order</h3>
-              @if (started() && !store.readOnly()) {
-                <span class="part__locked"
-                  ><ng-container
-                    [ngTemplateOutlet]="fixedNote"
-                    [ngTemplateOutletContext]="{ $implicit: orderFixed }"
-                /></span>
-              }
-            </div>
-            <div class="part__order">
-              <ng-container [ngTemplateOutlet]="takeTurns" />
-              <ng-container [ngTemplateOutlet]="pickOrder" />
-            </div>
-          </div>
-          <div>
-            <h3 class="part__group">Dates and Teams</h3>
-            <div>
-              <ng-container [ngTemplateOutlet]="datesAndTeams" />
-              <div class="part__fold">
-                <pdz-disclosure>
-                  <span pdz-disclosure-heading class="part__fold-heading"
-                    >Pick Rules</span
-                  >
-                  <div class="part__fold-body">
-                    <ng-container [ngTemplateOutlet]="pickRules" />
-                  </div>
-                </pdz-disclosure>
-              </div>
-            </div>
-          </div>
-          <div class="part__actions">
-            <ng-container [ngTemplateOutlet]="draftControl" />
-            <button
-              pdz-button
-              type="button"
-              size="sm"
-              variant="ghost"
-              color="danger"
-              [disabled]="store.saving() || store.readOnly()"
-              (click)="removePool()"
-            >
-              Delete Pool
-            </button>
-          </div>
-        </div>
+      <pdz-card padding="sm">
+        <ul class="part__pools">
+          @for (entry of store.pools(); track entry.id) {
+            <li class="part__pool">
+              <pdz-pool-rules-row [pool]="entry" />
+            </li>
+          }
+        </ul>
       </pdz-card>
     </pdz-section>
   }
@@ -428,17 +347,6 @@
   </pdz-section>
 }
 
-<ng-template #draftControl>
-  <a
-    pdz-button
-    size="sm"
-    variant="outlined"
-    color="neutral"
-    [routerLink]="['../pools', pool()!.slug, 'draft']"
-    >Open Draft Control</a
-  >
-</ng-template>
-
 <ng-template #unassigned>
   @if (store.unassigned().length; as waiting) {
     <p class="part__warning">
@@ -452,23 +360,25 @@
 <ng-template #poolClock>
   @if (value().clockMode === "turn") {
     <pdz-setting-row heading="Time per Turn" [help]="turnHelp()">
-      @if (pool()!.pickTimerEnabled) {
+      @if (rules().pickTimerEnabled) {
         <pdz-duration-input
           size="sm"
           [min]="60"
-          [disabled]="started() || store.readOnly()"
-          [value]="pool()!.pickTimerMinutes * 60"
-          (valueChange)="setPool('pickTimerMinutes', $event / 60)"
+          [disabled]="draftStarted() || store.readOnly()"
+          [value]="rules().pickTimerMinutes * 60"
+          (valueChange)="setShared('pickTimerMinutes', $event / 60)"
         />
       }
       <pdz-slide-toggle
         size="sm"
         aria-label="Time per Turn"
-        [checked]="pool()!.pickTimerEnabled"
-        (checkedChange)="setPool('pickTimerEnabled', $event)"
+        [checked]="rules().pickTimerEnabled"
+        (checkedChange)="setShared('pickTimerEnabled', $event)"
       />
-      @if (!pool()!.pickTimerEnabled) {
-        <span settingDetail class="part__note">This draft has no clock.</span>
+      @if (!rules().pickTimerEnabled) {
+        <span settingDetail class="part__note"
+          >Teams take as long as they need.</span
+        >
       }
     </pdz-setting-row>
   } @else {
@@ -479,8 +389,8 @@
       <pdz-slide-toggle
         size="sm"
         aria-label="Use the Time Bank"
-        [checked]="pool()!.pickTimerEnabled"
-        (checkedChange)="setPool('pickTimerEnabled', $event)"
+        [checked]="rules().pickTimerEnabled"
+        (checkedChange)="setShared('pickTimerEnabled', $event)"
       />
     </pdz-setting-row>
   }
@@ -490,14 +400,14 @@
   <pdz-setting-row
     heading="Teams Take Turns"
     [quietLock]="true"
-    [locked]="started()"
+    [locked]="draftStarted()"
     help="Turn it off to let every team pick at once."
   >
     <pdz-slide-toggle
       size="sm"
       aria-label="Teams Take Turns"
-      [checked]="pool()!.sequentialTurns"
-      (checkedChange)="setPool('sequentialTurns', $event)"
+      [checked]="rules().sequentialTurns"
+      (checkedChange)="setShared('sequentialTurns', $event)"
     />
   </pdz-setting-row>
 </ng-template>
@@ -512,8 +422,8 @@
       size="sm"
       type="datetime-local"
       aria-label="Drafting opens"
-      [ngModel]="pool()!.draftStart"
-      (ngModelChange)="setPool('draftStart', $event)"
+      [ngModel]="rules().draftStart"
+      (ngModelChange)="setShared('draftStart', $event)"
     />
   </pdz-setting-row>
   <pdz-setting-row
@@ -525,27 +435,19 @@
       size="sm"
       type="datetime-local"
       aria-label="Drafting closes"
-      [ngModel]="pool()!.draftEnd"
-      (ngModelChange)="setPool('draftEnd', $event)"
+      [ngModel]="rules().draftEnd"
+      (ngModelChange)="setShared('draftEnd', $event)"
     />
-    @if (store.errorFor("pool.window", pool()!.id); as message) {
+    @if (store.sharedDatesError(); as message) {
       <span settingDetail class="part__bad" role="alert">{{ message }}</span>
     }
-    @if (!store.collapsed()) {
-      <button
-        settingDetail
-        pdz-button
-        type="button"
-        size="sm"
-        variant="ghost"
-        color="neutral"
-        icon="content_copy"
-        (click)="store.applyWindowToAllPools(pool()!.id)"
-      >
-        Use These Dates for Every Pool
-      </button>
-    }
   </pdz-setting-row>
+  @if (!split()) {
+    <ng-container [ngTemplateOutlet]="revealAndTeams" />
+  }
+</ng-template>
+
+<ng-template #revealAndTeams>
   @if (revealable()) {
     <pdz-setting-row
       heading="Reveal the Order"
@@ -557,7 +459,7 @@
         type="datetime-local"
         aria-label="Reveal the order"
         [ngModel]="pool()!.orderRevealAt"
-        (ngModelChange)="setPool('orderRevealAt', $event)"
+        (ngModelChange)="setRevealAt($event)"
       />
       @if (store.errorFor("pool.reveal", pool()!.id); as message) {
         <span settingDetail class="part__bad" role="alert">{{ message }}</span>
@@ -590,7 +492,7 @@
           Advanced
         </span>
         <div class="part__groups">
-          @if (store.collapsed() && pool()) {
+          @if (hasPools()) {
             <div>
               <h2 class="part__group">Picks</h2>
               <ng-container [ngTemplateOutlet]="pickRules" />
@@ -816,12 +718,12 @@
 </ng-template>
 
 <ng-template #pickOrder>
-  @if (pool()!.sequentialTurns) {
+  @if (rules().sequentialTurns) {
     <pdz-choice-cards
       aria-label="Pick order"
-      [disabled]="started() || store.readOnly()"
-      [value]="pool()!.orderProgression"
-      (valueChange)="setPool('orderProgression', $event)"
+      [disabled]="draftStarted() || store.readOnly()"
+      [value]="rules().orderProgression"
+      (valueChange)="setShared('orderProgression', $event)"
     >
       <pdz-choice-card
         value="snake"
@@ -861,17 +763,17 @@
   <div>
     <pdz-setting-row
       heading="Duplicate Pokémon"
-      [locked]="started()"
+      [locked]="draftStarted()"
       help="More than one team can draft the same Pokémon."
     >
       <pdz-slide-toggle
         size="sm"
         aria-label="Duplicate Pokémon"
-        [checked]="pool()!.allowDuplicates"
-        (checkedChange)="setPool('allowDuplicates', $event)"
+        [checked]="rules().allowDuplicates"
+        (checkedChange)="setShared('allowDuplicates', $event)"
       />
     </pdz-setting-row>
-    @if (pool()!.sequentialTurns) {
+    @if (rules().sequentialTurns) {
       <pdz-setting-row
         heading="Take Back a Pick"
         help="Coaches can undo a pick on their turn."
@@ -879,8 +781,8 @@
         <pdz-slide-toggle
           size="sm"
           aria-label="Take Back a Pick"
-          [checked]="pool()!.allowRemovals"
-          (checkedChange)="setPool('allowRemovals', $event)"
+          [checked]="rules().allowRemovals"
+          (checkedChange)="setShared('allowRemovals', $event)"
         />
       </pdz-setting-row>
     }
@@ -891,9 +793,9 @@
       <pdz-slide-toggle
         size="sm"
         aria-label="Hidden Picks"
-        [checked]="pool()!.picksVisibleTo === 'ownTeam'"
+        [checked]="rules().picksVisibleTo === 'ownTeam'"
         (checkedChange)="
-          setPool('picksVisibleTo', $event ? 'ownTeam' : 'everyone')
+          setShared('picksVisibleTo', $event ? 'ownTeam' : 'everyone')
         "
       />
     </pdz-setting-row>

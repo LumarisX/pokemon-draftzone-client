@@ -8,6 +8,7 @@ import {
 import { League, TradeLog } from '@pdz/features/league-zone/league.interface';
 import { ApiService } from '@pdz/core/services/api.service';
 import { LeagueZoneService } from '../league-zone.service';
+import { PoolRulesPayload } from '../tournament-settings/pool-rules';
 
 export type DiscordSettingsResponse = {
   guildId?: string;
@@ -36,17 +37,14 @@ export type DiscordTargets = {
   roles: DiscordRoleOption[];
 };
 
-export type DraftSettingsPayload = {
-  name?: string;
-  channelId?: string | null;
-  orderProgression?: 'snake' | 'linear' | 'thuemorse';
-  sequentialTurns?: boolean;
-  picksVisibleTo?: League.PicksVisibleTo;
-  allowDuplicates?: boolean;
-  allowRemovals?: boolean;
-  timerLength?: number;
-  draftStart?: string | null;
-  draftEnd?: string | null;
+export type PoolRulesChange = {
+  shared: PoolRulesPayload;
+  pools: {
+    poolSlug: string;
+    name?: string;
+    orderRevealAt?: string | null;
+    rules?: PoolRulesPayload;
+  }[];
 };
 
 export type PoolDetails =
@@ -185,24 +183,8 @@ export class LeagueManageService {
     );
   }
 
-  updateDraftSettings(payload: DraftSettingsPayload) {
-    return this.apiService.post<PoolDetails>(
-      `${this.poolPath()}/settings`,
-      payload,
-    );
-  }
-
-  updateDraftSettingsFor(poolSlug: string, payload: DraftSettingsPayload) {
-    return this.apiService.post<PoolDetails>(
-      `${this.poolPath(poolSlug)}/settings`,
-      payload,
-    );
-  }
-
-  setNoTimerFor(poolSlug: string, noTimer: boolean) {
-    return this.apiService.post(`${this.poolPath(poolSlug)}/timer`, {
-      noTimer,
-    });
+  updatePoolRules(change: PoolRulesChange & { reason?: string }) {
+    return this.apiService.patch<{ message: string }>(this.poolsPath(), change);
   }
 
   sendTestMessage(poolSlug?: string) {
@@ -343,6 +325,7 @@ export class LeagueManageService {
       prizeSplit?: { place: number; percent: number }[];
       matchSettings?: { chat: boolean; coachReporting: boolean };
       draftClock?: League.DraftClock;
+      poolRules?: PoolRulesPayload;
       phase: League.TournamentLifecyclePhase;
       completed?: boolean;
       deletion?: League.Deletion;

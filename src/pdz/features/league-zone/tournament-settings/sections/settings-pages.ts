@@ -19,6 +19,7 @@ const PAGE_OF_ANCHOR: Record<SettingsAnchor, SettingsPageId> = {
   draft: 'draft',
   clock: 'draft',
   pools: 'draft',
+  dates: 'draft',
   season: 'season',
   standings: 'season',
   notifications: 'discord',

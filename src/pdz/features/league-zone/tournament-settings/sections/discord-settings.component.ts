@@ -62,11 +62,15 @@ export class DiscordSettingsComponent {
   protected readonly inviteError = computed(() =>
     this.store.errorFor('general.discord'),
   );
+  protected readonly split = computed(() => !this.store.collapsed());
+  protected readonly separate = this.store.separateChannels;
+  protected readonly signUpRow = SIGN_UPS;
   protected readonly busy = signal(false);
   protected readonly testing = signal<string | null>(null);
 
   protected readonly posts = computed<PostRow[]>(() => {
     const signUps = this.value().discordSignUpChannelId;
+    const pools = this.store.pools();
     return [
       {
         id: SIGN_UPS,
@@ -76,10 +80,10 @@ export class DiscordSettingsComponent {
         channel: signUps,
         unsaved: signUps !== this.store.saved().discordSignUpChannelId,
       },
-      ...this.store.pools().map((pool) => ({
+      ...(this.separate() ? pools : pools.slice(0, 1)).map((pool) => ({
         id: pool.id,
         poolSlug: pool.slug,
-        heading: this.store.collapsed() ? 'Draft Picks' : `${pool.name} Picks`,
+        heading: this.separate() ? `${pool.name} Picks` : 'Draft Picks',
         help: 'Posts every pick and pings whoever is up next.',
         channel: pool.channelId,
         unsaved: pool.channelId !== this.store.savedPoolChannel(pool.id),
@@ -96,7 +100,8 @@ export class DiscordSettingsComponent {
 
   protected setChannel(row: PostRow, channel: string): void {
     if (row.poolSlug === null) this.set('discordSignUpChannelId', channel);
-    else this.store.write('channelId', channel, row.id);
+    else if (this.separate()) this.store.setOwn(row.id, 'channelId', channel);
+    else this.store.setShared('channelId', channel);
   }
 
   protected sendTest(row: PostRow): void {

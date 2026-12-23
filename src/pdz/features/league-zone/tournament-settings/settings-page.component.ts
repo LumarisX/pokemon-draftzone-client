@@ -100,6 +100,7 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
     () =>
       new Set([
         ...this.store.dirtyKeys().map(pageForKey),
+        ...this.store.sharedDirtyKeys().map(pageForPoolKey),
         ...this.store
           .pools()
           .flatMap(({ id }) => this.store.changedPoolKeys(id))

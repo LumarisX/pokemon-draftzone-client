@@ -1,0 +1,192 @@
+<pdz-disclosure [open]="opened()" (openChange)="opened.set($event)">
+  <span pdz-disclosure-heading class="pool__heading">
+    {{ pool().name }}
+    <span class="pool__meta">{{ teamsText() }}</span>
+    @if (problem(); as message) {
+      <span class="pool__meta pool__meta--bad">{{ message }}</span>
+    } @else if (differences()) {
+      <span class="pool__own">{{ differences() }}</span>
+    }
+    @if (unsaved()) {
+      <span class="pool__dot" role="img" aria-label="Unsaved"></span>
+    }
+  </span>
+  @if (opened()) {
+    <div class="pool__body">
+      <div>
+        <pdz-setting-row heading="Name">
+          <input
+            pdz-input
+            size="sm"
+            type="text"
+            maxlength="60"
+            aria-label="Pool name"
+            [ngModel]="pool().name"
+            (ngModelChange)="write('name', $event)"
+          />
+        </pdz-setting-row>
+        @for (key of own(); track key) {
+          <pdz-setting-row [heading]="labels[key]" [locked]="locked(key)">
+            <div class="pool__control">
+              @switch (key) {
+                @case ("pickTimerEnabled") {
+                  <pdz-slide-toggle
+                    size="sm"
+                    [aria-label]="labels[key]"
+                    [checked]="pool().pickTimerEnabled"
+                    (checkedChange)="set('pickTimerEnabled', $event)"
+                  />
+                }
+                @case ("sequentialTurns") {
+                  <pdz-slide-toggle
+                    size="sm"
+                    [aria-label]="labels[key]"
+                    [checked]="pool().sequentialTurns"
+                    (checkedChange)="set('sequentialTurns', $event)"
+                  />
+                }
+                @case ("orderProgression") {
+                  <pdz-segmented
+                    size="sm"
+                    [aria-label]="labels[key]"
+                    [value]="pool().orderProgression"
+                    (valueChange)="setOrder($event ?? null)"
+                  >
+                    <pdz-segmented-option value="snake" label="Snake" />
+                    <pdz-segmented-option value="linear" label="Linear" />
+                    <pdz-segmented-option
+                      value="thuemorse"
+                      label="Thue–Morse"
+                    />
+                  </pdz-segmented>
+                }
+                @case ("pickTimerMinutes") {
+                  <pdz-duration-input
+                    size="sm"
+                    [min]="60"
+                    [value]="pool().pickTimerMinutes * 60"
+                    (valueChange)="set('pickTimerMinutes', $event / 60)"
+                  />
+                }
+                @case ("draftStart") {
+                  <input
+                    pdz-input
+                    size="sm"
+                    type="datetime-local"
+                    [attr.aria-label]="labels[key]"
+                    [ngModel]="pool().draftStart"
+                    (ngModelChange)="set('draftStart', $event)"
+                  />
+                }
+                @case ("draftEnd") {
+                  <input
+                    pdz-input
+                    size="sm"
+                    type="datetime-local"
+                    [attr.aria-label]="labels[key]"
+                    [ngModel]="pool().draftEnd"
+                    (ngModelChange)="set('draftEnd', $event)"
+                  />
+                }
+                @case ("allowDuplicates") {
+                  <pdz-slide-toggle
+                    size="sm"
+                    [aria-label]="labels[key]"
+                    [checked]="pool().allowDuplicates"
+                    (checkedChange)="set('allowDuplicates', $event)"
+                  />
+                }
+                @case ("allowRemovals") {
+                  <pdz-slide-toggle
+                    size="sm"
+                    [aria-label]="labels[key]"
+                    [checked]="pool().allowRemovals"
+                    (checkedChange)="set('allowRemovals', $event)"
+                  />
+                }
+                @case ("picksVisibleTo") {
+                  <pdz-slide-toggle
+                    size="sm"
+                    [aria-label]="labels[key]"
+                    [checked]="pool().picksVisibleTo === 'ownTeam'"
+                    (checkedChange)="
+                      set('picksVisibleTo', $event ? 'ownTeam' : 'everyone')
+                    "
+                  />
+                }
+              }
+              <button
+                pdz-button
+                iconOnly
+                type="button"
+                size="sm"
+                variant="ghost"
+                color="neutral"
+                icon="close"
+                [attr.aria-label]="'Use the shared ' + labels[key]"
+                (click)="follow(key)"
+              ></button>
+            </div>
+          </pdz-setting-row>
+        }
+        @if (revealable()) {
+          <pdz-setting-row
+            heading="Reveal the Order"
+            help="Leave it empty to draw the order when the draft starts."
+          >
+            <input
+              pdz-input
+              size="sm"
+              type="datetime-local"
+              aria-label="Reveal the order"
+              [ngModel]="pool().orderRevealAt"
+              (ngModelChange)="write('orderRevealAt', $event)"
+            />
+          </pdz-setting-row>
+        }
+      </div>
+      @if (available().length && !store.readOnly()) {
+        <pdz-menu align="start" [aria-label]="'Change for ' + pool().name">
+          <button
+            pdz-button
+            pdz-menu-trigger
+            type="button"
+            size="sm"
+            variant="outlined"
+            color="neutral"
+            icon="add"
+          >
+            Change for This Pool
+          </button>
+          @for (key of available(); track key) {
+            <button pdz-menu-item type="button" (click)="change(key)">
+              {{ labels[key] }}
+            </button>
+          }
+        </pdz-menu>
+      }
+      <pdz-pool-order [poolId]="pool().id" [disabled]="store.readOnly()" />
+      <div class="pool__actions">
+        <a
+          pdz-button
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          [routerLink]="['../pools', pool().slug, 'draft']"
+          >Open Draft Control</a
+        >
+        <button
+          pdz-button
+          type="button"
+          size="sm"
+          variant="ghost"
+          color="danger"
+          [disabled]="store.saving() || store.readOnly()"
+          (click)="remove()"
+        >
+          Delete Pool
+        </button>
+      </div>
+    </div>
+  }
+</pdz-disclosure>

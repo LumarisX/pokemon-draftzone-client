@@ -667,7 +667,7 @@ export function sectionLock(
 }
 
 export type SettingsAnchor =
-  SettingsSectionId | 'pools' | 'organizers' | 'completion' | 'delete';
+  SettingsSectionId | 'pools' | 'dates' | 'organizers' | 'completion' | 'delete';
 
 export type NextStepTarget =
   | { kind: 'settings'; anchor: SettingsAnchor }
@@ -726,7 +726,7 @@ export function nextSteps(context: SettingsContext): NextStep[] {
         : `Schedule ${plural(unscheduled.length, 'pool', 'pools')}`,
     detail: 'Coaches see when their draft opens on the tournament page.',
     action: 'Set Draft Window',
-    target: { kind: 'settings', anchor: 'pools' },
+    target: { kind: 'settings', anchor: 'dates' },
   };
   const scheduleStep: NextStep = {
     id: 'schedule',

@@ -62,6 +62,9 @@ Results, Trades, Reports, Settings.
   passed deadline or match time); future weeks are never to-dos. Approving or recording
   opens the next to-do. A report shows its games (`pdz-matchup-games`, shared with the
   matchup page) so nobody approves a score blind. A completed tournament is read-only.
+- Pool rules are shared (`setShared`), and a pool holds only what it changes (`setOwn`,
+  `followShared` in the settings store). "Changed" means the value differs from the shared
+  one; never store a list of overrides.
 - Applicant decisions save separately (`saveApplicants`) and refresh the roster without
   touching unsaved settings.
 - Settings that would rewrite what already happened lock on facts, never dates

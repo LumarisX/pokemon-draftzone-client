@@ -74,36 +74,51 @@
   >
     <pdz-card padding="lg">
       @for (row of posts(); track row.id) {
-        <pdz-setting-row [heading]="row.heading" [help]="row.help">
-          <pdz-discord-target-select
-            class="part__target"
-            kind="channel"
-            noneLabel="Don't Post"
-            [label]="row.heading + ' channel'"
-            [value]="row.channel"
-            [disabled]="store.readOnly()"
-            (valueChange)="setChannel(row, $event)"
-          />
-          @if (row.channel) {
-            <button
-              pdz-button
-              type="button"
-              size="sm"
-              variant="outlined"
-              color="neutral"
-              [attr.aria-label]="
-                'Send a test to the ' + row.heading + ' channel'
-              "
-              [loading]="testing() === row.id"
-              [disabledReason]="
-                row.unsaved ? 'Save before sending a test.' : null
-              "
-              (click)="sendTest(row)"
+        <ng-container>
+          <pdz-setting-row [heading]="row.heading" [help]="row.help">
+            <pdz-discord-target-select
+              class="part__target"
+              kind="channel"
+              noneLabel="Don't Post"
+              [label]="row.heading + ' channel'"
+              [value]="row.channel"
+              [disabled]="store.readOnly()"
+              (valueChange)="setChannel(row, $event)"
+            />
+            @if (row.channel) {
+              <button
+                pdz-button
+                type="button"
+                size="sm"
+                variant="outlined"
+                color="neutral"
+                [attr.aria-label]="
+                  'Send a test to the ' + row.heading + ' channel'
+                "
+                [loading]="testing() === row.id"
+                [disabledReason]="
+                  row.unsaved ? 'Save before sending a test.' : null
+                "
+                (click)="sendTest(row)"
+              >
+                Send Test
+              </button>
+            }
+          </pdz-setting-row>
+          @if (row.id === signUpRow && split()) {
+            <pdz-setting-row
+              heading="Separate Channel per Pool"
+              help="Turn it off to post every pool's picks in one channel."
             >
-              Send Test
-            </button>
+              <pdz-slide-toggle
+                size="sm"
+                aria-label="Separate Channel per Pool"
+                [checked]="separate()"
+                (checkedChange)="store.setSeparateChannels($event)"
+              />
+            </pdz-setting-row>
           }
-        </pdz-setting-row>
+        </ng-container>
       }
     </pdz-card>
   </pdz-section>

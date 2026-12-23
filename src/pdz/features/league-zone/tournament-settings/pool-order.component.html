@@ -84,7 +84,11 @@
     </ol>
   } @else {
     <p class="order__empty">
-      No teams in this pool yet. Assign them from the unassigned list below.
+      @if (unassigned().length) {
+        No teams in this pool yet. Add them from the list below.
+      } @else {
+        No teams in this pool yet.
+      }
     </p>
   }
 
@@ -102,7 +106,7 @@
   @if (unassigned().length) {
     <div class="order__bench">
       <h4 class="order__bench-title">
-        Unassigned · {{ unassigned().length }}
+        {{ unassigned().length }} unassigned
       </h4>
       <ul class="order__bench-list">
         @for (team of unassigned(); track team.applicationId) {

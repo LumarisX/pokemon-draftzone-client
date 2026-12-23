@@ -18,7 +18,12 @@ const LINKED: DiscordSettingsResponse = {
 
 const TARGETS = {
   channels: [
-    { id: '333333333333333333', name: 'sign-ups', category: 'League', canPost: true },
+    {
+      id: '333333333333333333',
+      name: 'sign-ups',
+      category: 'League',
+      canPost: true,
+    },
   ],
   roles: [{ id: '222222222222222222', name: 'Coach', blocked: null }],
 };
@@ -149,19 +154,26 @@ describe('TournamentSettingsStore standings rules', () => {
           rounds: [
             {
               stages: [
-                { slug: 'regular', matchups: [{ winner: 'a' }, { winner: null }] },
+                {
+                  slug: 'regular',
+                  matchups: [{ winner: 'a' }, { winner: null }],
+                },
               ],
             },
           ],
         }
       : null;
     const manage = {
-      getTournamentSettings: jest.fn(() => of({ ...settingsWith(), ...settings })),
+      getTournamentSettings: jest.fn(() =>
+        of({ ...settingsWith(), ...settings }),
+      ),
       getSchedule: jest.fn(() =>
         schedule ? of(schedule) : throwError(() => new Error('none')),
       ),
       getTrades: jest.fn(() => throwError(() => new Error('none'))),
-      updateTournamentSettings: jest.fn(() => of({ message: 'Settings saved.' })),
+      updateTournamentSettings: jest.fn(() =>
+        of({ message: 'Settings saved.' }),
+      ),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -172,7 +184,10 @@ describe('TournamentSettingsStore standings rules', () => {
           useValue: {
             getSignUps: () =>
               facts.poolStatus
-                ? of({ signups: [], pools: [{ poolSlug: 'pool-a', name: 'Pool A' }] })
+                ? of({
+                    signups: [],
+                    pools: [{ poolSlug: 'pool-a', name: 'Pool A' }],
+                  })
                 : throwError(() => new Error('none')),
             getPoolDetails: () => of({ status: facts.poolStatus }),
             getRules: () => throwError(() => new Error('none')),
@@ -604,7 +619,9 @@ describe('TournamentSettingsStore sign-up decisions', () => {
 
     await firstValueFrom(store.saveApplicants());
 
-    expect(TestBed.inject(LeagueZoneService).updateSignUps).toHaveBeenCalledWith([
+    expect(
+      TestBed.inject(LeagueZoneService).updateSignUps,
+    ).toHaveBeenCalledWith([
       {
         teamSlug: 'vipers',
         pool: undefined,
@@ -642,13 +659,206 @@ describe('TournamentSettingsStore sign-up decisions', () => {
   });
 });
 
+describe('TournamentSettingsStore shared pool rules', () => {
+  const RULES = {
+    sequentialTurns: true,
+    orderProgression: 'snake' as const,
+    noTimer: false,
+    timerLength: 3600,
+    draftStart: null,
+    draftEnd: null,
+    allowDuplicates: false,
+    allowRemovals: false,
+    picksVisibleTo: 'everyone' as const,
+    channelId: null as string | null,
+  };
+
+  function setup(pools: Record<string, Record<string, unknown>>) {
+    const manage = {
+      getTournamentSettings: () => of({ ...settingsWith(), poolRules: RULES }),
+      getSchedule: () => throwError(() => new Error('none')),
+      getTrades: () => throwError(() => new Error('none')),
+      updateTournamentSettings: jest.fn(() => of({})),
+      updatePoolRules: jest.fn(() => of({})),
+      setDraftOrderFor: jest.fn(() => of({})),
+      createPool: jest.fn(() => of({ poolSlug: 'new', name: 'Pool New' })),
+      deletePool: jest.fn(() => of({})),
+    };
+    const slugs = Object.keys(pools);
+    TestBed.configureTestingModule({
+      providers: [
+        TournamentSettingsStore,
+        { provide: LeagueManageService, useValue: manage },
+        {
+          provide: LeagueZoneService,
+          useValue: {
+            getSignUps: () =>
+              of({
+                signups: [],
+                pools: slugs.map((slug) => ({ poolSlug: slug, name: slug })),
+              }),
+            getRules: () => throwError(() => new Error('none')),
+            getPoolDetails: (slug: string) =>
+              of({
+                ...RULES,
+                poolName: slug,
+                status: 'PRE_DRAFT',
+                useRandomSeeding: true,
+                teamOrder: [],
+                ...pools[slug],
+              }),
+          },
+        },
+        {
+          provide: TierListService,
+          useValue: { getTierList: () => throwError(() => new Error('none')) },
+        },
+      ],
+    });
+    const store = TestBed.inject(TournamentSettingsStore);
+    store.load();
+    const pool = (id: string) => store.pools().find((p) => p.id === id)!;
+    const save = async () => {
+      await firstValueFrom(store.saveSettings());
+      return manage.updatePoolRules.mock.lastCall;
+    };
+    return { store, manage, pool, save };
+  }
+
+  it('shows which rules a pool changed from the shared ones', () => {
+    const { store, pool } = setup({ a: {}, b: { timerLength: 600 } });
+    expect(store.visibleOwnKeys(pool('a'))).toEqual([]);
+    expect(store.visibleOwnKeys(pool('b'))).toEqual(['pickTimerMinutes']);
+    expect(store.settingsDirtyCount()).toBe(0);
+  });
+
+  it('counts a shared change once and sends it without the pools that follow', async () => {
+    const { store, pool, save } = setup({ a: {}, b: {}, c: {} });
+    store.setShared('allowRemovals', true);
+    expect(pool('c').allowRemovals).toBe(true);
+    expect(store.settingsDirtyCount()).toBe(1);
+    expect(await save()).toEqual([
+      { shared: { allowRemovals: true }, pools: [] },
+    ]);
+    expect(store.settingsDirtyCount()).toBe(0);
+  });
+
+  it('keeps an own value while the shared one passes through it', async () => {
+    const { store, pool, save } = setup({ a: {}, b: { timerLength: 600 } });
+    store.setShared('pickTimerMinutes', 10);
+    store.setShared('pickTimerMinutes', 100);
+    expect(pool('b').pickTimerMinutes).toBe(10);
+    expect(await save()).toEqual([
+      {
+        shared: { timerLength: 6000 },
+        pools: [{ poolSlug: 'b', rules: { timerLength: 600 } }],
+      },
+    ]);
+  });
+
+  it('sends the shared value when a pool goes back to it', async () => {
+    const { store, save } = setup({
+      a: {},
+      b: { orderProgression: 'linear' },
+    });
+    store.followShared('b', 'orderProgression');
+    expect(store.settingsDirtyCount()).toBe(1);
+    expect(await save()).toEqual([
+      {
+        shared: {},
+        pools: [{ poolSlug: 'b', rules: { orderProgression: 'snake' } }],
+      },
+    ]);
+  });
+
+  it('has nothing to save when a pool is opened up but not changed', () => {
+    const { store, pool } = setup({ a: {}, b: {} });
+    store.setOwn('b', 'draftStart', pool('b').draftStart);
+    expect(store.visibleOwnKeys(pool('b'))).toEqual(['draftStart']);
+    expect(store.settingsDirtyCount()).toBe(0);
+  });
+
+  it('treats the only pool as the shared rules', async () => {
+    const { store, pool, save } = setup({ a: { orderProgression: 'linear' } });
+    expect(store.shared().orderProgression).toBe('linear');
+    store.setShared('orderProgression', 'thuemorse');
+    expect(pool('a').orderProgression).toBe('thuemorse');
+    expect(store.settingsDirtyCount()).toBe(1);
+    expect(await save()).toEqual([
+      { shared: { orderProgression: 'thuemorse' }, pools: [] },
+    ]);
+  });
+
+  it('starts a new pool from the shared rules, unsaved changes included', async () => {
+    const { store, pool, save } = setup({ a: { timerLength: 7200 } });
+    store.setShared('allowRemovals', true);
+    await firstValueFrom(store.addPool('Pool New'));
+    expect(pool('new')).toMatchObject({
+      pickTimerMinutes: 120,
+      allowRemovals: true,
+    });
+    expect(store.visibleOwnKeys(pool('a'))).toEqual([]);
+    expect(store.settingsDirtyCount()).toBe(1);
+    expect(await save()).toEqual([
+      { shared: { allowRemovals: true }, pools: [] },
+    ]);
+  });
+
+  it('puts everything back on revert', () => {
+    const { store, pool } = setup({ a: {}, b: { timerLength: 600 } });
+    store.followShared('b', 'pickTimerMinutes');
+    store.setShared('allowDuplicates', true);
+    store.revertSettings();
+    expect(pool('b').pickTimerMinutes).toBe(10);
+    expect(store.shared().allowDuplicates).toBe(false);
+    expect(store.settingsDirtyCount()).toBe(0);
+  });
+
+  it('gives each pool its own channel, then one for all again', async () => {
+    const { store, pool, save } = setup({ a: {}, b: {} });
+    store.setShared('channelId', '1');
+    await save();
+    store.setSeparateChannels(true);
+    store.setOwn('b', 'channelId', '2');
+    expect(store.separateChannels()).toBe(true);
+    expect(await save()).toEqual([
+      {
+        shared: { channelId: null },
+        pools: [
+          { poolSlug: 'a', rules: { channelId: '1' } },
+          { poolSlug: 'b', rules: { channelId: '2' } },
+        ],
+      },
+    ]);
+    store.setSeparateChannels(false);
+    expect(store.separateChannels()).toBe(false);
+    expect(pool('b').channelId).toBe('1');
+  });
+
+  it('reports shared dates that do not work once, not on every pool', () => {
+    const { store, pool } = setup({ a: {}, b: {} });
+    store.setShared('draftStart', '2027-02-02T10:00');
+    store.setShared('draftEnd', '2027-02-01T10:00');
+    expect(store.sharedDatesError()).toBe('This pool closes before it opens.');
+    expect(store.poolError(pool('a'))).toBeNull();
+    store.setOwn('b', 'draftEnd', '2027-01-01T10:00');
+    expect(store.poolError(pool('b'))).toBe(
+      'This pool closes before it opens.',
+    );
+  });
+});
+
 describe('TournamentSettingsStore visibility', () => {
   function setup(settings: Record<string, unknown>) {
     const manage = {
-      getTournamentSettings: jest.fn(() => of({ ...settingsWith(), ...settings })),
+      getTournamentSettings: jest.fn(() =>
+        of({ ...settingsWith(), ...settings }),
+      ),
       getSchedule: jest.fn(() => throwError(() => new Error('none'))),
       getTrades: jest.fn(() => throwError(() => new Error('none'))),
-      updateTournamentSettings: jest.fn(() => of({ message: 'Settings saved.' })),
+      updateTournamentSettings: jest.fn(() =>
+        of({ message: 'Settings saved.' }),
+      ),
       transitionPhase: jest.fn(() => of({ phase: 'completed' })),
     };
     TestBed.configureTestingModule({

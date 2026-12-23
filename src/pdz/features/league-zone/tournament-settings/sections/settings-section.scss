@@ -293,8 +293,14 @@ textarea {
   @include pdz.text(body-sm);
 }
 
-.part__groups--pool {
+.part__pools {
+  margin: 0;
   padding: 0;
+  list-style: none;
+}
+
+.part__pool {
+  @include pdz.row-divider;
 }
 
 .part__warning {
