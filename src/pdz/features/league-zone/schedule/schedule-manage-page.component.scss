@@ -5,6 +5,11 @@
   height: 100%;
 }
 
+.round-start {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
 pdz-save-bar {
   flex: none;
 }

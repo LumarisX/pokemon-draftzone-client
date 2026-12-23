@@ -164,7 +164,18 @@ describe('schedule pages', () => {
         { provide: LeagueZoneService, useValue: leagueService(-1) },
         {
           provide: LeagueManageService,
-          useValue: { getTournamentBracket: () => of(bracket(-1)) },
+          useValue: {
+            getTournamentBracket: () =>
+              of({
+                ...bracket(-1),
+                roundStart: {
+                  index: 0,
+                  name: 'Week 1',
+                  at: null,
+                  wait: 'Week 1 starts once every draft is done.',
+                },
+              }),
+          },
         },
       ],
     }).compileComponents();
@@ -175,6 +186,7 @@ describe('schedule pages', () => {
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
 
+    expect(host.textContent).toContain('Week 1 starts once every draft is done.');
     expect(host.textContent).toContain('Add Stage');
     expect(host.querySelectorAll('.timeline__bar')).toHaveLength(2);
 

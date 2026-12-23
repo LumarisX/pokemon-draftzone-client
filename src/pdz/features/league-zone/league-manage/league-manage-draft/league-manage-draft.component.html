@@ -27,6 +27,8 @@
         · {{ left }}
       }
     </span>
+  } @else if (autoStartText(); as text) {
+    <span pdz-page-header-detail class="manage-draft__clock">{{ text }}</span>
   } @else if (status() === "PAUSED") {
     <span pdz-page-header-detail class="manage-draft__clock"
       >Clock is stopped — press play to resume</span

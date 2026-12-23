@@ -24,6 +24,36 @@
     </pdz-setting-row>
 
     <pdz-setting-row
+      heading="Start Rounds Automatically"
+      help="The next round starts at this round's match deadline."
+    >
+      <pdz-slide-toggle
+        size="sm"
+        aria-label="Start Rounds Automatically"
+        [checked]="value().autoStartRounds"
+        (checkedChange)="set('autoStartRounds', $event)"
+      />
+      @if (value().autoStartRounds && !value().seasonStart) {
+        <span settingDetail class="part__note"
+          >Set when the season starts, or start Round 1 yourself.</span
+        >
+      }
+    </pdz-setting-row>
+    @if (value().autoStartRounds) {
+      <pdz-setting-row
+        heading="Start Early When Done"
+        help="Starts the next round once every result is approved."
+      >
+        <pdz-slide-toggle
+          size="sm"
+          aria-label="Start Early When Done"
+          [checked]="value().startRoundsEarly"
+          (checkedChange)="set('startRoundsEarly', $event)"
+        />
+      </pdz-setting-row>
+    }
+
+    <pdz-setting-row
       heading="Coaches Submit Results"
       help="Coaches report their own matches, so you don't have to."
     >

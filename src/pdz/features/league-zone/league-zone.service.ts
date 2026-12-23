@@ -149,6 +149,7 @@ export class LeagueZoneService {
       useRandomSeeding: boolean;
       orderDrawnAt?: string | null;
       orderRevealAt?: string | null;
+      autoStart?: { at: string; wait: string | null } | null;
       channelId?: string;
       rounds: number;
       roundSeats: number[][];

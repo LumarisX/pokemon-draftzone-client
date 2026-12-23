@@ -36,7 +36,7 @@ import {
 import { ScheduleComponent } from './schedule.component';
 import { applyDeadlines } from './schedule-deadlines';
 import { ScheduleContext } from './schedule-entrants';
-import { plural } from './schedule-format';
+import { formatDeadlineLong, plural } from './schedule-format';
 import { validateSchedule } from './schedule-validate';
 import {
   ScheduleDraft,
@@ -46,7 +46,7 @@ import {
   nextLocalKey,
   padRounds,
 } from './schedule.model';
-import { TournamentBracket } from './tournament-bracket.model';
+import { RoundStart, TournamentBracket } from './tournament-bracket.model';
 
 const EMPTY: ScheduleDraft = { rounds: [], stages: [], matches: [] };
 
@@ -93,6 +93,15 @@ export class ScheduleManagePageComponent implements GuardsUnsavedChanges {
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
   protected readonly currentRoundIndex = signal(-1);
+  private readonly roundStart = signal<RoundStart | null>(null);
+  protected readonly roundStartText = computed(() => {
+    const next = this.roundStart();
+    if (!next) return null;
+    if (next.wait) return next.wait;
+    return next.at && new Date(next.at).getTime() > Date.now()
+      ? `${next.name} starts ${formatDeadlineLong(next.at)}`
+      : `${next.name} is about to start.`;
+  });
   protected readonly settingRound = signal(false);
   protected readonly confirmingStage = signal<string | null>(null);
   protected readonly drawingStage = signal<string | null>(null);
@@ -161,6 +170,7 @@ export class ScheduleManagePageComponent implements GuardsUnsavedChanges {
     this.saved.set(draft);
     this.draft.set(draft);
     this.currentRoundIndex.set(bracket.currentRoundIndex ?? -1);
+    this.roundStart.set(bracket.roundStart ?? null);
     this.changes.set(0);
     this.saveError.set(null);
     this.loading.set(false);
@@ -233,11 +243,19 @@ export class ScheduleManagePageComponent implements GuardsUnsavedChanges {
       next: (result) => {
         this.settingRound.set(false);
         this.currentRoundIndex.set(result.currentRoundIndex);
+        this.refreshRoundStart();
       },
       error: (err) => {
         this.settingRound.set(false);
         this.toast.error(apiErrorMessage(err, 'Could not change the live round.'));
       },
+    });
+  }
+
+  private refreshRoundStart(): void {
+    this.manageService.getTournamentBracket().subscribe({
+      next: ({ roundStart }) => this.roundStart.set(roundStart ?? null),
+      error: () => this.roundStart.set(null),
     });
   }
 

@@ -115,6 +115,9 @@ export const EMPTY_SETTINGS: SettingsValue = {
   forfeitPokemonDiff: 0,
   matchupChat: true,
   coachReporting: true,
+  autoStartDrafts: false,
+  autoStartRounds: false,
+  startRoundsEarly: false,
   discordGuildId: '',
   discordCoachRoleId: '',
   discordAutoGrantCoachRole: true,
@@ -626,6 +629,9 @@ export class TournamentSettingsStore {
       forfeitPokemonDiff: settings.forfeit?.pokemonDiff ?? 0,
       matchupChat: settings.matchSettings?.chat !== false,
       coachReporting: settings.matchSettings?.coachReporting !== false,
+      autoStartDrafts: settings.autoStart?.drafts === true,
+      autoStartRounds: settings.autoStart?.rounds === true,
+      startRoundsEarly: settings.autoStart?.roundsEarly === true,
       discordGuildId: settings.discordSettings?.guildId ?? '',
       discordCoachRoleId: settings.discordSettings?.coachRoleId ?? '',
       discordAutoGrantCoachRole:
@@ -1189,6 +1195,15 @@ export class TournamentSettingsStore {
             forfeit: {
               gameDiff: v.forfeitGameDiff,
               pokemonDiff: v.forfeitPokemonDiff,
+            },
+          }
+        : {}),
+      ...(touched('autoStartDrafts', 'autoStartRounds', 'startRoundsEarly')
+        ? {
+            autoStart: {
+              drafts: v.autoStartDrafts,
+              rounds: v.autoStartRounds,
+              roundsEarly: v.startRoundsEarly,
             },
           }
         : {}),

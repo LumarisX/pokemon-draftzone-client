@@ -427,6 +427,27 @@
     />
   </pdz-setting-row>
   <pdz-setting-row
+    heading="Start Automatically"
+    [quietLock]="true"
+    [locked]="allStarted()"
+    [help]="
+      split()
+        ? 'Starts each pool at its opening time if it\'s ready.'
+        : 'Starts the draft at the opening time if it\'s ready.'
+    "
+  >
+    <pdz-slide-toggle
+      size="sm"
+      aria-label="Start Automatically"
+      [disabled]="!openings().length && !value().autoStartDrafts"
+      [checked]="value().autoStartDrafts"
+      (checkedChange)="set('autoStartDrafts', $event)"
+    />
+    @if (autoStartNote(); as note) {
+      <span settingDetail class="part__note">{{ note }}</span>
+    }
+  </pdz-setting-row>
+  <pdz-setting-row
     heading="Drafting Closes"
     help="Shown to coaches. It doesn't stop the draft."
   >

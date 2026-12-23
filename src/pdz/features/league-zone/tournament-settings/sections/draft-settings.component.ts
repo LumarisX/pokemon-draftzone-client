@@ -109,6 +109,29 @@ export class DraftSettingsComponent {
     this.store.pools().some((pool) => !draftNotStarted(pool.status)),
   );
 
+  protected readonly allStarted = computed(
+    () =>
+      this.hasPools() &&
+      this.store.pools().every((pool) => !draftNotStarted(pool.status)),
+  );
+  protected readonly openings = computed(() =>
+    this.hasPools()
+      ? this.store
+          .pools()
+          .filter((pool) => draftNotStarted(pool.status) && pool.draftStart)
+          .map((pool) => pool.draftStart)
+      : [this.rules().draftStart].filter(Boolean),
+  );
+  protected readonly autoStartNote = computed(() => {
+    if (this.allStarted()) return null;
+    if (!this.openings().length) return 'Set an opening time first.';
+    const now = Date.now();
+    return this.value().autoStartDrafts &&
+      this.openings().some((at) => new Date(at).getTime() <= now)
+      ? 'The opening time has passed, so drafting starts once it can.'
+      : null;
+  });
+
   protected readonly spots = computed(() => rosterSpots(this.value()));
   private readonly required = computed(() => requiredPicks(this.value()));
   protected readonly overfull = computed(

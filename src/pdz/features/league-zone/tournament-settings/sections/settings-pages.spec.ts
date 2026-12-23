@@ -21,6 +21,8 @@ describe('settings pages', () => {
     expect(pageForNode('general.discord')).toBe('discord');
     expect(pageForNode('draft.trades')).toBe('season');
     expect(pageForNode('pool.window')).toBe('draft');
+    expect(pageForNode('draft.autoStart')).toBe('draft');
+    expect(pageForNode('season.autoStart')).toBe('season');
     expect(pageForKey('discord')).toBe('discord');
     expect(pageForKey('tradePointLimit')).toBe('season');
     expect(pageForPoolKey('channelId')).toBe('discord');

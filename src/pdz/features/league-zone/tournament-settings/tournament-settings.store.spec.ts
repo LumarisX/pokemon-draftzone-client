@@ -246,6 +246,21 @@ describe('TournamentSettingsStore standings rules', () => {
     );
   });
 
+  it('starts nothing automatically until asked, and sends the switches together', async () => {
+    const { store, manage } = setup({});
+    expect(store.draft().autoStartDrafts).toBe(false);
+    expect(store.draft().autoStartRounds).toBe(false);
+
+    store.write('autoStartRounds', true);
+    await firstValueFrom(store.saveSettings());
+
+    expect(manage.updateTournamentSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        autoStart: { drafts: false, rounds: true, roundsEarly: false },
+      }),
+    );
+  });
+
   it('starts with no platforms when none were set and saves a cleared list', async () => {
     expect(setup({}).store.read<string[]>('platforms')).toEqual([]);
     TestBed.resetTestingModule();

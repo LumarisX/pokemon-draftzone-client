@@ -489,6 +489,12 @@ export namespace League {
     turnLimit?: number | null;
   };
 
+  export type AutoStart = {
+    drafts: boolean;
+    rounds: boolean;
+    roundsEarly: boolean;
+  };
+
   export type DraftClock = {
     mode?: ClockMode;
     onTimeout?: TimeoutAction;

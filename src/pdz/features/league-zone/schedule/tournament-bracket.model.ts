@@ -92,9 +92,17 @@ export interface TournamentBracketMatch {
   replays?: string[];
 }
 
+export interface RoundStart {
+  index: number;
+  name: string;
+  at: string | null;
+  wait: string | null;
+}
+
 export interface TournamentBracket {
   rounds: TournamentBracketRound[];
   currentRoundIndex: number;
+  roundStart?: RoundStart | null;
   stages: TournamentBracketStage[];
   matches: TournamentBracketMatch[];
   projections?: TournamentBracketProjection[];

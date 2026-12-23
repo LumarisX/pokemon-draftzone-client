@@ -110,6 +110,10 @@ Say "round", never "week" (rounds can be 3 or 5 days); name new ones with
 local wall-clock time. A match's `deadline`, `ownDeadline` and `late` come from the server
 (`stage/domain/match-deadline.ts`); never compare a round's deadline with now to call a match late.
 
+Automatic rounds: the server decides when the next round starts and why it waits
+(`stage/domain/round-start.ts`), and sends organizers `roundStart` with the bracket; render it,
+never work it out here. A live round set by hand is never undone by an automatic start.
+
 ## Withdrawing a sign-up (2026-12-13)
 
 A pending or waitlisted applicant sees their status ("Applied" or "Waitlisted") and

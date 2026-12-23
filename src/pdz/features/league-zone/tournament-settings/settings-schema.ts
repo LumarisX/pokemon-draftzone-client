@@ -283,8 +283,11 @@ export interface SettingsValue {
 
   draftStart: string;
   draftEnd: string;
+  autoStartDrafts: boolean;
 
   seasonStart: string;
+  autoStartRounds: boolean;
+  startRoundsEarly: boolean;
   diffMode: 'pokemon' | 'game';
   pointsWin: number;
   pointsDraw: number;
@@ -590,7 +593,13 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         ? 'Pause hours need different start and end times.'
         : null,
   },
+  { id: 'draft.autoStart', section: 'clock', keys: ['autoStartDrafts'] },
   { id: 'season.window', section: 'season', keys: ['seasonStart'] },
+  {
+    id: 'season.autoStart',
+    section: 'season',
+    keys: ['autoStartRounds', 'startRoundsEarly'],
+  },
   {
     id: 'season.reporting',
     section: 'season',

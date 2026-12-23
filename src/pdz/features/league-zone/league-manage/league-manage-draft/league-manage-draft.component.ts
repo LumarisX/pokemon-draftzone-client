@@ -57,6 +57,7 @@ import { ChoiceDirective } from '@pdz/shared/inputs/choice/choice.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
+import { formatMatchTime } from '@pdz/shared/time/timezone';
 import { BehaviorSubject, EMPTY, Observable, Subject, interval } from 'rxjs';
 import {
   catchError,
@@ -234,6 +235,15 @@ export class LeagueManageDraftComponent implements OnInit {
   readonly orderSaving = signal(false);
   readonly orderDrawnAt = signal<string | null>(null);
   readonly orderRevealAt = signal<string | null>(null);
+  private readonly autoStart = signal<PoolDetails['autoStart']>(null);
+  readonly autoStartText = computed(() => {
+    const start = this.autoStart();
+    if (!start || this.status() !== 'PRE_DRAFT') return null;
+    if (start.wait) return start.wait;
+    return new Date(start.at).getTime() > Date.now()
+      ? `Starts automatically ${formatMatchTime(start.at, true)}`
+      : 'The draft is about to start.';
+  });
   readonly revealing = signal(false);
   readonly forgivingTeam = signal<string | null>(null);
 
@@ -902,6 +912,7 @@ export class LeagueManageDraftComponent implements OnInit {
     this.useRandomSeeding.set(data.useRandomSeeding);
     this.orderDrawnAt.set(data.orderDrawnAt ?? null);
     this.orderRevealAt.set(data.orderRevealAt ?? null);
+    this.autoStart.set(data.autoStart ?? null);
     this.pauseMode.set(data.pauseMode ?? 'off');
     this.clockMode.set(data.clockMode ?? 'turn');
     this.settings.set({
