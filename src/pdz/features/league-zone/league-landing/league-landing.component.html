@@ -104,7 +104,7 @@
                     @if (row.applied) {
                       <span class="current__note">Applied</span>
                     }
-                    @if (row.tournament.discord) {
+                    @if (row.discordUrl; as discordUrl) {
                       <a
                         pdz-button
                         size="sm"
@@ -115,7 +115,7 @@
                         aria-label="Join the Discord"
                         target="_blank"
                         rel="noopener noreferrer"
-                        [href]="'https://discord.gg/' + row.tournament.discord"
+                        [href]="discordUrl"
                       ></a>
                     }
                     @if (row.manageLink; as manageLink) {

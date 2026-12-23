@@ -14,6 +14,7 @@ import { injectLeagueSignedIn } from '@pdz/features/league-zone/league-viewer';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
 import {
+  discordInviteUrl,
   getLeagueLogoUrl,
   getTeamLogoSrc,
 } from '@pdz/features/league-zone/league.util';
@@ -77,6 +78,10 @@ export class TournamentNavComponent {
   });
 
   readonly logoSrc = computed(() => getLeagueLogoUrl(this.leagueInfo()?.logo));
+
+  readonly discordUrl = computed(() =>
+    discordInviteUrl(this.leagueInfo()?.discord),
+  );
 
   readonly notJoinedDiscord = computed(() => {
     const profile = this.profile();

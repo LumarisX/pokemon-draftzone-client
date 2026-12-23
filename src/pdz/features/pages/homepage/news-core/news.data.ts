@@ -1,3 +1,9 @@
+import {
+  DISCORD_INVITE_URL,
+  SHOP_URL,
+  SUPPORT_URL,
+} from '@pdz/core/external-links';
+
 export type Section =
   | {
       type: 'para';
@@ -95,7 +101,7 @@ export const NEWS: News[] = [
         buttons: [
           {
             text: 'Check out our Shop',
-            href: 'https://shop.pokemondraftzone.com',
+            href: SHOP_URL,
             newWindow: true,
           },
         ],
@@ -113,7 +119,7 @@ export const NEWS: News[] = [
               buttons: [
                 {
                   text: 'Donate or Become a Member',
-                  href: 'https://shop.pokemondraftzone.com/pages/join-support',
+                  href: SUPPORT_URL,
                   newWindow: true,
                 },
               ],
@@ -129,7 +135,7 @@ export const NEWS: News[] = [
               buttons: [
                 {
                   text: 'Join the Giveaway',
-                  href: 'https://discord.gg/sQUEBW4UVx',
+                  href: DISCORD_INVITE_URL,
                   newWindow: true,
                 },
               ],

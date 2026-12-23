@@ -245,6 +245,29 @@ describe('TournamentSettingsStore standings rules', () => {
     });
   });
 
+  it('saves a cleared Discord invite and description', async () => {
+    const { store, manage } = setup({ discord: 'abc', description: 'Old' });
+
+    store.write('discord', '');
+    store.write('description', '');
+    await firstValueFrom(store.saveSettings());
+
+    expect(manage.updateTournamentSettings).toHaveBeenCalledWith({
+      discord: '',
+      description: '',
+    });
+  });
+
+  it('flags an invite that is not a Discord link', () => {
+    const { store } = setup({ discord: 'https://discord.gg/abc' });
+    expect(store.errorFor('general.discord')).toBeNull();
+
+    store.write('discord', 'https://example.com/abc');
+    expect(store.errorFor('general.discord')).toBe(
+      'Enter a Discord invite link.',
+    );
+  });
+
   it('saves points and order together as standingsRules', async () => {
     const { store, manage } = setup({});
 

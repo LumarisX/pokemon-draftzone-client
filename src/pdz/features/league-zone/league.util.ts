@@ -20,6 +20,16 @@ export function getLeagueLogoUrl(logoId: string | undefined): string | undefined
   return `https://${BUCKETPATH}/league-uploads/${logoId}`;
 }
 
+const DISCORD_INVITE =
+  /^(?:(?:https?:\/\/)?(?:www\.)?(?:discord\.gg|discord(?:app)?\.com\/invite)\/)?([\w-]+)\/?(?:[?#].*)?$/i;
+
+export function discordInviteUrl(
+  invite: string | null | undefined,
+): string | null {
+  const code = DISCORD_INVITE.exec(invite?.trim() ?? '')?.[1];
+  return code ? `https://discord.gg/${code}` : null;
+}
+
 export const SIGN_UP_LIMITS = {
   name: 64,
   gameName: 32,

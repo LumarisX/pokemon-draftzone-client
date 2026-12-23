@@ -18,6 +18,7 @@ import {
   TOOLS_PATH,
 } from '@pdz/core/route-paths';
 import { DEMO_PATH } from '@pdz/core/demo/demo-league';
+import { SHOP_URL } from '@pdz/core/external-links';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { NavContextService } from '@pdz/core/services/nav-context.service';
 import { RoleService } from '@pdz/core/services/role.service';
@@ -71,6 +72,7 @@ export class TopNavbarComponent {
   private unreadService = inject(UnreadService);
   private router = inject(Router);
 
+  readonly shopUrl = SHOP_URL;
   readonly adminPath = `/${ADMIN_PATH}/users`;
   readonly isAdmin$ = inject(RoleService).isAdmin$;
   readonly navDrawer = inject(NavContextService).drawer;

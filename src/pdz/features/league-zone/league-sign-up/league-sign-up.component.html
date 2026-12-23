@@ -83,14 +83,14 @@
               >No, Thanks</a
             >
           </div>
-          @if (info.discord) {
+          @if (discordUrl(); as discordUrl) {
             <p class="closed__text">
               Join the
               <a
                 class="link"
                 target="_blank"
                 rel="noopener"
-                [href]="'https://discord.gg/' + info.discord"
+                [href]="discordUrl"
                 >{{ info.name }} Discord server</a
               >
               to keep up with the season.

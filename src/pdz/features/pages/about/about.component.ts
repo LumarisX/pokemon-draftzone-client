@@ -10,6 +10,7 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { demoPageLink } from '@pdz/core/demo/demo-league';
 import { tourStepLink } from '@pdz/core/demo/demo-tours';
+import { DISCORD_INVITE_URL, SUPPORT_URL } from '@pdz/core/external-links';
 import {
   AI_POLICY_PATH,
   FIND_PATH,
@@ -91,9 +92,8 @@ export class AboutComponent {
     organizer: tourStepLink({ tour: 'organizer', index: 0 }),
   };
 
-  protected readonly discordUrl = 'https://discord.gg/sQUEBW4UVx';
-  protected readonly supportUrl =
-    'https://shop.pokemondraftzone.com/pages/join-support';
+  protected readonly discordUrl = DISCORD_INVITE_URL;
+  protected readonly supportUrl = SUPPORT_URL;
   protected readonly findLink = ['/', LEAGUE_ZONE_PATH, FIND_PATH];
   protected readonly trackLink = draftLinks('').create;
   protected readonly newLeagueLink = ['/', LEAGUE_ZONE_PATH, 'new'];

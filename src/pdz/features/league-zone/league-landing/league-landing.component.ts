@@ -20,6 +20,7 @@ import { LeagueCardHeadComponent } from '@pdz/features/league-zone/league-card/l
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
 import {
+  discordInviteUrl,
   getLeagueLogoUrl,
   getTeamLogoSrc,
 } from '@pdz/features/league-zone/league.util';
@@ -119,6 +120,7 @@ export class LeagueLandingComponent {
       .map((row) => ({
         ...row,
         title: [{ label: row.tournament.name, link: row.link }],
+        discordUrl: discordInviteUrl(row.tournament.discord),
         details: [
           row.tournament.format,
           row.tournament.ruleset,

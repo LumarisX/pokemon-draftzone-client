@@ -7,6 +7,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { DemoTourService } from '@pdz/core/demo/demo-tour.service';
 import { DEMO_TOURS } from '@pdz/core/demo/demo-tours';
+import { DISCORD_INVITE_URL } from '@pdz/core/external-links';
 import { FIND_PATH, LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
 import { draftLinks } from '@pdz/features/drafts/draft-area';
 import { injectCanCreateLeague } from '@pdz/features/league-zone/hosting-access';
@@ -72,7 +73,7 @@ export class DemoTourComponent {
   protected readonly tour = inject(DemoTourService);
   protected readonly findLink = ['/', LEAGUE_ZONE_PATH, FIND_PATH];
   protected readonly hostLink = ['/', LEAGUE_ZONE_PATH, 'new'];
-  protected readonly discordUrl = 'https://discord.gg/sQUEBW4UVx';
+  protected readonly discordUrl = DISCORD_INVITE_URL;
   protected readonly canCreateLeague = injectCanCreateLeague();
   protected readonly trackLink = draftLinks('').create;
 

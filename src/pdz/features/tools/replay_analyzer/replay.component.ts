@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DISCORD_INVITE_URL } from '@pdz/core/external-links';
 import { safeStorage } from '@pdz/core/utils/storage';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -108,6 +109,8 @@ export class ReplayComponent {
   private readonly dialog = inject(DialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly discordUrl = DISCORD_INVITE_URL;
 
   protected readonly historyEntries = this.history.entries;
   protected readonly historyFilter = signal('');

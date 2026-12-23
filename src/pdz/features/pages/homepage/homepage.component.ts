@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import {
+  DISCORD_INVITE_URL,
+  GITHUB_URL,
+  SHOP_URL,
+  SUPPORT_URL,
+} from '@pdz/core/external-links';
 import { ABOUT_PATH } from '@pdz/core/route-paths';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
@@ -35,24 +41,24 @@ export class HomeComponent {
     {
       label: 'Join Our Discord',
       icon: 'discord',
-      href: 'https://discord.gg/sQUEBW4UVx',
+      href: DISCORD_INVITE_URL,
     },
     {
       label: 'Shop Merch',
       icon: 'apparel',
-      href: 'https://shop.pokemondraftzone.com',
+      href: SHOP_URL,
       fill: true,
     },
     {
       label: 'Support DraftZone',
       icon: 'favorite',
-      href: 'https://shop.pokemondraftzone.com/pages/join-support',
+      href: SUPPORT_URL,
       fill: true,
     },
     {
       label: 'GitHub',
       icon: 'github',
-      href: 'https://github.com/LumarisX/pokemon-draftzone-client',
+      href: GITHUB_URL,
     },
   ];
 }

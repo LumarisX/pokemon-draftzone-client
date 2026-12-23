@@ -31,6 +31,7 @@ import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service
 import { League } from '@pdz/features/league-zone/league.interface';
 import {
   SIGN_UP_LIMITS,
+  discordInviteUrl,
   getLeagueLogoUrl,
 } from '@pdz/features/league-zone/league.util';
 import { TeamIdentityPickerComponent } from '@pdz/features/league-zone/team-identity/team-identity-picker.component';
@@ -138,6 +139,9 @@ export class LeagueSignUpComponent implements OnInit {
   });
 
   readonly logoUrl = computed(() => getLeagueLogoUrl(this.leagueInfo()?.logo));
+  readonly discordUrl = computed(() =>
+    discordInviteUrl(this.leagueInfo()?.discord),
+  );
 
   readonly privacyLink = ['/', PRIVACY_PATH];
   readonly termsLink = ['/', TERMS_PATH];

@@ -69,12 +69,12 @@
   }
 </nav>
 
-@if (leagueInfo()?.discord; as discord) {
+@if (discordUrl(); as discordUrl) {
   <a
     class="external"
     target="_blank"
     rel="noopener noreferrer"
-    [href]="'https://discord.gg/' + discord"
+    [href]="discordUrl"
   >
     <pdz-icon name="discord" [size]="18" />
     <span class="external__label">Discord</span>

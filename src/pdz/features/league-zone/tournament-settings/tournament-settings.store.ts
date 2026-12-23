@@ -974,9 +974,7 @@ export class TournamentSettingsStore {
         ? { advertised: priv ? false : v.advertised }
         : {}),
       ...(touched('name') ? { name: v.name } : {}),
-      ...(touched('description')
-        ? { description: v.description || undefined }
-        : {}),
+      ...(touched('description') ? { description: v.description } : {}),
       ...(touched('logo') ? { logo: v.logo } : {}),
       ...(touched('platforms') ? { platforms: v.platforms } : {}),
       ...(touched('signUpDeadline')
@@ -1121,7 +1119,7 @@ export class TournamentSettingsStore {
             },
           }
         : {}),
-      ...(touched('discord') ? { discord: v.discord || undefined } : {}),
+      ...(touched('discord') ? { discord: v.discord.trim() } : {}),
       ...(touched(
         'discordCoachRoleId',
         'discordAutoGrantCoachRole',

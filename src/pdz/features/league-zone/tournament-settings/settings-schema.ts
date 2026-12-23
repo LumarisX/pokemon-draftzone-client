@@ -1,5 +1,6 @@
 import { TierListMeta } from '@pdz/features/tier-lists/tier-list.model';
 import { League } from '../league.interface';
+import { discordInviteUrl } from '../league.util';
 
 export type Tiebreaker =
   'headToHead' | 'gameDiff' | 'pokemonDiff' | 'strengthOfSchedule';
@@ -718,6 +719,10 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         placeholder: 'https://discord.gg/…',
       },
     ],
+    validate: (v) =>
+      v.completed || !v.discord.trim() || discordInviteUrl(v.discord)
+        ? null
+        : 'Enter a Discord invite link.',
   },
   {
     id: VISIBILITY_NODE_ID,
