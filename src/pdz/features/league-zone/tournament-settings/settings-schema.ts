@@ -307,6 +307,9 @@ export interface SettingsValue {
   discordCoachRoleId: string;
   discordAutoGrantCoachRole: boolean;
   discordSignUpChannelId: string;
+  discordResultsChannelId: string;
+  discordTradesChannelId: string;
+  discordRoundsChannelId: string;
 
   prizeSplit: PrizeShare[];
 
@@ -646,6 +649,9 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     keys: [
       'discordGuildId',
       'discordSignUpChannelId',
+      'discordResultsChannelId',
+      'discordTradesChannelId',
+      'discordRoundsChannelId',
       'discordCoachRoleId',
       'discordAutoGrantCoachRole',
     ],

@@ -65,39 +65,41 @@
       />
     </pdz-setting-row>
     @if (value().coachReporting) {
-      <pdz-setting-row
-        heading="Opponent Can Approve"
-        help="Their approval is enough, so you don't have to review it."
-      >
-        <pdz-slide-toggle
-          size="sm"
-          aria-label="Opponent Can Approve"
-          [checked]="value().opponentApproval"
-          (checkedChange)="set('opponentApproval', $event)"
-        />
-        @if (value().opponentApproval) {
-          <span settingDetail class="part__note"
-            >Disputed results come to you, and so does any left unanswered by the
-            match deadline.</span
-          >
-        }
-      </pdz-setting-row>
-      <pdz-setting-row
-        heading="Require Replays"
-        help="Every game a coach reports needs one. Organizers can skip it."
-      >
-        <pdz-slide-toggle
-          size="sm"
-          aria-label="Require Replays"
-          [checked]="value().requireReplays"
-          (checkedChange)="set('requireReplays', $event)"
-        />
-        @if (value().requireReplays && playedElsewhere()) {
-          <span settingDetail class="part__note"
-            >Only Pokémon Showdown games have replays.</span
-          >
-        }
-      </pdz-setting-row>
+      <ng-container>
+        <pdz-setting-row
+          heading="Opponent Can Approve"
+          help="Their approval is enough, so you don't have to review it."
+        >
+          <pdz-slide-toggle
+            size="sm"
+            aria-label="Opponent Can Approve"
+            [checked]="value().opponentApproval"
+            (checkedChange)="set('opponentApproval', $event)"
+          />
+          @if (value().opponentApproval) {
+            <span settingDetail class="part__note"
+              >Disputed results come to you, and so does any left unanswered by the
+              match deadline.</span
+            >
+          }
+        </pdz-setting-row>
+        <pdz-setting-row
+          heading="Require Replays"
+          help="Every game a coach reports needs one. Organizers can skip it."
+        >
+          <pdz-slide-toggle
+            size="sm"
+            aria-label="Require Replays"
+            [checked]="value().requireReplays"
+            (checkedChange)="set('requireReplays', $event)"
+          />
+          @if (value().requireReplays && playedElsewhere()) {
+            <span settingDetail class="part__note"
+              >Only Pokémon Showdown games have replays.</span
+            >
+          }
+        </pdz-setting-row>
+      </ng-container>
     }
     <pdz-setting-row
       heading="Matchup Chat"

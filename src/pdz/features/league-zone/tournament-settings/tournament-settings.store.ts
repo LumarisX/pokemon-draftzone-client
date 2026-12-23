@@ -127,6 +127,9 @@ export const EMPTY_SETTINGS: SettingsValue = {
   discordCoachRoleId: '',
   discordAutoGrantCoachRole: true,
   discordSignUpChannelId: '',
+  discordResultsChannelId: '',
+  discordTradesChannelId: '',
+  discordRoundsChannelId: '',
   prizeSplit: [],
   completed: false,
 };
@@ -216,6 +219,9 @@ export class TournamentSettingsStore {
   private readonly tiebreakersCustomizedValue = signal(false);
   readonly tiebreakersCustomized = this.tiebreakersCustomizedValue.asReadonly();
 
+  private readonly roundLiveValue = signal(true);
+  readonly roundLive = this.roundLiveValue.asReadonly();
+
   private readonly discordLinkValue = signal<DiscordLink | null>(null);
   readonly discordLink = this.discordLinkValue.asReadonly();
 
@@ -259,6 +265,9 @@ export class TournamentSettingsStore {
       discordGuildId: guildId,
       discordCoachRoleId: discord?.coachRoleId ?? '',
       discordSignUpChannelId: discord?.signUpChannelId ?? '',
+      discordResultsChannelId: discord?.resultsChannelId ?? '',
+      discordTradesChannelId: discord?.tradesChannelId ?? '',
+      discordRoundsChannelId: discord?.roundsChannelId ?? '',
     };
     this.savedValue.update((value) => ({ ...value, ...patch }));
     this.draftValue.update((value) => ({ ...value, ...patch }));
@@ -562,6 +571,7 @@ export class TournamentSettingsStore {
     trades: TradesResponse | null,
     details: (DraftDetailsResponse | null)[],
   ): void {
+    this.roundLiveValue.set(!schedule || schedule.currentRoundIndex >= 0);
     const value: SettingsValue = {
       name: settings.name,
       description: settings.description ?? '',
@@ -647,6 +657,9 @@ export class TournamentSettingsStore {
       discordAutoGrantCoachRole:
         settings.discordSettings?.autoGrantCoachRole !== false,
       discordSignUpChannelId: settings.discordSettings?.signUpChannelId ?? '',
+      discordResultsChannelId: settings.discordSettings?.resultsChannelId ?? '',
+      discordTradesChannelId: settings.discordSettings?.tradesChannelId ?? '',
+      discordRoundsChannelId: settings.discordSettings?.roundsChannelId ?? '',
       prizeSplit: [...(settings.prizeSplit ?? [])].sort(
         (a, b) => a.place - b.place,
       ),
@@ -1285,12 +1298,18 @@ export class TournamentSettingsStore {
         'discordCoachRoleId',
         'discordAutoGrantCoachRole',
         'discordSignUpChannelId',
+        'discordResultsChannelId',
+        'discordTradesChannelId',
+        'discordRoundsChannelId',
       )
         ? {
             discordSettings: {
               coachRoleId: v.discordCoachRoleId || undefined,
               autoGrantCoachRole: v.discordAutoGrantCoachRole,
               signUpChannelId: v.discordSignUpChannelId || undefined,
+              resultsChannelId: v.discordResultsChannelId || null,
+              tradesChannelId: v.discordTradesChannelId || null,
+              roundsChannelId: v.discordRoundsChannelId || null,
             },
           }
         : {}),

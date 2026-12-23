@@ -16,16 +16,61 @@ import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { SlideToggleComponent } from '@pdz/shared/inputs/slide-toggle/slide-toggle.component';
 import { SectionComponent } from '@pdz/shared/layout/section/section.component';
-import { LeagueManageService } from '@pdz/features/league-zone/league-manage/league-manage.service';
+import {
+  DiscordPostChannel,
+  LeagueManageService,
+} from '@pdz/features/league-zone/league-manage/league-manage.service';
 import { DiscordTargetSelectComponent } from '../discord-target-select.component';
 import { SettingsValue } from '../settings-schema';
 import { TournamentSettingsStore } from '../tournament-settings.store';
 import { SettingRowComponent } from './setting-row.component';
 
-const SIGN_UPS = 'sign-ups';
+type ChannelSetting = {
+  key: ChannelKey;
+  channel: DiscordPostChannel;
+  heading: string;
+  help: string;
+};
+
+type ChannelKey =
+  | 'discordSignUpChannelId'
+  | 'discordResultsChannelId'
+  | 'discordTradesChannelId'
+  | 'discordRoundsChannelId';
+
+const SIGN_UPS: ChannelSetting = {
+  key: 'discordSignUpChannelId',
+  channel: 'signUpChannelId',
+  heading: 'New Sign-Ups',
+  help: 'Posts each time a coach signs up.',
+};
+
+const ROUNDS: ChannelSetting = {
+  key: 'discordRoundsChannelId',
+  channel: 'roundsChannelId',
+  heading: 'Round Matches',
+  help: 'Posts when a round starts, then reminds coaches before the deadline.',
+};
+
+const SEASON: readonly ChannelSetting[] = [
+  {
+    key: 'discordResultsChannelId',
+    channel: 'resultsChannelId',
+    heading: 'Match Results',
+    help: 'Posts each result once it is approved.',
+  },
+  {
+    key: 'discordTradesChannelId',
+    channel: 'tradesChannelId',
+    heading: 'Trades',
+    help: 'Posts each trade once it is approved.',
+  },
+  ROUNDS,
+];
 
 type PostRow = {
   id: string;
+  setting: ChannelSetting | null;
   poolSlug: string | null;
   heading: string;
   help: string;
@@ -64,30 +109,37 @@ export class DiscordSettingsComponent {
   );
   protected readonly split = computed(() => !this.store.collapsed());
   protected readonly separate = this.store.separateChannels;
-  protected readonly signUpRow = SIGN_UPS;
+  protected readonly signUpRow = SIGN_UPS.key;
+  protected readonly roundsRow = ROUNDS.key;
+  protected readonly posting = signal(false);
   protected readonly busy = signal(false);
   protected readonly testing = signal<string | null>(null);
 
   protected readonly posts = computed<PostRow[]>(() => {
-    const signUps = this.value().discordSignUpChannelId;
+    const value = this.value();
+    const saved = this.store.saved();
     const pools = this.store.pools();
+    const row = (setting: ChannelSetting): PostRow => ({
+      id: setting.key,
+      setting,
+      poolSlug: null,
+      heading: setting.heading,
+      help: setting.help,
+      channel: value[setting.key],
+      unsaved: value[setting.key] !== saved[setting.key],
+    });
     return [
-      {
-        id: SIGN_UPS,
-        poolSlug: null,
-        heading: 'New Sign-Ups',
-        help: 'Posts each time a coach signs up.',
-        channel: signUps,
-        unsaved: signUps !== this.store.saved().discordSignUpChannelId,
-      },
+      row(SIGN_UPS),
       ...(this.separate() ? pools : pools.slice(0, 1)).map((pool) => ({
         id: pool.id,
+        setting: null,
         poolSlug: pool.slug,
         heading: this.separate() ? `${pool.name} Picks` : 'Draft Picks',
         help: 'Posts every pick and pings whoever is up next.',
         channel: pool.channelId,
         unsaved: pool.channelId !== this.store.savedPoolChannel(pool.id),
       })),
+      ...SEASON.map(row),
     ];
   });
 
@@ -99,17 +151,16 @@ export class DiscordSettingsComponent {
   }
 
   protected setChannel(row: PostRow, channel: string): void {
-    if (row.poolSlug === null) this.set('discordSignUpChannelId', channel);
+    if (row.setting) this.set(row.setting.key, channel);
     else if (this.separate()) this.store.setOwn(row.id, 'channelId', channel);
     else this.store.setShared('channelId', channel);
   }
 
   protected sendTest(row: PostRow): void {
     this.testing.set(row.id);
-    const request =
-      row.poolSlug === null
-        ? this.manage.sendSignUpTestMessage()
-        : this.manage.sendTestMessage(row.poolSlug);
+    const request = row.setting
+      ? this.manage.sendDiscordTestMessage(row.setting.channel)
+      : this.manage.sendTestMessage(row.poolSlug!);
     request.subscribe({
       next: ({ delivered }) => {
         this.testing.set(null);
@@ -120,6 +171,36 @@ export class DiscordSettingsComponent {
         this.testing.set(null);
         this.toast.error(
           apiErrorMessage(err, 'Could not send a test message.'),
+        );
+      },
+    });
+  }
+
+  protected roundBlocked(row: PostRow): string | null {
+    if (this.store.readOnly()) return 'This tournament is completed.';
+    if (!this.store.roundLive()) return 'No round has started yet.';
+    return row.unsaved ? 'Save before posting.' : null;
+  }
+
+  protected async postRoundAgain(): Promise<void> {
+    const confirmed = await this.dialog.confirm('Post This Round Again?', {
+      message:
+        "This posts the live round's matches and pings the coaches still to play.",
+      confirmLabel: 'Post Again',
+    });
+    if (!confirmed) return;
+
+    this.posting.set(true);
+    this.manage.postRoundAgain().subscribe({
+      next: ({ delivered }) => {
+        this.posting.set(false);
+        if (delivered) this.toast.success('Round matches posted.');
+        else this.toast.error('The bot could not post in that channel.');
+      },
+      error: (err) => {
+        this.posting.set(false);
+        this.toast.error(
+          apiErrorMessage(err, 'Could not post the round matches.'),
         );
       },
     });

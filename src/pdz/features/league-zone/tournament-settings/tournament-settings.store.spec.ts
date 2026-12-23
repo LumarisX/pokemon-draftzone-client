@@ -14,6 +14,7 @@ const LINKED: DiscordSettingsResponse = {
   linkedAt: '2026-09-23T00:00:00.000Z',
   coachRoleId: '222222222222222222',
   signUpChannelId: '333333333333333333',
+  resultsChannelId: '444444444444444444',
 };
 
 const TARGETS = {
@@ -104,6 +105,7 @@ describe('TournamentSettingsStore Discord link', () => {
     expect(store.discordLink()).toBeNull();
     expect(store.read<string>('discordGuildId')).toBe('');
     expect(store.read<string>('discordCoachRoleId')).toBe('');
+    expect(store.read<string>('discordResultsChannelId')).toBe('');
   });
 
   it('loads the server channels and roles once, however many fields ask', () => {

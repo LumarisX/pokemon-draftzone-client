@@ -85,6 +85,20 @@
               [disabled]="store.readOnly()"
               (valueChange)="setChannel(row, $event)"
             />
+            @if (row.channel && row.id === roundsRow) {
+              <button
+                pdz-button
+                type="button"
+                size="sm"
+                variant="outlined"
+                color="neutral"
+                [loading]="posting()"
+                [disabledReason]="roundBlocked(row)"
+                (click)="postRoundAgain()"
+              >
+                Post Again
+              </button>
+            }
             @if (row.channel) {
               <button
                 pdz-button

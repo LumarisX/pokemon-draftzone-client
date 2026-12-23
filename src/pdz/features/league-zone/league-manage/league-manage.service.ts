@@ -17,7 +17,13 @@ export type DiscordSettingsResponse = {
   coachRoleId?: string;
   autoGrantCoachRole?: boolean;
   signUpChannelId?: string;
+  resultsChannelId?: string;
+  tradesChannelId?: string;
+  roundsChannelId?: string;
 };
+
+export type DiscordPostChannel =
+  'signUpChannelId' | 'resultsChannelId' | 'tradesChannelId' | 'roundsChannelId';
 
 export type DiscordChannelOption = {
   id: string;
@@ -267,9 +273,18 @@ export class LeagueManageService {
     return this.apiService.get<DiscordTargets>(`${this.discordPath()}/targets`);
   }
 
-  sendSignUpTestMessage(): Observable<{ delivered: boolean }> {
+  sendDiscordTestMessage(
+    channel: DiscordPostChannel,
+  ): Observable<{ delivered: boolean }> {
     return this.apiService.post<{ delivered: boolean }>(
       `${this.discordPath()}/test-message`,
+      { channel },
+    );
+  }
+
+  postRoundAgain(): Observable<{ delivered: boolean }> {
+    return this.apiService.post<{ delivered: boolean }>(
+      `${this.discordPath()}/round-post`,
       {},
     );
   }
@@ -363,6 +378,9 @@ export class LeagueManageService {
       coachRoleId?: string;
       autoGrantCoachRole?: boolean;
       signUpChannelId?: string;
+      resultsChannelId?: string | null;
+      tradesChannelId?: string | null;
+      roundsChannelId?: string | null;
     };
     forfeit?: { gameDiff: number; pokemonDiff: number };
     diffMode?: 'pokemon' | 'game';
