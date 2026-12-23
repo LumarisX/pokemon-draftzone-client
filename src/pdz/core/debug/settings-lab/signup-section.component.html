@@ -1,0 +1,279 @@
+<pdz-section
+  heading="Who Can Sign Up"
+  help="You still approve every coach yourself."
+>
+  <pdz-choice-cards
+    aria-label="Who can sign up"
+    [value]="value().signUpAccess"
+    (valueChange)="setAccess($event)"
+  >
+    <pdz-choice-card
+      value="open"
+      label="Anyone"
+      icon="public"
+      description="Anyone who finds the tournament can apply."
+      [disabled]="isPrivate()"
+      [note]="isPrivate() ? 'Only for public tournaments.' : null"
+    />
+    <pdz-choice-card
+      value="invite"
+      label="Invite Only"
+      icon="link"
+      description="Coaches need your link to apply."
+    />
+    <pdz-choice-card
+      value="closed"
+      label="Closed"
+      icon="block"
+      description="Nobody can apply."
+    />
+  </pdz-choice-cards>
+  @if (value().signUpAccess === "invite") {
+    <pdz-card padding="lg">
+      <pdz-invite-link-row [viewing]="isPrivate()" />
+    </pdz-card>
+  }
+  @if (rosterLocked() && value().signUpAccess !== "closed") {
+    <p class="part__note part__below">
+      The roster is locked, so new sign-ups join as subs.
+    </p>
+  }
+</pdz-section>
+
+@if (value().signUpAccess !== "closed") {
+  <pdz-section heading="Limits">
+    <pdz-card padding="lg">
+      <pdz-setting-row
+        heading="Deadline"
+        [help]="
+          value().signUpAccess === 'invite'
+            ? 'Shown to coaches, but your link still works after it.'
+            : 'After this, coaches can only sign up as subs.'
+        "
+      >
+        <input
+          pdz-input
+          size="sm"
+          type="datetime-local"
+          aria-label="Deadline"
+          [attr.aria-invalid]="errors().deadline ? true : null"
+          [ngModel]="value().signUpDeadline"
+          (ngModelChange)="set('signUpDeadline', $event)"
+        />
+        @if (errors().deadline; as message) {
+          <span settingDetail class="part__bad" role="alert">{{
+            message
+          }}</span>
+        }
+      </pdz-setting-row>
+      <pdz-setting-row
+        heading="Team Limit"
+        help="The most teams you can accept. Waitlist the rest."
+      >
+        @if (value().maxTeamsEnabled) {
+          <input
+            pdz-input
+            size="sm"
+            class="part__number"
+            type="number"
+            min="1"
+            aria-label="Most teams"
+            [value]="value().maxTeams"
+            (change)="setMaxTeams($event)"
+          />
+          <span class="part__note">teams</span>
+        }
+        <pdz-slide-toggle
+          size="sm"
+          aria-label="Team Limit"
+          [checked]="value().maxTeamsEnabled"
+          (checkedChange)="set('maxTeamsEnabled', $event)"
+        />
+        @if (value().maxTeamsEnabled && value().maxTeams < accepted()) {
+          <span settingDetail class="part__note"
+            >You already accepted {{ accepted() }}.</span
+          >
+        }
+      </pdz-setting-row>
+    </pdz-card>
+  </pdz-section>
+}
+
+<pdz-section heading="Sign-Up Form">
+  <pdz-card padding="lg">
+    <pdz-setting-row heading="Always Asked">
+      <span class="part__note"
+        >Nickname, Showdown name, Discord, time zone and team</span
+      >
+    </pdz-setting-row>
+    <pdz-setting-row
+      heading="Require Discord"
+      help="Coaches must connect Discord, so the bot can ping them."
+    >
+      <pdz-slide-toggle
+        size="sm"
+        aria-label="Require Discord"
+        [checked]="value().requireDiscord"
+        (checkedChange)="set('requireDiscord', $event)"
+      />
+    </pdz-setting-row>
+    <pdz-setting-row
+      heading="Your Questions"
+      help="Anything else you want to ask coaches."
+    >
+      <button
+        pdz-button
+        type="button"
+        size="sm"
+        variant="outlined"
+        color="neutral"
+        icon="add"
+        (click)="add()"
+      >
+        Add Question
+      </button>
+      @if (asked().length || retired().length) {
+        <div settingDetail class="questions">
+          @for (question of asked(); track question.id) {
+            <pdz-disclosure
+              class="questions__item"
+              [open]="openQuestion() === question.id"
+              (openChange)="openQuestion.set($event ? question.id : null)"
+            >
+              <span pdz-disclosure-heading class="questions__heading">
+                {{ question.label || "New Question" }}
+                <span class="part__note">
+                  {{ typeLabel(question)
+                  }}{{ question.required ? ", required" : ""
+                  }}{{ question.dependsOnQuestionId ? ", follow-up" : "" }}
+                </span>
+                @if (
+                  openQuestion() !== question.id && questionError(question)
+                ) {
+                  <span class="part__bad">{{ questionError(question) }}</span>
+                }
+              </span>
+              <div class="questions__body">
+                <div class="questions__pair">
+                  <label pdz-field label="Question" class="questions__label">
+                    <input
+                      pdz-input
+                      type="text"
+                      [ngModel]="question.label"
+                      (ngModelChange)="patch(question.id, { label: $event })"
+                    />
+                  </label>
+                  <div pdz-field label="Answer" class="questions__type">
+                    <pdz-select
+                      aria-label="Answer"
+                      [ngModel]="question.type"
+                      (ngModelChange)="patch(question.id, { type: $event })"
+                    >
+                      @for (type of questionTypes; track type.value) {
+                        <pdz-option [value]="type.value" [label]="type.label" />
+                      }
+                    </pdz-select>
+                  </div>
+                </div>
+                @if (hasOptions(question)) {
+                  <label pdz-field label="Options" hint="One per line">
+                    <textarea
+                      pdz-input
+                      rows="3"
+                      [value]="question.options.join('\n')"
+                      (change)="setOptions(question.id, $event)"
+                    ></textarea>
+                  </label>
+                }
+                <label
+                  pdz-field
+                  label="Help Text"
+                  hint="Shown under the question."
+                >
+                  <input
+                    pdz-input
+                    type="text"
+                    [ngModel]="question.help"
+                    (ngModelChange)="patch(question.id, { help: $event })"
+                  />
+                </label>
+                @if (conditions(question); as choices) {
+                  @if (choices.length) {
+                    <div pdz-field label="When to Ask">
+                      <pdz-select
+                        aria-label="When to ask"
+                        [ngModel]="question.dependsOnQuestionId ?? ''"
+                        (ngModelChange)="setCondition(question.id, $event)"
+                      >
+                        <pdz-option value="" label="Always" />
+                        @for (choice of choices; track choice.id) {
+                          <pdz-option
+                            [value]="choice.id"
+                            [label]="
+                              'If yes to: ' + (choice.label || 'New Question')
+                            "
+                          />
+                        }
+                      </pdz-select>
+                    </div>
+                  }
+                }
+                @if (questionError(question); as message) {
+                  <span class="part__bad" role="alert">{{ message }}</span>
+                }
+                <div class="questions__foot">
+                  <label pdz-check>
+                    <input
+                      pdz-checkbox
+                      type="checkbox"
+                      [ngModel]="question.required"
+                      (ngModelChange)="patch(question.id, { required: $event })"
+                    />
+                    <span>Required</span>
+                  </label>
+                  <button
+                    pdz-button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    color="neutral"
+                    (click)="remove(question)"
+                  >
+                    {{ isSaved(question) ? "Stop Asking" : "Remove" }}
+                  </button>
+                </div>
+              </div>
+            </pdz-disclosure>
+          }
+          @if (retired().length) {
+            <pdz-disclosure class="questions__item">
+              <span pdz-disclosure-heading class="questions__heading">
+                No Longer Asked
+                <span class="part__note">{{ retired().length }}</span>
+              </span>
+              <div class="questions__body">
+                <span class="part__note">Past answers still show.</span>
+                @for (question of retired(); track question.id) {
+                  <div class="questions__foot">
+                    <span>{{ question.label }}</span>
+                    <button
+                      pdz-button
+                      type="button"
+                      size="sm"
+                      variant="outlined"
+                      color="neutral"
+                      [attr.aria-label]="'Ask again: ' + question.label"
+                      (click)="patch(question.id, { archived: false })"
+                    >
+                      Ask Again
+                    </button>
+                  </div>
+                }
+              </div>
+            </pdz-disclosure>
+          }
+        </div>
+      }
+    </pdz-setting-row>
+  </pdz-card>
+</pdz-section>

@@ -31,42 +31,54 @@ const ALLOWED_LOGO_TYPES = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ButtonComponent, FieldComponent, IconComponent],
   template: `
-    <div pdz-field [label]="label()">
-      <div class="logo">
+    <div pdz-field [label]="compact() ? undefined : label()">
+      <div class="logo" [class.logo--compact]="compact()">
         <div class="logo__preview">
           @if (url(); as src) {
             <img class="logo__image" [src]="src" [alt]="label()" />
           } @else {
-            <pdz-icon name="image" [size]="32" aria-hidden="true" />
-          }
-        </div>
-
-        <div class="logo__actions">
-          <label pdz-button color="neutral" [class.logo__busy]="uploading()">
-            <pdz-icon name="upload" [size]="18" aria-hidden="true" />
-            {{ uploading() ? progress() + "%" : "Upload Logo" }}
-            <input
-              class="logo__input"
-              type="file"
-              accept="image/jpeg,image/png,image/gif,image/webp"
-              [disabled]="disabled() || uploading()"
-              (change)="select($event)"
+            <pdz-icon
+              name="image"
+              [size]="compact() ? 24 : 32"
+              aria-hidden="true"
             />
-          </label>
-
-          @if (key()) {
-            <button
-              pdz-button
-              type="button"
-              variant="ghost"
-              color="danger"
-              [disabled]="disabled() || uploading()"
-              (click)="clear()"
-            >
-              Remove
-            </button>
           }
         </div>
+
+        @if (!compact() || !disabled()) {
+          <div class="logo__actions">
+            <label
+              pdz-button
+              color="neutral"
+              [size]="compact() ? 'sm' : 'md'"
+              [class.logo__busy]="uploading()"
+            >
+              <pdz-icon name="upload" [size]="18" aria-hidden="true" />
+              {{ uploading() ? progress() + '%' : 'Upload Logo' }}
+              <input
+                class="logo__input"
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp"
+                [disabled]="disabled() || uploading()"
+                (change)="select($event)"
+              />
+            </label>
+
+            @if (key()) {
+              <button
+                pdz-button
+                type="button"
+                variant="ghost"
+                [size]="compact() ? 'sm' : 'md'"
+                [color]="compact() ? 'neutral' : 'danger'"
+                [disabled]="disabled() || uploading()"
+                (click)="clear()"
+              >
+                Remove
+              </button>
+            }
+          </div>
+        }
       </div>
 
       @if (error(); as message) {
@@ -84,6 +96,7 @@ export class LogoFieldComponent {
   readonly folder = input.required<LogoFolder>();
   readonly label = input('Logo');
   readonly disabled = input(false);
+  readonly compact = input(false);
   readonly valueChange = output<string | null>();
 
   private readonly uploads = inject(UploadService);
@@ -111,7 +124,9 @@ export class LogoFieldComponent {
     if (!file) return;
 
     if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
-      this.error.set(`Invalid file type. Allowed: ${ALLOWED_LOGO_TYPES.join(', ')}`);
+      this.error.set(
+        `Invalid file type. Allowed: ${ALLOWED_LOGO_TYPES.join(', ')}`,
+      );
       return;
     }
     if (file.size > MAX_LOGO_SIZE) {

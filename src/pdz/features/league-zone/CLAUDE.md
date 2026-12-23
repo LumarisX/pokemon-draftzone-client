@@ -48,9 +48,12 @@ Public Rules and Tier List pages show organizers an Edit button (`injectIsOrgani
 The rail's Manage group is the only map: Overview, Sign-Ups, Draft Control, Schedule,
 Results, Trades, Reports, Settings.
 
-- Every setting lives on the one Settings page (`manage/settings`, jump-linked sections,
-  one save bar); other pages link to their section with a `fragment` (`signup`, `pools`,
-  `season`, …) instead of carrying settings of their own.
+- Every setting lives on the one Settings page (`manage/settings`, one tab per section in
+  `tournament-settings/sections/`, one save bar for all of them); other pages link to a section
+  with a `fragment` (`signup`, `pools`, `season`, …, mapped in `settings-pages.ts`) instead of
+  carrying settings of their own. A setting is a `pdz-setting-row`; its keys and validation go in
+  `SETTINGS_NODES`, and `settings-pages.ts` must map its node to the section that shows it, or
+  the tabs' unsaved and problem marks point to the wrong place.
 - Overview's Next Up list comes from `nextSteps()` in `settings-schema.ts`: add a step
   only when it blocks the next phase, never for a setting with a default.
 - Results (2026-12-17) is a match list beside the selected match (`?match=slug`; one pane at a
@@ -61,12 +64,12 @@ Results, Trades, Reports, Settings.
   matchup page) so nobody approves a score blind. A completed tournament is read-only.
 - Applicant decisions save separately (`saveApplicants`) and refresh the roster without
   touching unsaved settings.
-- Settings that would rewrite what already happened lock on facts, never dates (`lock.when`
-  on a section in `SETTINGS_SECTIONS`: Draft Rules, trade limit included, once any pool
-  starts drafting; Standings once a result is recorded). Dates are editable, so a lock
-  keyed to one could be lifted by moving it. Locked sections stay visible but disabled
-  under a lock bar; Unlock opens a confirm that says what changes; the section relocks on
-  save, revert or leaving the page. A save sends `unlocked` only for sections it changed,
+- Settings that would rewrite what already happened lock on facts, never dates
+  (`SETTINGS_LOCKS`: tier list, roster and trades once any pool starts drafting; standings
+  once a result is recorded). Dates are editable, so a lock
+  keyed to one could be lifted by moving it. Locked settings stay visible but disabled,
+  with one `pdz-lock-button` on the section's title row; Unlock opens a confirm that says what
+  changes and frees only that group, which relocks on save, revert or leaving the page. A save sends `unlocked` only for sections it changed,
   and the save bar's log note goes out as `reason`. Pool turn order, duplicates and timer
   length are `fixed` once that pool starts (the server refuses them), so they lock with no
   Unlock. A completed tournament is read-only, with one bar pointing to Final Results. No
@@ -78,14 +81,14 @@ Results, Trades, Reports, Settings.
   snapshots each team's placement, record and MVP, and the league's Hall of Fame
   (`/leagues/:league/hall-of-fame`) reads that snapshot.
 - Visibility (Public or Private) lives in General with Advertise on Find a League and,
-  when private, the `/access?token=` link (which also lets people sign up); Sign-Ups shows
-  its own invite link only for a public tournament. Private disables "Anyone can apply" and
+  when private, the `/access?token=` link (which also lets people sign up); Sign-Ups
+  shows that same link when private, or its own `/sign-up?invite=` link when public. Private disables "Anyone can apply" and
   `reconcileSettings` moves open access to invite and clears `advertised`, so private + open
   is never saved. Advertise can only be turned on while public + open, but stays on (and
   stays untickable) once set, even after sign-ups close; going private sends `false`.
   Prize Split is in General too (there is no Prizes section).
-- A completed tournament keeps one editable setting: Visibility (`nodeLocked`,
-  `VISIBILITY_NODE_ID`). Its save sends only `visibility` (+ `reason`). Final Results offers
+- A completed tournament keeps one editable setting: Visibility (rows lock
+  through `SETTINGS_READ_ONLY`; `alwaysOpen` opts one out). Its save sends only `visibility` (+ `reason`). Final Results offers
   Make Public (default) or Keep Private for a private tournament, sent with `complete`.
 - Organizers swap, start, update or copy a tournament's tier list from the settings Tier List
   panel, never by editing `tierListId`.

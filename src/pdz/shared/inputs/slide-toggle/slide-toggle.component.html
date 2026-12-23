@@ -7,6 +7,7 @@
       class="pdz-slide-toggle__input"
       type="checkbox"
       role="switch"
+      [attr.aria-label]="ariaLabel()"
       [checked]="checked()"
       [disabled]="isDisabled()"
       (change)="toggle($event)"

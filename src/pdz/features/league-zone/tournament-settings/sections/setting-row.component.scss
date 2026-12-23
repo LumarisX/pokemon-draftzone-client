@@ -1,0 +1,64 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  padding-block: pdz.space(sm);
+}
+
+:host(:not(:first-child)) {
+  border-top: 1px solid pdz.color(border-subtle);
+}
+
+:host(:first-child) {
+  padding-top: 0;
+}
+
+:host(:last-child) {
+  padding-bottom: 0;
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(xs) pdz.space(lg);
+  min-height: pdz.control-height(sm);
+}
+
+.setting__head {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(2xs);
+}
+
+.setting__title {
+  @include pdz.text(body);
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.setting__lock {
+  color: pdz.color(on-surface-muted);
+}
+
+.setting__control,
+.setting__detail {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.setting__detail:empty {
+  display: none;
+}
+
+.setting__control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(sm);
+}

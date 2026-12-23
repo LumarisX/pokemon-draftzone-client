@@ -53,3 +53,9 @@
   color: pdz.color(danger);
   @include pdz.text(body-sm);
 }
+
+.logo--compact .logo__preview {
+  width: 3rem;
+  height: 3rem;
+  border-radius: pdz.shape(corner-md);
+}

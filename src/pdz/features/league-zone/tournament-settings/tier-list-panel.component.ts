@@ -5,7 +5,6 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TOURNAMENT_LOG_PATH } from '@pdz/core/route-paths';
 import { TierListEditGate } from '@pdz/features/tier-lists/tier-list-edit-gate.service';
@@ -20,12 +19,10 @@ import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
-import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
 import { MenuComponent } from '@pdz/shared/menu/menu.component';
 import { LeagueZoneService } from '../league-zone.service';
-import { TierRequirement } from './settings-schema';
 import {
   BlankDialogData,
   TierListBlankDialogComponent,
@@ -36,22 +33,12 @@ import {
 } from './tier-list-swap-dialog.component';
 import { TournamentSettingsStore } from './tournament-settings.store';
 
-interface RequirementRow {
-  tierId: string;
-  name: string;
-  cost: number | null;
-  required: number;
-  max: number | null;
-}
-
 @Component({
   selector: 'pdz-tier-list-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule,
     ButtonComponent,
     IconComponent,
-    InputDirective,
     MenuComponent,
     MenuItemComponent,
     MenuTriggerDirective,
@@ -91,7 +78,9 @@ export class TierListPanelComponent {
     const access = this.meta()?.access;
     return !!access && access !== 'none';
   });
-  protected readonly completed = computed(() => !!this.meta()?.tournament?.completed);
+  protected readonly completed = computed(
+    () => !!this.meta()?.tournament?.completed,
+  );
   protected readonly newerVersion = computed(() => {
     const tournament = this.meta()?.tournament;
     return tournament?.behind && !tournament.completed
@@ -99,63 +88,20 @@ export class TierListPanelComponent {
       : null;
   });
 
-  protected readonly rows = computed<RequirementRow[]>(() => {
-    const requirements = this.store.read<TierRequirement[]>('tierRequirements');
-    return this.tierList().tiers.map((tier) => {
-      const match = requirements.find((entry) => entry.tierId === tier.id);
-      return {
-        tierId: tier.id,
-        name: tier.name,
-        cost: tier.cost,
-        required: match?.required ?? 0,
-        max: match?.max ?? null,
-      };
-    });
-  });
-
-  protected readonly requiredTotal = computed(() =>
-    this.rows().reduce((sum, row) => sum + row.required, 0),
-  );
-
-  protected readonly rosterMax = computed(() =>
-    this.store.read<number>('draftCountMax'),
-  );
-
-  protected readonly overBudget = computed(
-    () => this.requiredTotal() > this.rosterMax(),
-  );
-
-  protected setRequired(tierId: string, value: number): void {
-    this.patch(tierId, { required: Math.max(0, Number(value) || 0) });
-  }
-
-  protected setMax(tierId: string, value: string): void {
-    this.patch(tierId, {
-      max: value === '' ? null : Math.max(0, Number(value) || 0),
-    });
-  }
-
-  private patch(tierId: string, patch: Partial<TierRequirement>): void {
-    const current = this.store.read<TierRequirement[]>('tierRequirements');
-    const exists = current.some((entry) => entry.tierId === tierId);
-    const next = exists
-      ? current.map((entry) =>
-          entry.tierId === tierId ? { ...entry, ...patch } : entry,
-        )
-      : [...current, { tierId, required: 0, max: null, ...patch }];
-    this.store.write('tierRequirements', next);
-  }
-
   private refresh(): void {
     this.store.refreshTierList().subscribe({
-      error: () => this.toasts.error('The tier list changed, but it did not reload. Refresh to see it.'),
+      error: () =>
+        this.toasts.error(
+          'The tier list changed, but it did not reload. Refresh to see it.',
+        ),
     });
   }
 
   private async unsavedRequirementsOk(): Promise<boolean> {
     if (!this.store.dirtyKeys().includes('tierRequirements')) return true;
     return this.dialogs.confirm('Discard unsaved requirements?', {
-      message: 'Changing the tier list resets tier requirements to what is saved.',
+      message:
+        'Changing the tier list resets tier requirements to what is saved.',
       confirmLabel: 'Continue',
       confirmColor: 'danger',
     });
@@ -178,18 +124,21 @@ export class TierListPanelComponent {
     }).closed;
     if (!picked) return;
 
-    const done = await this.dialogs.open<TierListSwapDialogComponent, boolean, SwapDialogData>(
+    const done = await this.dialogs.open<
       TierListSwapDialogComponent,
-      {
-        heading: replacing ? `Replace With ${picked.name}?` : `Use ${picked.name}?`,
-        size: 'lg',
-        data: {
-          slug: picked.slug,
-          replacing,
-          unlocked: this.store.isUnlocked('draft'),
-        },
+      boolean,
+      SwapDialogData
+    >(TierListSwapDialogComponent, {
+      heading: replacing
+        ? `Replace With ${picked.name}?`
+        : `Use ${picked.name}?`,
+      size: 'lg',
+      data: {
+        slug: picked.slug,
+        replacing,
+        unlocked: this.store.isUnlocked('tierList'),
       },
-    ).closed;
+    }).closed;
     if (done) this.refresh();
   }
 
@@ -204,7 +153,7 @@ export class TierListPanelComponent {
       size: 'sm',
       data: {
         tournamentName: this.store.read<string>('name'),
-        unlocked: this.store.isUnlocked('draft'),
+        unlocked: this.store.isUnlocked('tierList'),
       },
     }).closed;
     if (!created) return;
@@ -215,7 +164,13 @@ export class TierListPanelComponent {
   protected async update(version: number): Promise<void> {
     const meta = this.meta();
     if (!meta || !(await this.unsavedRequirementsOk())) return;
-    if (await this.gate.useVersion(meta, version, this.store.isUnlocked('draft')))
+    if (
+      await this.gate.useVersion(
+        meta,
+        version,
+        this.store.isUnlocked('tierList'),
+      )
+    )
       this.refresh();
   }
 

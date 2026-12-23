@@ -27,6 +27,19 @@
   gap: pdz.space(2xs);
 }
 
+.pdz-choice-card__art {
+  display: block;
+  margin-bottom: pdz.space(xs);
+
+  @include pdz.respond-below(small) {
+    max-width: 10rem;
+  }
+}
+
+.pdz-choice-card:disabled:not([aria-checked="true"]) .pdz-choice-card__art {
+  opacity: 0.4;
+}
+
 .pdz-choice-card__head {
   display: flex;
   align-items: center;

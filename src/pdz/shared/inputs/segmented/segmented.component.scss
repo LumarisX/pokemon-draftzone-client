@@ -124,10 +124,16 @@ $inner-radius: calc(#{$track-radius} - #{$track-pad});
     cursor: default;
   }
 
-  &--checked {
+  &--checked,
+  &--checked:disabled {
     --pdz-icon-fill: 1;
     color: var(--pdz-segmented-on-indicator);
   }
+}
+
+.pdz-segmented__list:has(.pdz-segmented__option--checked:disabled)
+  .pdz-segmented__indicator {
+  opacity: 0.75;
 }
 
 .pdz-segmented__label {

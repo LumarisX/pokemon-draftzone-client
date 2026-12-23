@@ -317,13 +317,13 @@ describe('TournamentSettingsStore standings rules', () => {
       const { store } = setup(seasonDatePassed);
 
       expect(store.isLocked('standings')).toBe(false);
-      expect(store.isLocked('draft')).toBe(false);
+      expect(store.isLocked('roster')).toBe(false);
     });
 
     it('locks draft rules once a pool starts drafting', () => {
       const { store } = setup({}, { poolStatus: 'IN_PROGRESS' });
 
-      expect(store.isLocked('draft')).toBe(true);
+      expect(store.isLocked('roster')).toBe(true);
       expect(store.isLocked('standings')).toBe(false);
     });
 
@@ -334,15 +334,13 @@ describe('TournamentSettingsStore standings rules', () => {
       );
 
       expect(store.isLocked('standings')).toBe(true);
-      expect(store.isLocked('general')).toBe(false);
     });
 
     it('makes every section read-only once completed, with no unlock', () => {
       const { store } = setup({ completed: true });
 
       expect(store.readOnly()).toBe(true);
-      expect(store.isLocked('general')).toBe(true);
-      expect(store.sectionLockFor('standings')).toBeNull();
+      expect(store.lockable('standings')).toBe(false);
       store.unlock('standings');
       expect(store.isLocked('standings')).toBe(true);
     });
@@ -362,16 +360,30 @@ describe('TournamentSettingsStore standings rules', () => {
     it('relocks when changes are reverted', () => {
       const { store } = setup({}, inPlay);
 
-      store.unlock('draft');
+      store.unlock('roster');
       store.revertSettings();
 
-      expect(store.isLocked('draft')).toBe(true);
+      expect(store.isLocked('roster')).toBe(true);
+    });
+
+    it('unlocks one group at a time, sent as the section the server knows', async () => {
+      const { store, manage } = setup({}, inPlay);
+
+      store.unlock('trades');
+      expect(store.isLocked('roster')).toBe(true);
+
+      store.write('tradePointLimitEnabled', true);
+      await firstValueFrom(store.saveSettings());
+
+      expect(manage.updateTournamentSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ unlocked: ['draft'] }),
+      );
     });
 
     it('reports only unlocked sections that actually changed, with the note', async () => {
       const { store, manage } = setup({}, inPlay);
 
-      store.unlock('draft');
+      store.unlock('roster');
       store.unlock('standings');
       store.write('pointsWin', 2);
       store.logNote.set('  Fixing a typo in the points  ');
@@ -710,13 +722,6 @@ describe('TournamentSettingsStore visibility', () => {
       signUpAccess: 'closed',
     });
     expect(store.read<boolean>('advertised')).toBe(true);
-  });
-
-  it('lets only the visibility node stay editable once completed', () => {
-    const { store } = setup({ completed: true });
-
-    expect(store.nodeLocked('general.visibility', 'general')).toBe(false);
-    expect(store.nodeLocked('signup.access', 'signup')).toBe(true);
   });
 
   it('saves only visibility and the note on a completed tournament', async () => {

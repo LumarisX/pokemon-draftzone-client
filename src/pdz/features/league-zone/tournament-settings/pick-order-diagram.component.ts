@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  booleanAttribute,
   computed,
   input,
 } from '@angular/core';
@@ -15,8 +16,8 @@ import { OrderProgression } from './settings-schema';
       class="order"
       aria-hidden="true"
       [attr.viewBox]="'0 0 ' + order.width + ' ' + order.height"
-      [attr.width]="order.width"
-      [attr.height]="order.height"
+      [attr.width]="fill() ? null : order.width"
+      [attr.height]="fill() ? null : order.height"
     >
       @for (team of order.teams; track $index) {
         <g class="order__team" [class.order__team--shown]="team.shown">
@@ -37,6 +38,7 @@ import { OrderProgression } from './settings-schema';
 })
 export class PickOrderDiagramComponent {
   readonly progression = input.required<OrderProgression>();
+  readonly fill = input(false, { transform: booleanAttribute });
 
   protected readonly diagram = computed(() =>
     pickOrderDiagram(this.progression()),

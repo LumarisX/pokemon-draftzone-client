@@ -1,0 +1,142 @@
+<pdz-section heading="Server">
+  <pdz-card padding="lg">
+    <pdz-setting-row
+      heading="Invite Link"
+      help="Adds a Join Discord button to the tournament page."
+    >
+      <input
+        pdz-input
+        size="sm"
+        class="part__wide"
+        type="url"
+        aria-label="Invite link"
+        placeholder="https://discord.gg/…"
+        [attr.aria-invalid]="inviteError() ? true : null"
+        [ngModel]="value().discord"
+        (ngModelChange)="set('discord', $event)"
+      />
+      @if (inviteError(); as message) {
+        <span settingDetail class="part__bad" role="alert">{{ message }}</span>
+      }
+    </pdz-setting-row>
+    <pdz-setting-row
+      heading="DraftZone Bot"
+      help="Posts updates in your server and gives coaches a role."
+    >
+      @if (server(); as linked) {
+        <span>{{ linked.guildName ?? linked.guildId }}</span>
+        <button
+          pdz-button
+          type="button"
+          size="sm"
+          [variant]="linked.verified ? 'outlined' : 'filled'"
+          [color]="linked.verified ? 'neutral' : 'primary'"
+          [loading]="busy()"
+          (click)="link()"
+        >
+          {{ linked.verified ? "Change" : "Link Again" }}
+        </button>
+        <button
+          pdz-button
+          type="button"
+          size="sm"
+          variant="ghost"
+          color="neutral"
+          [disabled]="busy()"
+          (click)="unlink()"
+        >
+          Unlink
+        </button>
+        @if (!linked.verified) {
+          <span settingDetail class="part__warning part__warning--flush">
+            Link it again to confirm you manage this server.
+          </span>
+        }
+      } @else {
+        <button
+          pdz-button
+          type="button"
+          size="sm"
+          [loading]="busy()"
+          (click)="link()"
+        >
+          Link a Server
+        </button>
+      }
+    </pdz-setting-row>
+  </pdz-card>
+</pdz-section>
+
+@if (value().discordGuildId) {
+  <pdz-section
+    heading="Posts"
+    help="Missing a channel? Let the bot see it in Discord."
+  >
+    <pdz-card padding="lg">
+      @for (row of posts(); track row.id) {
+        <pdz-setting-row [heading]="row.heading" [help]="row.help">
+          <pdz-discord-target-select
+            class="part__target"
+            kind="channel"
+            noneLabel="Don't Post"
+            [label]="row.heading + ' channel'"
+            [value]="row.channel"
+            [disabled]="store.readOnly()"
+            (valueChange)="setChannel(row, $event)"
+          />
+          @if (row.channel) {
+            <button
+              pdz-button
+              type="button"
+              size="sm"
+              variant="outlined"
+              color="neutral"
+              [attr.aria-label]="
+                'Send a test to the ' + row.heading + ' channel'
+              "
+              [loading]="testing() === row.id"
+              [disabledReason]="
+                row.unsaved ? 'Save before sending a test.' : null
+              "
+              (click)="sendTest(row)"
+            >
+              Send Test
+            </button>
+          }
+        </pdz-setting-row>
+      }
+    </pdz-card>
+  </pdz-section>
+
+  <pdz-section heading="Coach Role">
+    <pdz-card padding="lg">
+      <pdz-setting-row
+        heading="Role"
+        help="The Discord role your coaches should have."
+      >
+        <pdz-discord-target-select
+          class="part__target"
+          kind="role"
+          noneLabel="No Role"
+          label="Role"
+          [value]="value().discordCoachRoleId"
+          [disabled]="store.readOnly()"
+          (valueChange)="set('discordCoachRoleId', $event)"
+        />
+      </pdz-setting-row>
+      @if (value().discordCoachRoleId) {
+        <pdz-setting-row
+          heading="Give It Automatically"
+          help="Coaches get the role as soon as you approve them."
+        >
+          <pdz-slide-toggle
+            size="sm"
+            aria-label="Give It Automatically"
+            [checked]="value().discordAutoGrantCoachRole"
+            (checkedChange)="set('discordAutoGrantCoachRole', $event)"
+          />
+        </pdz-setting-row>
+      }
+    </pdz-card>
+  </pdz-section>
+}

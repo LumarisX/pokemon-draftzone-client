@@ -1,0 +1,25 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.clock {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.clock__track {
+  fill: pdz.color(inset);
+}
+
+.clock__track--open {
+  fill: none;
+  stroke: pdz.color(border-control);
+  stroke-dasharray: 3 2;
+}
+
+.clock__time {
+  fill: pdz.color(primary);
+}

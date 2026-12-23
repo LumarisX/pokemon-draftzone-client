@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,7 +20,7 @@ let nextChoiceCardsId = 0;
 
 @Component({
   selector: 'pdz-choice-cards',
-  imports: [CardComponent, IconComponent],
+  imports: [CardComponent, IconComponent, NgTemplateOutlet],
   template: `
     <div
       class="pdz-choice-cards__list"
@@ -44,6 +45,11 @@ let nextChoiceCardsId = 0;
           (click)="select(i)"
         >
           <span class="pdz-choice-card__inner">
+            @if (option.art(); as art) {
+              <span class="pdz-choice-card__art" aria-hidden="true">
+                <ng-container [ngTemplateOutlet]="art" />
+              </span>
+            }
             <span class="pdz-choice-card__head">
               @if (option.icon(); as icon) {
                 <pdz-icon

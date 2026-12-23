@@ -100,32 +100,3 @@
   flex: 1 1 12rem;
   margin: 0;
 }
-
-.tlp__tier {
-  @include pdz.text(body-sm-strong);
-  color: pdz.color(on-surface);
-}
-
-.tlp__cost {
-  color: pdz.color(on-surface-muted);
-  @include pdz.text(body-sm);
-  @include pdz.numeric;
-}
-
-.tlp__number {
-  max-width: 5rem;
-
-  @include pdz.respond-below(small) {
-    max-width: 4rem;
-  }
-}
-
-.tlp__total {
-  margin: 0;
-  color: pdz.color(on-surface-muted);
-  @include pdz.text(body-sm);
-}
-
-.tlp__total--over {
-  color: pdz.color(danger);
-}

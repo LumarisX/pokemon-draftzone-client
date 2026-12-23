@@ -36,6 +36,9 @@ export class SlideToggleComponent implements ControlValueAccessor {
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly size = input<SlideToggleSize>('md');
   readonly label = input<string>();
+  readonly ariaLabel = input<string | undefined>(undefined, {
+    alias: 'aria-label',
+  });
   readonly labelBefore = input(false, { transform: booleanAttribute });
   readonly onIcon = input('check');
   readonly offIcon = input('remove');

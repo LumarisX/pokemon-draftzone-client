@@ -1,0 +1,256 @@
+<pdz-section heading="Matches">
+  <a
+    pdz-section-trailing
+    pdz-button
+    size="sm"
+    variant="outlined"
+    color="neutral"
+    routerLink="../schedule"
+    >Open Schedule</a
+  >
+  <pdz-card padding="lg">
+    <pdz-setting-row
+      heading="Season Starts"
+      help="Coaches see it before they sign up."
+    >
+      <input
+        pdz-input
+        size="sm"
+        type="datetime-local"
+        aria-label="Season starts"
+        [ngModel]="value().seasonStart"
+        (ngModelChange)="set('seasonStart', $event)"
+      />
+    </pdz-setting-row>
+
+    <pdz-setting-row
+      heading="Coaches Submit Results"
+      help="Coaches report their own matches, so you don't have to."
+    >
+      <pdz-slide-toggle
+        size="sm"
+        aria-label="Coaches Submit Results"
+        [checked]="value().coachReporting"
+        (checkedChange)="set('coachReporting', $event)"
+      />
+    </pdz-setting-row>
+    <pdz-setting-row
+      heading="Matchup Chat"
+      help="Adds a chat to each matchup page."
+    >
+      <pdz-slide-toggle
+        size="sm"
+        aria-label="Matchup Chat"
+        [checked]="value().matchupChat"
+        (checkedChange)="set('matchupChat', $event)"
+      />
+    </pdz-setting-row>
+  </pdz-card>
+</pdz-section>
+
+<pdz-section id="standings" heading="Standings">
+  @if (store.lockable("standings")) {
+    <span pdz-section-trailing class="part__locked">
+      <ng-container
+        [ngTemplateOutlet]="lockNote"
+        [ngTemplateOutletContext]="{ $implicit: 'standings' }"
+      />
+    </span>
+  }
+  <pdz-card padding="lg">
+    <pdz-setting-row
+      heading="Points per Match"
+      [quietLock]="true"
+      [locked]="store.isLocked('standings')"
+      help="Teams are ranked by points first."
+    >
+      <label class="part__pair">
+        <span class="part__word">Win</span>
+        <input
+          pdz-input
+          size="sm"
+          class="part__digit"
+          type="number"
+          min="0"
+          max="10"
+          [value]="value().pointsWin"
+          (change)="setPoints('pointsWin', $event)"
+        />
+      </label>
+      <label class="part__pair">
+        <span class="part__word">Draw</span>
+        <input
+          pdz-input
+          size="sm"
+          class="part__digit"
+          type="number"
+          min="0"
+          max="10"
+          [value]="value().pointsDraw"
+          (change)="setPoints('pointsDraw', $event)"
+        />
+      </label>
+      <label class="part__pair">
+        <span class="part__word">Loss</span>
+        <input
+          pdz-input
+          size="sm"
+          class="part__digit"
+          type="number"
+          min="0"
+          max="10"
+          [value]="value().pointsLoss"
+          (change)="setPoints('pointsLoss', $event)"
+        />
+      </label>
+      @if (store.errorFor("standings.points"); as message) {
+        <span settingDetail class="part__bad" role="alert">{{ message }}</span>
+      }
+    </pdz-setting-row>
+    <pdz-setting-row
+      heading="Differential"
+      [quietLock]="true"
+      [locked]="store.isLocked('standings')"
+      help="Shown each round. It also splits ties first."
+    >
+      <pdz-segmented
+        size="sm"
+        aria-label="Differential"
+        [value]="value().diffMode"
+        (valueChange)="set('diffMode', $event ?? 'pokemon')"
+      >
+        <pdz-segmented-option value="pokemon" label="Pokémon" />
+        <pdz-segmented-option value="game" label="Games" />
+      </pdz-segmented>
+      <span settingDetail class="part__note">
+        Ties are split by {{ tiebreakerText() }}.
+      </span>
+    </pdz-setting-row>
+  </pdz-card>
+</pdz-section>
+
+<pdz-section heading="Trades">
+  @if (store.lockable("trades")) {
+    <span pdz-section-trailing class="part__locked">
+      <ng-container
+        [ngTemplateOutlet]="lockNote"
+        [ngTemplateOutletContext]="{ $implicit: 'trades' }"
+      />
+    </span>
+  }
+  <pdz-card padding="lg">
+    <pdz-setting-row
+      heading="Trade Limit"
+      [quietLock]="true"
+      [locked]="store.isLocked('trades') || !hasTierList()"
+      help="Caps the trade points each team can spend all season."
+    >
+      @if (value().tradePointLimitEnabled) {
+        <input
+          pdz-input
+          size="sm"
+          class="part__number"
+          type="number"
+          min="0"
+          aria-label="Trade points per team"
+          [ngModel]="value().tradePointLimit"
+          (ngModelChange)="set('tradePointLimit', count($event))"
+        />
+        <span class="part__word">points</span>
+      }
+      <pdz-slide-toggle
+        size="sm"
+        aria-label="Trade Limit"
+        [checked]="value().tradePointLimitEnabled"
+        (checkedChange)="set('tradePointLimitEnabled', $event)"
+      />
+      @if (!hasTierList()) {
+        <span settingDetail class="part__note">Choose a tier list first.</span>
+      }
+    </pdz-setting-row>
+  </pdz-card>
+</pdz-section>
+<pdz-card padding="sm">
+  <pdz-disclosure>
+    <span pdz-disclosure-heading class="part__fold-heading"> Advanced </span>
+    <div class="part__fold-body">
+      <pdz-setting-row
+        heading="Tiebreaker Order"
+        [locked]="store.isLocked('standings')"
+        help="Teams level on points are split top to bottom."
+      >
+        <ol settingDetail class="ties">
+          @for (
+            tie of tiebreakers();
+            track tie.value;
+            let i = $index, first = $first, last = $last
+          ) {
+            <li class="ties__row">
+              <span class="ties__rank">{{ i + 1 }}</span>
+              <span class="ties__text">
+                {{ tie.label }}
+                <span class="part__note">{{ tie.help }}</span>
+              </span>
+              <button
+                pdz-button
+                iconOnly
+                size="sm"
+                variant="ghost"
+                color="neutral"
+                icon="arrow_upward"
+                [attr.aria-label]="'Move ' + tie.label + ' up'"
+                [disabled]="first"
+                (click)="moveTiebreaker(i, -1)"
+              ></button>
+              <button
+                pdz-button
+                iconOnly
+                size="sm"
+                variant="ghost"
+                color="neutral"
+                icon="arrow_downward"
+                [attr.aria-label]="'Move ' + tie.label + ' down'"
+                [disabled]="last"
+                (click)="moveTiebreaker(i, 1)"
+              ></button>
+            </li>
+          }
+        </ol>
+      </pdz-setting-row>
+      <pdz-setting-row
+        heading="Forfeit Score"
+        [locked]="store.isLocked('standings')"
+        help="How far a forfeit moves each differential."
+      >
+        <label class="part__pair">
+          <span class="part__word">Games</span>
+          <input
+            pdz-input
+            size="sm"
+            class="part__digit"
+            type="number"
+            min="0"
+            [ngModel]="value().forfeitGameDiff"
+            (ngModelChange)="set('forfeitGameDiff', count($event))"
+          />
+        </label>
+        <label class="part__pair">
+          <span class="part__word">Pokémon</span>
+          <input
+            pdz-input
+            size="sm"
+            class="part__digit"
+            type="number"
+            min="0"
+            [ngModel]="value().forfeitPokemonDiff"
+            (ngModelChange)="set('forfeitPokemonDiff', count($event))"
+          />
+        </label>
+      </pdz-setting-row>
+    </div>
+  </pdz-disclosure>
+</pdz-card>
+
+<ng-template #lockNote let-id>
+  <pdz-lock-button [lock]="id" />
+</ng-template>

@@ -1,0 +1,187 @@
+<pdz-section heading="Details">
+  <pdz-card padding="lg">
+    <pdz-setting-row
+      heading="Name"
+      help="Shown on every page, league list and Discord post."
+    >
+      <input
+        pdz-input
+        size="sm"
+        class="part__wide"
+        type="text"
+        maxlength="120"
+        aria-label="Name"
+        [attr.aria-invalid]="errors().name ? true : null"
+        [ngModel]="value().name"
+        (ngModelChange)="set('name', $event)"
+      />
+      @if (errors().name; as message) {
+        <span settingDetail class="part__bad" role="alert">{{ message }}</span>
+      }
+    </pdz-setting-row>
+    <pdz-setting-row heading="Description">
+      <textarea
+        settingDetail
+        pdz-input
+        rows="3"
+        aria-label="Description"
+        placeholder="What should coaches know before they join?"
+        [ngModel]="value().description"
+        (ngModelChange)="set('description', $event)"
+      ></textarea>
+    </pdz-setting-row>
+    <pdz-setting-row heading="Logo" help="Square images work best.">
+      <pdz-team-logo size="md" decorative [src]="value().logo" />
+      <label pdz-button size="sm" variant="outlined" color="neutral">
+        {{ value().logo ? "Replace" : "Upload" }}
+        <input
+          class="part__file"
+          type="file"
+          accept="image/jpeg,image/png,image/gif,image/webp"
+          (change)="pickLogo($event)"
+        />
+      </label>
+      @if (value().logo) {
+        <button
+          pdz-button
+          type="button"
+          size="sm"
+          variant="ghost"
+          color="neutral"
+          (click)="set('logo', null)"
+        >
+          Remove
+        </button>
+      }
+    </pdz-setting-row>
+    <pdz-setting-row
+      heading="Played On"
+      help="Shown to coaches looking for a league."
+    >
+      <div settingDetail class="part__checks">
+        @for (platform of platforms; track platform.value) {
+          <label pdz-check>
+            <input
+              pdz-checkbox
+              type="checkbox"
+              [ngModel]="value().platforms.includes(platform.value)"
+              (ngModelChange)="setPlatform(platform.value, $event)"
+            />
+            <span>{{ platform.label }}</span>
+          </label>
+        }
+      </div>
+    </pdz-setting-row>
+  </pdz-card>
+</pdz-section>
+
+<pdz-section heading="Who Can See It">
+  <pdz-choice-cards
+    aria-label="Who can see it"
+    [value]="value().visibility"
+    (valueChange)="setVisibility($event)"
+  >
+    <pdz-choice-card
+      value="public"
+      label="Public"
+      icon="public"
+      description="Anyone can follow along."
+    />
+    <pdz-choice-card
+      value="private"
+      label="Private"
+      icon="lock"
+      description="Only members and people with your link."
+    />
+  </pdz-choice-cards>
+  <pdz-card padding="lg">
+    @if (value().visibility === "private") {
+      <pdz-invite-link-row [viewing]="true" />
+    } @else {
+      <pdz-setting-row
+        heading="Advertise on Find a League"
+        help="Lists the tournament where coaches look for a league."
+      >
+        <pdz-slide-toggle
+          size="sm"
+          aria-label="Advertise on Find a League"
+          [disabled]="!canAdvertise() && !value().advertised"
+          [checked]="value().advertised"
+          (checkedChange)="set('advertised', $event)"
+        />
+        @if (!canAdvertise() && !value().advertised) {
+          <span settingDetail class="part__note"
+            >Open sign-ups to anyone to turn this on.</span
+          >
+        }
+      </pdz-setting-row>
+    }
+  </pdz-card>
+</pdz-section>
+
+<pdz-section heading="Prizes">
+  <pdz-card padding="lg">
+    <pdz-setting-row
+      heading="Prize Split"
+      help="How much of the prize pool each place wins."
+    >
+      <pdz-slide-toggle
+        size="sm"
+        aria-label="Prize Split"
+        [checked]="value().prizeSplit.length > 0"
+        (checkedChange)="setPrizes($event)"
+      />
+      @if (value().prizeSplit.length) {
+        <div settingDetail class="prizes">
+          @for (share of value().prizeSplit; track share.place) {
+            <div class="prizes__row">
+              <span class="prizes__place">{{ ordinal(share.place) }}</span>
+              <input
+                pdz-input
+                size="sm"
+                class="prizes__percent"
+                type="number"
+                min="0"
+                max="100"
+                [attr.aria-label]="ordinal(share.place) + ' place percent'"
+                [value]="share.percent"
+                (change)="setPercent(share.place, $event)"
+              />
+              <span class="part__note">%</span>
+              @if (value().prizeSplit.length > 1) {
+                <button
+                  pdz-button
+                  iconOnly
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  color="neutral"
+                  icon="close"
+                  [attr.aria-label]="
+                    'Remove ' + ordinal(share.place) + ' place'
+                  "
+                  (click)="removePrize(share)"
+                ></button>
+              }
+            </div>
+          }
+          @if (errors().prizes; as message) {
+            <span class="part__bad" role="alert">{{ message }}</span>
+          }
+          <button
+            pdz-button
+            type="button"
+            size="sm"
+            variant="outlined"
+            color="neutral"
+            icon="add"
+            class="part__add"
+            (click)="addPrize()"
+          >
+            Add Place
+          </button>
+        </div>
+      }
+    </pdz-setting-row>
+  </pdz-card>
+</pdz-section>

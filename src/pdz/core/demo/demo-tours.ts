@@ -10,6 +10,7 @@ export type DemoTourKey = 'new' | 'league' | 'organizer';
 export interface DemoTourStep {
   stage: DemoStageKey | null;
   page: string;
+  section?: string;
   target: string;
   fallback?: string;
   title: string;
@@ -155,6 +156,7 @@ export const DEMO_TOURS: Record<DemoTourKey, readonly DemoTourStep[]> = {
     {
       stage: 'sign-ups',
       page: 'manage/settings',
+      section: 'draft',
       target: 'draft-rules',
       title: 'Draft Rules',
       text: 'Set the budget, roster size and tier list yourself.',
@@ -240,10 +242,12 @@ export function isAtTourStep(url: string, place: DemoTourPlace): boolean {
 export function tourStepLink({ tour, index }: DemoTourPlace): {
   path: string[];
   queryParams: Record<string, string>;
+  fragment?: string;
 } {
   const step = DEMO_TOURS[tour][index];
   return {
     path: demoPageLink(DEMO_TOUR_VIEW[tour], step.stage, step.page),
     queryParams: { [DEMO_TOUR_PARAM]: `${tour}.${index + 1}` },
+    ...(step.section && { fragment: step.section }),
   };
 }

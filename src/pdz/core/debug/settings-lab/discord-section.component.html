@@ -1,0 +1,181 @@
+<pdz-section heading="Server">
+  <pdz-card padding="lg">
+    <pdz-setting-row
+      heading="Invite Link"
+      help="Adds a Join Discord button to the tournament page."
+    >
+      <input
+        pdz-input
+        size="sm"
+        class="part__wide"
+        type="url"
+        aria-label="Invite link"
+        placeholder="https://discord.gg/…"
+        [attr.aria-invalid]="errors().invite ? true : null"
+        [ngModel]="value().discord"
+        (ngModelChange)="set('discord', $event)"
+      />
+      @if (errors().invite; as message) {
+        <span settingDetail class="part__bad" role="alert">{{ message }}</span>
+      }
+    </pdz-setting-row>
+    <pdz-setting-row
+      heading="DraftZone Bot"
+      help="Posts updates in your server and gives coaches a role."
+    >
+      @if (value().discordGuildId) {
+        <span>Sample Server</span>
+        <button
+          pdz-button
+          type="button"
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          (click)="linkChange.emit(true)"
+        >
+          Change
+        </button>
+        <button
+          pdz-button
+          type="button"
+          size="sm"
+          variant="ghost"
+          color="neutral"
+          (click)="unlink()"
+        >
+          Unlink
+        </button>
+      } @else {
+        <button
+          pdz-button
+          type="button"
+          size="sm"
+          (click)="linkChange.emit(true)"
+        >
+          Link a Server
+        </button>
+      }
+    </pdz-setting-row>
+  </pdz-card>
+</pdz-section>
+
+@if (value().discordGuildId) {
+  <pdz-section
+    heading="Posts"
+    help="Missing a channel? Let the bot see it in Discord."
+  >
+    <pdz-card padding="lg">
+      @for (row of posts(); track row.id) {
+        <ng-container>
+          <pdz-setting-row [heading]="row.heading" [help]="row.help">
+            <pdz-select
+              [showGroupInTrigger]="false"
+              searchable
+              size="sm"
+              class="part__pick"
+              [aria-label]="row.heading + ' channel'"
+              [value]="row.channel"
+              (valueChange)="setChannel(row, $event)"
+            >
+              <pdz-option value="" label="Don't Post" />
+              @for (channel of channels; track channel.id) {
+                <pdz-option
+                  [value]="channel.id"
+                  [label]="'#' + channel.name"
+                  [group]="channel.category"
+                  [description]="channel.blocked"
+                  [disabled]="!!channel.blocked"
+                />
+              }
+            </pdz-select>
+            @if (row.channel && row.id === "roundsChannelId") {
+              <button
+                pdz-button
+                type="button"
+                size="sm"
+                variant="outlined"
+                color="neutral"
+                [disabledReason]="roundBlocked(row)"
+                (click)="postRoundAgain(row)"
+              >
+                Post Again
+              </button>
+            }
+            @if (row.channel) {
+              <button
+                pdz-button
+                type="button"
+                size="sm"
+                variant="outlined"
+                color="neutral"
+                [attr.aria-label]="
+                  'Send a test to the ' + row.heading + ' channel'
+                "
+                [disabledReason]="
+                  row.unsaved ? 'Save before sending a test.' : null
+                "
+                (click)="sendTest(row)"
+              >
+                Send Test
+              </button>
+            }
+          </pdz-setting-row>
+          @if (row.id === signUpChannel && split()) {
+            <pdz-setting-row
+              heading="Separate Channel per Pool"
+              help="Turn it off to post every pool's picks in one channel."
+            >
+              <pdz-slide-toggle
+                size="sm"
+                aria-label="Separate Channel per Pool"
+                [checked]="separate()"
+                (checkedChange)="setSeparate($event)"
+              />
+            </pdz-setting-row>
+          }
+        </ng-container>
+      }
+    </pdz-card>
+  </pdz-section>
+
+  <pdz-section heading="Coach Role">
+    <pdz-card padding="lg">
+      <pdz-setting-row
+        heading="Role"
+        help="The Discord role your coaches should have."
+      >
+        <pdz-select
+          searchable
+          size="sm"
+          class="part__pick"
+          aria-label="Role"
+          [value]="value().discordCoachRoleId"
+          (valueChange)="setRole($event)"
+        >
+          <pdz-option value="" label="No Role" />
+          @for (role of roles; track role.id) {
+            <pdz-option
+              [value]="role.id"
+              [label]="'@' + role.name"
+              [description]="role.blocked"
+              [disabled]="!!role.blocked"
+            />
+          }
+        </pdz-select>
+      </pdz-setting-row>
+      @if (value().discordCoachRoleId) {
+        <pdz-setting-row
+          heading="Give It Automatically"
+          help="Coaches get the role as soon as you approve them."
+        >
+          <pdz-slide-toggle
+            size="sm"
+            aria-label="Give It Automatically"
+            [checked]="value().discordAutoGrantCoachRole"
+            (checkedChange)="set('discordAutoGrantCoachRole', $event)"
+          />
+        </pdz-setting-row>
+      }
+    </pdz-card>
+  </pdz-section>
+}

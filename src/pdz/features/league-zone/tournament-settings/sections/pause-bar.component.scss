@@ -1,0 +1,28 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(2xs);
+}
+
+.day__track {
+  position: relative;
+  height: pdz.space(md);
+  overflow: hidden;
+  border-radius: pdz.shape(corner-sm);
+  background: pdz.color(primary);
+}
+
+.day__paused {
+  position: absolute;
+  inset-block: 0;
+  background: pdz.color(border-control);
+}
+
+.day__hours {
+  display: flex;
+  justify-content: space-between;
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}

@@ -32,6 +32,13 @@
   @include pdz.text(meta);
 }
 
+.pdz-section__title-row {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(2xs);
+  min-width: 0;
+}
+
 .pdz-section__title {
   @include pdz.text(section-title);
   margin: 0;
@@ -41,6 +48,8 @@
   white-space: nowrap;
 
   &--slotted {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: visible;
   }
 }

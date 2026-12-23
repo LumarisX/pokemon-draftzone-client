@@ -88,6 +88,16 @@ export interface SectionLock {
   unlockedNote: string;
 }
 
+export type SettingsLockId = 'tierList' | 'roster' | 'trades' | 'standings';
+
+export interface SettingsLock {
+  section: 'draft' | 'standings';
+  label: string;
+  unlockTitle: string;
+  unlockMessage: string;
+  nodes: readonly string[];
+}
+
 export interface SettingsSection {
   id: SettingsSectionId;
   label: string;
@@ -130,6 +140,43 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { id: 'notifications', label: 'Notifications' },
 ];
 
+const APPLIES_TO_EVERY_TEAM =
+  'Changes apply to every team as soon as you save.';
+
+const ROSTERS_CAN_BREAK = 'A roster that was legal can stop being legal.';
+
+export const SETTINGS_LOCKS: Record<SettingsLockId, SettingsLock> = {
+  tierList: {
+    section: 'draft',
+    label: 'Unlock Tier List',
+    unlockTitle: 'Unlock the Tier List?',
+    unlockMessage: `A new list or version applies to every team right away. ${ROSTERS_CAN_BREAK}`,
+    nodes: [],
+  },
+  roster: {
+    section: 'draft',
+    label: 'Unlock Roster',
+    unlockTitle: 'Unlock Roster Rules?',
+    unlockMessage: `${APPLIES_TO_EVERY_TEAM} ${ROSTERS_CAN_BREAK}`,
+    nodes: ['draft.tiers', 'draft.roster'],
+  },
+  trades: {
+    section: 'draft',
+    label: 'Unlock Trades',
+    unlockTitle: 'Unlock Trade Rules?',
+    unlockMessage: APPLIES_TO_EVERY_TEAM,
+    nodes: ['draft.trades'],
+  },
+  standings: {
+    section: 'standings',
+    label: 'Unlock Standings',
+    unlockTitle: 'Unlock Standings?',
+    unlockMessage:
+      'Every team is ranked again from the results already recorded. Coaches see the new order as soon as you save.',
+    nodes: ['standings.points', 'standings.tiebreakers', 'standings.forfeits'],
+  },
+};
+
 export function sectionById(id: SettingsSectionId): SettingsSection {
   return SETTINGS_SECTIONS.find((section) => section.id === id)!;
 }
@@ -152,8 +199,6 @@ export const SIGNUP_QUESTION_TYPE_OPTIONS: readonly ChoiceOption[] = [
 ];
 
 export type TournamentVisibility = 'public' | 'private';
-
-export const VISIBILITY_NODE_ID = 'general.visibility';
 
 export function reconcileSettings(next: SettingsValue): SettingsValue {
   if (next.completed || next.visibility !== 'private') return next;
@@ -179,6 +224,15 @@ export interface SignUpQuestionValue {
   dependsOnQuestionId: string | null;
   dependsOnEquals: string;
   archived: boolean;
+}
+
+export function questionError(question: SignUpQuestionValue): string | null {
+  if (question.archived) return null;
+  if (!question.label.trim()) return 'Write the question.';
+  const picks = question.type === 'choice' || question.type === 'multi';
+  return picks && question.options.length < 2
+    ? 'Add at least two options.'
+    : null;
 }
 
 export interface PrizeShare {
@@ -231,7 +285,6 @@ export interface SettingsValue {
   draftEnd: string;
 
   seasonStart: string;
-  seasonEnd: string;
   diffMode: 'pokemon' | 'game';
   pointsWin: number;
   pointsDraw: number;
@@ -357,169 +410,17 @@ export interface DraftPoolValue {
   teams: string[];
 }
 
-export const POOL_DEFAULTS: Partial<DraftPoolValue> = {
-  channelId: '',
-  orderProgression: 'snake',
-  picksVisibleTo: 'everyone',
-  allowRemovals: false,
-};
-
-export type ValueBag = SettingsValue | DraftPoolValue;
-
-type KeysOfType<V, T> = {
-  [K in keyof V]: V[K] extends T ? K : never;
-}[keyof V];
-
-export type ChoiceOption = {
-  value: string;
-  label: string;
-  help?: string;
-  pickOrder?: OrderProgression;
-  unavailable?: (tournament: SettingsValue) => boolean;
-};
-
-export type CustomSlot =
-  | 'logo'
-  | 'tier-requirements'
-  | 'prize-split'
-  | 'tiebreakers'
-  | 'discord-link'
-  | 'discord-channels'
-  | 'discord-role'
-  | 'invite-link'
-  | 'signup-questions'
-  | 'pool-window'
-  | 'pool-order'
-  | 'pool-channels';
-
-export type ControlSpecFor<V> = {
-  showWhen?: (value: V, tournament: SettingsValue) => boolean;
-  fixed?: boolean;
-  inline?: boolean;
-} & (
-  | {
-      kind: 'text';
-      key: KeysOfType<V, string>;
-      label: string;
-      placeholder?: string;
-      hint?: string;
-      maxLength?: number;
-      required?: boolean;
-    }
-  | {
-      kind: 'textarea';
-      key: KeysOfType<V, string>;
-      label: string;
-      rows?: number;
-    }
-  | {
-      kind: 'number';
-      key: KeysOfType<V, number>;
-      label: string;
-      min?: number;
-      max?: number;
-      unit?: string;
-    }
-  | { kind: 'toggle'; key: KeysOfType<V, boolean>; label: string }
-  | {
-      kind: 'choice';
-      key: KeysOfType<V, string>;
-      label: string;
-      options: readonly ChoiceOption[];
-      as: 'radio' | 'select';
-    }
-  | {
-      kind: 'multi';
-      key: KeysOfType<V, string[]>;
-      label: string;
-      options: readonly ChoiceOption[];
-    }
-  | {
-      kind: 'datetime';
-      key: KeysOfType<V, string>;
-      label: string;
-      required?: boolean;
-    }
-  | {
-      kind: 'time';
-      key: KeysOfType<V, string>;
-      label: string;
-    }
-  | {
-      kind: 'duration';
-      key: KeysOfType<V, number>;
-      label: string;
-      min?: number;
-    }
-  | {
-      kind: 'custom';
-      slot: CustomSlot;
-      label?: string;
-      keys: readonly (keyof V)[];
-    }
-);
-
-export type AnyControlSpec = ControlSpecFor<SettingsValue & DraftPoolValue>;
-
-export function controlVisible(
-  control: AnyControlSpec,
-  bag: ValueBag,
-  tournament: SettingsValue,
-): boolean {
-  if (!control.showWhen) return true;
-  return control.showWhen(bag as SettingsValue & DraftPoolValue, tournament);
-}
-
-export function controlKeys(control: AnyControlSpec): readonly string[] {
-  return control.kind === 'custom'
-    ? (control.keys as readonly string[])
-    : [control.key as string];
-}
+export type ChoiceOption = { value: string; label: string };
 
 export interface NodeFor<V> {
   id: string;
-  title: string;
-  hint?: string;
-  help: string;
-  advanced?: boolean;
-  controls: readonly ControlSpecFor<V>[];
-  showWhen?: (value: V, tournament?: SettingsValue) => boolean;
+  keys: readonly (keyof V)[];
+  showWhen?: (value: V) => boolean;
   validate?: (value: V) => string | null;
 }
 
 export interface SettingsNode extends NodeFor<SettingsValue> {
   section: SettingsSectionId;
-  group?: string;
-  requiresTierList?: boolean;
-}
-
-export const TIER_LIST_GATE_REASON =
-  'Attach a tier list under Draft Rules first.';
-
-export interface PoolNode extends NodeFor<DraftPoolValue> {
-  span?: 'full';
-}
-
-export type AnyNode = NodeFor<SettingsValue & DraftPoolValue>;
-
-export function nodeVisible(
-  node: AnyNode,
-  bag: ValueBag,
-  tournament?: SettingsValue,
-): boolean {
-  if (!node.showWhen) return true;
-  return node.showWhen(bag as SettingsValue & DraftPoolValue, tournament);
-}
-
-export function nodeError(node: AnyNode, bag: ValueBag): string | null {
-  if (!node.validate) return null;
-  return node.validate(bag as SettingsValue & DraftPoolValue);
-}
-
-export function nodeKeys(node: AnyNode): string[] {
-  return node.controls.flatMap((control) => [
-    ...controlKeys(control as AnyControlSpec),
-  ]);
 }
 
 export interface TierSummary {
@@ -567,93 +468,11 @@ export interface SettingsContext {
   phase: Lifecycle;
 }
 
-const DRAFT_ORDERS: readonly ChoiceOption[] = [
-  {
-    value: 'snake',
-    label: 'Snake',
-    help: 'The order reverses every round.',
-    pickOrder: 'snake',
-  },
-  {
-    value: 'linear',
-    label: 'Linear',
-    help: 'Every round runs in the same order.',
-    pickOrder: 'linear',
-  },
-  {
-    value: 'thuemorse',
-    label: 'Thue–Morse',
-    help: 'The mathematically fairest order, so no team keeps an early edge.',
-    pickOrder: 'thuemorse',
-  },
-];
-
-const PICK_VISIBILITIES: readonly ChoiceOption[] = [
-  { value: 'everyone', label: 'Everyone' },
-  { value: 'ownTeam', label: 'Own team only' },
-];
-
-const CLOCK_MODES: readonly ChoiceOption[] = [
-  {
-    value: 'turn',
-    label: 'Turn Timer',
-    help: 'Every turn gets the same time. Skips shorten it.',
-  },
-  {
-    value: 'bank',
-    label: 'Time Bank',
-    help: 'Each team spends from one pool of time all draft.',
-  },
-  {
-    value: 'none',
-    label: 'No Timer',
-    help: 'Teams take as long as they need.',
-  },
-];
-
-const TIMEOUT_ACTIONS: readonly ChoiceOption[] = [
-  {
-    value: 'skip',
-    label: 'Skip the Turn',
-    help: 'The missed pick moves to the end of the round.',
-  },
-  {
-    value: 'wait',
-    label: 'Keep Waiting',
-    help: 'The turn stays open until they pick or you skip it.',
-  },
-];
-
-const SKIP_PENALTIES: readonly ChoiceOption[] = [
-  { value: 'none', label: 'No Penalty' },
-  { value: 'three-quarters', label: 'Cut by a Quarter' },
-  { value: 'half', label: 'Cut in Half' },
-];
-
-const PAUSE_MODES: readonly ChoiceOption[] = [
-  { value: 'off', label: 'Off' },
-  {
-    value: 'fixed',
-    label: 'Same Hours for Everyone',
-    help: 'Nobody picks during one shared window.',
-  },
-  {
-    value: 'per-coach',
-    label: 'Each Coach’s Night',
-    help: "Each coach's timer pauses at night while others keep picking.",
-  },
-];
-
-const TIMEZONES: readonly ChoiceOption[] = Intl.supportedValuesOf(
+export const TIMEZONES: readonly ChoiceOption[] = Intl.supportedValuesOf(
   'timeZone',
 ).map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') }));
 
-const DIFF_MODES: readonly ChoiceOption[] = [
-  { value: 'pokemon', label: 'Pokémon Differential' },
-  { value: 'game', label: 'Game Differential' },
-];
-
-const PLATFORMS: readonly ChoiceOption[] = [
+export const PLATFORMS: readonly ChoiceOption[] = [
   { value: 'showdown', label: 'Pokémon Showdown' },
   { value: 'champions', label: 'Pokémon Champions' },
   { value: 'scarlet-violet', label: 'Scarlet & Violet' },
@@ -665,319 +484,88 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
   {
     id: 'general.name',
     section: 'general',
-    title: 'Name & Description',
-    help: 'Shown on the tournament page, league lists and Discord posts.',
-    controls: [
-      {
-        kind: 'text',
-        key: 'name',
-        label: 'Tournament Name',
-        maxLength: 120,
-        required: true,
-      },
-      { kind: 'textarea', key: 'description', label: 'Description', rows: 3 },
-    ],
+    keys: ['name', 'description'],
+    validate: (v) => (v.name.trim() ? null : 'Enter a name.'),
   },
-  {
-    id: 'general.logo',
-    section: 'general',
-    title: 'Logo',
-    help: 'Square images work best. Without one, the DraftZone logo shows.',
-    controls: [
-      {
-        kind: 'custom',
-        slot: 'logo',
-        label: 'Tournament Logo',
-        keys: ['logo'],
-      },
-    ],
-  },
-  {
-    id: 'general.platforms',
-    section: 'general',
-    title: 'Played On',
-    help: 'Shown to coaches looking for a league.',
-    controls: [
-      {
-        kind: 'multi',
-        key: 'platforms',
-        label: 'Platforms',
-        options: PLATFORMS,
-      },
-    ],
-  },
+  { id: 'general.logo', section: 'general', keys: ['logo'] },
+  { id: 'general.platforms', section: 'general', keys: ['platforms'] },
   {
     id: 'general.discord',
     section: 'general',
-    title: 'Discord Invite',
-    help: 'Adds a Join Discord button to the tournament page.',
-    controls: [
-      {
-        kind: 'text',
-        key: 'discord',
-        label: 'Invite Link',
-        placeholder: 'https://discord.gg/…',
-      },
-    ],
+    keys: ['discord'],
     validate: (v) =>
-      v.completed || !v.discord.trim() || discordInviteUrl(v.discord)
+      !v.discord.trim() || discordInviteUrl(v.discord)
         ? null
         : 'Enter a Discord invite link.',
   },
   {
-    id: VISIBILITY_NODE_ID,
+    id: 'general.visibility',
     section: 'general',
-    title: 'Visibility',
-    help: 'Private tournaments are visible only to people you invite.',
-    controls: [
-      {
-        kind: 'choice',
-        key: 'visibility',
-        label: 'Who Can See It',
-        as: 'radio',
-        options: [
-          { value: 'public', label: 'Public', help: 'Anyone can spectate.' },
-          {
-            value: 'private',
-            label: 'Private',
-            help: 'Only members and people with the link.',
-          },
-        ],
-      },
-      {
-        kind: 'toggle',
-        key: 'advertised',
-        label: 'Advertise on Find a League',
-        showWhen: (_, tournament) =>
-          !tournament.completed &&
-          (tournament.advertised || canAdvertise(tournament)),
-      },
-      {
-        kind: 'custom',
-        slot: 'invite-link',
-        keys: ['visibility'],
-        showWhen: (v) => v.visibility === 'private',
-      },
-    ],
+    keys: ['visibility', 'advertised'],
   },
   {
     id: 'general.prizes',
     section: 'general',
-    title: 'Prize Split',
-    help: "Each place's share of the prize pool. Leave empty for none.",
-    controls: [{ kind: 'custom', slot: 'prize-split', keys: ['prizeSplit'] }],
+    keys: ['prizeSplit'],
     validate: (v) => {
       if (!v.prizeSplit.length) return null;
       const total = v.prizeSplit.reduce((sum, share) => sum + share.percent, 0);
       return total === 100 ? null : `Prize shares total ${total}%, not 100%.`;
     },
   },
-  {
-    id: 'signup.access',
-    section: 'signup',
-    title: 'Who Can Sign Up',
-    help: 'Every applicant still waits for your approval on Sign-Ups.',
-    controls: [
-      {
-        kind: 'choice',
-        key: 'signUpAccess',
-        label: 'Access',
-        as: 'radio',
-        options: [
-          {
-            value: 'open',
-            label: 'Anyone can apply',
-            unavailable: (v) => v.visibility === 'private',
-          },
-          { value: 'invite', label: 'Invite link only' },
-          { value: 'closed', label: 'Closed' },
-        ],
-      },
-      {
-        kind: 'custom',
-        slot: 'invite-link',
-        keys: ['signUpAccess'],
-        showWhen: (v) => v.visibility !== 'private',
-      },
-    ],
-  },
-  {
-    id: 'signup.deadline',
-    section: 'signup',
-    title: 'Sign-Up Deadline',
-    help: 'The form closes at this time, even while access is open.',
-    controls: [
-      {
-        kind: 'datetime',
-        key: 'signUpDeadline',
-        label: 'Closes At',
-        required: true,
-      },
-    ],
-  },
+  { id: 'signup.access', section: 'signup', keys: ['signUpAccess'] },
+  { id: 'signup.deadline', section: 'signup', keys: ['signUpDeadline'] },
   {
     id: 'signup.capacity',
     section: 'signup',
-    title: 'Team Limit',
-    help: 'Applicants past the limit can wait on a waitlist.',
-    controls: [
-      { kind: 'toggle', key: 'maxTeamsEnabled', label: 'Limit the roster' },
-      {
-        kind: 'number',
-        key: 'maxTeams',
-        label: 'Maximum Teams',
-        min: 1,
-        showWhen: (v) => v.maxTeamsEnabled,
-      },
-    ],
+    keys: ['maxTeamsEnabled', 'maxTeams'],
   },
-  {
-    id: 'signup.discord',
-    section: 'signup',
-    title: 'Discord Account',
-    help: 'Lets the bot ping coaches and grant roles even after renames.',
-    controls: [
-      {
-        kind: 'toggle',
-        key: 'requireDiscord',
-        label: 'Coaches must connect Discord to sign up',
-      },
-    ],
-  },
+  { id: 'signup.discord', section: 'signup', keys: ['requireDiscord'] },
   {
     id: 'signup.questions',
     section: 'signup',
-    title: 'Extra Questions',
-    advanced: true,
-    help: 'Name, Showdown, Discord, timezone and team name are always asked.',
-    controls: [
-      { kind: 'custom', slot: 'signup-questions', keys: ['signUpQuestions'] },
-    ],
+    keys: ['signUpQuestions'],
+    validate: (v) =>
+      v.signUpQuestions.some(questionError) ? 'Finish your questions.' : null,
   },
   {
     id: 'draft.tiers',
     section: 'draft',
-    title: 'Tier List',
-    help: 'Sets the format, legal Pokémon and costs. Required and Limit cap picks per tier.',
-    controls: [
-      { kind: 'custom', slot: 'tier-requirements', keys: ['tierRequirements'] },
-      {
-        kind: 'toggle',
-        key: 'enforceTierLimits',
-        label: 'Block picks that break Required or Limit',
-        showWhen: (v) =>
-          v.tierRequirements.some((req) => req.required > 0 || req.max != null),
-      },
-    ],
+    keys: ['tierRequirements', 'enforceTierLimits'],
   },
   {
     id: 'draft.roster',
     section: 'draft',
-    title: 'Roster Size & Budget',
-    help: "With a budget, each Pokémon costs its tier's points.",
-    controls: [
-      {
-        kind: 'number',
-        key: 'draftCountMin',
-        label: 'Minimum Roster',
-        min: 1,
-        inline: true,
-      },
-      {
-        kind: 'number',
-        key: 'draftCountMax',
-        label: 'Maximum Roster',
-        min: 1,
-        inline: true,
-      },
-      {
-        kind: 'toggle',
-        key: 'pointTotalEnabled',
-        label: 'Give each team a point budget',
-      },
-      {
-        kind: 'number',
-        key: 'pointTotal',
-        label: 'Points per Team',
-        min: 0,
-        unit: 'points',
-        showWhen: (v) => v.pointTotalEnabled,
-      },
-      {
-        kind: 'toggle',
-        key: 'enforceBudget',
-        label: 'Block picks that go over budget',
-        showWhen: (v) => v.pointTotalEnabled,
-      },
+    keys: [
+      'draftCountMin',
+      'draftCountMax',
+      'pointTotalEnabled',
+      'pointTotal',
+      'enforceBudget',
     ],
     validate: (v) =>
       v.draftCountMin > v.draftCountMax
         ? 'Minimum roster size cannot exceed the maximum.'
         : null,
   },
-
   {
-    id: 'clock.mode',
-    section: 'clock',
-    title: 'Clock',
-    help: 'How long each team gets to pick.',
-    controls: [
-      {
-        kind: 'choice',
-        key: 'clockMode',
-        label: 'Clock Type',
-        options: CLOCK_MODES,
-        as: 'radio',
-        fixed: true,
-      },
-    ],
+    id: 'draft.trades',
+    section: 'draft',
+    keys: ['tradePointLimitEnabled', 'tradePointLimit'],
   },
+  { id: 'clock.mode', section: 'clock', keys: ['clockMode'] },
   {
     id: 'clock.bank',
     section: 'clock',
-    title: 'Time Bank',
-    help: 'Picking fast saves time for later turns.',
-    showWhen: (v) => v.clockMode === 'bank',
-    controls: [
-      {
-        kind: 'duration',
-        key: 'bankStart',
-        label: 'Starting Bank',
-        min: 60,
-        fixed: true,
-        inline: true,
-      },
-      {
-        kind: 'duration',
-        key: 'bankPerPick',
-        label: 'Added Per Pick',
-        inline: true,
-      },
-      {
-        kind: 'toggle',
-        key: 'bankMaxEnabled',
-        label: 'Limit how big a bank can grow',
-      },
-      {
-        kind: 'duration',
-        key: 'bankMax',
-        label: 'Largest Bank',
-        min: 60,
-        showWhen: (v) => v.bankMaxEnabled,
-      },
-      {
-        kind: 'toggle',
-        key: 'turnLimitEnabled',
-        label: 'Limit how long one turn can take',
-      },
-      {
-        kind: 'duration',
-        key: 'turnLimit',
-        label: 'Turn Limit',
-        min: 60,
-        showWhen: (v) => v.turnLimitEnabled,
-      },
+    keys: [
+      'bankStart',
+      'bankPerPick',
+      'bankMaxEnabled',
+      'bankMax',
+      'turnLimitEnabled',
+      'turnLimit',
     ],
+    showWhen: (v) => v.clockMode === 'bank',
     validate: (v) => {
       if (v.bankStart < 60) return 'The starting bank needs at least a minute.';
       if (v.bankMaxEnabled && v.bankMax < v.bankStart)
@@ -990,166 +578,28 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
   {
     id: 'clock.timeout',
     section: 'clock',
-    title: 'When Time Runs Out',
-    help: 'What happens when a team misses its deadline.',
-    showWhen: (v) => v.clockMode !== 'none',
-    controls: [
-      {
-        kind: 'choice',
-        key: 'onTimeout',
-        label: 'When Time Runs Out',
-        options: TIMEOUT_ACTIONS,
-        as: 'radio',
-      },
-    ],
-  },
-  {
-    id: 'clock.penalty',
-    section: 'clock',
-    title: 'Skip Penalty',
-    help: 'Shortens turns for teams the clock skips, never under a minute.',
-    showWhen: (v) => v.clockMode === 'turn' && v.onTimeout === 'skip',
-    controls: [
-      {
-        kind: 'choice',
-        key: 'skipPenalty',
-        label: 'Turn Length After Each Skip',
-        options: SKIP_PENALTIES,
-        as: 'radio',
-      },
-      {
-        kind: 'toggle',
-        key: 'penaltyWearsOff',
-        label: 'Each pick made in time takes a skip off',
-        showWhen: (v) => v.skipPenalty !== 'none',
-      },
-    ],
+    keys: ['onTimeout', 'skipPenalty', 'penaltyWearsOff'],
   },
   {
     id: 'clock.pauses',
     section: 'clock',
-    title: 'Pause Hours',
-    help: 'Turn clocks stop during these hours each day.',
+    keys: ['pauseMode', 'pauseStart', 'pauseEnd', 'pauseTimezone'],
     showWhen: (v) => v.clockMode !== 'none',
-    controls: [
-      {
-        kind: 'choice',
-        key: 'pauseMode',
-        label: 'Pause',
-        options: PAUSE_MODES,
-        as: 'radio',
-      },
-      {
-        kind: 'time',
-        key: 'pauseStart',
-        label: 'From',
-        inline: true,
-        showWhen: (v) => v.pauseMode !== 'off',
-      },
-      {
-        kind: 'time',
-        key: 'pauseEnd',
-        label: 'Until',
-        inline: true,
-        showWhen: (v) => v.pauseMode !== 'off',
-      },
-      {
-        kind: 'choice',
-        key: 'pauseTimezone',
-        label: 'Timezone',
-        options: TIMEZONES,
-        as: 'select',
-        inline: true,
-        showWhen: (v) => v.pauseMode === 'fixed',
-      },
-    ],
     validate: (v) =>
       v.pauseMode !== 'off' && v.pauseStart === v.pauseEnd
         ? 'Pause hours need different start and end times.'
         : null,
   },
-  {
-    id: 'season.window',
-    section: 'season',
-    title: 'Season Window',
-    help: 'The standings go live when the season starts.',
-    controls: [
-      { kind: 'datetime', key: 'seasonStart', label: 'Season Starts' },
-      { kind: 'datetime', key: 'seasonEnd', label: 'Season Ends' },
-    ],
-    validate: (v) =>
-      v.seasonStart && v.seasonEnd && v.seasonEnd < v.seasonStart
-        ? 'The season ends before it starts.'
-        : null,
-  },
+  { id: 'season.window', section: 'season', keys: ['seasonStart'] },
   {
     id: 'season.reporting',
     section: 'season',
-    title: 'Match Pages',
-    help: 'Coach-submitted results count once an organizer approves them.',
-    controls: [
-      {
-        kind: 'toggle',
-        key: 'coachReporting',
-        label: 'Coaches submit their own results',
-      },
-      { kind: 'toggle', key: 'matchupChat', label: 'Enable matchup chat' },
-    ],
+    keys: ['coachReporting', 'matchupChat'],
   },
-  {
-    id: 'draft.trades',
-    section: 'draft',
-    title: 'Trades',
-    requiresTierList: true,
-    help: 'Caps the trade points each team can spend all season.',
-    controls: [
-      {
-        kind: 'toggle',
-        key: 'tradePointLimitEnabled',
-        label: 'Limit trade points',
-      },
-      {
-        kind: 'number',
-        key: 'tradePointLimit',
-        label: 'Trade Point Limit',
-        min: 0,
-        unit: 'points',
-        showWhen: (v) => v.tradePointLimitEnabled,
-      },
-    ],
-  },
-
   {
     id: 'standings.points',
     section: 'standings',
-    title: 'Points',
-    help: 'Teams are ranked by points first.',
-    controls: [
-      {
-        kind: 'number',
-        key: 'pointsWin',
-        label: 'Points for a Win',
-        min: 0,
-        max: 10,
-        inline: true,
-      },
-      {
-        kind: 'number',
-        key: 'pointsDraw',
-        label: 'Points for a Draw',
-        min: 0,
-        max: 10,
-        inline: true,
-      },
-      {
-        kind: 'number',
-        key: 'pointsLoss',
-        label: 'Points for a Loss',
-        min: 0,
-        max: 10,
-        inline: true,
-      },
-    ],
+    keys: ['pointsWin', 'pointsDraw', 'pointsLoss'],
     validate: (v) =>
       v.pointsLoss <= v.pointsDraw && v.pointsDraw <= v.pointsWin
         ? null
@@ -1158,199 +608,38 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
   {
     id: 'standings.tiebreakers',
     section: 'standings',
-    title: 'Differential & Tiebreakers',
-    help: 'Teams level on points are split top to bottom.',
-    controls: [
-      {
-        kind: 'choice',
-        key: 'diffMode',
-        label: 'Differential Shown per Round',
-        options: DIFF_MODES,
-        as: 'radio',
-      },
-      {
-        kind: 'custom',
-        slot: 'tiebreakers',
-        label: 'Tiebreakers',
-        keys: ['tiebreakers'],
-      },
-    ],
+    keys: ['diffMode', 'tiebreakers'],
   },
   {
     id: 'standings.forfeits',
     section: 'standings',
-    title: 'Forfeits',
-    advanced: true,
-    help: 'A forfeit counts as a win by this margin.',
-    controls: [
-      {
-        kind: 'number',
-        key: 'forfeitGameDiff',
-        label: 'Game Differential',
-        min: 0,
-        inline: true,
-      },
-      {
-        kind: 'number',
-        key: 'forfeitPokemonDiff',
-        label: 'Pokémon Differential',
-        min: 0,
-        inline: true,
-      },
-    ],
-  },
-
-  {
-    id: 'notify.discord.server',
-    section: 'notifications',
-    group: 'Discord',
-    title: 'Server',
-    help: 'The DraftZone bot posts and pings in the server you link.',
-    controls: [
-      { kind: 'custom', slot: 'discord-link', keys: ['discordGuildId'] },
-    ],
+    keys: ['forfeitGameDiff', 'forfeitPokemonDiff'],
   },
   {
-    id: 'notify.discord.signups',
+    id: 'notify.discord',
     section: 'notifications',
-    group: 'Discord',
-    title: 'Sign-Up Posts',
-    help: 'Each new application posts to this channel.',
-    showWhen: (v) => !!v.discordGuildId,
-    controls: [
-      {
-        kind: 'custom',
-        slot: 'discord-channels',
-        keys: ['discordSignUpChannelId'],
-      },
-    ],
-  },
-  {
-    id: 'notify.discord.draft',
-    section: 'notifications',
-    group: 'Discord',
-    title: 'Draft Posts',
-    help: 'Picks post here, and the coach on the clock is pinged.',
-    showWhen: (v) => !!v.discordGuildId,
-    controls: [{ kind: 'custom', slot: 'pool-channels', keys: [] }],
-  },
-  {
-    id: 'notify.discord.role',
-    section: 'notifications',
-    group: 'Discord',
-    title: 'Coach Role',
-    help: 'Gives approved coaches a role in your server.',
-    showWhen: (v) => !!v.discordGuildId,
-    controls: [
-      {
-        kind: 'custom',
-        slot: 'discord-role',
-        keys: ['discordCoachRoleId', 'discordAutoGrantCoachRole'],
-      },
+    keys: [
+      'discordGuildId',
+      'discordSignUpChannelId',
+      'discordCoachRoleId',
+      'discordAutoGrantCoachRole',
     ],
   },
 ];
 
-export const POOL_NODES: readonly PoolNode[] = [
-  {
-    id: 'pool.name',
-    title: 'Pool Name',
-    help: 'Coaches see it only when there is more than one pool.',
-    controls: [{ kind: 'text', key: 'name', label: 'Name', maxLength: 60 }],
-  },
+const POOL_NODES: readonly NodeFor<DraftPoolValue>[] = [
   {
     id: 'pool.window',
-    title: 'Draft Window',
-    help: 'Coaches see the opening time on the tournament page.',
-    controls: [
-      {
-        kind: 'custom',
-        slot: 'pool-window',
-        keys: ['draftStart', 'draftEnd'],
-      },
-    ],
+    keys: ['draftStart', 'draftEnd'],
     validate: (pool) =>
       pool.draftStart && pool.draftEnd && pool.draftEnd < pool.draftStart
         ? 'This pool closes before it opens.'
         : null,
   },
   {
-    id: 'pool.order',
-    title: 'How Teams Pick',
-    help: 'Sets who picks first in each round.',
-    controls: [
-      {
-        kind: 'toggle',
-        key: 'sequentialTurns',
-        label: 'Teams take turns',
-        fixed: true,
-      },
-      {
-        kind: 'choice',
-        key: 'orderProgression',
-        label: 'Progression',
-        options: DRAFT_ORDERS,
-        as: 'radio',
-        fixed: true,
-        showWhen: (pool) => pool.sequentialTurns,
-      },
-      {
-        kind: 'toggle',
-        key: 'allowDuplicates',
-        label: 'Let more than one team draft the same Pokémon',
-        fixed: true,
-      },
-      {
-        kind: 'toggle',
-        key: 'allowRemovals',
-        label: 'Coaches can take back a pick on their turn',
-        showWhen: (pool) => pool.sequentialTurns,
-      },
-    ],
-  },
-  {
-    id: 'pool.timer',
-    title: 'Pick Timer',
-    help: 'Turn it off to draft this pool without a clock.',
-    showWhen: (pool, tournament) =>
-      pool.sequentialTurns && tournament?.clockMode !== 'none',
-    controls: [
-      { kind: 'toggle', key: 'pickTimerEnabled', label: 'Time each pick' },
-      {
-        kind: 'number',
-        key: 'pickTimerMinutes',
-        label: 'Minutes per Pick',
-        min: 1,
-        unit: 'min',
-        fixed: true,
-        showWhen: (pool, tournament) =>
-          pool.pickTimerEnabled && tournament.clockMode === 'turn',
-      },
-    ],
-  },
-  {
-    id: 'pool.teams',
-    title: 'Teams & Pick Order',
-    span: 'full',
-    help: 'Drag to set the order, or shuffle it when the draft opens.',
-    controls: [
-      {
-        kind: 'custom',
-        slot: 'pool-order',
-        keys: ['teams', 'useRandomSeeding'],
-      },
-    ],
-  },
-  {
     id: 'pool.reveal',
-    title: 'Order Reveal',
-    help: 'Leave empty to draw the order when the draft starts.',
-    showWhen: (pool) =>
-      pool.sequentialTurns &&
-      pool.useRandomSeeding &&
-      !pool.orderDrawnAt &&
-      draftNotStarted(pool.status),
-    controls: [{ kind: 'datetime', key: 'orderRevealAt', label: 'Reveal At' }],
+    keys: ['orderRevealAt'],
+    showWhen: canRevealOrder,
     validate: (pool) =>
       pool.orderRevealAt &&
       pool.draftStart &&
@@ -1358,25 +647,15 @@ export const POOL_NODES: readonly PoolNode[] = [
         ? 'The order would be revealed after drafting opens.'
         : null,
   },
-  {
-    id: 'pool.access',
-    title: 'Hidden Picks',
-    advanced: true,
-    help: 'Organizers always see every pick.',
-    controls: [
-      {
-        kind: 'choice',
-        key: 'picksVisibleTo',
-        label: 'Who Sees Picks',
-        options: PICK_VISIBILITIES,
-        as: 'radio',
-      },
-    ],
-  },
 ];
 
-export function nodesForSection(section: SettingsSectionId): SettingsNode[] {
-  return SETTINGS_NODES.filter((node) => node.section === section);
+export function canRevealOrder(pool: DraftPoolValue): boolean {
+  return (
+    pool.sequentialTurns &&
+    pool.useRandomSeeding &&
+    !pool.orderDrawnAt &&
+    draftNotStarted(pool.status)
+  );
 }
 
 export function sectionLock(
@@ -1387,9 +666,6 @@ export function sectionLock(
   return facts[section.lock.when] ? section.lock : null;
 }
 
-export function sectionKeys(section: SettingsSectionId): string[] {
-  return nodesForSection(section).flatMap((node) => nodeKeys(node as AnyNode));
-}
 export type SettingsAnchor =
   SettingsSectionId | 'pools' | 'organizers' | 'completion' | 'delete';
 
@@ -1527,7 +803,7 @@ export function nextSteps(context: SettingsContext): NextStep[] {
         icon: 'event',
         label: 'Set when the season starts',
         detail: 'Coaches see when matches begin.',
-        action: 'Set Season Dates',
+        action: 'Set Season Start',
         target: { kind: 'settings', anchor: 'season' },
       });
     }
@@ -1558,18 +834,28 @@ export interface NodeIssue {
   message: string;
 }
 
-export function settingsErrors(value: SettingsValue): NodeIssue[] {
-  return SETTINGS_NODES.flatMap((node) => {
-    if (!nodeVisible(node as AnyNode, value)) return [];
-    const message = nodeError(node as AnyNode, value);
-    return message ? [{ nodeId: node.id, poolId: null, message }] : [];
+function nodeIssues<V>(
+  nodes: readonly NodeFor<V>[],
+  value: V,
+  poolId: string | null,
+): NodeIssue[] {
+  return nodes.flatMap(({ id, showWhen, validate }) => {
+    if (showWhen && !showWhen(value)) return [];
+    const message = validate?.(value);
+    return message ? [{ nodeId: id, poolId, message }] : [];
   });
 }
 
+export function settingsErrors(value: SettingsValue): NodeIssue[] {
+  return value.completed ? [] : nodeIssues(SETTINGS_NODES, value, null);
+}
+
 export function poolErrors(pool: DraftPoolValue): NodeIssue[] {
-  return POOL_NODES.flatMap((node) => {
-    if (!nodeVisible(node as AnyNode, pool)) return [];
-    const message = nodeError(node as AnyNode, pool);
-    return message ? [{ nodeId: node.id, poolId: pool.id, message }] : [];
-  });
+  return nodeIssues(POOL_NODES, pool, pool.id);
+}
+
+export function lockKeys(id: SettingsLockId): string[] {
+  return SETTINGS_NODES.filter((node) =>
+    SETTINGS_LOCKS[id].nodes.includes(node.id),
+  ).flatMap(({ keys }) => keys);
 }

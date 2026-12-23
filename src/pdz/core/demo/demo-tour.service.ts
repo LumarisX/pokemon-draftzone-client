@@ -33,8 +33,8 @@ export class DemoTourService {
   }
 
   go(place: DemoTourPlace): void {
-    const { path, queryParams } = tourStepLink(place);
-    void this.router.navigate(path, { queryParams });
+    const { path, ...extras } = tourStepLink(place);
+    void this.router.navigate(path, extras);
   }
 
   end(): void {

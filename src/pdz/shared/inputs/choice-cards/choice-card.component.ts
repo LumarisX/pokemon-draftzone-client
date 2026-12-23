@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  TemplateRef,
   booleanAttribute,
+  contentChild,
   inject,
   input,
 } from '@angular/core';
@@ -21,5 +23,6 @@ export class ChoiceCardComponent<T = unknown> {
   points = input<readonly string[]>([]);
   disabled = input(false, { transform: booleanAttribute });
 
+  readonly art = contentChild(TemplateRef);
   readonly group = inject(PDZ_CHOICE_CARDS, { optional: true });
 }

@@ -1,12 +1,8 @@
 import { EMPTY_SETTINGS } from './tournament-settings.store';
 import {
-  AnyNode,
   ArtifactState,
   DraftPoolValue,
   Lifecycle,
-  POOL_NODES,
-  SETTINGS_NODES,
-  nodeVisible,
   SettingsContext,
   SettingsValue,
   SignUpValue,
@@ -14,6 +10,7 @@ import {
   nextSteps,
   poolErrors,
   reconcileSettings,
+  settingsErrors,
 } from './settings-schema';
 
 function artifacts(overrides: Partial<ArtifactState> = {}): ArtifactState {
@@ -158,28 +155,31 @@ describe('nextSteps', () => {
   });
 });
 
-describe('clock settings', () => {
-  const visible = (value: Partial<SettingsValue>) =>
-    SETTINGS_NODES.filter(
-      (node) =>
-        node.section === 'clock' &&
-        nodeVisible(node as AnyNode, { ...EMPTY_SETTINGS, ...value }),
-    ).map((node) => node.id);
-  const timerNode = POOL_NODES.find(
-    (node) => node.id === 'pool.timer',
-  ) as AnyNode;
+describe('settingsErrors', () => {
+  const issues = (value: Partial<SettingsValue>) =>
+    settingsErrors({ ...EMPTY_SETTINGS, name: 'Cup', ...value }).map(
+      ({ nodeId }) => nodeId,
+    );
+  const badBank = { bankMaxEnabled: true, bankStart: 3600, bankMax: 60 };
+  const badPause = {
+    pauseMode: 'fixed',
+    pauseStart: '08:00',
+    pauseEnd: '08:00',
+  } as const;
 
-  it('leaves only the clock type with no timer', () => {
-    expect(visible({ clockMode: 'none' })).toEqual(['clock.mode']);
-    expect(
-      nodeVisible(timerNode, pool(), { ...EMPTY_SETTINGS, clockMode: 'none' }),
-    ).toBe(false);
-    expect(nodeVisible(timerNode, pool(), EMPTY_SETTINGS)).toBe(true);
+  it('checks the clock only for the settings its type uses', () => {
+    expect(issues({ ...badBank, ...badPause, clockMode: 'bank' })).toEqual([
+      'clock.bank',
+      'clock.pauses',
+    ]);
+    expect(issues({ ...badBank, ...badPause, clockMode: 'turn' })).toEqual([
+      'clock.pauses',
+    ]);
+    expect(issues({ ...badBank, ...badPause, clockMode: 'none' })).toEqual([]);
   });
 
-  it('hides the skip penalty when nobody is skipped', () => {
-    expect(visible({ onTimeout: 'skip' })).toContain('clock.penalty');
-    expect(visible({ onTimeout: 'wait' })).not.toContain('clock.penalty');
+  it('asks nothing of a completed tournament', () => {
+    expect(issues({ name: '', completed: true })).toEqual([]);
   });
 });
 

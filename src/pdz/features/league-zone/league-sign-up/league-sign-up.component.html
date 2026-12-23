@@ -46,12 +46,10 @@
               <dd>{{ info.draftStart | date }} – {{ info.draftEnd | date }}</dd>
             </div>
           }
-          @if (info.seasonStart && info.seasonEnd) {
+          @if (info.seasonStart) {
             <div class="details__item">
-              <dt>Season</dt>
-              <dd>
-                {{ info.seasonStart | date }} – {{ info.seasonEnd | date }}
-              </dd>
+              <dt>Season Starts</dt>
+              <dd>{{ info.seasonStart | date }}</dd>
             </div>
           }
         </dl>

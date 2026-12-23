@@ -136,9 +136,7 @@ export class ManageOverviewComponent {
       'roster-locked': reached('roster-locked') ? 'Locked' : 'Not locked',
       drafting: dated(firstDraft, 'Opens', 'Opened') ?? 'Not scheduled',
       matches: dated(value.seasonStart, 'Starts', 'Started') ?? 'No start date',
-      completed: reached('completed')
-        ? 'Completed'
-        : (dated(value.seasonEnd, 'Ends', 'Ended') ?? 'No end date'),
+      completed: reached('completed') ? 'Completed' : 'Not finished',
     };
 
     return LIFECYCLE_ORDER.map((id, index) => ({

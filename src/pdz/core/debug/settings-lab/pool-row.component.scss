@@ -1,0 +1,58 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.pool__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(2xs) pdz.space(sm);
+  color: pdz.color(on-surface);
+  @include pdz.text(body);
+}
+
+.pool__meta,
+.pool__own {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
+.pool__own {
+  color: pdz.color(on-surface);
+}
+
+.pool__meta--bad {
+  color: pdz.color(danger);
+}
+
+.pool__dot {
+  width: pdz.space(xs);
+  height: pdz.space(xs);
+  border-radius: pdz.shape(corner-full);
+  background: pdz.color(primary);
+}
+
+.pool__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: pdz.space(md);
+  padding: pdz.space(xs) pdz.space(md) pdz.space(lg);
+
+  > :not(pdz-menu) {
+    width: 100%;
+  }
+
+  > :empty {
+    display: none;
+  }
+}
+
+.pool__control {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+  min-width: 0;
+}

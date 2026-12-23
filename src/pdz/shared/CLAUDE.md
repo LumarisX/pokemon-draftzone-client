@@ -29,7 +29,7 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   `[pdz-tour-finish]` on the last step. The parent owns the index. Mark targets with
   `data-tour="name"`, never match text or classes. It never locks the page, docks on phones,
   and shows centered when a target is missing.
-- **`pdz-section`** `heading`, slots `[pdz-section-title]` (a control as the title, such as
+- **`pdz-section`** `heading`, `help` (a `pdz-help` beside the heading), slots `[pdz-section-title]` (a control as the title, such as
   the draft board's team dropdown, used when `heading` is unset), `[pdz-section-subtitle]`
   and `[pdz-section-trailing]`: a page section's title sits on the page above its card, never
   inside it (trial on the team pages, 2026-12-05). Cards that are one of many (team, trade,
@@ -101,7 +101,8 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   `[pdz-disclosure-heading]` and `[pdz-disclosure-trailing]`; `--pdz-disclosure-gap`
   (default `md`) sets the open gap, tightened to `2xs` where a table sits under the heading.
 - **`pdz-choice-cards`** `size="md|lg"` + `pdz-choice-card [label] [description] [icon]
-  [note] [points]`: `note` marks a suggestion. `points` is a short checklist under a
+  [note] [points]`: `note` marks a suggestion. An `<ng-template>` inside a card is its
+  drawing, shown above the label, for a choice words explain badly. `points` is a short checklist under a
   divider; `lg` (bigger padding, icon and type) is for a choice that starts something big,
   like Add a League.
 - **`pdz-help`** `[label] [text]`: `text` takes a string, paragraphs or projected content.

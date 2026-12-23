@@ -34,18 +34,20 @@ const ROLE_BLOCK_REASON = {
     SelectOptionComponent,
   ],
   template: `
-    <div pdz-field [label]="label()" [hint]="hintText()" [error]="errorText()">
+    <div pdz-field [error]="errorText()">
       <div class="discord-target__row">
         <pdz-select
           searchable
           class="discord-target__select"
+          size="sm"
+          [showGroupInTrigger]="false"
           [aria-label]="label()"
           [placeholder]="status() === 'loading' ? 'Loading…' : 'Select…'"
           [disabled]="disabled() || status() !== 'ready'"
           [value]="value()"
           (valueChange)="valueChange.emit($any($event))"
         >
-          <pdz-option value="" label="None" />
+          <pdz-option value="" [label]="noneLabel()" />
           @if (missing()) {
             <pdz-option
               [value]="value()"
@@ -66,7 +68,6 @@ const ROLE_BLOCK_REASON = {
             />
           }
         </pdz-select>
-        <ng-content />
       </div>
     </div>
     @if (status() === 'error') {
@@ -90,7 +91,7 @@ export class DiscordTargetSelectComponent {
   readonly label = input.required<string>();
   readonly value = input('');
   readonly disabled = input(false);
-  readonly hint = input<string>();
+  readonly noneLabel = input.required<string>();
   readonly valueChange = output<string>();
 
   protected readonly store = inject(TournamentSettingsStore);
@@ -131,12 +132,4 @@ export class DiscordTargetSelectComponent {
     const targets = this.store.discordTargets();
     return targets.status === 'error' ? targets.message : null;
   });
-
-  protected readonly hintText = computed(
-    () =>
-      this.hint() ??
-      (this.kind() === 'channel'
-        ? 'Missing a channel? Ensure the bot has visibility to it.'
-        : undefined),
-  );
 }

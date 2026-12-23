@@ -28,7 +28,8 @@ import {
   DraftPoolValue,
   NodeIssue,
   PrizeShare,
-  SettingsSectionId,
+  SETTINGS_LOCKS,
+  SettingsLockId,
   SettingsValue,
   SignUpStatus,
   SignUpValue,
@@ -37,15 +38,14 @@ import {
   TierListState,
   TierRequirement,
   TournamentVisibility,
-  VISIBILITY_NODE_ID,
   reconcileSettings,
   defaultTiebreakers,
   draftNotStarted,
   nextSteps,
   poolErrors,
   LockFacts,
+  lockKeys,
   sectionById,
-  sectionKeys,
   sectionLock,
   settingsErrors,
   withEveryTiebreaker,
@@ -91,7 +91,6 @@ export const EMPTY_SETTINGS: SettingsValue = {
   draftStart: '',
   draftEnd: '',
   seasonStart: '',
-  seasonEnd: '',
   diffMode: 'pokemon',
   pointsWin: 3,
   pointsDraw: 1,
@@ -331,10 +330,25 @@ export class TournamentSettingsStore {
     );
   });
 
-  readonly errors = computed<NodeIssue[]>(() => [
-    ...settingsErrors(this.draftValue()),
-    ...this.pools().flatMap((pool) => poolErrors(pool)),
-  ]);
+  readonly errors = computed<NodeIssue[]>(() => {
+    const draft = this.draftValue();
+    if (draft.completed) return [];
+    const cleared =
+      !!this.savedValue().signUpDeadline && !draft.signUpDeadline;
+    return [
+      ...settingsErrors(draft),
+      ...(cleared
+        ? [
+            {
+              nodeId: 'signup.deadline',
+              poolId: null,
+              message: 'Set a deadline.',
+            },
+          ]
+        : []),
+      ...this.pools().flatMap((pool) => poolErrors(pool)),
+    ];
+  });
 
   readonly nextSteps = computed(() =>
     nextSteps({
@@ -494,7 +508,6 @@ export class TournamentSettingsStore {
       draftStart: toLocalInput(settings.draftStart),
       draftEnd: toLocalInput(settings.draftEnd),
       seasonStart: toLocalInput(settings.seasonStart),
-      seasonEnd: toLocalInput(settings.seasonEnd),
       diffMode: settings.diffMode ?? 'pokemon',
       pointsWin: settings.standingsRules?.points.win ?? 3,
       pointsDraw: settings.standingsRules?.points.draw ?? 1,
@@ -652,16 +665,9 @@ export class TournamentSettingsStore {
     () => new Set(this.changedStatuses().map((entry) => entry.applicationId)),
   );
 
-  private readonly unlockedSections = signal<ReadonlySet<SettingsSectionId>>(
-    new Set(),
-  );
+  private readonly unlockedIds = signal<ReadonlySet<SettingsLockId>>(new Set());
 
   readonly readOnly = computed(() => this.savedValue().completed);
-
-  nodeLocked(nodeId: string, section: SettingsSectionId): boolean {
-    if (this.readOnly()) return nodeId !== VISIBILITY_NODE_ID;
-    return this.isLocked(section);
-  }
 
   readonly lockFacts = computed<LockFacts>(() => ({
     draftStarted: this.savedPools().some(
@@ -672,38 +678,44 @@ export class TournamentSettingsStore {
 
   readonly logNote = signal('');
 
-  sectionLockFor(section: SettingsSectionId) {
-    if (this.readOnly()) return null;
-    return sectionLock(sectionById(section), this.lockFacts());
+  lockable(id: SettingsLockId): boolean {
+    if (this.readOnly()) return false;
+    const { section } = SETTINGS_LOCKS[id];
+    return sectionLock(sectionById(section), this.lockFacts()) !== null;
   }
 
-  isLocked(section: SettingsSectionId): boolean {
+  isLocked(id: SettingsLockId): boolean {
     if (this.readOnly()) return true;
-    return (
-      this.sectionLockFor(section) !== null &&
-      !this.unlockedSections().has(section)
-    );
+    return this.lockable(id) && !this.unlockedIds().has(id);
   }
 
   private unlockedWithChanges(): ('draft' | 'standings')[] {
     const dirty = new Set<string>(this.dirtyKeys());
-    return [...this.unlockedSections()].filter(
-      (section): section is 'draft' | 'standings' =>
-        (section === 'draft' || section === 'standings') &&
-        sectionKeys(section).some((key) => dirty.has(key)),
+    const changed = [...this.unlockedIds()].filter((id) =>
+      lockKeys(id).some((key) => dirty.has(key)),
     );
+    return [...new Set(changed.map((id) => SETTINGS_LOCKS[id].section))];
   }
 
-  isUnlocked(section: SettingsSectionId): boolean {
-    return this.unlockedSections().has(section);
+  isUnlocked(id: SettingsLockId): boolean {
+    return this.unlockedIds().has(id);
   }
 
-  unlock(section: SettingsSectionId): void {
-    this.unlockedSections.update((sections) => new Set(sections).add(section));
+  unlock(id: SettingsLockId): void {
+    this.unlockedIds.update((ids) => new Set(ids).add(id));
   }
 
   relock(): void {
-    this.unlockedSections.set(new Set());
+    this.unlockedIds.set(new Set());
+  }
+
+  changedPoolKeys(poolId: string): string[] {
+    const saved = this.savedPools().find((pool) => pool.id === poolId);
+    const draft = this.pools().find((pool) => pool.id === poolId);
+    if (!saved || !draft) return [];
+    return (Object.keys(draft) as (keyof DraftPoolValue)[]).filter(
+      (key) => !equal(saved[key], draft[key]),
+    );
   }
 
   private poolDirtyCount(): number {
@@ -1012,11 +1024,8 @@ export class TournamentSettingsStore {
             })),
           }
         : {}),
-      ...(touched('seasonStart', 'seasonEnd')
-        ? {
-            seasonStart: fromLocalInput(v.seasonStart),
-            seasonEnd: fromLocalInput(v.seasonEnd),
-          }
+      ...(touched('seasonStart')
+        ? { seasonStart: fromLocalInput(v.seasonStart) }
         : {}),
       ...(touched('draftCountMin', 'draftCountMax')
         ? { draftCount: { min: v.draftCountMin, max: v.draftCountMax } }

@@ -1,24 +1,33 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { HelpComponent } from '@pdz/shared/help/help.component';
 
 let nextSectionId = 0;
 
 @Component({
   selector: 'pdz-section',
+  imports: [HelpComponent],
   template: `
     <section class="pdz-section" [attr.aria-labelledby]="headingId">
       <div class="pdz-section__header">
         <div class="pdz-section__heading">
-          <h2
-            class="pdz-section__title"
-            [class.pdz-section__title--slotted]="!heading()"
-            [id]="headingId"
-          >
+          <div class="pdz-section__title-row">
+            <h2
+              class="pdz-section__title"
+              [class.pdz-section__title--slotted]="!heading()"
+              [id]="headingId"
+            >
+              @if (heading(); as text) {
+                {{ text }}
+              } @else {
+                <ng-content select="[pdz-section-title]" />
+              }
+            </h2>
             @if (heading(); as text) {
-              {{ text }}
-            } @else {
-              <ng-content select="[pdz-section-title]" />
+              @if (help(); as explanation) {
+                <pdz-help [label]="text" [text]="explanation" />
+              }
             }
-          </h2>
+          </div>
           <ng-content select="[pdz-section-subtitle]" />
         </div>
         <div class="pdz-section__trailing">
@@ -34,6 +43,7 @@ let nextSectionId = 0;
 })
 export class SectionComponent {
   readonly heading = input<string>();
+  readonly help = input<string>();
 
   protected readonly headingId = `pdz-section-${nextSectionId++}`;
 }

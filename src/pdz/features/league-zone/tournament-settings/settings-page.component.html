@@ -11,372 +11,100 @@
       (retried)="store.load()"
     />
   } @else {
-    <pdz-page-sections heading="Settings" [sections]="sections()">
+    <div class="settings" #main>
       <pdz-page-header title="Settings" />
 
-      <div class="settings">
-        @if (store.readOnly()) {
-          <pdz-settings-lock
-            text="Completed. Only visibility can change."
-            [locked]="true"
-            [unlockable]="false"
+      <pdz-tab-nav #nav class="settings__tabs" label="Settings">
+        @for (entry of pages; track entry.id) {
+          <a
+            pdz-tab-link
+            [active]="page() === entry.id"
+            [routerLink]="[]"
+            [fragment]="entry.id"
+            queryParamsHandling="preserve"
           >
-            <a
-              pdz-button
-              size="sm"
-              variant="outlined"
-              color="neutral"
-              routerLink="../final-results"
-            >
-              View Final Results
-            </a>
-          </pdz-settings-lock>
-        }
-        @for (block of blocks(); track anchor(block)) {
-          <section
-            class="settings__section"
-            [id]="anchor(block)"
-            [attr.data-tour]="block.kind === 'nodes' && block.section === 'draft' ? 'draft-rules' : null"
-            [attr.aria-labelledby]="anchor(block) + '-title'"
-          >
-            <div class="settings__head">
-              <h2 class="settings__title" [id]="anchor(block) + '-title'">
-                {{ label(block) }}
-              </h2>
-
-              @if (block.kind === "nodes" && block.section === "signup") {
-                <a
-                  pdz-button
-                  size="sm"
-                  variant="outlined"
-                  color="neutral"
-                  routerLink="../sign-ups"
-                >
-                  Review Applicants
-                </a>
-              }
-              @if (block.kind === "nodes" && block.section === "season") {
-                <a
-                  pdz-button
-                  size="sm"
-                  variant="outlined"
-                  color="neutral"
-                  routerLink="../schedule"
-                >
-                  Open Schedule
-                </a>
-              }
-              @if (block.kind === "pools" && store.collapsed() && store.poolCount()) {
-                <button
-                  pdz-button
-                  type="button"
-                  size="sm"
-                  variant="outlined"
-                  color="neutral"
-                  icon="call_split"
-                  [disabled]="store.saving() || store.readOnly()"
-                  (click)="addPool()"
-                >
-                  Split Into Pools
-                </button>
-              }
-            </div>
-
-            @switch (block.kind) {
-              @case ("nodes") {
-                <pdz-card padding="lg">
-                  @if (lock(block.section); as spec) {
-                    <pdz-settings-lock
-                      [text]="store.isLocked(block.section) ? spec.reason : spec.unlockedNote"
-                      [locked]="store.isLocked(block.section)"
-                      (unlock)="unlock(block.section)"
-                    />
-                  }
-                  @for (entry of nodes(block.section); track entry.node.id) {
-                    <ng-container>
-                      @if (entry.heading; as heading) {
-                        <h3 class="settings__group">{{ heading }}</h3>
-                      }
-                      <pdz-settings-node
-                        [node]="entry.node"
-                        [disabled]="entry.gated || store.nodeLocked(entry.node.id, block.section)"
-                        [gateReason]="entry.gated ? gateReason : null"
-                      />
-                    </ng-container>
-                  }
-                  @if (advancedNodes(block.section); as advanced) {
-                    @if (advanced.length) {
-                      <pdz-disclosure
-                        class="settings__advanced"
-                        [class.settings__advanced--alone]="!nodes(block.section).length"
-                        [open]="advancedOpen(block.section)"
-                        (openChange)="setAdvanced(block.section, $event)"
-                      >
-                        <span pdz-disclosure-heading class="settings__advanced-heading">
-                          Advanced
-                          <span class="settings__advanced-meta">
-                            {{ advanced.length }}
-                            {{ advanced.length === 1 ? "setting" : "settings" }}
-                            @if (advancedChanged(block.section)) {
-                              · Customized
-                            }
-                          </span>
-                        </span>
-                        @for (entry of advanced; track entry.node.id) {
-                          <pdz-settings-node
-                            [node]="entry.node"
-                            [disabled]="entry.gated || store.nodeLocked(entry.node.id, block.section)"
-                            [gateReason]="entry.gated ? gateReason : null"
-                          />
-                        }
-                      </pdz-disclosure>
-                    }
-                  }
-                </pdz-card>
-              }
-
-              @case ("pools") {
-                @if (store.unassigned().length; as waiting) {
-                  <p class="settings__waiting">
-                    <pdz-icon name="group_add" [size]="16" aria-hidden="true" />
-                    {{ waiting }} approved
-                    {{ waiting === 1 ? "team is" : "teams are" }} not in a pool
-                    yet.
-                  </p>
-                }
-
-                @if (!store.collapsed()) {
-                  <pdz-tab-nav label="Draft Pools">
-                    @for (pool of store.pools(); track pool.id) {
-                      <button
-                        pdz-tab-link
-                        type="button"
-                        [active]="pool.id === store.selectedPool()?.id"
-                        (click)="selectPool(pool.id)"
-                      >
-                        {{ pool.name }}
-                        @if (store.poolHasErrors(pool.id)) {
-                          <pdz-icon
-                            name="error"
-                            [size]="16"
-                            aria-label="Has problems"
-                          />
-                        } @else if (store.poolDirty(pool.id)) {
-                          <span class="settings__dot" aria-label="Unsaved"></span>
-                        }
-                      </button>
-                    }
-                    <button
-                      pdz-tab-link
-                      type="button"
-                      [disabled]="store.saving() || store.readOnly()"
-                      (click)="addPool()"
-                    >
-                      <pdz-icon name="add" [size]="16" aria-hidden="true" />
-                      Add Pool
-                    </button>
-                  </pdz-tab-nav>
-                }
-
-                @if (store.selectedPool(); as pool) {
-                  <pdz-card padding="lg">
-                    <div class="pool">
-                      <div class="pool__bar">
-                        <span class="pool__name">
-                          {{ store.collapsed() ? "Pool Settings" : pool.name }}
-                        </span>
-                        <div class="pool__actions">
-                          <a
-                            pdz-button
-                            size="sm"
-                            variant="outlined"
-                            color="neutral"
-                            [routerLink]="['../pools', pool.slug, 'draft']"
-                          >
-                            Open Draft Control
-                          </a>
-                          @if (!store.collapsed()) {
-                            <button
-                              pdz-button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              color="danger"
-                              [disabled]="store.saving() || store.readOnly()"
-                              (click)="removePool(pool.id)"
-                            >
-                              Delete Pool
-                            </button>
-                          }
-                        </div>
-                      </div>
-
-                      <div class="pool__nodes">
-                        @for (node of poolNodes(); track node.id) {
-                          <div
-                            class="pool__node"
-                            [class.pool__node--full]="node.span === 'full'"
-                          >
-                            <pdz-settings-node
-                              [node]="node"
-                              [poolId]="pool.id"
-                              [disabled]="store.readOnly()"
-                            />
-                          </div>
-                        }
-                      </div>
-
-                      @if (poolAdvancedNodes().length) {
-                        <pdz-disclosure
-                          class="settings__advanced"
-                          [open]="advancedOpen('pools')"
-                          (openChange)="setAdvanced('pools', $event)"
-                        >
-                          <span pdz-disclosure-heading class="settings__advanced-heading">
-                            Advanced
-                            <span class="settings__advanced-meta">
-                              {{ poolAdvancedNodes().length }}
-                              {{ poolAdvancedNodes().length === 1 ? "setting" : "settings" }}
-                              @if (advancedChanged("pools")) {
-                                · Customized
-                              }
-                            </span>
-                          </span>
-                          <div class="pool__nodes">
-                            @for (node of poolAdvancedNodes(); track node.id) {
-                              <div
-                                class="pool__node"
-                                [class.pool__node--full]="node.span === 'full'"
-                              >
-                                <pdz-settings-node
-                                  [node]="node"
-                                  [poolId]="pool.id"
-                                  [disabled]="store.readOnly()"
-                                />
-                              </div>
-                            }
-                          </div>
-                        </pdz-disclosure>
-                      }
-                    </div>
-                  </pdz-card>
-                } @else {
-                  <pdz-empty-state
-                    bordered
-                    kind="empty"
-                    heading="No draft pool yet"
-                    message="A pool holds the turn order, pick timer and draft window."
-                  >
-                    <button
-                      pdz-empty-state-actions
-                      pdz-button
-                      type="button"
-                      icon="add"
-                      [loading]="store.saving()"
-                      [disabled]="store.readOnly()"
-                      (click)="addPool()"
-                    >
-                      Create Draft Pool
-                    </button>
-                  </pdz-empty-state>
-                }
-              }
-
-              @case ("organizers") {
-                <pdz-card padding="lg">
-                  <div class="settings__row">
-                    <p class="settings__row-text">
-                      Organizers run every tournament in the league.
-                    </p>
-                    <a
-                      pdz-button
-                      size="sm"
-                      variant="outlined"
-                      color="neutral"
-                      [routerLink]="organizersLink()"
-                    >
-                      Manage Organizers
-                    </a>
-                  </div>
-                </pdz-card>
-              }
-
-              @case ("completion") {
-                <pdz-card padding="lg">
-                  <div class="settings__row">
-                    <p class="settings__row-text">
-                      @if (store.saved().completed) {
-                        Completed. Results and settings are locked, except
-                        visibility.
-                      } @else {
-                        Completing locks results and adds the top three to the
-                        Hall of Fame.
-                      }
-                    </p>
-                    <a
-                      pdz-button
-                      size="sm"
-                      variant="outlined"
-                      color="neutral"
-                      routerLink="../final-results"
-                    >
-                      {{
-                        store.saved().completed
-                          ? "View Final Results"
-                          : "Review Final Results"
-                      }}
-                    </a>
-                  </div>
-                </pdz-card>
-              }
-
-              @case ("delete") {
-                <pdz-card padding="lg">
-                  <div class="settings__row">
-                    <p class="settings__row-text">
-                      Deletes the tournament for good.
-                    </p>
-                    <button
-                      pdz-button
-                      type="button"
-                      size="sm"
-                      variant="outlined"
-                      color="danger"
-                      icon="delete"
-                      [disabledReason]="store.deletion()?.reason"
-                      [loading]="deleting()"
-                      (click)="deleteTournament()"
-                    >
-                      Delete Tournament
-                    </button>
-                  </div>
-                </pdz-card>
-              }
+            {{ entry.label }}
+            @if (problems().has(entry.id)) {
+              <pdz-icon
+                class="settings__problem"
+                name="error"
+                role="img"
+                aria-label="Has a problem"
+                [size]="16"
+              />
+            } @else if (unsaved().has(entry.id)) {
+              <span
+                class="settings__dot"
+                role="img"
+                aria-label="Unsaved"
+              ></span>
             }
-          </section>
+          </a>
         }
+      </pdz-tab-nav>
 
-        <pdz-save-bar
-          [count]="store.settingsDirtyCount()"
-          [blocked]="store.settingsHaveErrors()"
-          [pending]="store.saving()"
-          [error]="store.saveError()"
-          label="Save Settings"
-          (save)="save()"
-          (revert)="revert()"
+      @if (store.readOnly()) {
+        <pdz-settings-lock
+          text="Completed. Only visibility can change."
+          [locked]="true"
+          [unlockable]="false"
         >
-          <input
-            pdz-input
+          <a
+            pdz-button
             size="sm"
-            class="settings__note"
-            maxlength="300"
-            aria-label="Note for the tournament log"
-            placeholder="Note for the log (optional)"
-            [ngModel]="store.logNote()"
-            (ngModelChange)="store.logNote.set($event)"
+            variant="outlined"
+            color="neutral"
+            routerLink="../final-results"
+          >
+            View Final Results
+          </a>
+        </pdz-settings-lock>
+      }
+
+      @switch (page()) {
+        @case ("general") {
+          <pdz-general-settings />
+        }
+        @case ("signup") {
+          <pdz-signup-settings />
+        }
+        @case ("draft") {
+          <pdz-draft-settings />
+        }
+        @case ("season") {
+          <pdz-season-settings />
+        }
+        @case ("discord") {
+          <pdz-discord-settings />
+        }
+        @case ("manage") {
+          <pdz-manage-settings
+            [deleting]="deleting()"
+            (remove)="deleteTournament()"
           />
-        </pdz-save-bar>
-      </div>
-    </pdz-page-sections>
+        }
+      }
+
+      <pdz-save-bar
+        [count]="store.settingsDirtyCount()"
+        [blocked]="store.settingsHaveErrors()"
+        [pending]="store.saving()"
+        [error]="store.saveError() ?? problemText()"
+        label="Save Settings"
+        (save)="save()"
+        (revert)="revert()"
+      >
+        <input
+          pdz-input
+          size="sm"
+          class="settings__note"
+          maxlength="300"
+          aria-label="Note for the tournament log"
+          placeholder="Note for the log (optional)"
+          [ngModel]="store.logNote()"
+          (ngModelChange)="store.logNote.set($event)"
+        />
+      </pdz-save-bar>
+    </div>
   }
 </pdz-page>
