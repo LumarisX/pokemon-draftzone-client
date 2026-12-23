@@ -178,7 +178,7 @@ export class SettingsPageComponent implements GuardsUnsavedChanges {
     const collapsed = this.store.collapsed();
     return POOL_NODES.filter((node) => {
       if (collapsed && HIDDEN_WHEN_COLLAPSED.has(node.id)) return false;
-      return nodeVisible(node as AnyNode, pool);
+      return nodeVisible(node as AnyNode, pool, this.store.draft());
     });
   });
 

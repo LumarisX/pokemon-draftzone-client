@@ -6,7 +6,7 @@
   [pokemon]="mon"
   [types]="mon.types"
   [tier]="hasPoints() ? null : mon.tier"
-  [cost]="hasPoints() ? pick?.cost : null"
+  [cost]="hasPoints() ? pick.cost : null"
   [state]="taken() ? 'taken' : null"
 />
 
@@ -48,7 +48,7 @@
       pdz-button
       size="lg"
       block
-      [disabled]="overBudget()"
+      [disabled]="blocked()"
       [loading]="isSubmitting()"
       (click)="draft()"
     >
@@ -65,7 +65,7 @@
               type="button"
               class="queue__row"
               [class.queue__row--queued]="queued"
-              [disabled]="!queued && overBudget()"
+              [disabled]="!queued && blocked()"
               [attr.aria-label]="
                 (queued ? 'Remove from auto-pick for round ' : 'Auto-pick for round ') +
                 (row.round + 1)
@@ -97,7 +97,7 @@
                 @if (queued) {
                   <pdz-icon name="close" [size]="16" aria-hidden="true" />
                   Remove {{ row.queuedAt + 1 | numbersuffix }}
-                } @else if (!overBudget()) {
+                } @else if (!blocked()) {
                   {{ row.choices.length + 1 | numbersuffix }} Choice
                 }
               </span>

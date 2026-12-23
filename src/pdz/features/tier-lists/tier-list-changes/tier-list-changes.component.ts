@@ -27,6 +27,10 @@ function costText(cost: number | undefined): string {
   return cost === undefined ? '' : ` (${cost} pts)`;
 }
 
+function priceText(cost: number | undefined): string {
+  return cost === undefined ? 'no cost' : `${cost} pts`;
+}
+
 export function groupChanges(changes: TierListChange[]): Group[] {
   const rules: string[] = [];
   const tiers: string[] = [];
@@ -55,7 +59,9 @@ export function groupChanges(changes: TierListChange[]): Group[] {
         tiers.push(`Renamed ${change.from} to ${change.to}`);
         break;
       case 'tier-repriced':
-        tiers.push(`${change.name}: ${change.from} → ${change.to} pts`);
+        tiers.push(
+          `${change.name}: ${priceText(change.from)} → ${priceText(change.to)}`,
+        );
         break;
       case 'moved':
         moved.push({

@@ -43,6 +43,7 @@ const NODES_ON_RULES: ReadonlySet<string> = new Set([
   'draft.trades',
   'clock.mode',
   'clock.bank',
+  'clock.timeout',
   'clock.penalty',
   'clock.pauses',
   'standings.points',
@@ -126,7 +127,7 @@ export class RulesLabComponent {
       (node) =>
         POOL_NODES_ON_RULES.has(node.id) &&
         (node.id !== 'pool.name' || this.store.poolCount() > 1) &&
-        nodeVisible(node, this.pool()),
+        nodeVisible(node, this.pool(), this.store.draft()),
     ),
   );
 

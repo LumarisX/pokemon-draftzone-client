@@ -106,7 +106,7 @@
         @for (row of rows(); track row.tierId) {
           <tr>
             <th scope="row" class="tlp__tier">{{ row.name }}</th>
-            <td class="tlp__cost">{{ row.cost }} pts</td>
+            <td class="tlp__cost">{{ row.cost === null ? "Free" : row.cost + " pts" }}</td>
             <td>
               <input
                 pdz-input

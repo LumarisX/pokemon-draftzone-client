@@ -45,6 +45,14 @@ describe('TierEditDialogComponent', () => {
     });
   });
 
+  it('saves a tier with no cost', () => {
+    render({ tier: { name: 'A' }, existing: [], position: 0 });
+    submit();
+    expect(close).toHaveBeenCalledWith({
+      tiers: [{ name: 'A', cost: undefined }],
+    });
+  });
+
   it('has no position to pick for the only tier', () => {
     render({ tier: { name: 'A', cost: 5 }, existing: [], position: 0 });
     expect(element.querySelector('pdz-select')).toBeNull();

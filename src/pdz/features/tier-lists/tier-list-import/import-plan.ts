@@ -139,7 +139,7 @@ export function replacePayload(
     const tier: ClientTier = {
       ...(match?.id && { id: match.id }),
       name: draft.name.trim() || `Tier ${index + 1}`,
-      cost: draft.cost ?? 0,
+      cost: draft.cost ?? undefined,
       pokemon: [],
     };
     payload.tiers.push(tier);
@@ -168,7 +168,7 @@ export function mergePayload(
     tiers: existing.map((tier) => ({
       ...(tier.id && { id: tier.id }),
       name: tier.name,
-      cost: tier.cost ?? 0,
+      cost: tier.cost,
       pokemon: tier.pokemon.filter(kept).map(existingPokemon),
     })),
     banned: existingBanned.filter(kept).map(existingPokemon),
@@ -182,7 +182,7 @@ export function mergePayload(
     }
     let target = payload.tiers.find((tier) => sameName(tier.name, draft.name));
     if (!target) {
-      target = { name: draft.name.trim() || 'Imported', cost: draft.cost ?? 0, pokemon: [] };
+      target = { name: draft.name.trim() || 'Imported', cost: draft.cost ?? undefined, pokemon: [] };
       payload.tiers.push(target);
     }
     target.pokemon.push(placedPokemon(pokemon));

@@ -159,6 +159,8 @@ export class LeagueZoneService {
         required: number;
       }[];
       points: number;
+      enforceBudget?: boolean;
+      enforceTierLimits?: boolean;
       teams: League.LeagueTeam[];
       orderProgression: 'snake' | 'linear' | 'thuemorse';
       sequentialTurns: boolean;

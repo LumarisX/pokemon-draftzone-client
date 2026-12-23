@@ -217,6 +217,28 @@ describe('LeagueManageDraftComponent', () => {
     expect(component.pickTimeDisplay()).toBeNull();
   });
 
+  it('drops the timer switch when the tournament has no timer', async () => {
+    await setup(makeDetails({ noTimer: true, clockMode: 'none' }));
+
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="Pick timer"]'),
+    ).toBeNull();
+  });
+
+  it('says a team is out of time while the draft waits for it', async () => {
+    await setup(
+      makeDetails({
+        currentPick: {
+          round: 0,
+          position: 0,
+          skipTime: new Date(Date.now() - 1000),
+        },
+      }),
+    );
+
+    expect(statusDetailText()).toContain('out of time');
+  });
+
   it('shows a paused message and no countdown when the draft is paused', async () => {
     await setup(
       makeDetails({

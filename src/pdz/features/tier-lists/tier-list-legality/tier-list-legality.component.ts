@@ -48,8 +48,7 @@ export class TierListLegalityComponent implements OnInit {
       !report.notInRuleset.length &&
       !report.unusedBans.moves.length &&
       !report.unusedBans.abilities.length &&
-      !report.emptyTiers.length &&
-      !report.unpricedTiers.length
+      !report.emptyTiers.length
     );
   });
 

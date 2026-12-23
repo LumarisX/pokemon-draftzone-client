@@ -740,7 +740,7 @@ export class TierListComponent implements OnInit {
     };
     return {
       panel:
-        pickPanel && tier.cost != null
+        pickPanel && !this.isBanTier(tier)
           ? {
               label: pickPanel.label,
               component: pickPanel.component,

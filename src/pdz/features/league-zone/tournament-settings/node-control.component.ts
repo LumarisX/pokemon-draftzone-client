@@ -97,6 +97,27 @@ import { TournamentSettingsStore } from './tournament-settings.store';
           <span>{{ control.label }}</span>
         </label>
       }
+      @case ('multi') {
+        <div pdz-field [label]="control.label">
+          <div class="node-control__choices">
+            @for (option of control.options; track option.value) {
+              <label pdz-check>
+                <input
+                  pdz-checkbox
+                  type="checkbox"
+                  [disabled]="disabled()"
+                  [ngModel]="list().includes(option.value)"
+                  (ngModelChange)="
+                    toggleOption(control.options, option.value, $event)
+                  "
+                  [ngModelOptions]="{ standalone: true }"
+                />
+                <span>{{ option.label }}</span>
+              </label>
+            }
+          </div>
+        </div>
+      }
       @case ('choice') {
         @if (control.as === 'radio') {
           <div pdz-field [label]="control.label">
@@ -252,6 +273,26 @@ export class NodeControlComponent {
     const key = this.key();
     return key ? !!this.store.read<boolean>(key, this.poolId()) : false;
   });
+
+  protected readonly list = computed(() => {
+    const key = this.key();
+    return key ? (this.store.read<string[]>(key, this.poolId()) ?? []) : [];
+  });
+
+  protected toggleOption(
+    options: readonly ChoiceOption[],
+    value: string,
+    checked: boolean,
+  ): void {
+    const current = this.list();
+    this.set(
+      options
+        .map((option) => option.value)
+        .filter((entry) =>
+          entry === value ? checked : current.includes(entry),
+        ),
+    );
+  }
 
   protected optionId(option: ChoiceOption): string {
     return [this.poolId(), this.key(), option.value].filter(Boolean).join('-');

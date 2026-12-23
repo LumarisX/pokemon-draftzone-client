@@ -58,11 +58,10 @@ export class DraftPickPanelComponent {
       this.picker.takenIds().has(this.candidate().id),
   );
 
-  readonly choice = computed<DraftChoice | null>(() => {
+  readonly choice = computed<DraftChoice>(() => {
     const candidate = this.candidate();
     const captain = this.asCaptain() && candidate.teraCost != null;
-    const cost = captain ? candidate.teraCost : candidate.cost;
-    if (cost == null) return null;
+    const cost = (captain ? candidate.teraCost : candidate.cost) ?? 0;
     return {
       id: candidate.id,
       name: candidate.name,
@@ -75,11 +74,12 @@ export class DraftPickPanelComponent {
 
   readonly pointsAfter = computed(() => {
     const left = this.picker.pointsLeft();
-    const cost = this.choice()?.cost;
-    return left === null || cost == null ? null : left - cost;
+    return left === null ? null : left - (this.choice().cost ?? 0);
   });
 
-  readonly overBudget = computed(() => (this.pointsAfter() ?? 0) < 0);
+  readonly blocked = computed(
+    () => this.picker.budgetEnforced() && (this.pointsAfter() ?? 0) < 0,
+  );
 
   readonly rows = computed(() => {
     const id = this.candidate().id;
@@ -90,16 +90,14 @@ export class DraftPickPanelComponent {
   });
 
   draft(): void {
-    const choice = this.choice();
-    if (!choice || this.overBudget()) return;
-    this.picker.draft(choice);
+    if (this.blocked()) return;
+    this.picker.draft(this.choice());
     this.ref.close();
   }
 
   queue(slot: number): void {
-    const choice = this.choice();
-    if (!choice || this.overBudget()) return;
-    this.picker.queue(choice, slot);
+    if (this.blocked()) return;
+    this.picker.queue(this.choice(), slot);
     this.ref.close();
   }
 

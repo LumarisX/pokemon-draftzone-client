@@ -59,6 +59,7 @@ export class LeagueCardComponent {
         details: [
           tournament.format,
           tournament.ruleset,
+          tournament.platforms?.join(', '),
           tournamentStatusText(tournament, this.locale),
         ]
           .filter((part) => !!part)

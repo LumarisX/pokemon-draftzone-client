@@ -1267,7 +1267,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       tiers: tiers.map((tier) => ({
         id: tier.id,
         name: tier.name,
-        cost: tier.cost ?? 0,
+        cost: tier.cost,
         pokemon: tier.pokemon.map(toPayload),
       })),
       banned: (this.banned()?.pokemon ?? []).map(toPayload),

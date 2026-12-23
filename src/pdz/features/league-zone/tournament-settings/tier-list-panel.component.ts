@@ -39,7 +39,7 @@ import { TournamentSettingsStore } from './tournament-settings.store';
 interface RequirementRow {
   tierId: string;
   name: string;
-  cost: number;
+  cost: number | null;
   required: number;
   max: number | null;
 }

@@ -26,7 +26,7 @@ export interface TierDialogData {
 
 export interface TierValues {
   name: string;
-  cost: number;
+  cost?: number;
 }
 
 export interface TierDialogResult {
@@ -61,7 +61,7 @@ function parseLine(line: string): TierValues | null {
   if (!trimmed) return null;
   const match = /^(.+?)\s*[,\t]\s*(-?\d+(?:\.\d+)?)$/.exec(trimmed);
   if (match) return { name: match[1].trim(), cost: Number(match[2]) };
-  return { name: trimmed, cost: numericCost(trimmed) ?? 0 };
+  return { name: trimmed, cost: numericCost(trimmed) ?? undefined };
 }
 
 function nameProblem(name: string): string | null {
@@ -103,7 +103,7 @@ export class TierEditDialogComponent {
   protected readonly submitted = signal(false);
 
   protected readonly name = signal(this.data.tier?.name ?? '');
-  protected readonly cost = signal<number | null>(this.data.tier?.cost ?? 0);
+  protected readonly cost = signal<number | null>(this.data.tier?.cost ?? null);
   protected readonly position = signal(this.data.position ?? 0);
   protected readonly positions = this.positionOptions();
 
@@ -120,10 +120,6 @@ export class TierEditDialogComponent {
     if (this.existing.has(nameKey(name))) return 'Another tier already has this name';
     return null;
   });
-
-  protected readonly costError = computed(() =>
-    this.submitted() && this.cost() == null ? 'Required' : null,
-  );
 
   private readonly rangeTiers = computed<TierValues[]>(() => {
     const high = this.rangeHigh();
@@ -199,10 +195,9 @@ export class TierEditDialogComponent {
   protected submit(): void {
     this.submitted.set(true);
     if (this.activeMode() === 'one') {
-      const cost = this.cost();
-      if (this.nameError() || cost == null) return;
+      if (this.nameError()) return;
       this.ref.close({
-        tiers: [{ name: this.name().trim(), cost: Number(cost) }],
+        tiers: [{ name: this.name().trim(), cost: this.cost() ?? undefined }],
         ...(this.positions.length > 0 && { position: this.position() }),
       });
       return;

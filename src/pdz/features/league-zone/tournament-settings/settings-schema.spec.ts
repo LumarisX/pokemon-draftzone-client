@@ -1,7 +1,12 @@
+import { EMPTY_SETTINGS } from './tournament-settings.store';
 import {
+  AnyNode,
   ArtifactState,
   DraftPoolValue,
   Lifecycle,
+  POOL_NODES,
+  SETTINGS_NODES,
+  nodeVisible,
   SettingsContext,
   SettingsValue,
   SignUpValue,
@@ -150,6 +155,31 @@ describe('nextSteps', () => {
 
   it('asks nothing once the tournament is completed', () => {
     expect(ids(context('completed'))).toEqual([]);
+  });
+});
+
+describe('clock settings', () => {
+  const visible = (value: Partial<SettingsValue>) =>
+    SETTINGS_NODES.filter(
+      (node) =>
+        node.section === 'clock' &&
+        nodeVisible(node as AnyNode, { ...EMPTY_SETTINGS, ...value }),
+    ).map((node) => node.id);
+  const timerNode = POOL_NODES.find(
+    (node) => node.id === 'pool.timer',
+  ) as AnyNode;
+
+  it('leaves only the clock type with no timer', () => {
+    expect(visible({ clockMode: 'none' })).toEqual(['clock.mode']);
+    expect(
+      nodeVisible(timerNode, pool(), { ...EMPTY_SETTINGS, clockMode: 'none' }),
+    ).toBe(false);
+    expect(nodeVisible(timerNode, pool(), EMPTY_SETTINGS)).toBe(true);
+  });
+
+  it('hides the skip penalty when nobody is skipped', () => {
+    expect(visible({ onTimeout: 'skip' })).toContain('clock.penalty');
+    expect(visible({ onTimeout: 'wait' })).not.toContain('clock.penalty');
   });
 });
 

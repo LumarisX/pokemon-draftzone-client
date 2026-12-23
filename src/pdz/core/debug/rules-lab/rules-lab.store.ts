@@ -147,7 +147,10 @@ export class RulesLabStore implements UsedBySettingsNodes {
         name: pool.name,
         sequentialTurns: pool.sequentialTurns,
         orderProgression: pool.orderProgression,
-        timed: pool.sequentialTurns && pool.pickTimerEnabled,
+        timed:
+          pool.sequentialTurns &&
+          pool.pickTimerEnabled &&
+          value.clockMode !== 'none',
         timerLength: (pool.pickTimerMinutes ?? 0) * 60,
         allowDuplicates: pool.allowDuplicates,
       })),

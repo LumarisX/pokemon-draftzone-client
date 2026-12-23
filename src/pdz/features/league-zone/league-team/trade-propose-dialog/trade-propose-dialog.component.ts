@@ -138,14 +138,14 @@ export class TradeProposeDialogComponent implements OnInit {
 
         const freeAgents: TradeOption[] = [];
         for (const tier of tierList.tierList) {
-          if (tier.cost === undefined) continue;
+          const cost = tier.cost ?? 0;
           for (const pokemon of tier.pokemon) {
-            costById.set(pokemon.id, { cost: tier.cost, tier: tier.name });
+            costById.set(pokemon.id, { cost, tier: tier.name });
             if (pokemon.draftBanned || drafted.has(pokemon.id)) continue;
             freeAgents.push({
               id: pokemon.id,
               name: pokemon.name,
-              cost: tier.cost,
+              cost,
               tier: tier.name,
             });
           }

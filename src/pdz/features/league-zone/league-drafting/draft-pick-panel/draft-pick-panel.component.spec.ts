@@ -29,6 +29,7 @@ describe('DraftPickPanelComponent', () => {
     pickMode: ReturnType<typeof signal<DraftPickMode>>;
     queueOptions: ReturnType<typeof signal<QueueOption[]>>;
     pointsLeft: ReturnType<typeof signal<number | null>>;
+    budgetEnforced: ReturnType<typeof signal<boolean>>;
     takenIds: ReturnType<typeof signal<ReadonlySet<string>>>;
     isSubmitting: ReturnType<typeof signal<boolean>>;
     draft: jest.Mock;
@@ -51,6 +52,7 @@ describe('DraftPickPanelComponent', () => {
         },
       ]),
       pointsLeft: signal<number | null>(20),
+      budgetEnforced: signal(true),
       takenIds: signal<ReadonlySet<string>>(new Set()),
       isSubmitting: signal(false),
       draft: jest.fn(),
@@ -115,11 +117,29 @@ describe('DraftPickPanelComponent', () => {
 
   it('refuses a pick that is already over budget', () => {
     setup(candidate({ cost: 25 }));
-    expect(component.overBudget()).toBe(true);
+    expect(component.blocked()).toBe(true);
     component.queue(0);
     component.draft();
     expect(picker.queue).not.toHaveBeenCalled();
     expect(picker.draft).not.toHaveBeenCalled();
+  });
+
+  it('allows a pick over a budget that is not enforced, and still counts it', () => {
+    setup(candidate({ cost: 25 }));
+    picker.budgetEnforced.set(false);
+    expect(component.pointsAfter()).toBe(-5);
+    expect(component.blocked()).toBe(false);
+    component.draft();
+    expect(picker.draft).toHaveBeenCalled();
+  });
+
+  it('drafts from a tier with no cost for free', () => {
+    setup(candidate({ cost: undefined }));
+    expect(component.pointsAfter()).toBe(20);
+    component.draft();
+    expect(picker.draft).toHaveBeenCalledWith(
+      expect.objectContaining({ cost: 0 }),
+    );
   });
 
   it('treats a Pokémon drafted while open as taken', () => {

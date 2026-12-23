@@ -190,6 +190,8 @@ type BoardSettings = {
   leagueName: string;
   poolName: string;
   points: number;
+  enforceBudget: boolean;
+  enforceTierLimits: boolean;
   tierRequirements: { tierId: string; tierName: string; required: number }[];
   roundSeats: number[][];
   sequentialTurns: boolean;
@@ -239,10 +241,29 @@ const STATUS_TONES: Record<DraftStatus, ChipTone> = {
   COMPLETED: 'neutral',
 };
 
+function rosterLimits(settings: BoardSettings): string[] {
+  const fits = [
+    ...(settings.points && settings.enforceBudget
+      ? ['fit the points budget']
+      : []),
+    ...(settings.tierRequirements.length && settings.enforceTierLimits
+      ? ['fill the required tiers']
+      : []),
+  ];
+  return [
+    ...(fits.length ? [`Every roster has to ${fits.join(' and ')}.`] : []),
+    ...(settings.points && !settings.enforceBudget
+      ? ['Rosters can go over the points budget.']
+      : []),
+  ];
+}
+
 const EMPTY_SETTINGS: BoardSettings = {
   leagueName: '',
   poolName: '',
   points: 0,
+  enforceBudget: true,
+  enforceTierLimits: true,
   tierRequirements: [],
   roundSeats: [],
   sequentialTurns: true,
@@ -474,13 +495,8 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
   });
 
   readonly draftHelp = computed(() => {
-    const { sequentialTurns, points, tierRequirements } = this.settings();
-    const limits =
-      points || tierRequirements.length
-        ? [
-            'Every roster has to fit the points budget and fill the required tiers.',
-          ]
-        : [];
+    const { sequentialTurns } = this.settings();
+    const limits = rosterLimits(this.settings());
     return sequentialTurns
       ? [
           'Teams draft one Pokémon per turn, in the order shown, until every roster is full.',
@@ -549,9 +565,12 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
     if (!pick?.skipTime) return null;
     const until = this.clockPausedUntil();
     if (until) return `Paused until ${until}`;
-    return formatCountdown(
-      activeMsLeft(this.now(), new Date(pick.skipTime).getTime(), pick.pauses),
+    const left = activeMsLeft(
+      this.now(),
+      new Date(pick.skipTime).getTime(),
+      pick.pauses,
     );
+    return left > 0 ? formatCountdown(left) : "Time's Up";
   });
 
   private readonly msUntilDraftStart = computed(() => {
@@ -767,8 +786,14 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
   choiceBlock(choice: League.LeaguePokemon): ChoiceBlock | null {
     if (this.takenByOthers().has(choice.id)) return 'taken';
     const left = this.pointsLeft();
-    return left !== null && (choice.cost ?? 0) > left ? 'points' : null;
+    return this.budgetEnforced() &&
+      left !== null &&
+      (choice.cost ?? 0) > left
+      ? 'points'
+      : null;
   }
+
+  readonly budgetEnforced = computed(() => this.settings().enforceBudget);
 
   readonly pointsLeft = computed(() => {
     const points = this.settings().points;
@@ -1045,6 +1070,8 @@ export class LeagueDraftComponent implements GuardsUnsavedChanges, DraftPicker {
       leagueName: data.leagueName,
       poolName: data.poolName,
       points: data.points,
+      enforceBudget: data.enforceBudget !== false,
+      enforceTierLimits: data.enforceTierLimits !== false,
       tierRequirements: data.tierRequirements ?? [],
       roundSeats: data.roundSeats ?? [],
       sequentialTurns: data.sequentialTurns,

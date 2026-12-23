@@ -310,6 +310,7 @@ export class LeagueManageService {
       seasonEnd?: string;
       logo?: string;
       discord?: string;
+      platforms?: string[];
       discordSettings?: DiscordSettingsResponse;
       forfeit: { gameDiff: number; pokemonDiff: number };
       diffMode: 'pokemon' | 'game';
@@ -318,6 +319,8 @@ export class LeagueManageService {
       tierListId: string;
       draftCount: { min: number; max: number };
       pointTotal?: number;
+      enforceBudget?: boolean;
+      enforceTierLimits?: boolean;
       maxTeams?: number;
       signUpAccess?: 'open' | 'invite' | 'closed';
       visibility?: 'public' | 'private';
@@ -359,6 +362,7 @@ export class LeagueManageService {
     seasonEnd?: Date;
     discord?: string;
     logo?: string | null;
+    platforms?: string[];
     discordSettings?: {
       coachRoleId?: string;
       autoGrantCoachRole?: boolean;
@@ -369,6 +373,8 @@ export class LeagueManageService {
     standingsRules?: Partial<League.StandingsRules>;
     draftCount?: { min: number; max: number };
     pointTotal?: number | null;
+    enforceBudget?: boolean;
+    enforceTierLimits?: boolean;
     maxTeams?: number | null;
     signUpAccess?: 'open' | 'invite' | 'closed';
     visibility?: 'public' | 'private';

@@ -93,6 +93,7 @@ export class LeagueDirectoryComponent {
               tournament.name,
               tournament.format ?? '',
               tournament.ruleset ?? '',
+              ...(tournament.platforms ?? []),
             ]),
           ]
             .join(' ')

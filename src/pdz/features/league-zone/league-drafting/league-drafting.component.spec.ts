@@ -518,6 +518,30 @@ describe('LeagueDraftComponent', () => {
     expect(component.plannedPoints()).toBe(7);
   });
 
+  it('keeps an over-budget choice in play when the budget is not enforced', () => {
+    setup({ ...offTheClock(), points: 20, enforceBudget: false });
+    component.queue(mon('mew', 25), 0);
+    const [mew] = component.selectedTeam()!.picks[0];
+    expect(component.choiceBlock(mew)).toBeNull();
+    expect(component.plannedPoints()).toBe(25);
+    expect(component.draftHelp()).toContain(
+      'Rosters can go over the points budget.',
+    );
+  });
+
+  it("says time's up once the deadline passes", () => {
+    setup(
+      details({
+        currentPick: {
+          round: 0,
+          position: 0,
+          skipTime: new Date(Date.now() - 1000),
+        },
+      }),
+    );
+    expect(component.skipTimeDisplay()).toBe("Time's Up");
+  });
+
   it('shifts an edited queue when the server picks for the team', () => {
     setup(offTheClock());
     component.queue(mon('pikachu'), 1);

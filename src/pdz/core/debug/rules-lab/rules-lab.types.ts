@@ -23,7 +23,7 @@ export type RulesSettings = {
   tiers: { name: string; required: number; max: number | null }[];
   pools: RulesPool[];
   draftClock: {
-    mode: 'turn' | 'bank';
+    mode: League.ClockMode;
     skipPenalty: League.SkipPenalty;
     penaltyWearsOff: boolean;
     pauseHours: League.PauseHours;

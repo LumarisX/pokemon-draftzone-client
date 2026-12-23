@@ -190,6 +190,7 @@ export interface SettingsValue {
   description: string;
   logo: string | null;
   discord: string;
+  platforms: string[];
 
   visibility: TournamentVisibility;
   advertised: boolean;
@@ -204,11 +205,14 @@ export interface SettingsValue {
   draftCountMax: number;
   pointTotalEnabled: boolean;
   pointTotal: number;
+  enforceBudget: boolean;
   tierRequirements: TierRequirement[];
+  enforceTierLimits: boolean;
   tradePointLimitEnabled: boolean;
   tradePointLimit: number;
 
   clockMode: League.ClockMode;
+  onTimeout: League.TimeoutAction;
   skipPenalty: League.SkipPenalty;
   penaltyWearsOff: boolean;
   bankStart: number;
@@ -424,6 +428,12 @@ export type ControlSpecFor<V> = {
       as: 'radio' | 'select';
     }
   | {
+      kind: 'multi';
+      key: KeysOfType<V, string[]>;
+      label: string;
+      options: readonly ChoiceOption[];
+    }
+  | {
       kind: 'datetime';
       key: KeysOfType<V, string>;
       label: string;
@@ -472,7 +482,7 @@ export interface NodeFor<V> {
   help: string;
   advanced?: boolean;
   controls: readonly ControlSpecFor<V>[];
-  showWhen?: (value: V) => boolean;
+  showWhen?: (value: V, tournament?: SettingsValue) => boolean;
   validate?: (value: V) => string | null;
 }
 
@@ -491,9 +501,13 @@ export interface PoolNode extends NodeFor<DraftPoolValue> {
 
 export type AnyNode = NodeFor<SettingsValue & DraftPoolValue>;
 
-export function nodeVisible(node: AnyNode, bag: ValueBag): boolean {
+export function nodeVisible(
+  node: AnyNode,
+  bag: ValueBag,
+  tournament?: SettingsValue,
+): boolean {
   if (!node.showWhen) return true;
-  return node.showWhen(bag as SettingsValue & DraftPoolValue);
+  return node.showWhen(bag as SettingsValue & DraftPoolValue, tournament);
 }
 
 export function nodeError(node: AnyNode, bag: ValueBag): string | null {
@@ -510,7 +524,7 @@ export function nodeKeys(node: AnyNode): string[] {
 export interface TierSummary {
   id: string;
   name: string;
-  cost: number;
+  cost: number | null;
   color: string;
 }
 
@@ -589,6 +603,24 @@ const CLOCK_MODES: readonly ChoiceOption[] = [
     label: 'Time Bank',
     help: 'Each team spends from one pool of time all draft.',
   },
+  {
+    value: 'none',
+    label: 'No Timer',
+    help: 'Teams take as long as they need.',
+  },
+];
+
+const TIMEOUT_ACTIONS: readonly ChoiceOption[] = [
+  {
+    value: 'skip',
+    label: 'Skip the Turn',
+    help: 'The missed pick moves to the end of the round.',
+  },
+  {
+    value: 'wait',
+    label: 'Keep Waiting',
+    help: 'The turn stays open until they pick or you skip it.',
+  },
 ];
 
 const SKIP_PENALTIES: readonly ChoiceOption[] = [
@@ -620,6 +652,14 @@ const DIFF_MODES: readonly ChoiceOption[] = [
   { value: 'game', label: 'Game Differential' },
 ];
 
+const PLATFORMS: readonly ChoiceOption[] = [
+  { value: 'showdown', label: 'Pokémon Showdown' },
+  { value: 'champions', label: 'Pokémon Champions' },
+  { value: 'scarlet-violet', label: 'Scarlet & Violet' },
+  { value: 'sword-shield', label: 'Sword & Shield' },
+  { value: 'other', label: 'Other Games' },
+];
+
 export const SETTINGS_NODES: readonly SettingsNode[] = [
   {
     id: 'general.name',
@@ -648,6 +688,20 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         slot: 'logo',
         label: 'Tournament Logo',
         keys: ['logo'],
+      },
+    ],
+  },
+  {
+    id: 'general.platforms',
+    section: 'general',
+    title: 'Played On',
+    help: 'Shown to coaches looking for a league.',
+    controls: [
+      {
+        kind: 'multi',
+        key: 'platforms',
+        label: 'Platforms',
+        options: PLATFORMS,
       },
     ],
   },
@@ -802,6 +856,13 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     help: 'Sets the format, legal Pokémon and costs. Required and Limit cap picks per tier.',
     controls: [
       { kind: 'custom', slot: 'tier-requirements', keys: ['tierRequirements'] },
+      {
+        kind: 'toggle',
+        key: 'enforceTierLimits',
+        label: 'Block picks that break Required or Limit',
+        showWhen: (v) =>
+          v.tierRequirements.some((req) => req.required > 0 || req.max != null),
+      },
     ],
   },
   {
@@ -835,6 +896,12 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
         label: 'Points per Team',
         min: 0,
         unit: 'points',
+        showWhen: (v) => v.pointTotalEnabled,
+      },
+      {
+        kind: 'toggle',
+        key: 'enforceBudget',
+        label: 'Block picks that go over budget',
         showWhen: (v) => v.pointTotalEnabled,
       },
     ],
@@ -896,7 +963,7 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
       {
         kind: 'toggle',
         key: 'turnLimitEnabled',
-        label: 'Skip a turn that runs too long',
+        label: 'Limit how long one turn can take',
       },
       {
         kind: 'duration',
@@ -916,11 +983,27 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     },
   },
   {
+    id: 'clock.timeout',
+    section: 'clock',
+    title: 'When Time Runs Out',
+    help: 'What happens when a team misses its deadline.',
+    showWhen: (v) => v.clockMode !== 'none',
+    controls: [
+      {
+        kind: 'choice',
+        key: 'onTimeout',
+        label: 'When Time Runs Out',
+        options: TIMEOUT_ACTIONS,
+        as: 'radio',
+      },
+    ],
+  },
+  {
     id: 'clock.penalty',
     section: 'clock',
     title: 'Skip Penalty',
     help: 'Shortens turns for teams the clock skips, never under a minute.',
-    showWhen: (v) => v.clockMode === 'turn',
+    showWhen: (v) => v.clockMode === 'turn' && v.onTimeout === 'skip',
     controls: [
       {
         kind: 'choice',
@@ -942,6 +1025,7 @@ export const SETTINGS_NODES: readonly SettingsNode[] = [
     section: 'clock',
     title: 'Pause Hours',
     help: 'Turn clocks stop during these hours each day.',
+    showWhen: (v) => v.clockMode !== 'none',
     controls: [
       {
         kind: 'choice',
@@ -1222,8 +1306,9 @@ export const POOL_NODES: readonly PoolNode[] = [
   {
     id: 'pool.timer',
     title: 'Pick Timer',
-    help: 'A missed pick moves to the end of the round.',
-    showWhen: (pool) => pool.sequentialTurns,
+    help: 'Turn it off to draft this pool without a clock.',
+    showWhen: (pool, tournament) =>
+      pool.sequentialTurns && tournament?.clockMode !== 'none',
     controls: [
       { kind: 'toggle', key: 'pickTimerEnabled', label: 'Time each pick' },
       {

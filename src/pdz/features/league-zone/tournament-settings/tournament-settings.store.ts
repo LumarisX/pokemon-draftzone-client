@@ -56,6 +56,7 @@ export const EMPTY_SETTINGS: SettingsValue = {
   description: '',
   logo: null,
   discord: '',
+  platforms: [],
   visibility: 'public',
   advertised: false,
   signUpDeadline: '',
@@ -68,10 +69,13 @@ export const EMPTY_SETTINGS: SettingsValue = {
   draftCountMax: 1,
   pointTotalEnabled: false,
   pointTotal: 0,
+  enforceBudget: true,
   tierRequirements: [],
+  enforceTierLimits: true,
   tradePointLimitEnabled: false,
   tradePointLimit: 0,
   clockMode: 'turn',
+  onTimeout: 'skip',
   skipPenalty: 'half',
   penaltyWearsOff: false,
   bankStart: 3600,
@@ -435,6 +439,7 @@ export class TournamentSettingsStore {
       description: settings.description ?? '',
       logo: settings.logo ?? null,
       discord: settings.discord ?? '',
+      platforms: [...(settings.platforms ?? [])],
       visibility: settings.visibility ?? 'public',
       advertised: settings.advertised ?? false,
       signUpDeadline: toLocalInput(settings.signUpDeadline),
@@ -458,6 +463,8 @@ export class TournamentSettingsStore {
       draftCountMax: settings.draftCount?.max ?? 1,
       pointTotalEnabled: settings.pointTotal != null,
       pointTotal: settings.pointTotal ?? 0,
+      enforceBudget: settings.enforceBudget !== false,
+      enforceTierLimits: settings.enforceTierLimits !== false,
       tierRequirements: (settings.tierRequirements ?? []).map((req) => ({
         tierId: req.tierId,
         required: req.required,
@@ -466,6 +473,7 @@ export class TournamentSettingsStore {
       tradePointLimitEnabled: settings.tradePointLimit != null,
       tradePointLimit: settings.tradePointLimit ?? 0,
       clockMode: settings.draftClock?.mode ?? 'turn',
+      onTimeout: settings.draftClock?.onTimeout ?? 'skip',
       skipPenalty: settings.draftClock?.skipPenalty ?? 'half',
       penaltyWearsOff: settings.draftClock?.penaltyWearsOff === true,
       bankStart: settings.draftClock?.bank?.start ?? 3600,
@@ -970,6 +978,7 @@ export class TournamentSettingsStore {
         ? { description: v.description || undefined }
         : {}),
       ...(touched('logo') ? { logo: v.logo } : {}),
+      ...(touched('platforms') ? { platforms: v.platforms } : {}),
       ...(touched('signUpDeadline')
         ? { signUpDeadline: fromLocalInput(v.signUpDeadline) }
         : {}),
@@ -1016,6 +1025,10 @@ export class TournamentSettingsStore {
         : {}),
       ...(touched('pointTotalEnabled', 'pointTotal')
         ? { pointTotal: v.pointTotalEnabled ? v.pointTotal : null }
+        : {}),
+      ...(touched('enforceBudget') ? { enforceBudget: v.enforceBudget } : {}),
+      ...(touched('enforceTierLimits')
+        ? { enforceTierLimits: v.enforceTierLimits }
         : {}),
       ...(touched('tradePointLimitEnabled', 'tradePointLimit')
         ? {
@@ -1071,6 +1084,7 @@ export class TournamentSettingsStore {
         : {}),
       ...(touched(
         'clockMode',
+        'onTimeout',
         'bankStart',
         'bankPerPick',
         'bankMaxEnabled',
@@ -1087,6 +1101,7 @@ export class TournamentSettingsStore {
         ? {
             draftClock: {
               mode: v.clockMode,
+              onTimeout: v.onTimeout,
               bank: {
                 start: v.bankStart,
                 perPick: v.bankPerPick,
@@ -1537,6 +1552,7 @@ type DraftDetailsResponse = {
   allowRemovals: boolean;
   status: 'PRE_DRAFT' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED';
   noTimer: boolean;
+  poolNoTimer?: boolean;
   timerLength?: number;
   draftStart?: string;
   draftEnd?: string;
@@ -1603,7 +1619,9 @@ function buildRoster(
       draftEnd: toLocalInput(detail?.draftEnd),
       orderProgression: detail?.orderProgression ?? 'snake',
       sequentialTurns: detail?.sequentialTurns ?? true,
-      pickTimerEnabled: detail ? !detail.noTimer : true,
+      pickTimerEnabled: detail
+        ? !(detail.poolNoTimer ?? detail.noTimer)
+        : true,
       pickTimerMinutes: secondsToMinutes(detail?.timerLength),
       useRandomSeeding: detail?.useRandomSeeding ?? true,
       orderRevealAt: toLocalInput(detail?.orderRevealAt),
@@ -1686,7 +1704,7 @@ function tierListArtifact(
   const tiers = (tierList?.tierList ?? []).map((tier) => ({
     id: tier.id ?? '',
     name: tier.name,
-    cost: tier.cost ?? 0,
+    cost: tier.cost ?? null,
     color: 'neutral',
   }));
   return {

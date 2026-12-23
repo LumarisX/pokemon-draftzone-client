@@ -24,6 +24,7 @@ export interface DraftPicker {
   readonly pickMode: Signal<DraftPickMode>;
   readonly queueOptions: Signal<QueueOption[]>;
   readonly pointsLeft: Signal<number | null>;
+  readonly budgetEnforced: Signal<boolean>;
   readonly takenIds: Signal<ReadonlySet<string>>;
   readonly isSubmitting: Signal<boolean>;
   draft(choice: DraftChoice): void;

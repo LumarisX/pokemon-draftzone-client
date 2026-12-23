@@ -41,7 +41,7 @@
         }
       </label>
 
-      <label pdz-field label="Cost (Points)" required>
+      <label pdz-field label="Cost (Points)">
         <input
           pdz-input
           type="number"
@@ -49,9 +49,7 @@
           [ngModel]="cost()"
           (ngModelChange)="cost.set($event)"
         />
-        @if (costError(); as error) {
-          <span pdz-error>{{ error }}</span>
-        }
+        <span pdz-hint>Leave it blank if the tier is free.</span>
       </label>
 
       @if (positions.length > 0) {

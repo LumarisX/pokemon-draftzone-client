@@ -99,10 +99,10 @@ export type TierListSettings = {
 };
 
 export type TierListChange =
-  | { kind: 'tier-added'; tierId: string; name: string; cost: number }
-  | { kind: 'tier-removed'; tierId: string; name: string; cost: number }
+  | { kind: 'tier-added'; tierId: string; name: string; cost?: number }
+  | { kind: 'tier-removed'; tierId: string; name: string; cost?: number }
   | { kind: 'tier-renamed'; tierId: string; from: string; to: string }
-  | { kind: 'tier-repriced'; tierId: string; name: string; from: number; to: number }
+  | { kind: 'tier-repriced'; tierId: string; name: string; from?: number; to?: number }
   | { kind: 'added'; pokemonId: string; name: string; tier?: string; cost?: number }
   | { kind: 'removed'; pokemonId: string; name: string; tier?: string; cost?: number }
   | {

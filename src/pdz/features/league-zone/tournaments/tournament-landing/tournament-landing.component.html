@@ -20,6 +20,10 @@
         <span>{{ tournament.format }}</span>
         <span class="landing-header__dot" aria-hidden="true">·</span>
         <span>{{ tournament.ruleset }}</span>
+        @if (tournament.platforms?.length) {
+          <span class="landing-header__dot" aria-hidden="true">·</span>
+          <span>{{ tournament.platforms?.join(", ") }}</span>
+        }
         @if (tournament.seasonStart) {
           <span class="landing-header__dot" aria-hidden="true">·</span>
           <span>

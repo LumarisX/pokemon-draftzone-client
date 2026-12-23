@@ -24,7 +24,7 @@
       @if (noTimer()) {
         · timer disabled
       } @else if (pickTimeDisplay(); as left) {
-        · {{ left }} left
+        · {{ left }}
       }
     </span>
   } @else if (status() === "PAUSED") {
@@ -89,21 +89,23 @@
         (click)="adjustTimeLeft()"
       ></button>
     }
-    <button
-      pdz-button
-      iconOnly
-      variant="outlined"
-      color="neutral"
-      [icon]="noTimer() ? 'timer_off' : 'timer'"
-      [attr.aria-pressed]="!noTimer()"
-      aria-label="Pick timer"
-      [pdzTooltip]="
-        noTimer()
-          ? 'Timer off — click to turn it on'
-          : 'Timer on — click to run without one'
-      "
-      (click)="toggleNoTimer()"
-    ></button>
+    @if (clockMode() !== "none") {
+      <button
+        pdz-button
+        iconOnly
+        variant="outlined"
+        color="neutral"
+        [icon]="noTimer() ? 'timer_off' : 'timer'"
+        [attr.aria-pressed]="!noTimer()"
+        aria-label="Pick timer"
+        [pdzTooltip]="
+          noTimer()
+            ? 'Timer off — click to turn it on'
+            : 'Timer on — click to run without one'
+        "
+        (click)="toggleNoTimer()"
+      ></button>
+    }
     <a
       pdz-button
       variant="outlined"

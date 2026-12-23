@@ -208,6 +208,43 @@ describe('TournamentSettingsStore standings rules', () => {
     expect(store.tiebreakersCustomized()).toBe(true);
   });
 
+  it('enforces the budget and tier limits unless they are turned off', async () => {
+    const { store, manage } = setup({
+      draftClock: { mode: 'none', skipPenalty: 'half', penaltyWearsOff: false },
+    });
+    expect(store.read<boolean>('enforceBudget')).toBe(true);
+    expect(store.read<boolean>('enforceTierLimits')).toBe(true);
+    expect(store.read<string>('clockMode')).toBe('none');
+    expect(store.read<string>('onTimeout')).toBe('skip');
+
+    store.write('enforceBudget', false);
+    store.write('enforceTierLimits', false);
+    store.write('onTimeout', 'wait');
+    await firstValueFrom(store.saveSettings());
+
+    expect(manage.updateTournamentSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        enforceBudget: false,
+        enforceTierLimits: false,
+        draftClock: expect.objectContaining({ onTimeout: 'wait' }),
+      }),
+    );
+  });
+
+  it('starts with no platforms when none were set and saves a cleared list', async () => {
+    expect(setup({}).store.read<string[]>('platforms')).toEqual([]);
+    TestBed.resetTestingModule();
+
+    const { store, manage } = setup({ platforms: ['showdown'] });
+    expect(store.read<string[]>('platforms')).toEqual(['showdown']);
+    store.write('platforms', []);
+    await firstValueFrom(store.saveSettings());
+
+    expect(manage.updateTournamentSettings).toHaveBeenCalledWith({
+      platforms: [],
+    });
+  });
+
   it('saves points and order together as standingsRules', async () => {
     const { store, manage } = setup({});
 

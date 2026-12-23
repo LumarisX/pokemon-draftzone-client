@@ -34,6 +34,12 @@
             <dt>Ruleset</dt>
             <dd>{{ info.ruleset }}</dd>
           </div>
+          @if (info.platforms?.length) {
+            <div class="details__item">
+              <dt>Played On</dt>
+              <dd>{{ info.platforms?.join(", ") }}</dd>
+            </div>
+          }
           @if (info.draftStart && info.draftEnd) {
             <div class="details__item">
               <dt>Draft</dt>

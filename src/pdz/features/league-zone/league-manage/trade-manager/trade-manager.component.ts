@@ -399,13 +399,12 @@ export class TradeManagerComponent implements OnInit {
           );
           const freeAgents: TradeOption[] = [];
           for (const tier of tierList?.tierList ?? []) {
-            if (tier.cost === undefined) continue;
             for (const pokemon of tier.pokemon) {
               if (pokemon.draftBanned || drafted.has(pokemon.id)) continue;
               freeAgents.push({
                 id: pokemon.id,
                 name: pokemon.name,
-                cost: tier.cost,
+                cost: tier.cost ?? 0,
                 tier: tier.name,
               });
             }

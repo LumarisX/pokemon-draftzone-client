@@ -33,7 +33,7 @@ const ROOTPATH = 'tier-lists';
 
 export type PreviewTier = {
   name: string;
-  cost: number;
+  cost?: number;
   pokemon: { id: string; name: string }[];
 };
 
@@ -112,7 +112,7 @@ export type ClientTierPokemon = {
 export type ClientTier = {
   id?: string;
   name: string;
-  cost: number;
+  cost?: number;
   pokemon: ClientTierPokemon[];
 };
 
@@ -154,7 +154,7 @@ export type TierListExport = {
   ruleset: string;
   tiers: {
     name: string;
-    cost: number;
+    cost?: number;
     pokemon: { id: string; name: string; notes?: string }[];
   }[];
   banned: {

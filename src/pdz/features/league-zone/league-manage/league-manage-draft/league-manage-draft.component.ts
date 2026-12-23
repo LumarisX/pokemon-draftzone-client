@@ -875,11 +875,13 @@ export class LeagueManageDraftComponent implements OnInit {
         hour: 'numeric',
         minute: '2-digit',
       });
-      this.pickTimeDisplay.set(`Paused until ${time}`);
+      this.pickTimeDisplay.set(`paused until ${time}`);
       return;
     }
     const diffMs = activeMsLeft(now, new Date(pick.skipTime).getTime(), pick.pauses);
-    this.pickTimeDisplay.set(diffMs > 0 ? formatCountdown(diffMs) : '0s');
+    this.pickTimeDisplay.set(
+      diffMs > 0 ? `${formatCountdown(diffMs)} left` : 'out of time',
+    );
   }
 
   private resetPendingEdits(): void {

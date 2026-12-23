@@ -411,6 +411,7 @@ export namespace League {
     description?: string;
     format: string;
     ruleset: string;
+    platforms?: string[];
     signUpDeadline: Date;
     draftStart?: Date;
     draftEnd?: Date;
@@ -467,7 +468,9 @@ export namespace League {
     timezone?: string;
   };
 
-  export type ClockMode = 'turn' | 'bank';
+  export type ClockMode = 'turn' | 'bank' | 'none';
+
+  export type TimeoutAction = 'skip' | 'wait';
 
   export type BankRules = {
     start: number;
@@ -485,6 +488,7 @@ export namespace League {
 
   export type DraftClock = {
     mode?: ClockMode;
+    onTimeout?: TimeoutAction;
     skipPenalty: SkipPenalty;
     penaltyWearsOff: boolean;
     pauseHours?: PauseHours;
@@ -733,6 +737,7 @@ export namespace League {
     tournamentSlug: string;
     format: string | null;
     ruleset: string | null;
+    platforms?: string[];
     status: DirectoryStatus;
     signUpDeadline: string | null;
     draftStart: string | null;
