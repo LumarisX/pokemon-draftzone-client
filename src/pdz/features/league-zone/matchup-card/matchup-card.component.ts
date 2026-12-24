@@ -7,19 +7,15 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TeamSlot } from '@pdz/core/utils/versus';
-import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import {
-  MatchupComponent,
-  MatchupTeam,
-} from '@pdz/shared/data/matchup/matchup.component';
+import { MatchupComponent } from '@pdz/shared/data/matchup/matchup.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { formatExactTime } from '@pdz/shared/time/timezone';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import {
   MatchupCard,
-  MatchupCardSlot,
   matchTimeText,
+  matchupCardTeam,
 } from './matchup-card.model';
 
 type CardStatus = {
@@ -28,24 +24,6 @@ type CardStatus = {
   label: string;
   tooltip: string | null;
 };
-
-function toTeam(slot: MatchupCardSlot): MatchupTeam {
-  return {
-    name: slot.name,
-    logo: getTeamLogoSrc(slot.logo),
-    coach: slot.coach,
-    link: slot.link,
-    pending: slot.pending,
-    selectable: !!slot.sourceId,
-    score: slot.score,
-    result:
-      slot.status === 'winner'
-        ? 'win'
-        : slot.status === 'loser'
-          ? 'loss'
-          : null,
-  };
-}
 
 @Component({
   selector: 'pdz-matchup-card',
@@ -66,8 +44,8 @@ export class MatchupCardComponent {
 
   readonly focusSource = output<string>();
 
-  protected readonly team1 = computed(() => toTeam(this.card().slots[0]));
-  protected readonly team2 = computed(() => toTeam(this.card().slots[1]));
+  protected readonly team1 = computed(() => matchupCardTeam(this.card().slots[0]));
+  protected readonly team2 = computed(() => matchupCardTeam(this.card().slots[1]));
 
   protected readonly status = computed<CardStatus | null>(() => {
     const card = this.card();

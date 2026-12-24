@@ -11,10 +11,7 @@ import { RouterLink } from '@angular/router';
 import { EventStreamService } from '@pdz/core/services/event-stream.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
-import {
-  formatCountdown,
-  getTeamLogoSrc,
-} from '@pdz/features/league-zone/league.util';
+import { formatCountdown } from '@pdz/features/league-zone/league.util';
 import {
   formatMilestoneTime,
   waitingMessage,
@@ -30,6 +27,7 @@ import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { CountdownComponent } from '@pdz/shared/time/countdown/countdown.component';
 import { catchError, debounceTime, interval, merge, of } from 'rxjs';
+import { DRAFT_EVENTS, PoolClock, poolClock } from './pool-clock';
 
 const STATUS_LABELS: Record<League.PoolStatus, string> = {
   PRE_DRAFT: 'Pre-Draft',
@@ -52,15 +50,6 @@ const STATUS_ORDER: Record<League.PoolStatus, number> = {
   COMPLETED: 3,
 };
 
-const DRAFT_EVENTS = [
-  'league.draft.added',
-  'league.draft.updated',
-  'league.draft.counter',
-  'league.draft.status',
-  'league.draft.completed',
-  'league.draft.skip',
-];
-
 type PoolCard = {
   pool: League.PoolOverview;
   live: boolean;
@@ -68,12 +57,7 @@ type PoolCard = {
   statusTone: ChipTone;
   when: string | null;
   startsAt: string | null;
-  clock: {
-    name: string;
-    logo?: string;
-    yours: boolean;
-    timer: string | null;
-  } | null;
+  clock: PoolClock | null;
   turnLine: string | null;
   stats: { label: string; value: string }[];
   picks: {
@@ -186,7 +170,7 @@ export class TournamentPoolsComponent {
       statusTone: STATUS_TONES[pool.status],
       when: this.when(pool, startsAt),
       startsAt,
-      clock: live ? this.clock(pool, now) : null,
+      clock: live ? poolClock(pool, now) : null,
       turnLine: this.turnLine(pool),
       stats: this.stats(pool),
       picks: pool.recentPicks.map((pick) => ({
@@ -216,26 +200,6 @@ export class TournamentPoolsComponent {
         year: 'numeric',
       });
     return null;
-  }
-
-  private clock(pool: League.PoolOverview, now: number): PoolCard['clock'] {
-    const team = pool.onTheClock;
-    if (!team) return null;
-    let timer: string | null = null;
-    if (pool.status === 'PAUSED') timer = 'Paused';
-    else if (pool.stuckTeams?.some((entry) => entry.team.id === team.id))
-      timer = 'Waiting on an organizer';
-    else if (pool.noTimer) timer = 'No timer';
-    else if (pool.skipTime) {
-      const left = new Date(pool.skipTime).getTime() - now;
-      timer = left > 0 ? formatCountdown(left) : 'Time up';
-    }
-    return {
-      name: team.name,
-      logo: getTeamLogoSrc(team.logo),
-      yours: !!pool.yourTeam && pool.yourTeam.id === team.id,
-      timer,
-    };
   }
 
   private turnLine(pool: League.PoolOverview): string | null {

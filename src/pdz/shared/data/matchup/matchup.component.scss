@@ -12,6 +12,7 @@ $card-row-height: 3rem;
 
 .pdz-matchup__frame {
   :host([data-size="card"]) &,
+  :host([data-size="strip"]) &,
   :host([data-size="hero"]) & {
     overflow: hidden;
     border: 1px solid pdz.color(border-subtle);
@@ -19,7 +20,16 @@ $card-row-height: 3rem;
     background-color: pdz.color(raised);
   }
 
-  :host([data-size="card"]) & {
+  :host([data-size="strip"]) & {
+    @include pdz.versus-edges(180deg);
+
+    @container pdz-matchup (min-width: 40rem) {
+      @include pdz.versus-edges;
+    }
+  }
+
+  :host([data-size="card"]) &,
+  :host([data-size="strip"]) & {
     transition:
       box-shadow pdz.duration(base) pdz.easing(standard),
       border-color pdz.duration(base) pdz.easing(standard);
@@ -117,6 +127,19 @@ $card-row-height: 3rem;
   }
 }
 
+.pdz-matchup__body {
+  :host([data-size="strip"]) & {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: pdz.space(md);
+
+    @container pdz-matchup (min-width: 40rem) {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: pdz.space(xl);
+    }
+  }
+}
+
 .pdz-matchup__side {
   display: flex;
   flex-direction: column;
@@ -151,6 +174,31 @@ $card-row-height: 3rem;
     align-items: flex-end;
     text-align: end;
   }
+
+  :host([data-size="strip"]) &--team2 {
+    margin-block-start: pdz.space(md);
+
+    @container pdz-matchup (min-width: 40rem) {
+      margin-block-start: 0;
+    }
+  }
+}
+
+.pdz-matchup__line {
+  display: contents;
+
+  :host([data-size="strip"]) & {
+    display: flex;
+    align-items: center;
+    gap: pdz.space(md);
+    min-width: 0;
+  }
+
+  :host([data-size="strip"]) .pdz-matchup__side--team2 & {
+    @container pdz-matchup (min-width: 40rem) {
+      flex-direction: row-reverse;
+    }
+  }
 }
 
 .pdz-matchup__identity {
@@ -159,6 +207,10 @@ $card-row-height: 3rem;
   gap: pdz.space(xs);
   min-width: 0;
   max-width: 100%;
+
+  :host([data-size="strip"]) & {
+    display: contents;
+  }
 
   :host([data-size="hero"]) .pdz-matchup__side--team2 & {
     flex-direction: row-reverse;
@@ -175,8 +227,17 @@ $card-row-height: 3rem;
   flex: 0 1 auto;
 
   :host([data-size="card"]) &,
-  :host([data-size="list"]) & {
+  :host([data-size="list"]) &,
+  :host([data-size="strip"]) & {
     flex: 1 1 auto;
+  }
+
+  :host([data-size="strip"]) .pdz-matchup__side--team2 & {
+    @container pdz-matchup (max-width: 39.99rem) {
+      --pdz-team-end-align: flex-start;
+      flex-direction: row;
+      text-align: start;
+    }
   }
 
   :host([data-size="row"]) .pdz-matchup__side--team2 & {
@@ -194,6 +255,15 @@ $card-row-height: 3rem;
 
 .pdz-matchup__side-score {
   margin-inline-start: auto;
+
+  :host([data-size="strip"]) & {
+    order: 1;
+    margin-inline-start: 0;
+
+    @container pdz-matchup (min-width: 40rem) {
+      display: none;
+    }
+  }
 
   :host([data-size="row"]) & {
     @container pdz-matchup (min-width: 28rem) {
@@ -281,6 +351,24 @@ $card-row-height: 3rem;
   :host([data-size="hero"]) & {
     gap: pdz.space(xs);
   }
+
+  :host([data-size="strip"]) & {
+    order: 1;
+    gap: pdz.space(xs);
+
+    @container pdz-matchup (min-width: 40rem) {
+      order: 0;
+    }
+  }
+}
+
+.pdz-matchup__score,
+.pdz-matchup__vs {
+  :host([data-size="strip"]) & {
+    @container pdz-matchup (max-width: 39.99rem) {
+      display: none;
+    }
+  }
 }
 
 .pdz-matchup__score {
@@ -317,6 +405,7 @@ $card-row-height: 3rem;
   @include pdz.text(body);
   color: pdz.color(on-surface-muted);
 
+  :host([data-size="strip"]) &,
   :host([data-size="hero"]) & {
     @include pdz.text(headline);
   }
@@ -338,12 +427,20 @@ $card-row-height: 3rem;
   gap: pdz.space(3xs);
   min-width: 0;
 
-  .pdz-matchup__side--team2 & {
+  :host([data-size="hero"]) .pdz-matchup__side--team2 & {
     justify-content: flex-end;
   }
 
-  @container pdz-matchup (min-width: 56rem) {
-    --pdz-matchup-sprite: #{pdz.sprite-size(md)};
+  :host([data-size="strip"]) .pdz-matchup__side--team2 & {
+    @container pdz-matchup (min-width: 40rem) {
+      justify-content: flex-end;
+    }
+  }
+
+  :host([data-size="hero"]) & {
+    @container pdz-matchup (min-width: 56rem) {
+      --pdz-matchup-sprite: #{pdz.sprite-size(md)};
+    }
   }
 }
 

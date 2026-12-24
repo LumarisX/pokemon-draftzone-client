@@ -316,13 +316,7 @@
       </pdz-card>
 
       <ng-template #whenTpl>
-        <span class="face__date">{{ dayLabel(m.scheduledDate) }}</span>
-        <span class="face__time">{{ timeLabel(m.scheduledDate) }}</span>
-        <pdz-countdown
-          class="face__countdown"
-          [target]="m.scheduledDate ?? null"
-          [showTitle]="false"
-        />
+        <pdz-match-time [date]="m.scheduledDate ?? null" />
       </ng-template>
 
       <ng-template #scoreTpl>

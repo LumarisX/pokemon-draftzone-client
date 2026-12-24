@@ -1,0 +1,88 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  container: pdz-round / inline-size;
+  min-width: 0;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(2xs);
+}
+
+.group {
+  @include pdz.text(label-caps);
+  margin: 0;
+  padding: pdz.space(sm) pdz.space(sm) pdz.space(xs);
+  color: pdz.color(on-surface-muted);
+}
+
+.matches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match {
+  display: flex;
+  align-items: center;
+  @include pdz.row-divider;
+}
+
+.match--yours {
+  border-radius: pdz.shape(corner-sm);
+  background: pdz.color(state-selected);
+}
+
+.match__open {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: pdz.space(sm);
+  min-width: 0;
+  padding: pdz.space(sm);
+  border-radius: pdz.shape(corner-sm);
+  color: pdz.color(on-surface);
+  text-decoration: none;
+  transition: background-color pdz.duration(fast) pdz.easing(standard);
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.match__open--waiting:hover {
+  background: none;
+}
+
+.match__status {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+  text-align: center;
+
+  &[data-tone="late"],
+  &[data-tone="forfeit"] {
+    color: pdz.color(on-warning-container);
+  }
+}
+
+.match__status--aside {
+  max-width: 5.5rem;
+  text-align: right;
+
+  @container pdz-round (min-width: 32rem) {
+    display: none;
+  }
+}
+
+.match__replays {
+  display: flex;
+  flex: none;
+}

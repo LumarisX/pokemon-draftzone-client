@@ -2,9 +2,7 @@
   <div class="rounds">
     @for (round of scheduleRounds(); track round.id) {
       <section class="round" [attr.aria-label]="round.name">
-        @if (showRoundTitle()) {
-          <h3 class="round__title">{{ round.name }}</h3>
-        }
+        <h3 class="round__title">{{ round.name }}</h3>
         @if (!round.stages.length) {
           <p class="round__empty">No matchups in this round.</p>
         } @else {
@@ -14,10 +12,7 @@
                 <h4 class="round__group">{{ stage.name }}</h4>
               }
               @for (card of stage.cards; track card.id) {
-                <pdz-matchup-card
-                  [card]="card"
-                  [class.round__card--mine]="card.id === highlightedCardId()"
-                />
+                <pdz-matchup-card [card]="card" />
               }
             }
           </div>

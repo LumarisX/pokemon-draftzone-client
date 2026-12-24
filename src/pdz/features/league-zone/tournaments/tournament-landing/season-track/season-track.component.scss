@@ -1,0 +1,62 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  --pdz-meter-track: #{pdz.color(state-strong)};
+  display: block;
+}
+
+.track {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: pdz.space(sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &:has(> :last-child[data-state="current"]) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+
+  @include pdz.respond-above(medium) {
+    &,
+    &:has(> :last-child[data-state="current"]) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 3fr);
+    }
+  }
+}
+
+.track__step {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+  min-width: 0;
+  color: pdz.color(on-surface-muted);
+
+  &[data-state="current"] {
+    color: pdz.color(on-surface);
+  }
+}
+
+.track__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: pdz.space(sm);
+}
+
+.track__label {
+  @include pdz.text(label-strong);
+}
+
+.track__detail {
+  @include pdz.text(meta);
+  @include pdz.numeric;
+
+  .track__step[data-state="done"] & {
+    display: none;
+
+    @include pdz.respond-above(medium) {
+      display: inline;
+    }
+  }
+}

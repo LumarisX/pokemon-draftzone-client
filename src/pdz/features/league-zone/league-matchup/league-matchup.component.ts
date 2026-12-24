@@ -49,7 +49,8 @@ import { RosterSpritesComponent } from '@pdz/shared/images/roster-sprites/roster
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { SectionComponent } from '@pdz/shared/layout/section/section.component';
-import { CountdownComponent } from '@pdz/shared/time/countdown/countdown.component';
+import { MatchTimeComponent } from '@pdz/shared/time/match-time/match-time.component';
+import { matchClock, matchDay } from '@pdz/shared/time/timezone';
 import {
   MatchTimeDialogComponent,
   MatchTimeDialogData,
@@ -98,7 +99,7 @@ type FooterAction = { text: string; label: string };
     RouterLink,
     ButtonComponent,
     CardComponent,
-    CountdownComponent,
+    MatchTimeComponent,
     EmptyStateComponent,
     GradeComponent,
     IconComponent,
@@ -230,9 +231,12 @@ export class LeagueMatchupComponent {
           : m.winner === 'draw'
             ? 'Draw'
             : 'Final';
-    const day = this.dayLabel(m.scheduledDate);
+    const day = matchDay(m.scheduledDate);
     return day ? `${kind} · ${day}` : kind;
   });
+
+  protected readonly dayLabel = matchDay;
+  protected readonly timeLabel = matchClock;
 
   private matchupSlug = '';
 
@@ -331,27 +335,6 @@ export class LeagueMatchupComponent {
     } catch {
       return null;
     }
-  }
-
-  dayLabel(raw: string | null | undefined): string | null {
-    if (!raw) return null;
-    const date = new Date(raw);
-    if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleDateString('en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-    });
-  }
-
-  timeLabel(raw: string | null | undefined): string | null {
-    if (!raw) return null;
-    const date = new Date(raw);
-    if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-    });
   }
 
   copyDiscord(name: string): void {

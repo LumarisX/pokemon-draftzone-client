@@ -1,9 +1,11 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '@pdz/core/services/auth0.service';
+import { DataService } from '@pdz/core/services/data.service';
+import { EventStreamService } from '@pdz/core/services/event-stream.service';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
-import { of, throwError } from 'rxjs';
+import { EMPTY, of, throwError } from 'rxjs';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
 import { TournamentLandingComponent } from './tournament-landing.component';
@@ -48,6 +50,8 @@ describe('TournamentLandingComponent sign-up withdrawal', () => {
       getLeagueInfo: jest.fn().mockReturnValue(of({ phase })),
       getLeague: jest.fn().mockReturnValue(of({ name: 'Spring League' })),
       getStandings: jest.fn().mockReturnValue(of(null)),
+      getTeamsByPool: jest.fn().mockReturnValue(of({ pools: [] })),
+      getDraftOverview: jest.fn().mockReturnValue(of({ pools: [] })),
       getCoachData: jest.fn().mockReturnValue(of(coach)),
       withdrawSignUp: jest.fn().mockReturnValue(of({ message: 'ok' })),
       rejoinTournament: jest
@@ -62,6 +66,14 @@ describe('TournamentLandingComponent sign-up withdrawal', () => {
       providers: [
         { provide: LeagueZoneService, useValue: service },
         { provide: AuthService, useValue: { isAuthenticated$: of(true) } },
+        {
+          provide: EventStreamService,
+          useValue: { on: () => EMPTY, reconnected: () => EMPTY },
+        },
+        {
+          provide: DataService,
+          useValue: { getFormats: () => of([]), getRulesets: () => of([]) },
+        },
         { provide: DialogService, useValue: { confirm } },
         { provide: ToastService, useValue: toast },
       ],

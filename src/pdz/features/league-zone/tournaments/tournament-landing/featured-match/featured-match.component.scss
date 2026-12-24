@@ -1,0 +1,53 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.match {
+  display: block;
+  border-radius: pdz.shape(corner-lg);
+  color: inherit;
+  text-decoration: none;
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.standing {
+  @include pdz.text(body-sm-strong);
+  @include pdz.numeric;
+  display: inline-flex;
+  align-items: center;
+  gap: pdz.space(sm);
+}
+
+.when {
+  flex-flow: row wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: pdz.space(sm);
+  margin-block-start: pdz.space(sm);
+
+  @container pdz-matchup (min-width: 40rem) {
+    flex-flow: column;
+    align-items: center;
+    margin-block-start: 0;
+  }
+}
+
+.note {
+  @include pdz.text(body-sm);
+  margin-block-start: pdz.space(sm);
+  color: pdz.color(on-surface-muted);
+
+  @container pdz-matchup (min-width: 40rem) {
+    margin-block-start: 0;
+  }
+}
+
+.note--late {
+  color: pdz.color(on-warning-container);
+}

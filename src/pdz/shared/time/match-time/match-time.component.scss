@@ -1,0 +1,23 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: pdz.space(2xs);
+}
+
+.match-time__date {
+  @include pdz.text(body-sm);
+  color: pdz.color(on-surface-muted);
+}
+
+.match-time__clock {
+  @include pdz.text(title);
+  @include pdz.numeric;
+}
+
+.match-time__countdown {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}

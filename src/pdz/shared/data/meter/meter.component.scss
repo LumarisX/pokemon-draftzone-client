@@ -33,7 +33,7 @@
   min-width: 0;
   overflow: hidden;
   border-radius: pdz.shape(corner-full);
-  background: pdz.color(inset);
+  background: var(--pdz-meter-track, #{pdz.color(inset)});
 }
 
 .pdz-meter__fill {

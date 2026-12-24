@@ -34,12 +34,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: pdz.layout(stack);
   padding: pdz.layout(card-pad);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, pdz.color(team1) 8%, transparent),
-    transparent 40% 60%,
-    color-mix(in srgb, pdz.color(team2) 8%, transparent)
-  );
+  @include pdz.versus-edges(180deg);
 
   @include pdz.container-above(medium, matchup) {
     grid-template-areas:
@@ -49,12 +44,7 @@
     grid-template-rows: auto 1fr;
     align-items: start;
     gap: pdz.space(md) pdz.space(xl);
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, pdz.color(team1) 8%, transparent),
-      transparent 40% 60%,
-      color-mix(in srgb, pdz.color(team2) 8%, transparent)
-    );
+    @include pdz.versus-edges;
   }
 }
 
@@ -226,16 +216,6 @@
   &:focus-visible {
     @include pdz.focus-ring;
   }
-}
-
-.face__time {
-  @include pdz.text(title);
-  @include pdz.numeric;
-}
-
-.face__countdown {
-  @include pdz.text(meta);
-  color: pdz.color(on-surface-muted);
 }
 
 .face__score {

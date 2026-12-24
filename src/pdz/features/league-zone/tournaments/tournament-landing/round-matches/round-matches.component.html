@@ -1,0 +1,109 @@
+@if (round(); as shown) {
+  <pdz-section [heading]="shown.name">
+    @if (shown.note) {
+      <span pdz-section-subtitle>{{ shown.note }}</span>
+    }
+    <span pdz-section-trailing class="stepper">
+      <button
+        pdz-button
+        size="sm"
+        variant="ghost"
+        color="neutral"
+        icon="chevron_left"
+        aria-label="Previous round"
+        [disabled]="index() === 0"
+        (click)="step(-1)"
+      ></button>
+      <button
+        pdz-button
+        size="sm"
+        variant="ghost"
+        color="neutral"
+        icon="chevron_right"
+        aria-label="Next round"
+        [disabled]="index() === rounds().length - 1"
+        (click)="step(1)"
+      ></button>
+      <a pdz-button variant="link" size="sm" [routerLink]="scheduleLink()"
+        >Full Schedule</a
+      >
+    </span>
+
+    <pdz-card padding="sm">
+      <div>
+        @for (group of shown.groups; track group.id) {
+          @if (shown.groups.length > 1) {
+            <h3 class="group">{{ group.name }}</h3>
+          }
+          <ul class="matches">
+            @for (match of group.matches; track match.id) {
+              <li class="match" [class.match--yours]="match.yours">
+                @if (match.link; as link) {
+                  <a class="match__open" [routerLink]="link">
+                    <ng-container
+                      [ngTemplateOutlet]="sides"
+                      [ngTemplateOutletContext]="{ $implicit: match }"
+                    />
+                  </a>
+                } @else {
+                  <div class="match__open match__open--waiting">
+                    <ng-container
+                      [ngTemplateOutlet]="sides"
+                      [ngTemplateOutletContext]="{ $implicit: match }"
+                    />
+                  </div>
+                }
+                @if (match.replays.length) {
+                  <span class="match__replays">
+                    @for (replay of match.replays; track $index) {
+                      <a
+                        pdz-button
+                        size="sm"
+                        variant="ghost"
+                        color="neutral"
+                        icon="play_circle"
+                        target="_blank"
+                        rel="noopener"
+                        [href]="replay"
+                        [attr.aria-label]="'Replay for game ' + ($index + 1)"
+                      ></a>
+                    }
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        } @empty {
+          <pdz-empty-state
+            size="sm"
+            icon="event"
+            message="These matchups aren't set yet."
+          />
+        }
+      </div>
+    </pdz-card>
+  </pdz-section>
+}
+
+<ng-template #sides let-match>
+  <pdz-matchup
+    class="match__sides"
+    size="row"
+    [team1]="match.team1"
+    [team2]="match.team2"
+  >
+    @if (match.status) {
+      <span
+        pdz-matchup-center
+        class="match__status"
+        [attr.data-tone]="match.tone"
+        >{{ match.status }}</span
+      >
+    }
+  </pdz-matchup>
+  @if (match.status) {
+    <span class="match__status match__status--aside" [attr.data-tone]="match.tone">{{
+      match.status
+    }}</span>
+  }
+</ng-template>

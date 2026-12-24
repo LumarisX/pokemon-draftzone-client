@@ -53,9 +53,3 @@
     margin-top: pdz.space(sm);
   }
 }
-
-.round__card--mine {
-  border-radius: pdz.shape(corner-lg);
-  outline: 1px solid pdz.color(primary-accent);
-  outline-offset: 2px;
-}

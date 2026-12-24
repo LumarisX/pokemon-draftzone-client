@@ -12,7 +12,7 @@ import { TeamComponent, TeamSize } from '@pdz/shared/data/team/team.component';
 import { ResultBoxComponent } from '@pdz/shared/data/result-box/result-box.component';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 
-export type MatchupSize = 'list' | 'row' | 'card' | 'hero';
+export type MatchupSize = 'list' | 'row' | 'card' | 'strip' | 'hero';
 export type MatchupResult = 'win' | 'loss' | 'draw';
 
 export type MatchupTeam = {
@@ -50,6 +50,7 @@ const TEAM_SIZES: Record<MatchupSize, TeamSize> = {
   list: 'inline',
   row: 'row',
   card: 'row',
+  strip: 'card',
   hero: 'hero',
 };
 
@@ -74,68 +75,70 @@ const TEAM_SIZES: Record<MatchupSize, TeamSize> = {
             [class.pdz-matchup__side--you]="side.team.you"
             [attr.data-result]="side.team.result ?? null"
           >
-            <div class="pdz-matchup__identity">
-              @if (side.team.pending) {
-                <span class="pdz-matchup__pending">
-                  <span
-                    class="pdz-matchup__pending-logo"
-                    aria-hidden="true"
-                  ></span>
-                  @if (side.team.selectable) {
-                    <button
-                      type="button"
-                      class="pdz-matchup__pending-name pdz-matchup__pending-name--action"
-                      [attr.aria-label]="'Show ' + side.team.name"
-                      (click)="sideSelect.emit(side.slot)"
-                    >
-                      {{ side.team.name }}
-                    </button>
-                  } @else if (side.team.link; as link) {
-                    <a
-                      class="pdz-matchup__pending-name pdz-matchup__pending-name--action"
-                      [routerLink]="link"
-                      >{{ side.team.name }}</a
-                    >
-                  } @else {
-                    <span class="pdz-matchup__pending-name">{{
-                      side.team.name
-                    }}</span>
-                  }
-                  @if (side.team.coach) {
-                    <span class="pdz-matchup__pending-detail">{{
-                      side.team.coach
-                    }}</span>
-                  }
-                </span>
-              } @else {
-                <pdz-team
-                  class="pdz-matchup__team"
-                  [size]="teamSize()"
-                  [align]="side.align"
-                  [name]="side.team.name"
-                  [logo]="side.team.logo"
-                  [coach]="side.team.coach"
-                  [link]="side.team.link"
-                />
-              }
+            <div class="pdz-matchup__line">
+              <div class="pdz-matchup__identity">
+                @if (side.team.pending) {
+                  <span class="pdz-matchup__pending">
+                    <span
+                      class="pdz-matchup__pending-logo"
+                      aria-hidden="true"
+                    ></span>
+                    @if (side.team.selectable) {
+                      <button
+                        type="button"
+                        class="pdz-matchup__pending-name pdz-matchup__pending-name--action"
+                        [attr.aria-label]="'Show ' + side.team.name"
+                        (click)="sideSelect.emit(side.slot)"
+                      >
+                        {{ side.team.name }}
+                      </button>
+                    } @else if (side.team.link; as link) {
+                      <a
+                        class="pdz-matchup__pending-name pdz-matchup__pending-name--action"
+                        [routerLink]="link"
+                        >{{ side.team.name }}</a
+                      >
+                    } @else {
+                      <span class="pdz-matchup__pending-name">{{
+                        side.team.name
+                      }}</span>
+                    }
+                    @if (side.team.coach) {
+                      <span class="pdz-matchup__pending-detail">{{
+                        side.team.coach
+                      }}</span>
+                    }
+                  </span>
+                } @else {
+                  <pdz-team
+                    class="pdz-matchup__team"
+                    [size]="teamSize()"
+                    [align]="side.align"
+                    [name]="side.team.name"
+                    [logo]="side.team.logo"
+                    [coach]="side.team.coach"
+                    [link]="side.team.link"
+                  />
+                }
 
-              @if (size() !== 'hero' && hasScore()) {
-                <pdz-result-box
-                  class="pdz-matchup__side-score"
-                  [side]="side.slot"
-                  [attr.aria-label]="sideLabel(side.team)"
-                  >{{ side.team.score ?? 0 }}</pdz-result-box
-                >
+                @if (size() !== 'hero' && hasScore()) {
+                  <pdz-result-box
+                    class="pdz-matchup__side-score"
+                    [side]="side.slot"
+                    [attr.aria-label]="sideLabel(side.team)"
+                    >{{ side.team.score ?? 0 }}</pdz-result-box
+                  >
+                }
+              </div>
+
+              @if (side.slot === 'team1') {
+                <ng-content select="[pdz-matchup-team1]" />
+              } @else {
+                <ng-content select="[pdz-matchup-team2]" />
               }
             </div>
 
-            @if (side.slot === 'team1') {
-              <ng-content select="[pdz-matchup-team1]" />
-            } @else {
-              <ng-content select="[pdz-matchup-team2]" />
-            }
-
-            @if (size() === 'hero' && side.team.pokemon?.length) {
+            @if (scoreboard() && side.team.pokemon?.length) {
               <div class="pdz-matchup__roster" aria-hidden="true">
                 @for (pokemon of side.team.pokemon; track $index) {
                   <pdz-sprite
@@ -162,13 +165,13 @@ const TEAM_SIZES: Record<MatchupSize, TeamSize> = {
                     (team2().score ?? 0)
                   "
                 >
-                  @if (size() === 'hero') {
+                  @if (scoreboard()) {
                     <span class="pdz-matchup__tally">
                       <span
                         class="pdz-matchup__points pdz-matchup__points--team1"
                         >{{ team1().score ?? 0 }}</span
                       >
-                      @if (team1().result; as result) {
+                      @if (tallyResult(team1()); as result) {
                         <pdz-result-box size="sm" [result]="result">{{
                           letter[result]
                         }}</pdz-result-box>
@@ -180,7 +183,7 @@ const TEAM_SIZES: Record<MatchupSize, TeamSize> = {
                         class="pdz-matchup__points pdz-matchup__points--team2"
                         >{{ team2().score ?? 0 }}</span
                       >
-                      @if (team2().result; as result) {
+                      @if (tallyResult(team2()); as result) {
                         <pdz-result-box size="sm" [result]="result">{{
                           letter[result]
                         }}</pdz-result-box>
@@ -229,7 +232,14 @@ export class MatchupComponent {
   protected readonly stacked = computed(
     () => this.size() === 'card' || this.size() === 'list',
   );
+  protected readonly scoreboard = computed(
+    () => this.size() === 'hero' || this.size() === 'strip',
+  );
   protected readonly letter = RESULT_LETTER;
+
+  protected tallyResult(team: MatchupTeam): MatchupResult | null {
+    return this.size() === 'hero' ? (team.result ?? null) : null;
+  }
 
   protected sideLabel(team: MatchupTeam): string {
     const score = `${team.name} ${team.score ?? 0}`;

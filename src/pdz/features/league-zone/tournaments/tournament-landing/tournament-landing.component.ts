@@ -7,73 +7,67 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
-import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
-import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
-import {
-  LeagueScheduleWidgetComponent,
-  ScheduleRoundView,
-} from '@pdz/features/league-zone/league-widgets/league-schedule-widget/league-schedule-widget.component';
+import { DataService } from '@pdz/core/services/data.service';
+import { EventStreamService } from '@pdz/core/services/event-stream.service';
 import { podiumPlaces } from '@pdz/features/league-zone/hall-of-fame/final-placements';
 import { injectLeagueSignedIn } from '@pdz/features/league-zone/league-viewer';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
-import { League } from '@pdz/features/league-zone/league.interface';
+import { League, TradeLog } from '@pdz/features/league-zone/league.interface';
 import {
-  formatCountdown,
   getLeagueLogoUrl,
   getTeamLogoSrc,
 } from '@pdz/features/league-zone/league.util';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { ChipComponent, ChipTone } from '@pdz/shared/data/chip/chip.component';
-import { DiffComponent } from '@pdz/shared/data/diff/diff.component';
+import { CardComponent } from '@pdz/shared/data/card/card.component';
 import {
   PodiumComponent,
   PodiumPlace,
 } from '@pdz/shared/data/podium/podium.component';
-import { RecordComponent } from '@pdz/shared/data/record/record.component';
+import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { SkeletonComponent } from '@pdz/shared/data/skeleton/skeleton.component';
-import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { TeamComponent } from '@pdz/shared/data/team/team.component';
+import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
+import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
+import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
+import { IconComponent } from '@pdz/shared/images/icon/icon.component';
+import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
-import { catchError, of, switchMap } from 'rxjs';
+import { SectionComponent } from '@pdz/shared/layout/section/section.component';
+import { catchError, debounceTime, merge, of, switchMap } from 'rxjs';
+import { DRAFT_EVENTS } from '../tournament-pools/pool-clock';
+import { DraftLiveComponent } from './draft-live/draft-live.component';
+import { FeaturedMatchComponent } from './featured-match/featured-match.component';
+import { QuickLinksComponent } from './quick-links/quick-links.component';
+import { RoundMatchesComponent } from './round-matches/round-matches.component';
+import { SeasonTrackComponent } from './season-track/season-track.component';
+import { StandingsPreviewComponent } from './standings-preview/standings-preview.component';
+import { TopPokemonComponent } from './top-pokemon/top-pokemon.component';
+import {
+  Schedule,
+  featuredMatch,
+  finalPreview,
+  hasResults,
+  playRules,
+  quickLinks,
+  recentTrades,
+  roundViews,
+  seasonStage,
+  seasonTrack,
+  signUpIsOpen,
+  standingsPreview,
+  startingRound,
+  teamStandings,
+  topPokemon,
+} from './tournament-landing.model';
 
-type Phase =
-  | 'upcoming'
-  | 'signup'
-  | 'draft-soon'
-  | 'drafting'
-  | 'season-soon'
-  | 'season'
-  | 'complete';
+const TEAM_ROWS = 12;
 
-interface PhaseView {
-  phase: Phase;
-  icon: string;
-  label: string;
-  countdown: string | null;
-  tone: ChipTone;
-}
-
-interface StandingsRow {
-  rank: number;
-  name: string;
-  coach: string;
-  logo?: string;
-  teamId: string;
-  teamSlug?: string;
-  wins: number | null;
-  draws: number;
-  losses: number | null;
-  diff: number | null;
-  label: string | null;
-}
-
-const STANDINGS_PREVIEW_ROWS = 8;
+type Loaded<T> = T | null | undefined;
 
 @Component({
   selector: 'pdz-tournament-landing',
@@ -81,50 +75,58 @@ const STANDINGS_PREVIEW_ROWS = 8;
   styleUrl: './tournament-landing.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
     RouterLink,
     ButtonComponent,
-    ChipComponent,
+    CardComponent,
+    DraftLiveComponent,
     EmptyStateComponent,
+    FeaturedMatchComponent,
+    IconComponent,
     PageComponent,
     PageHeaderComponent,
-    LeagueScheduleWidgetComponent,
-    DiffComponent,
     PodiumComponent,
-    RecordComponent,
+    QuickLinksComponent,
+    RoundMatchesComponent,
+    SeasonTrackComponent,
+    SectionComponent,
     SkeletonComponent,
+    SkeletonLayoutComponent,
+    SpriteComponent,
+    StandingsPreviewComponent,
     TeamComponent,
+    TopPokemonComponent,
   ],
 })
 export class TournamentLandingComponent implements OnInit {
   private readonly leagueService = inject(LeagueZoneService);
+  private readonly data = inject(DataService);
+  private readonly eventStream = inject(EventStreamService);
   private readonly signedIn$ = injectLeagueSignedIn();
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialogs = inject(DialogService);
   private readonly toast = inject(ToastService);
 
   protected readonly info = signal<League.LeagueInfo | null>(null);
-  protected readonly withdrawing = signal(false);
+  protected readonly infoFailed = signal(false);
   protected readonly leagueName = signal<string | null>(null);
   protected readonly profile = signal<League.CoachProfile | null>(null);
-  protected readonly infoFailed = signal(false);
+  private readonly profileLoaded = signal(false);
+  protected readonly withdrawing = signal(false);
 
-  protected readonly roundName = signal<string | null>(null);
-  protected readonly roundDeadline = signal<string | null>(null);
-  protected readonly roundLoaded = signal(false);
-  private readonly rounds = signal<ScheduleRoundView[]>([]);
+  protected readonly schedule = signal<Loaded<Schedule>>(undefined);
+  protected readonly standings =
+    signal<Loaded<League.StandingsResponse>>(undefined);
+  protected readonly pools = signal<Loaded<League.PoolOverview[]>>(undefined);
+  protected readonly teams = signal<Loaded<League.LeagueTeam[]>>(undefined);
+  protected readonly trades = signal<TradeLog[]>([]);
+  private readonly placements =
+    signal<Loaded<League.FinalPlacement[]>>(undefined);
 
-  private readonly liveStandings = signal<StandingsRow[] | null>(null);
-  protected readonly standingsTotal = signal(0);
-  private readonly finalPlacements = signal<
-    League.FinalPlacement[] | null | undefined
-  >(undefined);
-
-  private readonly now = signal(Date.now());
+  private readonly openedAt = Date.now();
+  protected readonly now = signal(this.openedAt);
 
   protected readonly getTournamentLogoUrl = getLeagueLogoUrl;
   protected readonly logoSrc = getTeamLogoSrc;
-  protected readonly skeletonRows = [0, 1, 2, 3, 4];
 
   protected readonly tournamentBase = computed(() => {
     const leagueSlug = this.leagueService.leagueSlug();
@@ -138,14 +140,70 @@ export class TournamentLandingComponent implements OnInit {
     return leagueSlug ? ['/', LEAGUE_ZONE_PATH, leagueSlug] : [];
   });
 
-  protected readonly completed = computed(() => !!this.info()?.completedAt);
+  protected readonly stage = computed(() => {
+    const info = this.info();
+    return info ? seasonStage(info) : null;
+  });
+
+  protected readonly track = computed(() => {
+    const info = this.info();
+    return info ? seasonTrack(info, this.schedule(), this.now()) : [];
+  });
+
+  private readonly formats = toSignal(
+    this.data.getFormats().pipe(catchError(() => of([]))),
+    { initialValue: [] },
+  );
+  private readonly rulesets = toSignal(
+    this.data.getRulesets().pipe(catchError(() => of([]))),
+    { initialValue: [] },
+  );
+
+  protected readonly playRules = computed(() => {
+    const info = this.info();
+    return info ? playRules(info, this.formats(), this.rulesets()) : [];
+  });
+
+  protected readonly playing = computed(
+    () => this.stage() === 'season' || this.stage() === 'final',
+  );
+
+  protected readonly started = computed(
+    () => this.stage() === 'final' || hasResults(this.schedule()),
+  );
+
+  protected readonly featured = computed(() => {
+    const schedule = this.schedule();
+    const standings = this.standings();
+    if (!schedule || standings === undefined || !this.profileLoaded())
+      return undefined;
+    return featuredMatch(
+      schedule,
+      teamStandings(standings),
+      this.tournamentBase(),
+      this.profile(),
+      this.openedAt,
+    );
+  });
+
+  protected readonly rounds = computed(() => {
+    const schedule = this.schedule();
+    return schedule
+      ? roundViews(schedule, this.tournamentBase(), this.profile())
+      : [];
+  });
+
+  protected readonly startRound = computed(() => {
+    const schedule = this.schedule();
+    return schedule ? startingRound(schedule) : 0;
+  });
 
   protected readonly podiumLoading = computed(
-    () => this.completed() && this.finalPlacements() === undefined,
+    () => this.stage() === 'final' && this.placements() === undefined,
   );
 
   protected readonly podium = computed((): PodiumPlace[] => {
-    const placements = this.finalPlacements();
+    const placements = this.placements();
     if (!placements?.length) return [];
     const base = this.tournamentBase();
     return podiumPlaces(placements, (teamSlug) =>
@@ -153,64 +211,31 @@ export class TournamentLandingComponent implements OnInit {
     );
   });
 
-  protected readonly showFinal = computed(
-    () => !!this.finalPlacements()?.length,
-  );
-
-  protected readonly standings = computed((): StandingsRow[] | null => {
-    const placements = this.finalPlacements();
-    if (!placements?.length) return this.liveStandings();
-    return [...placements]
-      .sort((a, b) => a.placement - b.placement)
-      .slice(0, STANDINGS_PREVIEW_ROWS)
-      .map((place) => ({
-        rank: place.placement,
-        name: place.name,
-        coach: place.coach ?? '',
-        logo: place.logo ?? undefined,
-        teamId: place.teamSlug,
-        teamSlug: place.teamSlug,
-        wins: place.wins,
-        draws: place.draws ?? 0,
-        losses: place.losses,
-        diff: null,
-        label: place.label,
-      }));
+  protected readonly standingsGroups = computed(() => {
+    const placements = this.placements();
+    const base = this.tournamentBase();
+    if (placements?.length)
+      return finalPreview(placements, base, this.profile());
+    const standings = this.standings();
+    return standings ? standingsPreview(standings, base, this.profile()) : [];
   });
 
-  protected isOwnRow(row: StandingsRow): boolean {
-    const profile = this.profile();
-    if (!profile) return false;
-    return (
-      (!!profile.teamId && row.teamId === profile.teamId) ||
-      (!!profile.teamSlug && row.teamSlug === profile.teamSlug)
-    );
-  }
+  protected readonly topPokemon = computed(() => {
+    const standings = this.standings();
+    return standings ? topPokemon(standings, this.tournamentBase()) : [];
+  });
 
-  protected readonly facts = computed(() => {
+  protected readonly shownTeams = computed(() =>
+    (this.teams() ?? []).slice(0, TEAM_ROWS),
+  );
+
+  protected readonly teamsDrafted = computed(() =>
+    (this.teams() ?? []).some((team) => team.draft.length || team.pickCount),
+  );
+
+  protected readonly quickLinks = computed(() => {
     const info = this.info();
-    if (!info) return [];
-    const entries: { label: string; value: string }[] = [];
-
-    const teams = this.standingsTotal();
-    if (teams) entries.push({ label: 'Teams', value: `${teams}` });
-
-    const draftCount = info.draftCount;
-    if (draftCount) {
-      entries.push({
-        label: 'Picks',
-        value:
-          draftCount.min === draftCount.max
-            ? `${draftCount.max}`
-            : `${draftCount.min}–${draftCount.max}`,
-      });
-    }
-
-    if (info.pointTotal) {
-      entries.push({ label: 'Points', value: `${info.pointTotal}` });
-    }
-
-    return entries;
+    return info ? quickLinks(info, this.tournamentBase()) : [];
   });
 
   protected readonly application = computed(() => {
@@ -282,98 +307,7 @@ export class TournamentLandingComponent implements OnInit {
 
   protected readonly signUpOpen = computed(() => {
     const info = this.info();
-    const deadline = info?.signUpDeadline;
-    return (
-      !!info?.signUpOpen &&
-      !!deadline &&
-      this.now() <= new Date(deadline).getTime()
-    );
-  });
-
-  protected readonly phaseView = computed<PhaseView | null>(() => {
-    const info = this.info();
-    if (!info) return null;
-    const now = this.now();
-    const at = (value?: Date | string) =>
-      value ? new Date(value).getTime() : null;
-
-    const signUp = at(info.signUpDeadline);
-    const draftStart = at(info.draftStart);
-    const draftEnd = at(info.draftEnd);
-    const seasonStart = at(info.seasonStart);
-
-    const until = (target: number | null) =>
-      target === null ? null : formatCountdown(target - now);
-
-    if (info.phase === 'completed' || info.completedAt) {
-      return {
-        phase: 'complete',
-        icon: 'emoji_events',
-        label: 'Season Complete',
-        countdown: null,
-        tone: 'neutral',
-      };
-    }
-    if (this.signUpOpen() && signUp !== null) {
-      return {
-        phase: 'signup',
-        icon: 'how_to_reg',
-        label: 'Sign-Ups Close In',
-        countdown: until(signUp),
-        tone: 'success',
-      };
-    }
-    if (draftStart !== null && now < draftStart) {
-      return {
-        phase: 'draft-soon',
-        icon: 'event_upcoming',
-        label: 'Draft starts in',
-        countdown: until(draftStart),
-        tone: 'info',
-      };
-    }
-    if (
-      info.phase === 'setup' ||
-      info.phase === 'signups' ||
-      info.phase === 'roster-locked'
-    ) {
-      return {
-        phase: 'upcoming',
-        icon: 'event_upcoming',
-        label: 'Coming Soon',
-        countdown: null,
-        tone: 'neutral',
-      };
-    }
-    if (draftEnd !== null && now <= draftEnd) {
-      return {
-        phase: 'drafting',
-        icon: 'sports_esports',
-        label: 'Draft ends in',
-        countdown: until(draftEnd),
-        tone: 'warning',
-      };
-    }
-    if (seasonStart !== null && now < seasonStart) {
-      return {
-        phase: 'season-soon',
-        icon: 'event_upcoming',
-        label: 'Season Starts In',
-        countdown: until(seasonStart),
-        tone: 'info',
-      };
-    }
-    const deadline = at(this.roundDeadline() ?? undefined);
-    return {
-      phase: 'season',
-      icon: 'schedule',
-      label:
-        deadline !== null && now <= deadline
-          ? `${this.roundName() ?? 'This round'} ends in`
-          : (this.roundName() ?? 'Season in progress'),
-      countdown: deadline !== null && now <= deadline ? until(deadline) : null,
-      tone: 'primary',
-    };
+    return !!info && signUpIsOpen(info, this.now());
   });
 
   ngOnInit(): void {
@@ -386,7 +320,7 @@ export class TournamentLandingComponent implements OnInit {
       .subscribe({
         next: (info) => {
           this.info.set(info);
-          if (info.completedAt) this.loadFinalPlacements(info.tournamentSlug);
+          this.loadStage(info);
         },
         error: () => this.infoFailed.set(true),
       });
@@ -399,8 +333,6 @@ export class TournamentLandingComponent implements OnInit {
       )
       .subscribe((league) => this.leagueName.set(league?.name ?? null));
 
-    this.loadStandings();
-
     this.signedIn$
       .pipe(
         switchMap((isAuthenticated) =>
@@ -412,15 +344,95 @@ export class TournamentLandingComponent implements OnInit {
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((profile) => this.profile.set(profile));
+      .subscribe((profile) => {
+        this.profile.set(profile);
+        this.profileLoaded.set(true);
+      });
   }
 
-  protected onRoundsLoaded(rounds: ScheduleRoundView[]): void {
-    const round = rounds[0];
-    this.rounds.set(rounds);
-    this.roundName.set(round?.name ?? null);
-    this.roundDeadline.set(round?.matchDeadline ?? null);
-    this.roundLoaded.set(true);
+  private loadStage(info: League.LeagueInfo): void {
+    const stage = seasonStage(info);
+    if (stage === 'signups' || stage === 'draft') this.loadTeams();
+    if (stage === 'draft') this.followDraft();
+    if (stage === 'season' || stage === 'final') {
+      this.loadSchedule();
+      this.loadStandings();
+      this.loadTrades();
+    }
+    if (stage === 'final') this.loadFinalPlacements(info.tournamentSlug);
+  }
+
+  protected loadSchedule(): void {
+    this.schedule.set(undefined);
+    this.leagueService
+      .getSchedule()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (schedule) => {
+          this.schedule.set(schedule);
+          if (!this.started()) this.loadTeams();
+        },
+        error: () => this.schedule.set(null),
+      });
+  }
+
+  protected loadStandings(): void {
+    this.standings.set(undefined);
+    this.leagueService
+      .getStandings()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (standings) => this.standings.set(standings),
+        error: () => this.standings.set(null),
+      });
+  }
+
+  protected loadTeams(): void {
+    this.teams.set(undefined);
+    this.leagueService
+      .getTeamsByPool()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ pools }) =>
+          this.teams.set(
+            pools
+              .flatMap((pool) => pool.teams)
+              .filter((team) => !team.dropped),
+          ),
+        error: () => this.teams.set(null),
+      });
+  }
+
+  private loadTrades(): void {
+    this.leagueService
+      .getTrades()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(() => of(null)),
+      )
+      .subscribe((data) => this.trades.set(recentTrades(data?.rounds ?? [])));
+  }
+
+  private followDraft(): void {
+    this.loadPools();
+    merge(
+      ...DRAFT_EVENTS.map((event) => this.eventStream.on(event)),
+      this.eventStream.reconnected(),
+    )
+      .pipe(debounceTime(500), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadPools());
+  }
+
+  protected loadPools(): void {
+    this.leagueService
+      .getDraftOverview()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ pools }) => this.pools.set(pools),
+        error: () => {
+          if (!this.pools()) this.pools.set(null);
+        },
+      });
   }
 
   private loadFinalPlacements(tournamentSlug: string): void {
@@ -430,44 +442,6 @@ export class TournamentLandingComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
         catchError(() => of(null)),
       )
-      .subscribe((placements) => this.finalPlacements.set(placements));
-  }
-
-  private loadStandings(): void {
-    this.leagueService
-      .getStandings()
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        catchError(() => of(null)),
-      )
-      .subscribe((data) => {
-        if (!data) {
-          this.liveStandings.set([]);
-          return;
-        }
-        const view = data.views['all'] ?? Object.values(data.views)[0];
-        const table = view?.teamStandings;
-        if (!table) {
-          this.liveStandings.set([]);
-          return;
-        }
-        this.standingsTotal.set(table.teams.length);
-        this.liveStandings.set(
-          table.teams.slice(0, STANDINGS_PREVIEW_ROWS).map((team, index) => ({
-            rank: index + 1,
-            name: team.name,
-            coach: team.coach,
-            logo: team.logo,
-            teamId: team.id,
-            teamSlug: team.teamSlug || undefined,
-            wins: team.wins,
-            draws: team.draws ?? 0,
-            losses: team.losses,
-            diff:
-              table.diffMode === 'game' ? team.gameDiff : team.pokemonDiff,
-            label: null,
-          })),
-        );
-      });
+      .subscribe((placements) => this.placements.set(placements));
   }
 }

@@ -1,0 +1,49 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tiles__item {
+  flex: 1 1 30%;
+  min-width: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: pdz.space(xs);
+  padding: pdz.space(md) pdz.space(xs);
+  border-radius: pdz.shape(corner-md);
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color pdz.duration(fast) pdz.easing(standard);
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.tile__icon {
+  color: pdz.color(on-surface-muted);
+}
+
+.tile__label {
+  @include pdz.text(body-sm-strong);
+}

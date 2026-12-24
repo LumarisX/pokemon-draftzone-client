@@ -1,0 +1,10 @@
+@use "tools/color" as *;
+
+@mixin versus-edges($angle: 90deg) {
+  background-image: linear-gradient(
+    $angle,
+    color-mix(in srgb, #{color(team1)} 8%, transparent),
+    transparent 40% 60%,
+    color-mix(in srgb, #{color(team2)} 8%, transparent)
+  );
+}

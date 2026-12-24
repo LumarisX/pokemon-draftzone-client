@@ -1,3 +1,5 @@
+import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
+import type { MatchupTeam } from '@pdz/shared/data/matchup/matchup.component';
 import { formatMatchTime } from '@pdz/shared/time/timezone';
 
 export type MatchupCardSlotStatus = 'winner' | 'loser' | 'undecided';
@@ -26,6 +28,24 @@ export interface MatchupCard {
   replays: string[];
   when?: { date: string; exact: boolean } | null;
   late?: boolean;
+}
+
+export function matchupCardTeam(slot: MatchupCardSlot): MatchupTeam {
+  return {
+    name: slot.name,
+    logo: getTeamLogoSrc(slot.logo),
+    coach: slot.coach,
+    link: slot.link,
+    pending: slot.pending,
+    selectable: !!slot.sourceId,
+    score: slot.score,
+    result:
+      slot.status === 'winner'
+        ? 'win'
+        : slot.status === 'loser'
+          ? 'loss'
+          : null,
+  };
 }
 
 export function matchTimeText(

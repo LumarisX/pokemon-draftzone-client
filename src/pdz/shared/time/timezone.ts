@@ -92,6 +92,31 @@ export function formatMatchTime(
   return exact ? date : `Due ${date}`;
 }
 
+function validDate(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function matchDay(value: string | null | undefined): string | null {
+  return (
+    validDate(value)?.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    }) ?? null
+  );
+}
+
+export function matchClock(value: string | null | undefined): string | null {
+  return (
+    validDate(value)?.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+    }) ?? null
+  );
+}
+
 export function discordTimestamp(
   value: Date | string | number,
   style: 'f' | 'F' | 'R' | 't' | 'T' | 'd' | 'D' = 'f',

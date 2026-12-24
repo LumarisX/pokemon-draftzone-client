@@ -4,55 +4,93 @@
   display: block;
 }
 
-.landing-header__dot {
-  color: pdz.color(on-surface-muted);
-}
-
-.landing-header__actions {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: pdz.space(sm);
+.landing-play {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: pdz.space(sm) pdz.space(xl);
+  align-items: start;
+  margin: 0;
 
   @include pdz.respond-above(medium) {
-    align-items: flex-end;
+    grid-template-columns: repeat(2, minmax(0, 13rem));
   }
 }
 
-.landing-header__application {
+.landing-play__label {
+  @include pdz.text(label-caps);
+  color: pdz.color(on-surface-muted);
+}
+
+.landing-play__value {
+  @include pdz.text(card-title);
+  margin: 0;
+}
+
+.landing-play__detail {
+  @include pdz.text(meta);
+  display: block;
+  color: pdz.color(on-surface-muted);
+}
+
+.landing-actions,
+.landing-application {
   display: flex;
   align-items: center;
   gap: pdz.space(sm);
 }
 
-.landing-header__status {
+.landing-application__status,
+.muted {
   @include pdz.text(meta);
   color: pdz.color(on-surface-muted);
 }
 
-.landing-header__countdown {
-  @include pdz.numeric;
-  margin-left: pdz.space(xs);
-  font-weight: pdz.font-weight(semibold);
+.landing-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: pdz.layout(section-gap);
+
+  @include pdz.respond-above(large) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
 }
 
-.landing-header__facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: pdz.space(lg);
-  margin: 0;
+.landing-column {
+  display: contents;
+
+  @include pdz.respond-above(large) {
+    display: flex;
+    flex-direction: column;
+    gap: pdz.layout(section-gap);
+    min-width: 0;
+  }
 }
 
-.landing-header-skeleton {
+.landing-standings {
+  order: 1;
+}
+
+.landing-pokemon {
+  order: 2;
+}
+
+.landing-trades {
+  order: 3;
+}
+
+.landing-links {
+  order: 4;
+}
+
+.landing-skeleton {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: pdz.space(md);
   padding: pdz.space(md) 0;
 }
 
-.landing-header-skeleton__text {
+.landing-skeleton__text {
   display: flex;
   flex: 1 1 12rem;
   flex-direction: column;
@@ -60,152 +98,75 @@
   min-width: 0;
 }
 
-.fact {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(3xs);
-}
-
-.fact__label {
-  @include pdz.text(label-caps);
-  color: pdz.color(on-surface-muted);
-}
-
-.fact__value {
-  @include pdz.text(subtitle);
-  @include pdz.numeric;
-  margin: 0;
-  color: pdz.color(on-surface);
-}
-
-.landing-body {
-  display: grid;
-  grid-template-columns: 1fr;
-  align-items: start;
-  gap: pdz.space(md);
-
-  @include pdz.respond-above(large) {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-}
-
-.landing-body--single {
-  @include pdz.respond-above(large) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(sm);
-  min-width: 0;
-  padding: pdz.space(md) pdz.space(xs);
-  border: 1px solid pdz.color(border-subtle);
-  border-radius: pdz.shape(corner-lg);
-  background-color: pdz.color(raised);
-}
-
-.section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: pdz.space(sm);
-  padding: 0 pdz.space(xs);
-}
-
-.section-header__title {
-  @include pdz.text(section-title);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: pdz.space(xs);
-  min-width: 0;
-  margin: 0;
-  color: pdz.color(on-surface);
-}
-
-.section-header__note {
-  @include pdz.text(meta);
-  color: pdz.color(on-surface-variant);
-  white-space: nowrap;
-}
-
-.section-body {
-  min-width: 0;
-  padding: 0 pdz.space(xs);
-}
-
-.section--round .section-body {
-  max-height: 32rem;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-
-  @include pdz.respond-above(large) {
-    max-height: calc(100vh - 20rem);
-  }
-}
-
-.section-message {
-  @include pdz.text(body-sm);
-  margin: 0;
-  padding: pdz.space(md) pdz.space(sm);
-  color: pdz.color(on-surface-variant);
-  text-align: center;
-}
-
-.section-skeletons {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(sm);
-}
-
-.standings-preview {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(2xs);
+.teams,
+.trades {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.standings-preview__row {
+.teams {
   display: grid;
-  grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: pdz.space(2xs);
+}
+
+.teams--rosters {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.team-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(2xs) pdz.space(sm);
+  min-width: 0;
+  padding: pdz.space(xs) pdz.space(sm);
+  border-radius: pdz.shape(corner-sm);
+}
+
+.team-row--yours {
+  background: pdz.color(state-selected);
+}
+
+.team-row__roster {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+
+  @include pdz.respond-above(medium) {
+    flex-basis: auto;
+  }
+}
+
+.trade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: pdz.space(sm);
-  padding: pdz.space(2xs) pdz.space(xs);
-  border-radius: pdz.shape(corner-sm);
-  transition: background-color pdz.duration(fast) pdz.easing(standard);
-
-  &:hover {
-    background: pdz.color(state-hover);
-  }
+  padding: pdz.space(sm);
+  @include pdz.row-divider;
 }
 
-.standings-preview__row--you {
-  background: pdz.color(state-selected);
-
-  &:hover {
-    background: pdz.color(state-selected);
-  }
+.trade__side {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(2xs);
+  min-width: 0;
 }
 
-.standings-preview__rank {
-  @include pdz.text(body-sm-strong, $family: false);
-  @include pdz.numeric;
-  color: pdz.color(on-surface-variant);
-  text-align: right;
+.trade__pokemon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(xs);
 }
 
-.standings-preview__footer {
-  @include pdz.text(label);
-  margin: pdz.space(sm) 0 0;
-  padding: 0 pdz.space(xs);
-  color: pdz.color(on-surface-variant);
+.trade__name {
+  @include pdz.text(body-sm);
 }
 
-.standings-preview__label {
-  @include pdz.text(label-caps);
-  color: pdz.color(secondary);
+.trade__swap {
+  color: pdz.color(on-surface-muted);
 }

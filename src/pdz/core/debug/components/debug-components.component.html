@@ -2708,8 +2708,9 @@
   </div>
 
   <h3 class="section__sub">
-    Matchup — two pdz-teams in four sizes: hero (the scoreboard, rosters facing
-    off on the versus wash), card (schedule and bracket), row, list (stacked
+    Matchup — two pdz-teams in five sizes: hero (the scoreboard, rosters facing
+    off on the versus wash), strip (one match on a busy page, soft edges,
+    small rosters), card (schedule and bracket), row, list (stacked
     and unframed, for a row in a pick list); you are always team 1
   </h3>
   <div class="matchups">
@@ -2717,6 +2718,10 @@
       <span pdz-matchup-center class="matchups__meta">Round 4 · Final</span>
     </pdz-matchup>
     <pdz-matchup size="hero" [team1]="matchupUpcoming.team1" [team2]="matchupUpcoming.team2">
+      <span pdz-matchup-center class="matchups__meta">Fri 8:00 PM</span>
+    </pdz-matchup>
+    <pdz-matchup size="strip" [team1]="matchupHero.team1" [team2]="matchupHero.team2" />
+    <pdz-matchup size="strip" [team1]="matchupUpcoming.team1" [team2]="matchupUpcoming.team2">
       <span pdz-matchup-center class="matchups__meta">Fri 8:00 PM</span>
     </pdz-matchup>
     <div class="matchups__cards">

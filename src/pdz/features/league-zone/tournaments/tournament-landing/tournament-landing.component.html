@@ -1,14 +1,13 @@
 <pdz-page type="hub">
-@if (infoFailed()) {
-  <pdz-empty-state
-    bordered
-    kind="error"
-    heading="Could not load this tournament"
-    message="The tournament's details did not come back from the server."
-    retry="reload"
-  />
-} @else {
-  @if (info(); as tournament) {
+  @if (infoFailed()) {
+    <pdz-empty-state
+      bordered
+      kind="error"
+      heading="Could not load this tournament"
+      message="The tournament's details did not come back from the server."
+      retry="reload"
+    />
+  } @else if (info(); as tournament) {
     <pdz-page-header
       [title]="tournament.name"
       [subtitle]="tournament.description ?? ''"
@@ -16,115 +15,71 @@
       [backLink]="leagueName() ? leagueLink() : undefined"
       [backLabel]="leagueName() ?? ''"
     >
-      <div pdz-page-header-detail>
-        <span>{{ tournament.format }}</span>
-        <span class="landing-header__dot" aria-hidden="true">·</span>
-        <span>{{ tournament.ruleset }}</span>
-        @if (tournament.platforms?.length) {
-          <span class="landing-header__dot" aria-hidden="true">·</span>
-          <span>{{ tournament.platforms?.join(", ") }}</span>
+      <dl pdz-page-header-meta class="landing-play">
+        @for (rule of playRules(); track rule.label) {
+          <div class="landing-play__rule">
+            <dt class="landing-play__label">{{ rule.label }}</dt>
+            <dd class="landing-play__value">
+              {{ rule.value }}
+              @if (rule.detail) {
+                <span class="landing-play__detail">{{ rule.detail }}</span>
+              }
+            </dd>
+          </div>
         }
-        @if (tournament.seasonStart) {
-          <span class="landing-header__dot" aria-hidden="true">·</span>
-          <span>
-            {{ tournament.seasonStart | date: "MMM d, y" }}
-            @if (tournament.seasonEnd ?? tournament.completedAt; as end) {
-              &ndash; {{ end | date: "MMM d, y" }}
-            }
-          </span>
-        }
-      </div>
+      </dl>
 
-      <div pdz-page-header-actions class="landing-header__actions">
-        @if (phaseView(); as phase) {
-          <pdz-chip [tone]="phase.tone" [icon]="phase.icon">
-            {{ phase.label }}
-            @if (phase.countdown) {
-              <span class="landing-header__countdown">{{
-                phase.countdown
-              }}</span>
-            }
-          </pdz-chip>
-        }
-        @if (facts().length) {
-          <dl class="landing-header__facts">
-            @for (fact of facts(); track fact.label) {
-              <div class="fact">
-                <dt class="fact__label">{{ fact.label }}</dt>
-                <dd class="fact__value">{{ fact.value }}</dd>
-              </div>
-            }
-          </dl>
-        }
-
-        @if (application(); as status) {
-          <div class="landing-header__application">
-            <span class="landing-header__status">{{ status }}</span>
+      <div pdz-page-header-actions class="landing-actions">
+      @if (application(); as status) {
+        <div class="landing-application">
+          <span class="landing-application__status">{{ status }}</span>
+          <button
+            pdz-button
+            size="sm"
+            variant="outlined"
+            color="neutral"
+            [loading]="withdrawing()"
+            [disabledReason]="withdrawBlocked()"
+            (click)="withdraw()"
+          >
+            Withdraw
+          </button>
+        </div>
+      } @else if (dropped()) {
+        <div class="landing-application">
+          <span class="landing-application__status">Dropped</span>
+          @if (profile()?.canRejoin) {
             <button
               pdz-button
               size="sm"
               variant="outlined"
               color="neutral"
               [loading]="withdrawing()"
-              [disabledReason]="withdrawBlocked()"
-              (click)="withdraw()"
+              (click)="rejoin()"
             >
-              Withdraw
+              Rejoin
             </button>
-          </div>
-        } @else if (dropped()) {
-          <div class="landing-header__application">
-            <span class="landing-header__status">Dropped</span>
-            @if (profile()?.canRejoin) {
-              <button
-                pdz-button
-                size="sm"
-                variant="outlined"
-                color="neutral"
-                [loading]="withdrawing()"
-                (click)="rejoin()"
-              >
-                Rejoin
-              </button>
-            }
-          </div>
-        } @else if (!profile() && signUpOpen()) {
-          <a pdz-button [routerLink]="[...tournamentBase(), 'sign-up']">
-            Sign Up
-          </a>
-        } @else if (!profile() && tournament.subSignUpOpen) {
-          <a
-            pdz-button
-            variant="outlined"
-            [routerLink]="[...tournamentBase(), 'sign-up']"
-          >
-            Sign Up as a Sub
-          </a>
-        }
-      </div>
-    </pdz-page-header>
-  } @else {
-    <div class="landing-header-skeleton" aria-hidden="true">
-      <pdz-skeleton variant="circle" width="3rem" height="3rem" />
-      <div class="landing-header-skeleton__text">
-        <pdz-skeleton variant="text" width="9rem" height="0.75rem" />
-        <pdz-skeleton variant="text" width="13rem" height="1.75rem" />
-        <pdz-skeleton variant="text" width="17rem" height="0.875rem" />
-      </div>
-      <pdz-skeleton
-        variant="block"
-        width="8rem"
-        height="1.75rem"
-        radius="var(--pdz-shape-corner-full)"
-      />
+          }
+        </div>
+      } @else if (!profile() && signUpOpen()) {
+        <a pdz-button [routerLink]="[...tournamentBase(), 'sign-up']">
+          Sign Up
+        </a>
+      } @else if (!profile() && tournament.subSignUpOpen) {
+        <a
+          pdz-button
+          variant="outlined"
+          [routerLink]="[...tournamentBase(), 'sign-up']"
+        >
+          Sign Up as a Sub
+        </a>
+      }
     </div>
-  }
+    </pdz-page-header>
 
-  <div
-    class="landing-body"
-    [class.landing-body--single]="completed() && !podiumLoading() && !podium().length"
-  >
-    @if (completed()) {
+    <pdz-season-track [steps]="track()" />
+
+    @if (stage() === "final") {
       @if (podiumLoading()) {
         <pdz-skeleton
           variant="block"
@@ -134,124 +89,259 @@
       } @else if (podium().length) {
         <pdz-podium [places]="podium()" />
       }
-    } @else {
-      <section class="section section--round">
-        <div class="section-header">
-          <h2 class="section-header__title">
-            {{ roundName() ?? "This Round" }}
-            @if (roundDeadline(); as deadline) {
-              <span class="section-header__note">
-                due {{ deadline | date: "MMM d, h:mm a" }}
-              </span>
-            }
-          </h2>
-          <a
-            pdz-button
-            variant="link"
-            size="sm"
-            [routerLink]="[...tournamentBase(), 'schedule']"
-          >
-            Full Schedule
-          </a>
-        </div>
-        <div class="section-body">
-          @if (!roundLoaded()) {
-            <div class="section-skeletons">
-              @for (row of skeletonRows; track row) {
-                <pdz-skeleton
-                  variant="block"
-                  height="4.5rem"
-                  radius="var(--pdz-shape-corner-sm)"
-                />
-              }
-            </div>
-          }
-
-          <pdz-league-schedule-widget
-            roundFilter="current"
-            [showRoundTitle]="false"
-            [highlightTeamSlug]="profile()?.teamSlug ?? null"
-            (roundsLoaded)="onRoundsLoaded($event)"
-          />
-        </div>
-      </section>
+    } @else if (stage() === "season") {
+      @if (featured(); as match) {
+        <pdz-featured-match [match]="match" />
+      } @else if (featured() === undefined && schedule() !== null) {
+        <pdz-skeleton
+          variant="block"
+          height="9rem"
+          radius="var(--pdz-shape-corner-lg)"
+        />
+      }
+    } @else if (stage() === "draft") {
+      @if (pools(); as shown) {
+        <pdz-draft-live
+          [pools]="shown"
+          [base]="tournamentBase()"
+          [now]="now()"
+        />
+      } @else if (pools() === null) {
+        <pdz-empty-state
+          bordered
+          kind="error"
+          heading="Could not load the draft"
+          message="The draft's progress did not come back from the server."
+          retry="event"
+          (retried)="loadPools()"
+        />
+      } @else {
+        <pdz-skeleton
+          variant="block"
+          height="12rem"
+          radius="var(--pdz-shape-corner-lg)"
+        />
+      }
     }
 
-    <section class="section section--standings">
-      <div class="section-header">
-        <h2 class="section-header__title">
-          {{ showFinal() ? "Final Placements" : "Standings" }}
-        </h2>
-        <a
-          pdz-button
-          variant="link"
-          size="sm"
-          [routerLink]="[...tournamentBase(), 'standings']"
-        >
-          Full Standings
-        </a>
-      </div>
-      <div class="section-body">
-        @if (standings(); as rows) {
-          @if (rows.length) {
-            <ol class="standings-preview">
-              @for (row of rows; track row.teamId) {
-                <li
-                  class="standings-preview__row"
-                  [class.standings-preview__row--you]="isOwnRow(row)"
-                >
-                  <span class="standings-preview__rank">{{ row.rank }}</span>
-                  <pdz-team
-                    [name]="row.name"
-                    [logo]="logoSrc(row.logo)"
-                    [coach]="row.coach"
-                    [link]="
-                      row.teamSlug
-                        ? [...tournamentBase(), 'teams', row.teamSlug]
-                        : null
-                    "
-                  >
-                    @if (row.label) {
-                      <span pdz-team-meta class="standings-preview__label">{{
-                        row.label
-                      }}</span>
-                    }
-                  </pdz-team>
-                  @if (row.wins !== null && row.losses !== null) {
-                    <pdz-record
-                      size="sm"
-                      [wins]="row.wins"
-                      [draws]="row.draws"
-                      [losses]="row.losses"
-                    />
-                  }
-                  @if (row.diff !== null) {
-                    <pdz-diff size="sm" [value]="row.diff" />
-                  }
-                </li>
-              }
-            </ol>
-            @if (standingsTotal() > rows.length) {
-              <p class="standings-preview__footer">
-                Showing {{ rows.length }} of {{ standingsTotal() }} teams.
-              </p>
-            }
+    <div class="landing-body">
+      <div class="landing-column">
+        @if (playing()) {
+          @if (schedule() === null) {
+            <pdz-empty-state
+              bordered
+              kind="error"
+              heading="Could not load the schedule"
+              message="The schedule did not come back from the server."
+              retry="event"
+              (retried)="loadSchedule()"
+            />
+          } @else if (schedule() === undefined) {
+            <pdz-skeleton-layout layout="list" />
+          } @else if (rounds().length) {
+            <pdz-round-matches
+              [rounds]="rounds()"
+              [start]="startRound()"
+              [scheduleLink]="[...tournamentBase(), 'schedule']"
+            />
           } @else {
-            <p class="section-message">No results recorded yet.</p>
+            <pdz-empty-state
+              bordered
+              kind="waiting"
+              heading="No schedule yet"
+              message="The organizers are still setting up the matchups."
+            />
           }
-        } @else {
-          <div class="section-skeletons">
-            @for (row of skeletonRows; track row) {
-              <pdz-skeleton
-                variant="block"
-                height="2.5rem"
-                radius="var(--pdz-shape-corner-sm)"
+        }
+
+        @if (!playing() || (schedule() && !started())) {
+          <pdz-section heading="Teams">
+            <a
+              pdz-section-trailing
+              pdz-button
+              variant="link"
+              size="sm"
+              [routerLink]="[...tournamentBase(), 'teams']"
+              >{{
+                (teams()?.length ?? 0) > shownTeams().length
+                  ? "All " + teams()?.length + " Teams"
+                  : "All Teams"
+              }}</a
+            >
+            @if (teams() === undefined) {
+              <pdz-skeleton-layout layout="list" />
+            } @else if (teams() === null) {
+              <pdz-empty-state
+                bordered
+                kind="error"
+                heading="Could not load the teams"
+                message="The teams did not come back from the server."
+                retry="event"
+                (retried)="loadTeams()"
+              />
+            } @else if (shownTeams().length) {
+              <pdz-card padding="sm">
+                <ul class="teams" [class.teams--rosters]="teamsDrafted()">
+                  @for (team of shownTeams(); track team.id) {
+                    <li
+                      class="team-row"
+                      [class.team-row--yours]="
+                        team.slug === profile()?.teamSlug
+                      "
+                    >
+                      <pdz-team
+                        [name]="team.name"
+                        [logo]="logoSrc(team.logo)"
+                        [coach]="team.coach"
+                        [link]="[...tournamentBase(), 'teams', team.slug]"
+                      />
+                      @if (team.draft.length) {
+                        <span class="team-row__roster">
+                          @for (pokemon of team.draft; track pokemon.id) {
+                            <pdz-sprite
+                              size="sm"
+                              [pokemon]="pokemon"
+                              [showFormes]="false"
+                            />
+                          }
+                        </span>
+                      } @else if (team.picksHidden && team.pickCount) {
+                        <span class="muted"
+                          >{{ team.pickCount }} hidden
+                          {{ team.pickCount === 1 ? "pick" : "picks" }}</span
+                        >
+                      }
+                    </li>
+                  }
+                </ul>
+              </pdz-card>
+            } @else {
+              <pdz-empty-state
+                bordered
+                kind="empty"
+                heading="No teams yet"
+                message="Teams show up here once they're approved."
               />
             }
-          </div>
+          </pdz-section>
+        }
+
+        @if (started() && topPokemon().length) {
+          <pdz-top-pokemon
+            class="landing-pokemon"
+            [rows]="topPokemon()"
+            [statsLink]="[...tournamentBase(), 'standings', 'pokemon']"
+          />
+        }
+
+        @if (trades().length) {
+          <pdz-section class="landing-trades" heading="Recent Trades">
+            <a
+              pdz-section-trailing
+              pdz-button
+              variant="link"
+              size="sm"
+              [routerLink]="[...tournamentBase(), 'trades']"
+              >All Trades</a
+            >
+            <pdz-card padding="sm">
+              <ul class="trades">
+                @for (trade of trades(); track trade.id ?? $index) {
+                  <li class="trade">
+                    @for (side of [trade.side1, trade.side2]; track $index) {
+                      <div class="trade__side">
+                        @if (side.team; as team) {
+                          <pdz-team
+                            size="inline"
+                            [name]="team.name"
+                            [logo]="logoSrc(team.logo)"
+                          />
+                        } @else {
+                          <span class="muted">Free agency</span>
+                        }
+                        <span class="trade__pokemon">
+                          @for (pokemon of side.pokemon; track pokemon.id) {
+                            <pdz-sprite
+                              size="sm"
+                              [pokemon]="pokemon"
+                              [showFormes]="false"
+                            />
+                            <span class="trade__name">{{ pokemon.name }}</span>
+                          } @empty {
+                            <span class="muted">Nothing</span>
+                          }
+                        </span>
+                      </div>
+                      @if ($first) {
+                        <pdz-icon
+                          class="trade__swap"
+                          name="sync_alt"
+                          aria-hidden="true"
+                          [size]="16"
+                        />
+                      }
+                    }
+                  </li>
+                }
+              </ul>
+            </pdz-card>
+          </pdz-section>
         }
       </div>
-    </section>
-  </div>
-}
+
+      <div class="landing-column">
+        @if (playing() && started()) {
+          <pdz-section
+            class="landing-standings"
+            [heading]="podium().length ? 'Final Placements' : 'Standings'"
+          >
+            <a
+              pdz-section-trailing
+              pdz-button
+              variant="link"
+              size="sm"
+              [routerLink]="[...tournamentBase(), 'standings']"
+              >Full Standings</a
+            >
+            @if (standingsGroups().length) {
+              <pdz-card padding="sm">
+                <pdz-standings-preview [groups]="standingsGroups()" />
+              </pdz-card>
+            } @else if (standings() === null) {
+              <pdz-empty-state
+                bordered
+                kind="error"
+                heading="Could not load the standings"
+                message="The standings did not come back from the server."
+                retry="event"
+                (retried)="loadStandings()"
+              />
+            } @else if (standings() === undefined) {
+              <pdz-skeleton-layout layout="list" />
+            } @else {
+              <pdz-empty-state
+                bordered
+                kind="empty"
+                heading="No standings yet"
+                message="Standings start with the first result."
+              />
+            }
+          </pdz-section>
+        }
+
+        @if (quickLinks().length) {
+          <pdz-quick-links class="landing-links" [links]="quickLinks()" />
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="landing-skeleton" aria-hidden="true">
+      <pdz-skeleton variant="circle" width="3rem" height="3rem" />
+      <div class="landing-skeleton__text">
+        <pdz-skeleton variant="text" width="9rem" height="0.75rem" />
+        <pdz-skeleton variant="text" width="13rem" height="1.75rem" />
+        <pdz-skeleton variant="text" width="17rem" height="0.875rem" />
+      </div>
+    </div>
+  }
 </pdz-page>
