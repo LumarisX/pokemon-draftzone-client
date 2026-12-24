@@ -2,7 +2,7 @@
   <pdz-page-header title="Quick Matchup" class="quick-header">
     @if (!editing() && matchupData(); as data) {
       <span pdz-page-header-detail>
-        {{ data.details.ruleset }} · {{ data.details.format }}
+        {{ data.details.ruleset | rulesetLabel }} · {{ data.details.format }}
       </span>
     }
     @if (!editing()) {

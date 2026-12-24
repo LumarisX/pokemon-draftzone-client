@@ -3,7 +3,7 @@
     title="Import a Sheet"
     [subtitle]="
       target()
-        ? 'Into ' + target()!.name + ' · ' + target()!.format + ' · ' + target()!.ruleset
+        ? 'Into ' + target()!.name + ' · ' + target()!.format + ' · ' + (target()!.ruleset | rulesetLabel)
         : undefined
     "
     [backLink]="backLink()"
@@ -177,7 +177,7 @@
                       }
                       @case ('not-in-ruleset') {
                         <span class="import__meta">
-                          {{ row.entry.match.pokemon[0]?.name }} isn't legal in {{ target()?.ruleset ?? ruleset() }}.
+                          {{ row.entry.match.pokemon[0]?.name }} isn't legal in {{ target()?.ruleset ?? ruleset() | rulesetLabel }}.
                         </span>
                       }
                     }

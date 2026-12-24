@@ -27,6 +27,8 @@ import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { SlideToggleComponent } from '@pdz/shared/inputs/slide-toggle/slide-toggle.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 import {
   PickedTierList,
   TierListPickerComponent,
@@ -47,6 +49,7 @@ export const TOURNAMENT_NAME_MAX = 80;
   imports: [
     FormsModule,
     RouterLink,
+    RulesetLabelPipe,
     ButtonComponent,
     CardComponent,
     EmptyStateComponent,
@@ -68,6 +71,7 @@ export class TournamentCreateComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialogs = inject(DialogService);
   private readonly tierLists = inject(TierListService);
+  private readonly rulesets = inject(RulesetLabels);
 
   protected readonly leagueSlug =
     this.route.snapshot.paramMap.get('leagueSlug') ?? '';
@@ -150,7 +154,9 @@ export class TournamentCreateComponent implements OnInit {
   });
 
   protected sourceDetail(source: League.TierListSource): string {
-    return [source.format, source.ruleset].filter(Boolean).join(' · ');
+    return [source.format, this.rulesets.label(source.ruleset)]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   protected readonly requirementsDropped = computed(

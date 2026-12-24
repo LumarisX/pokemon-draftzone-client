@@ -53,6 +53,7 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 import { catchError, firstValueFrom, of, take } from 'rxjs';
 
 type AnswerValue = string | string[];
@@ -65,6 +66,7 @@ type AnswerValue = string | string[];
     DatePipe,
     ReactiveFormsModule,
     RouterLink,
+    RulesetLabelPipe,
     ButtonComponent,
     CardComponent,
     CheckComponent,

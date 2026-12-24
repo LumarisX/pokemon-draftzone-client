@@ -16,6 +16,7 @@ import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
 import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
@@ -55,6 +56,7 @@ function statusFrom(value: string | null): StatusFilter {
 })
 export class LeagueDirectoryComponent {
   private readonly leagueService = inject(LeagueZoneService);
+  private readonly rulesets = inject(RulesetLabels);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -93,6 +95,7 @@ export class LeagueDirectoryComponent {
               tournament.name,
               tournament.format ?? '',
               tournament.ruleset ?? '',
+              this.rulesets.label(tournament.ruleset),
               ...(tournament.platforms ?? []),
             ]),
           ]

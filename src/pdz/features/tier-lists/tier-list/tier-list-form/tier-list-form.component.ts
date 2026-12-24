@@ -99,6 +99,7 @@ import {
   TierEditDialogComponent,
 } from './tier-edit-dialog/tier-edit-dialog.component';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
 import { TierTouchBoardComponent } from './tier-touch-board/tier-touch-board.component';
 
 const TOUCH_LAYOUT_QUERY =
@@ -203,6 +204,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
 
   private readonly router = inject(Router);
   private readonly exporter = inject(TierListExportService);
+  private readonly rulesets = inject(RulesetLabels);
   private readonly league = inject(LeagueZoneService);
   private readonly gate = inject(TierListEditGate);
   readonly planner = injectPlannerReturn();
@@ -1110,7 +1112,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
   private exportList(): ExportList {
     return {
       name: this.tierListName(),
-      ruleset: this.ruleset(),
+      ruleset: this.rulesets.label(this.ruleset()),
       tiers: (this.tiers() ?? []).map((tier) => ({
         name: tier.name,
         cost: tier.cost,
@@ -1152,7 +1154,7 @@ export class TierListFormComponent implements OnInit, OnDestroy {
       heading: 'Legality Check',
       subheading: this.hasUnsavedChanges()
         ? 'Checks the saved list. Save first to include your changes.'
-        : `Against ${this.ruleset() ?? 'its ruleset'}`,
+        : `Against ${this.rulesets.label(this.ruleset()) || 'its ruleset'}`,
       size: 'md',
     });
   }

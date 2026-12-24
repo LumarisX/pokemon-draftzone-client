@@ -86,7 +86,7 @@
                   @if (picked.authorName) {
                     by {{ picked.authorName }} ·
                   }
-                  {{ picked.format }} · {{ picked.ruleset }}
+                  {{ picked.format }} · {{ picked.ruleset | rulesetLabel }}
                 </p>
               </div>
               <button

@@ -11,7 +11,7 @@
     >
       <span pdz-page-header-detail class="matchup__facts">
         <span>{{ details.format }}</span>
-        <span>{{ details.ruleset }}</span>
+        <span>{{ details.ruleset | rulesetLabel }}</span>
       </span>
       @if (matchupData.summary.length === 2) {
         <div

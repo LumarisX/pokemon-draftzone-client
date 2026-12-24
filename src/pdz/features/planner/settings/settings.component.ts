@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { TIER_LIST_PATH } from '@pdz/core/route-paths';
@@ -16,6 +16,8 @@ import { MenuComponent } from '@pdz/shared/menu/menu.component';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { PlannerContext } from '../planner-context';
 import { PlanListState, PlanTierList } from '../planner-pool';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 import { DraftFormGroup } from '../planner.component';
 
 type PlanFact = { label: string; value: string; wide?: boolean };
@@ -28,6 +30,7 @@ type PlanFact = { label: string; value: string; wide?: boolean };
     NgTemplateOutlet,
     ReactiveFormsModule,
     RouterModule,
+    RulesetLabelPipe,
     RulesetSelectComponent,
     FormatSelectComponent,
     ButtonComponent,
@@ -42,6 +45,8 @@ type PlanFact = { label: string; value: string; wide?: boolean };
   ],
 })
 export class PlannerSettingsComponent {
+  private readonly rulesets = inject(RulesetLabels);
+
   readonly draftFormGroup = input<DraftFormGroup>();
   readonly context = input<PlannerContext | null>(null);
   readonly tierList = input<PlanTierList | null>(null);
@@ -58,7 +63,11 @@ export class PlannerSettingsComponent {
     if (!context) return [];
     return [
       { label: 'Format', value: context.pool.format ?? '' },
-      { label: 'Ruleset', value: context.pool.ruleset ?? '', wide: true },
+      {
+        label: 'Ruleset',
+        value: this.rulesets.label(context.pool.ruleset),
+        wide: true,
+      },
       { label: 'Picks', value: rangeLabel(context.min, context.max) },
       ...(context.totalPoints
         ? [{ label: 'Points', value: `${context.totalPoints}` }]
@@ -75,7 +84,11 @@ export class PlannerSettingsComponent {
         ? [{ label: 'Tier List', value: list.name || 'Tier List', wide: true }]
         : [
             { label: 'Format', value: controls.format.value },
-            { label: 'Ruleset', value: controls.ruleset.value, wide: true },
+            {
+              label: 'Ruleset',
+              value: this.rulesets.label(controls.ruleset.value),
+              wide: true,
+            },
           ]),
       {
         label: 'Picks',

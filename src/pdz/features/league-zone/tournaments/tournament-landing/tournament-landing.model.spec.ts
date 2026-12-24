@@ -152,6 +152,14 @@ describe('tournament landing', () => {
     ]);
   });
 
+  it('shows the ruleset by its label', () => {
+    const info = { ...data.info, ruleset: 'Champions MD' };
+    const rulesets: Parameters<typeof playRules>[2] = [
+      ['Champions', [{ id: 'Champions MD', label: 'Champions Reg M-D' }]],
+    ];
+    expect(playRules(info, [], rulesets)[1].value).toBe('Champions Reg M-D');
+  });
+
   it('links to Discord only when the league has set a valid invite', () => {
     const labels = (discord?: string) =>
       quickLinks({ ...data.info, discord }, BASE).map((link) => link.label);

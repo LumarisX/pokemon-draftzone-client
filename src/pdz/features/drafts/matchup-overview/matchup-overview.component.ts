@@ -35,6 +35,8 @@ import {
 import { MenuComponent } from '@pdz/shared/menu/menu.component';
 import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 import { RouterLink } from '@angular/router';
 
 type PanelTool = 'teambuilder' | 'notes';
@@ -55,6 +57,7 @@ type PanelTool = 'teambuilder' | 'notes';
     PageComponent,
     RouterLink,
     PageHeaderComponent,
+    RulesetLabelPipe,
     SkeletonComponent,
     SpriteComponent,
     TeambuilderComponent,
@@ -70,6 +73,7 @@ export class MatchupOverviewComponent implements OnInit {
   private clipboard = inject(Clipboard);
   private toasts = inject(ToastService);
   private images = inject(MatchupImageService);
+  private rulesets = inject(RulesetLabels);
 
   protected readonly sharing = signal(false);
   protected readonly canCopy = canCopyImage();
@@ -360,10 +364,14 @@ export class MatchupOverviewComponent implements OnInit {
   }
 
   private drawImage(): Promise<Blob> {
-    if (!this.matchupData)
-      return Promise.reject(new Error('The matchup has not loaded.'));
+    const data = this.matchupData;
+    if (!data) return Promise.reject(new Error('The matchup has not loaded.'));
+    const ruleset = this.rulesets.label(data.details.ruleset);
     return this.images.render(
-      buildMatchupImage(this.matchupData, this.scheduledLabel()),
+      buildMatchupImage(
+        { ...data, details: { ...data.details, ruleset } },
+        this.scheduledLabel(),
+      ),
     );
   }
 

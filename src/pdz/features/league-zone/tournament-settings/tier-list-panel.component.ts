@@ -31,6 +31,7 @@ import {
   SwapDialogData,
   TierListSwapDialogComponent,
 } from './tier-list-swap-dialog.component';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 import { TournamentSettingsStore } from './tournament-settings.store';
 
 @Component({
@@ -43,6 +44,7 @@ import { TournamentSettingsStore } from './tournament-settings.store';
     MenuItemComponent,
     MenuTriggerDirective,
     RouterLink,
+    RulesetLabelPipe,
   ],
   templateUrl: './tier-list-panel.component.html',
   styleUrl: './tier-list-panel.component.scss',

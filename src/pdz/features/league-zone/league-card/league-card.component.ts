@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { LEAGUE_ZONE_PATH, TOURNAMENTS_PATH } from '@pdz/core/route-paths';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
 import { League } from '@pdz/features/league-zone/league.interface';
 import { getLeagueLogoUrl } from '@pdz/features/league-zone/league.util';
 import {
@@ -30,6 +31,7 @@ const SEPARATOR = ' · ';
 export class LeagueCardComponent {
   private readonly router = inject(Router);
   private readonly locale = inject(LOCALE_ID);
+  private readonly rulesets = inject(RulesetLabels);
 
   readonly league = input.required<League.DirectoryLeague>();
   readonly headingLevel = input(2);
@@ -58,7 +60,7 @@ export class LeagueCardComponent {
         link: base,
         details: [
           tournament.format,
-          tournament.ruleset,
+          this.rulesets.label(tournament.ruleset),
           tournament.platforms?.join(', '),
           tournamentStatusText(tournament, this.locale),
         ]

@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { TierListChangesComponent } from '@pdz/features/tier-lists/tier-list-changes/tier-list-changes.component';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { DIALOG_DATA, DialogRef } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
@@ -42,6 +43,7 @@ export type SwapDialogData = {
     FieldComponent,
     FieldHintDirective,
     InputDirective,
+    RulesetLabelPipe,
     SkeletonLayoutComponent,
     TierListChangesComponent,
   ],

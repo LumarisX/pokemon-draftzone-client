@@ -28,6 +28,7 @@ import {
   tournamentLinks,
   tournamentStatusText,
 } from '@pdz/features/league-zone/tournament-status';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
@@ -73,6 +74,7 @@ const CURRENT_ORDER: League.DirectoryStatus[] = [
 export class LeagueLandingComponent {
   private readonly router = inject(Router);
   private readonly locale = inject(LOCALE_ID);
+  private readonly rulesets = inject(RulesetLabels);
 
   readonly getLogoUrl = getLeagueLogoUrl;
   readonly organizersPath = LEAGUE_ORGANIZERS_PATH;
@@ -123,7 +125,7 @@ export class LeagueLandingComponent {
         discordUrl: discordInviteUrl(row.tournament.discord),
         details: [
           row.tournament.format,
-          row.tournament.ruleset,
+          this.rulesets.label(row.tournament.ruleset),
           row.tournament.announced
             ? tournamentStatusText(row.tournament, this.locale)
             : 'Setup',
@@ -148,7 +150,7 @@ export class LeagueLandingComponent {
         ...row,
         details: [
           row.tournament.format,
-          row.tournament.ruleset,
+          this.rulesets.label(row.tournament.ruleset),
           this.seasonDates(row.tournament),
         ]
           .filter((part) => !!part)

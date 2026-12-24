@@ -582,16 +582,22 @@ export function recentTrades(
 
 export type OptionGroups = readonly [
   string,
-  readonly { id: string; desc?: string }[],
+  readonly { id: string; label?: string; desc?: string }[],
 ][];
 
 export type PlayRule = { label: string; value: string; detail: string };
 
-function describe(groups: OptionGroups, id: string): string {
+function describe(
+  groups: OptionGroups,
+  id: string,
+): Pick<PlayRule, 'value' | 'detail'> {
   const option = groups
     .flatMap(([, options]) => options)
     .find((entry) => entry.id === id);
-  return (option?.desc ?? '').replace(/;\s*/g, ', ').replace(/\.$/, '');
+  return {
+    value: option?.label ?? id,
+    detail: (option?.desc ?? '').replace(/;\s*/g, ', ').replace(/\.$/, ''),
+  };
 }
 
 export function playRules(
@@ -604,11 +610,7 @@ export function playRules(
     { label: 'Ruleset', id: info.ruleset, groups: rulesets },
   ]
     .filter((rule) => !!rule.id)
-    .map(({ label, id, groups }) => ({
-      label,
-      value: id,
-      detail: describe(groups, id),
-    }));
+    .map(({ label, id, groups }) => ({ label, ...describe(groups, id) }));
 }
 
 export type QuickLink = {

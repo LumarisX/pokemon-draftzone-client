@@ -28,6 +28,7 @@ import {
   NextStep,
   draftNotStarted,
 } from './settings-schema';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
 import { TournamentSettingsStore } from './tournament-settings.store';
 
 type StepState = 'done' | 'current' | 'upcoming';
@@ -98,6 +99,7 @@ export class ManageOverviewComponent {
   protected readonly store = inject(TournamentSettingsStore);
   private readonly dialog = inject(DialogService);
   private readonly toast = inject(ToastService);
+  private readonly rulesets = inject(RulesetLabels);
 
   protected readonly logoUrl = computed(() => {
     const logo = this.store.saved().logo;
@@ -109,7 +111,7 @@ export class ManageOverviewComponent {
     const teams = this.store.approved().filter((entry) => !!entry.teamId).length;
     return [
       tierList.format || null,
-      tierList.ruleset || null,
+      this.rulesets.label(tierList.ruleset) || null,
       teams ? plural(teams, 'team', 'teams') : null,
     ].filter((part): part is string => !!part);
   });

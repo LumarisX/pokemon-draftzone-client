@@ -15,7 +15,7 @@ import { SelectComponent } from './select.component';
     >
       <pdz-option group="Champions" value="md" label="Reg M-D" description="Newest regulation" />
       <pdz-option group="Champions" value="mc" label="Reg M-C" description="Older regulation" />
-      <pdz-option group="Gen 9" value="natdex" label="National Dex" description="Gen 9 and before" />
+      <pdz-option group="Gen 9" value="natdex" label="National Dex" fullLabel="Gen 9 National Dex" description="Gen 9 and before" />
       <pdz-option group="Gen 9" value="paldea" label="Paldea Dex" />
       <pdz-option group="Gen 8" value="galar" label="Galar Dex" />
     </pdz-select>
@@ -124,6 +124,23 @@ describe('SelectComponent groups and help descriptions', () => {
     headers()[0].click();
     fixture.detectChanges();
     expect(labels()).toEqual(['National Dex', 'Paldea Dex']);
+  });
+
+  it('shows the full label once picked and the short one in the list', () => {
+    const trigger = () =>
+      element.querySelector('.pdz-select__value')?.textContent?.trim();
+    expect(trigger()).toBe('Champions · Reg M-D');
+    fixture.componentInstance.value.set('natdex');
+    fixture.detectChanges();
+    expect(trigger()).toBe('Gen 9 National Dex');
+    open();
+    expect(labels()).toContain('National Dex');
+  });
+
+  it('finds an option by its full label', () => {
+    open();
+    search('gen 9 national');
+    expect(labels()).toEqual(['National Dex']);
   });
 
   it('shows every match while searching', () => {

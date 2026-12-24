@@ -271,9 +271,12 @@ export class SelectComponent implements ControlValueAccessor {
     const options = this.options();
     if (!query) return options;
     return options.filter((option) =>
-      [option.label(), option.description(), option.group()].some((text) =>
-        text?.toLowerCase().includes(query),
-      ),
+      [
+        option.label(),
+        option.fullLabel(),
+        option.description(),
+        option.group(),
+      ].some((text) => text?.toLowerCase().includes(query)),
     );
   });
 
@@ -315,6 +318,8 @@ export class SelectComponent implements ControlValueAccessor {
   protected readonly triggerLabel = computed(() => {
     const option = this.selected();
     if (!option) return null;
+    const fullLabel = option.fullLabel();
+    if (fullLabel) return fullLabel;
     const group = option.group();
     return group && this.showGroupInTrigger()
       ? `${group} · ${option.label()}`

@@ -97,7 +97,7 @@ export class DataService {
   }
 
   getRulesets(): Observable<
-    [string, { name: string; id: string; desc?: string }[]][]
+    [string, { name: string; label: string; id: string; desc?: string }[]][]
   > {
     return this.apiService.get('data/rulesets');
   }

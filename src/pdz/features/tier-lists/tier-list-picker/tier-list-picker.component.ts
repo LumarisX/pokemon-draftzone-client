@@ -20,6 +20,7 @@ import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
 import { NewListParams } from '../tier-list-links';
 import { TierListScope, TierListService, TierListSummary } from '../tier-list.service';
@@ -58,6 +59,7 @@ const EMPTY_MESSAGES: Partial<Record<TierListScope, string>> = {
     FieldComponent,
     IconComponent,
     InputDirective,
+    RulesetLabelPipe,
     SegmentedComponent,
     SegmentedOptionComponent,
     SkeletonLayoutComponent,
@@ -147,7 +149,7 @@ const EMPTY_MESSAGES: Partial<Record<TierListScope, string>> = {
                 @if (list.authorName) {
                   by {{ list.authorName }} ·
                 }
-                {{ list.format }} · {{ list.ruleset }} · {{ list.pokemonCount }} Pokémon
+                {{ list.format }} · {{ list.ruleset | rulesetLabel }} · {{ list.pokemonCount }} Pokémon
               </span>
               <pdz-icon class="picker__go" name="chevron_right" [size]="20" aria-hidden="true" />
             </button>

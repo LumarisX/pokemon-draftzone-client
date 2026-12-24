@@ -6,6 +6,7 @@ import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 import {
   QuickForm,
   QuickMatchupFormComponent,
@@ -20,6 +21,7 @@ import {
     SkeletonLayoutComponent,
     PageComponent,
     PageHeaderComponent,
+    RulesetLabelPipe,
   ],
   templateUrl: './quick-matchup-base.component.html',
   styleUrl: './quick-matchup-base.component.scss',

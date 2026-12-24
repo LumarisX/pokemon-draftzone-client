@@ -32,7 +32,7 @@
           </div>
           <div class="details__item">
             <dt>Ruleset</dt>
-            <dd>{{ info.ruleset }}</dd>
+            <dd>{{ info.ruleset | rulesetLabel }}</dd>
           </div>
           @if (info.platforms?.length) {
             <div class="details__item">

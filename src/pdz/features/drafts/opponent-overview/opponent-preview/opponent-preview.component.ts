@@ -28,6 +28,7 @@ import { SectionComponent } from '@pdz/shared/layout/section/section.component';
 import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
 import { MenuComponent } from '@pdz/shared/menu/menu.component';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { combineLatest, map, switchMap } from 'rxjs';
 import { TeamRosterComponent } from '@pdz/shared/data/team-roster/team-roster.component';
@@ -51,6 +52,7 @@ import { loadSeason, SeasonMatch } from '@pdz/features/drafts/draft-season';
     PageHeaderComponent,
     SectionComponent,
     RecordComponent,
+    RulesetLabelPipe,
     SkeletonLayoutComponent,
     TeamRosterComponent,
     TeamSeasonComponent,

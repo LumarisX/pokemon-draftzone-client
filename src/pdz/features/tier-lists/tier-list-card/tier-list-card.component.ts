@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TIER_LIST_PATH } from '@pdz/core/route-paths';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
@@ -40,6 +41,7 @@ const VISIBILITY = {
 })
 export class TierListCardComponent {
   private readonly router = inject(Router);
+  private readonly rulesets = inject(RulesetLabels);
 
   readonly list = input.required<TierListSummary>();
   readonly removed = output<void>();
@@ -58,7 +60,7 @@ export class TierListCardComponent {
     const { format, ruleset, access, authorName } = this.list();
     return [
       format,
-      ruleset,
+      this.rulesets.label(ruleset),
       access !== 'manage' && authorName ? `by ${authorName}` : null,
     ]
       .filter((fact) => !!fact)

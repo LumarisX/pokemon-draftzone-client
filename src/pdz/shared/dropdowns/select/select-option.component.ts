@@ -17,6 +17,7 @@ export class SelectOptionComponent {
 
   value = input.required<unknown>();
   label = input.required<string>();
+  fullLabel = input<string>();
   description = input<string>();
   iconUrl = input<string>();
   disabled = input(false, { transform: booleanAttribute });

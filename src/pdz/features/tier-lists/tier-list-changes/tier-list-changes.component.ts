@@ -2,8 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
 } from '@angular/core';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
 import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { TierListChange } from '../tier-list.model';
@@ -31,7 +33,10 @@ function priceText(cost: number | undefined): string {
   return cost === undefined ? 'no cost' : `${cost} pts`;
 }
 
-export function groupChanges(changes: TierListChange[]): Group[] {
+export function groupChanges(
+  changes: TierListChange[],
+  rulesetLabel: (id: string) => string,
+): Group[] {
   const rules: string[] = [];
   const tiers: string[] = [];
   const moved: PokemonRow[] = [];
@@ -46,7 +51,9 @@ export function groupChanges(changes: TierListChange[]): Group[] {
     switch (change.kind) {
       case 'rules':
         rules.push(
-          `${change.field === 'format' ? 'Format' : 'Ruleset'}: ${change.from} → ${change.to}`,
+          change.field === 'format'
+            ? `Format: ${change.from} → ${change.to}`
+            : `Ruleset: ${rulesetLabel(change.from)} → ${rulesetLabel(change.to)}`,
         );
         break;
       case 'tier-added':
@@ -182,7 +189,11 @@ export class TierListChangesComponent {
   readonly changes = input.required<TierListChange[]>();
   readonly emptyText = input('No differences.');
 
-  protected readonly groups = computed(() => groupChanges(this.changes()));
+  private readonly rulesets = inject(RulesetLabels);
+
+  protected readonly groups = computed(() =>
+    groupChanges(this.changes(), (id) => this.rulesets.label(id)),
+  );
 
   protected abs(value: number): number {
     return Math.abs(value);

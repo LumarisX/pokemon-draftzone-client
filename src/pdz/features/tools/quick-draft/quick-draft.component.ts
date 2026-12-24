@@ -10,6 +10,7 @@ import {
   QDSettings,
   QuickDraftSettingComponent,
 } from './quick-draft-setting/quick-draft-setting.component';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 
 @Component({
   selector: 'pdz-quick-draft',
@@ -19,6 +20,7 @@ import {
     QuickDraftFinalComponent,
     QuickDraftPicksComponent,
     QuickDraftSettingComponent,
+    RulesetLabelPipe,
   ],
   templateUrl: './quick-draft.component.html',
   styleUrl: './quick-draft.component.scss',

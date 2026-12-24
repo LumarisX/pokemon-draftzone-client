@@ -6,7 +6,7 @@
           tierList().name
         }}</a>
         <span class="tlp__meta">
-          {{ tierList().format }}, {{ tierList().ruleset }},
+          {{ tierList().format }}, {{ tierList().ruleset | rulesetLabel }},
           {{ tierList().pokemonCount }} Pokémon
         </span>
         @if (meta(); as list) {

@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
 import { PodiumComponent } from '@pdz/shared/data/podium/podium.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
@@ -48,6 +49,7 @@ type State =
 })
 export class HallOfFameComponent {
   private readonly leagueService = inject(LeagueZoneService);
+  private readonly rulesets = inject(RulesetLabels);
   private readonly destroyRef = inject(DestroyRef);
   private readonly leagueSlug =
     inject(ActivatedRoute).snapshot.paramMap.get('leagueSlug') ?? '';
@@ -79,7 +81,11 @@ export class HallOfFameComponent {
       return {
         season,
         link: base,
-        meta: [season.format, season.ruleset, seasonLabel(season)]
+        meta: [
+          season.format,
+          this.rulesets.label(season.ruleset),
+          seasonLabel(season),
+        ]
           .filter(Boolean)
           .join(' · '),
         organizers: season.organizers?.length

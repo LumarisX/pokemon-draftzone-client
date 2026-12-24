@@ -12,6 +12,7 @@ import {
   LeagueCardTitlePart,
 } from '@pdz/features/league-zone/league-card/league-card-head.component';
 import { getLeagueLogoUrl } from '@pdz/features/league-zone/league.util';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { RecordComponent } from '@pdz/shared/data/record/record.component';
@@ -82,6 +83,7 @@ function rosterSpots(team: HomeTeam, rosterSize: number | null): number {
 })
 export class TournamentRowComponent {
   private readonly router = inject(Router);
+  private readonly rulesets = inject(RulesetLabels);
 
   readonly row = input.required<HomeRow>();
   readonly headingLevel = input(2);
@@ -112,7 +114,11 @@ export class TournamentRowComponent {
 
   protected readonly meta = computed(() => {
     const row = this.row();
-    return [row.format, row.ruleset, row.roles.organizer ? 'Organizer' : null]
+    return [
+      row.format,
+      this.rulesets.label(row.ruleset),
+      row.roles.organizer ? 'Organizer' : null,
+    ]
       .filter(Boolean)
       .join(' · ');
   });

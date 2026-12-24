@@ -13,7 +13,7 @@
         }
         <span>{{ draft.leagueName }}</span>
         <span>{{ draft.format }}</span>
-        <span>{{ draft.ruleset }}</span>
+        <span>{{ draft.ruleset | rulesetLabel }}</span>
       </span>
 
       <span pdz-page-header-meta class="meta">

@@ -12,6 +12,7 @@ import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { FormatSelectComponent } from '@pdz/shared/dropdowns/format-select/format.component';
 import { PokemonSearchComponent } from '@pdz/shared/dropdowns/pokemon-search/pokemon-search.component';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 import { RulesetSelectComponent } from '@pdz/shared/dropdowns/ruleset-select/ruleset.component';
 import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
@@ -106,6 +107,7 @@ const STATUS_TONE: Record<MatchStatus, ChipTone> = {
     PageHeaderComponent,
     PokemonComponent,
     PokemonSearchComponent,
+    RulesetLabelPipe,
     RulesetSelectComponent,
     SegmentedComponent,
     SegmentedOptionComponent,

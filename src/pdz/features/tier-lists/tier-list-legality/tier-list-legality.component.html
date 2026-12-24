@@ -12,14 +12,14 @@
     @if (clean()) {
       <p class="legality__clean">
         <pdz-icon name="check_circle" [size]="20" aria-hidden="true" />
-        Everything on this list is legal in {{ report.ruleset }}.
+        Everything on this list is legal in {{ report.ruleset | rulesetLabel }}.
       </p>
     }
 
     @if (report.notInRuleset.length) {
       <section class="legality__group">
         <h3 class="legality__label legality__label--danger">
-          Not Legal in {{ report.ruleset }} ({{ report.notInRuleset.length }})
+          Not Legal in {{ report.ruleset | rulesetLabel }} ({{ report.notInRuleset.length }})
         </h3>
         <p class="legality__meta">Remove these, or switch to a ruleset that has them.</p>
         <ul class="legality__rows">
@@ -61,7 +61,7 @@
     <section class="legality__group">
       <h3 class="legality__label">Left Off ({{ report.leftOff.length }})</h3>
       <p class="legality__meta">
-        Legal in {{ report.ruleset }} but on no tier and not banned. Many lists leave these out on
+        Legal in {{ report.ruleset | rulesetLabel }} but on no tier and not banned. Many lists leave these out on
         purpose; nobody can draft them.
       </p>
       @if (report.leftOff.length) {

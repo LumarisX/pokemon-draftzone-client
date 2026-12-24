@@ -15,7 +15,7 @@
         {{ result.incoming.version }}.
       } @else {
         The tournament uses version {{ result.incoming.version }} of {{ result.incoming.name }}
-        ({{ result.incoming.format }} · {{ result.incoming.ruleset }}) until you update it.
+        ({{ result.incoming.format }} · {{ result.incoming.ruleset | rulesetLabel }}) until you update it.
       }
     </p>
 
@@ -33,7 +33,7 @@
     @if (result.legality.notInRuleset.length) {
       <p class="swap__warning" role="note">
         {{ result.legality.notInRuleset.length }} Pokémon on it aren't legal in
-        {{ result.legality.ruleset }}. Fix them in the editor after.
+        {{ result.legality.ruleset | rulesetLabel }}. Fix them in the editor after.
       </p>
     }
 

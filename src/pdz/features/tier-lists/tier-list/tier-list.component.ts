@@ -87,6 +87,7 @@ import {
   TierListService,
   TierListView,
 } from '../tier-list.service';
+import { RulesetLabels } from '@pdz/core/services/ruleset-labels.service';
 import { SpriteState } from '@pdz/shared/images/sprite/sprite.component';
 import {
   BANNED_LABEL,
@@ -200,6 +201,7 @@ export class TierListComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly toasts = inject(ToastService);
   private readonly exporter = inject(TierListExportService);
+  private readonly rulesets = inject(RulesetLabels);
   private readonly copier = inject(TierListCopyService);
   protected readonly saves = inject(TierListSaveService);
   private readonly gate = inject(TierListEditGate);
@@ -261,7 +263,8 @@ export class TierListComponent implements OnInit {
     const parts: string[] = [];
     if (meta?.authorName && !meta.tournament) parts.push(`by ${meta.authorName}`);
     if (this.format()) parts.push(this.format()!);
-    if (this.ruleset()) parts.push(this.ruleset()!);
+    const ruleset = this.rulesets.label(this.ruleset());
+    if (ruleset) parts.push(ruleset);
     if (meta?.version) parts.push(`version ${meta.version}`);
     if (meta?.useCount && !meta.tournament)
       parts.push(`used in ${meta.useCount} ${meta.useCount === 1 ? 'tournament' : 'tournaments'}`);
@@ -275,7 +278,7 @@ export class TierListComponent implements OnInit {
     return {
       name: this.tierListName(),
       format: this.format(),
-      ruleset: this.ruleset(),
+      ruleset: this.rulesets.label(this.ruleset()),
       tiers: tiers.map((tier) => ({
         name: tier.name,
         cost: tier.cost,

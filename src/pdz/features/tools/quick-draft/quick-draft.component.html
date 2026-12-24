@@ -2,7 +2,7 @@
   <pdz-page-header title="Quick Draft">
     @if (draftSettings; as settings) {
       <span pdz-page-header-detail
-        >{{ settings.ruleset }} · {{ settings.format }} · Team of
+        >{{ settings.ruleset | rulesetLabel }} · {{ settings.format }} · Team of
         {{ getTotalPicks() }}</span
       >
     }

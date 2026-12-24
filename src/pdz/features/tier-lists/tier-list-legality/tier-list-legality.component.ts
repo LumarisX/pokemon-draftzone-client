@@ -11,13 +11,21 @@ import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 import { TierListLegality } from '../tier-list.model';
 import { TierListService } from '../tier-list.service';
 
 @Component({
   selector: 'pdz-tier-list-legality',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, EmptyStateComponent, IconComponent, PokemonComponent, SkeletonLayoutComponent],
+  imports: [
+    ButtonComponent,
+    EmptyStateComponent,
+    IconComponent,
+    PokemonComponent,
+    RulesetLabelPipe,
+    SkeletonLayoutComponent,
+  ],
   templateUrl: './tier-list-legality.component.html',
   styleUrl: './tier-list-legality.component.scss',
 })

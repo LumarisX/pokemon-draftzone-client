@@ -22,6 +22,7 @@ import {
   TierListPickerComponent,
   TierListPickerData,
 } from '../tier-list-picker/tier-list-picker.component';
+import { RulesetLabelPipe } from '@pdz/shared/pipes/ruleset-label.pipe';
 import { TierListService } from '../tier-list.service';
 
 type Start = 'scratch' | 'copy' | 'import';
@@ -42,6 +43,7 @@ type Start = 'scratch' | 'copy' | 'import';
     InputDirective,
     PageComponent,
     PageHeaderComponent,
+    RulesetLabelPipe,
     RulesetSelectComponent,
   ],
   templateUrl: './tier-list-create.component.html',

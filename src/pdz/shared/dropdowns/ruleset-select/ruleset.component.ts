@@ -14,7 +14,10 @@ import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-optio
 import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 
-type OptionGroup = [string, { name: string; id: string; desc?: string }[]];
+type OptionGroup = [
+  string,
+  { name: string; label: string; id: string; desc?: string }[],
+];
 
 @Component({
   selector: 'pdz-ruleset-select',
