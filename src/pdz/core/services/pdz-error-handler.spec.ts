@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { RumService } from '@pdz/core/services/rum.service';
+import { TelemetryService } from '@pdz/core/telemetry/telemetry.service';
 import { ErrorService } from '@pdz/layout/error/error.service';
 import { ApiError } from './api-error';
 import { ApiService } from './api.service';
@@ -12,7 +12,7 @@ import { PdzErrorHandler } from './pdz-error-handler';
 
 describe('error reporting', () => {
   let errors: ErrorService;
-  let rum: { recordClientError: jest.Mock };
+  let telemetry: { requestFailed: jest.Mock; crash: jest.Mock };
   let consoleError: jest.SpyInstance;
 
   const conflict = new HttpErrorResponse({
@@ -28,13 +28,13 @@ describe('error reporting', () => {
   });
 
   beforeEach(() => {
-    rum = { recordClientError: jest.fn() };
+    telemetry = { requestFailed: jest.fn(), crash: jest.fn() };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         PdzErrorHandler,
-        { provide: RumService, useValue: rum },
+        { provide: TelemetryService, useValue: telemetry },
       ],
     });
     errors = TestBed.inject(ErrorService);
@@ -70,8 +70,11 @@ describe('error reporting', () => {
       );
     });
 
-    it('leaves non-HTTP errors to the console', () => {
-      TestBed.inject(PdzErrorHandler).handleError(new TypeError('boom'));
+    it('sends other errors to telemetry and the console, not the panel', () => {
+      const boom = new TypeError('boom');
+      TestBed.inject(PdzErrorHandler).handleError(boom);
+
+      expect(telemetry.crash).toHaveBeenCalledWith(boom);
 
       expect(errors.errors()).toHaveLength(0);
       expect(consoleError).toHaveBeenCalled();
@@ -104,7 +107,7 @@ describe('error reporting', () => {
       expect((caught as ApiError).message).toBe(
         'This tournament is completed and can no longer be changed',
       );
-      expect(rum.recordClientError).toHaveBeenCalledTimes(1);
+      expect(telemetry.requestFailed).toHaveBeenCalledTimes(1);
       expect(errors.errors()).toHaveLength(0);
     });
 
@@ -117,7 +120,7 @@ describe('error reporting', () => {
         .expectOne((req) => req.url.endsWith('signup'))
         .flush(null, { status: 404, statusText: 'Not Found' });
 
-      expect(rum.recordClientError).not.toHaveBeenCalled();
+      expect(telemetry.requestFailed).not.toHaveBeenCalled();
     });
 
     it('records a shared GET once however many callers subscribe', () => {
@@ -129,7 +132,7 @@ describe('error reporting', () => {
         .expectOne((req) => req.url.endsWith('league'))
         .flush(null, { status: 500, statusText: 'Server Error' });
 
-      expect(rum.recordClientError).toHaveBeenCalledTimes(1);
+      expect(telemetry.requestFailed).toHaveBeenCalledTimes(1);
     });
   });
 });

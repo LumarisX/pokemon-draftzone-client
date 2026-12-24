@@ -29,6 +29,7 @@
             target="_blank"
             rel="noopener noreferrer"
             [href]="fourthwallUrl"
+            (click)="count('support-fourthwall')"
             >Support on Fourthwall</a
           >
           <a
@@ -39,6 +40,7 @@
             target="_blank"
             rel="noopener noreferrer"
             [href]="shopUrl"
+            (click)="count('support-shop')"
             >Shop Merch</a
           >
         </div>
@@ -57,6 +59,7 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 [href]="link.href"
+                (click)="count(link.action)"
               >
                 <img class="support-link__icon" alt="" [src]="link.iconSrc" />
                 <span>{{ link.name }}</span>

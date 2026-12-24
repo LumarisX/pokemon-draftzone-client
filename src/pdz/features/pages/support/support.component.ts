@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import {
   BUY_ME_A_COFFEE_URL,
   DISCORD_INVITE_URL,
@@ -6,6 +6,8 @@ import {
   SUPPORT_URL,
   VENMO_URL,
 } from '@pdz/core/external-links';
+import { TelemetryAction } from '@pdz/core/telemetry/telemetry.model';
+import { TelemetryService } from '@pdz/core/telemetry/telemetry.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
@@ -15,6 +17,7 @@ interface TipLink {
   name: string;
   href: string;
   iconSrc: string;
+  action: TelemetryAction;
 }
 
 @Component({
@@ -25,6 +28,8 @@ interface TipLink {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SupportComponent {
+  private readonly telemetry = inject(TelemetryService);
+
   protected readonly fourthwallUrl = SUPPORT_URL;
   protected readonly shopUrl = SHOP_URL;
   protected readonly discordUrl = DISCORD_INVITE_URL;
@@ -41,11 +46,17 @@ export class SupportComponent {
       name: 'Buy Me a Coffee',
       href: BUY_ME_A_COFFEE_URL,
       iconSrc: '/assets/icons/media/bmc-logo.svg',
+      action: 'support-coffee',
     },
     {
       name: 'Venmo',
       href: VENMO_URL,
       iconSrc: '/assets/icons/media/venmo-icon.svg',
+      action: 'support-venmo',
     },
   ];
+
+  protected count(action: TelemetryAction): void {
+    this.telemetry.action(action);
+  }
 }

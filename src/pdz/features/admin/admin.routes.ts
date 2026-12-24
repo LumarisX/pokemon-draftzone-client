@@ -29,4 +29,19 @@ export const routes: Routes = [
       import('./admin-accounts/admin-accounts.component').then(
         (c) => c.AdminAccountsComponent,
       ),
-  },];
+  },
+  {
+    path: 'health',
+    loadComponent: () =>
+      import('./telemetry/admin-health.component').then(
+        (c) => c.AdminHealthComponent,
+      ),
+  },
+  {
+    path: 'usage',
+    loadComponent: () =>
+      import('./telemetry/admin-usage.component').then(
+        (c) => c.AdminUsageComponent,
+      ),
+  },
+];

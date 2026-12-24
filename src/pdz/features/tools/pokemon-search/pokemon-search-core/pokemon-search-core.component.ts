@@ -28,6 +28,7 @@ import {
   PokemonLearnsets,
   PokemonSearchMoveData,
 } from '@pdz/core/services/data.service';
+import { TelemetryService } from '@pdz/core/telemetry/telemetry.service';
 import { safeStorage } from '@pdz/core/utils/storage';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { StatScores, StatsTable } from '@pdz/shared/data';
@@ -219,6 +220,8 @@ export class PokemonSearchCoreComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private clipboard = inject(Clipboard);
   private toast = inject(ToastService);
+  private telemetry = inject(TelemetryService);
+  private searchCounted = false;
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private lastAppliedQuerySignature = '';
@@ -628,6 +631,9 @@ export class PokemonSearchCoreComponent implements OnInit {
       const state = this.urlState();
       if (untracked(this.embedded)) return;
       untracked(() => this.writeUrl(state));
+      if (this.searchCounted || (!state.q && !state.query)) return;
+      this.searchCounted = true;
+      this.telemetry.action('pokemon-searched');
     });
   }
 

@@ -27,6 +27,7 @@ import {
   DiscordConnectionService,
 } from '@pdz/features/account/discord-connection.service';
 import { Me, RoleService } from '@pdz/core/services/role.service';
+import { TelemetryService } from '@pdz/core/telemetry/telemetry.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { League } from '@pdz/features/league-zone/league.interface';
 import {
@@ -88,6 +89,7 @@ export class LeagueSignUpComponent implements OnInit {
   private readonly leagueService = inject(LeagueZoneService);
   private readonly router = inject(Router);
   private readonly roleService = inject(RoleService);
+  private readonly telemetry = inject(TelemetryService);
   private readonly discordConnection = inject(DiscordConnectionService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -294,6 +296,7 @@ export class LeagueSignUpComponent implements OnInit {
         ),
       );
 
+      this.telemetry.action('sign-up-sent');
       this.roleService.reload().pipe(take(1)).subscribe();
       this.navigateToTeam();
     } catch (error) {

@@ -29,5 +29,7 @@ export class AdminNavComponent {
     { path: 'leagues', label: 'Leagues' },
     { path: 'reports', label: 'Reports' },
     { path: 'accounts', label: 'Accounts' },
+    { path: 'health', label: 'Health' },
+    { path: 'usage', label: 'Usage' },
   ].map((link) => ({ ...link, route: ['/', ADMIN_PATH, link.path] }));
 }

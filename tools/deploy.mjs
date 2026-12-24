@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, w
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { BUCKET, UNMANAGED_PREFIXES, assertLoggedIn, aws, invalidate } from "./aws-site.mjs";
+import { keepSourceMaps, newVersion, stampVersion } from "./site-version.mjs";
 
 const BUILD_DIR = join(process.cwd(), "dist", "pokemon-draftzone-client", "browser");
 const MANIFEST_KEY = ".deploy/manifest.json";
@@ -70,6 +71,7 @@ function sync(filters, cacheControl, extra = []) {
   aws([
     "s3", "sync", BUILD_DIR, `s3://${BUCKET}`,
     ...filters,
+    "--exclude", "*.map",
     "--cache-control", cacheControl,
     "--no-progress",
     ...extra,
@@ -122,7 +124,12 @@ try {
   assertProductionBuild();
   assertLoggedIn("Deploying");
 
-  const files = listBuildFiles(BUILD_DIR);
+  const version = newVersion();
+  step(`Version ${version}`);
+  stampVersion(BUILD_DIR, version);
+  if (!dryRun) console.log(`Kept ${keepSourceMaps(BUILD_DIR, version)} source maps in .sourcemaps`);
+
+  const files = listBuildFiles(BUILD_DIR).filter((name) => !name.endsWith(".map"));
   const liveKeys = listBucketKeys();
   const previousFiles = readPreviousFiles() ?? liveKeys;
   const keep = new Set([...files, ...previousFiles]);

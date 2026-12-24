@@ -206,7 +206,7 @@ mutable fields (`pdz-pokemon-search`, score entry), which stay on Default.
   empty state) or is a deliberate fallback for secondary data. Resetting a spinner alone
   swallows the error. A handler that shows the failure must not also call
   `ErrorService.reportError`.
-- `suppressStatuses` / `suppressErrorReporting` only keep expected failures out of RUM.
+- `suppressStatuses` / `suppressErrorReporting` only keep expected failures out of telemetry.
 
 ## Verification and gotchas
 

@@ -18,8 +18,8 @@ import { DemoUrlSerializer } from '@pdz/core/demo/demo-url-serializer';
 import { authRecoveryInterceptor } from '@pdz/core/interceptors/auth-recovery.interceptor';
 import { AuthRecoveryService } from '@pdz/core/services/auth-recovery.service';
 import { PdzErrorHandler } from '@pdz/core/services/pdz-error-handler';
-import { RumService } from '@pdz/core/services/rum.service';
 import { SwUpdateService } from '@pdz/core/services/sw-update.service';
+import { TelemetryService } from '@pdz/core/telemetry/telemetry.service';
 
 export const pdzConfig: ApplicationConfig = {
   providers: [
@@ -76,7 +76,7 @@ export const pdzConfig: ApplicationConfig = {
     provideAppInitializer(() =>
       inject(AuthRecoveryService).validateSessionOnStartup(),
     ),
-    provideAppInitializer(() => inject(RumService).init()),
+    provideAppInitializer(() => inject(TelemetryService).init()),
     provideAppInitializer(() => inject(SwUpdateService).init()),
   ],
 };

@@ -39,6 +39,7 @@ describe('SupportAskComponent', () => {
     });
     const fixture = TestBed.createComponent(SupportAskComponent);
     fixture.componentRef.setInput('completedAt', ago(1, Date.now()));
+    fixture.componentRef.setInput('place', 'draft');
     fixture.detectChanges();
     return fixture;
   }

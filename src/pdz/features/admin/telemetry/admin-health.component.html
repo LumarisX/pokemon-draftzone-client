@@ -1,0 +1,327 @@
+<pdz-page type="index">
+  <pdz-page-header title="Health" eyebrow="Admin">
+    @if (report(); as report) {
+      <span pdz-page-header-detail>
+        Updated {{ report.generatedAt | date: "shortTime" }}
+      </span>
+    }
+    <pdz-admin-nav />
+  </pdz-page-header>
+
+  @if (loadError(); as message) {
+    <pdz-empty-state
+      kind="error"
+      heading="Health Not Loaded"
+      [message]="message"
+      retry="event"
+      (retried)="load()"
+    />
+  } @else if (report(); as report) {
+    <div class="report">
+      <pdz-segmented
+        class="report__range"
+        aria-label="Range"
+        [value]="days()"
+        (valueChange)="setDays($event)"
+      >
+        @for (option of dayOptions; track option.value) {
+          <pdz-segmented-option
+            [value]="option.value"
+            [label]="option.label"
+          />
+        }
+      </pdz-segmented>
+
+      <pdz-admin-stats [stats]="stats()" />
+
+      <pdz-section heading="Problems">
+        <pdz-segmented
+          pdz-section-trailing
+          aria-label="Problems shown"
+          [value]="filter()"
+          (valueChange)="setFilter($event)"
+        >
+          <pdz-segmented-option value="open" label="Open" />
+          <pdz-segmented-option value="fixed" label="Fixed" />
+        </pdz-segmented>
+
+        @if (problems().length) {
+          <pdz-card>
+            <div class="panel">
+              <div>
+                @for (problem of problems(); track problem.key) {
+                  <div class="problem">
+                    <button
+                      type="button"
+                      class="problem__row"
+                      [attr.aria-expanded]="opened() === problem.key"
+                      (click)="toggle(problem.key)"
+                    >
+                      <span class="problem__message">
+                        {{ problem.type }}: {{ problem.message }}
+                      </span>
+                      <span class="problem__count">{{
+                        problem.count | number
+                      }}</span>
+                      <span class="problem__facts">
+                        <span>{{ sourceLabels[problem.source] }}</span>
+                        <span>{{ placeOf(problem) }}</span>
+                        <span>
+                          Last seen {{ problem.lastSeen | date: "MMM d, h:mm a" }}
+                        </span>
+                      </span>
+                    </button>
+
+                    @if (opened() === problem.key) {
+                      <div class="problem__detail">
+                        <div class="problem__facts">
+                          <span>
+                            First seen
+                            {{ problem.firstSeen | date: "MMM d, h:mm a" }} in
+                            {{ problem.firstVersion }}
+                          </span>
+                          <span>Last version {{ problem.lastVersion }}</span>
+                          @if (problem.browsers.length) {
+                            <span>{{ browsersOf(problem) }}</span>
+                          }
+                        </div>
+                        @if (problem.stack.length) {
+                          <pre
+                            class="problem__stack"
+                            tabindex="0"
+                            aria-label="Stack"
+                            >{{ problem.stack.join("\n") }}</pre
+                          >
+                        }
+                        <div class="problem__actions">
+                          <button
+                            pdz-button
+                            size="sm"
+                            variant="outlined"
+                            color="neutral"
+                            [loading]="saving() === problem.key"
+                            (click)="setFixed(problem, !problem.fixed)"
+                          >
+                            {{ problem.fixed ? "Reopen" : "Mark Fixed" }}
+                          </button>
+                          @if (
+                            problem.source === "browser" && problem.stack.length
+                          ) {
+                            <button
+                              pdz-button
+                              size="sm"
+                              variant="ghost"
+                              color="neutral"
+                              icon="content_copy"
+                              (click)="copyCommand(problem)"
+                            >
+                              Copy Stack Command
+                            </button>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+              @if (matching().length > problems().length) {
+                <button
+                  pdz-button
+                  class="panel__more"
+                  variant="outlined"
+                  color="neutral"
+                  (click)="showMore()"
+                >
+                  Show More
+                </button>
+              }
+            </div>
+          </pdz-card>
+        } @else {
+          <pdz-empty-state
+            size="sm"
+            [message]="
+              filter() === 'open' ? 'No open problems.' : 'Nothing marked fixed.'
+            "
+          />
+        }
+      </pdz-section>
+
+      <pdz-section
+        heading="Slowest Requests"
+        help="Ordered by total time people spent waiting."
+      >
+        @if (report.endpoints.length) {
+          <div class="pdz-table-wrapper">
+            <table class="pdz-table">
+              <thead>
+                <tr>
+                  <th>Request</th>
+                  <th class="pdz-table__num">Calls</th>
+                  <th class="pdz-table__num">Typical</th>
+                  <th class="pdz-table__num">Slowest 5%</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of report.endpoints; track row.name) {
+                  <tr>
+                    <td class="name">{{ row.name }}</td>
+                    <td class="pdz-table__num">{{ row.calls | number }}</td>
+                    <td class="pdz-table__num nowrap">
+                      {{ duration(row.typicalMs) }}
+                    </td>
+                    <td class="pdz-table__num nowrap">
+                      {{ duration(row.slowMs) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <pdz-empty-state size="sm" message="No requests counted yet." />
+        }
+      </pdz-section>
+
+      <pdz-section
+        heading="Page Speed"
+        help="Three in four visits were at least this fast."
+      >
+        @if (report.pages.length) {
+          <div class="pdz-table-wrapper">
+            <table class="pdz-table">
+              <thead>
+                <tr>
+                  <th>Page</th>
+                  <th class="pdz-table__num">Loads</th>
+                  <th class="pdz-table__num">Phone Load</th>
+                  <th class="pdz-table__num">Desktop Load</th>
+                  <th class="pdz-table__num">Phone Tap</th>
+                  <th class="pdz-table__num">Desktop Click</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of report.pages; track row.name) {
+                  <tr>
+                    <td class="name">{{ pageLabel(row.name) }}</td>
+                    <td class="pdz-table__num">{{ row.loads | number }}</td>
+                    <td class="pdz-table__num nowrap">
+                      {{ duration(row.phoneLoadMs) }}
+                    </td>
+                    <td class="pdz-table__num nowrap">
+                      {{ duration(row.desktopLoadMs) }}
+                    </td>
+                    <td class="pdz-table__num nowrap">
+                      {{ duration(row.phoneTapMs) }}
+                    </td>
+                    <td class="pdz-table__num nowrap">
+                      {{ duration(row.desktopTapMs) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <pdz-empty-state size="sm" message="No page speeds counted yet." />
+        }
+      </pdz-section>
+
+      <div class="panels">
+        <pdz-section heading="Site Versions">
+          @if (report.versions.length) {
+            <div class="pdz-table-wrapper">
+              <table class="pdz-table">
+                <thead>
+                  <tr>
+                    <th>Version</th>
+                    <th class="pdz-table__num">Loads</th>
+                    <th class="pdz-table__num">Crashes</th>
+                    <th class="pdz-table__num">Per 1,000 Loads</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of report.versions; track row.version) {
+                    <tr>
+                      <td class="nowrap">{{ row.version }}</td>
+                      <td class="pdz-table__num">{{ row.loads | number }}</td>
+                      <td class="pdz-table__num">{{ row.crashes | number }}</td>
+                      <td class="pdz-table__num">
+                        {{ perThousand(row.crashes, row.loads) }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <pdz-empty-state size="sm" message="No site loads counted yet." />
+          }
+        </pdz-section>
+
+        <pdz-section
+          heading="Refused Requests"
+          help="Rules that stopped someone, most often first."
+        >
+          @if (report.refusals.length) {
+            <div class="pdz-table-wrapper">
+              <table class="pdz-table">
+                <thead>
+                  <tr>
+                    <th>Reason</th>
+                    <th class="pdz-table__num">Times</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of report.refusals; track row.code) {
+                    <tr>
+                      <td class="name">
+                        {{ row.message ?? row.code }}
+                        @if (row.message) {
+                          <span class="muted">{{ row.code }}</span>
+                        }
+                      </td>
+                      <td class="pdz-table__num">{{ row.count | number }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <pdz-empty-state size="sm" message="No refusals counted yet." />
+          }
+        </pdz-section>
+      </div>
+
+      <pdz-card>
+        <div class="panel">
+          <div class="panel__head">
+            <h2 class="panel__title">Requests by Hour</h2>
+            <pdz-help
+              label="Requests by Hour"
+              text="In your time zone. Low hours suit maintenance."
+            />
+          </div>
+          <div class="hours" role="list" aria-label="Requests by hour">
+            @for (row of hours(); track row.hour) {
+              <div
+                class="hours__bar"
+                role="listitem"
+                [style.height.%]="row.height"
+                [attr.title]="row.hour + ': ' + (row.count | number)"
+                [attr.aria-label]="row.hour + ': ' + (row.count | number)"
+              ></div>
+            }
+          </div>
+          <div class="hours__scale" aria-hidden="true">
+            <span>12 AM</span>
+            <span>12 PM</span>
+            <span>11 PM</span>
+          </div>
+        </div>
+      </pdz-card>
+    </div>
+  } @else {
+    <pdz-skeleton-layout layout="cards" [count]="8" />
+  }
+</pdz-page>

@@ -1,0 +1,137 @@
+<pdz-page type="index">
+  <pdz-page-header title="Usage" eyebrow="Admin">
+    @if (report()?.countingSince; as since) {
+      <span pdz-page-header-detail>
+        Oldest count shown {{ since | date: "mediumDate" : "UTC" }}
+      </span>
+    }
+    <pdz-admin-nav />
+  </pdz-page-header>
+
+  @if (loadError(); as message) {
+    <pdz-empty-state
+      kind="error"
+      heading="Usage Not Loaded"
+      [message]="message"
+      retry="event"
+      (retried)="load()"
+    />
+  } @else if (report(); as report) {
+    @if (view(); as view) {
+      <div class="report">
+        <pdz-segmented
+          class="report__range"
+          aria-label="Range"
+          [value]="days()"
+          (valueChange)="setDays($event)"
+        >
+          @for (option of dayOptions; track option.value) {
+            <pdz-segmented-option
+              [value]="option.value"
+              [label]="option.label"
+            />
+          }
+        </pdz-segmented>
+
+        <pdz-admin-stats [stats]="view.stats" />
+
+        <pdz-card>
+          <div class="panel">
+            <h2 class="panel__title">Site Loads</h2>
+            <pdz-time-series-chart
+              type="bar"
+              bucket="day"
+              valueLabel="loads"
+              [data]="report.daily"
+              [markers]="report.versions"
+            />
+          </div>
+        </pdz-card>
+
+        <pdz-section
+          heading="Pages"
+          help="Opens, not people. Small numbers swing a lot."
+        >
+          @if (view.pages.length) {
+            <div class="pdz-table-wrapper">
+              <table class="pdz-table">
+                <thead>
+                  <tr>
+                    <th>Page</th>
+                    <th class="pdz-table__num">Opens</th>
+                    <th class="pdz-table__num">Before</th>
+                    <th class="pdz-table__num">Change %</th>
+                    <th class="pdz-table__num">Phone</th>
+                    <th class="pdz-table__num">Signed In</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (page of view.pages; track page.name) {
+                    <tr>
+                      <td class="name">{{ page.label }}</td>
+                      <td class="pdz-table__num">{{ page.count | number }}</td>
+                      <td class="pdz-table__num">
+                        {{ page.previous | number }}
+                      </td>
+                      <td class="pdz-table__num">
+                        @if (page.change === null) {
+                          <span class="muted">—</span>
+                        } @else {
+                          <pdz-diff [value]="page.change" />
+                        }
+                      </td>
+                      <td class="pdz-table__num">
+                        {{ page.phoneShare }}<span class="muted">%</span>
+                      </td>
+                      <td class="pdz-table__num">
+                        {{ page.signedInShare }}<span class="muted">%</span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (report.pages.length > view.pages.length) {
+              <button
+                pdz-button
+                class="panel__more"
+                variant="outlined"
+                color="neutral"
+                (click)="showMore()"
+              >
+                Show More
+              </button>
+            }
+          } @else {
+            <pdz-empty-state size="sm" message="No page opens counted yet." />
+          }
+        </pdz-section>
+
+        <div class="panels">
+          <pdz-card>
+            <div class="panel">
+              <h2 class="panel__title">Actions</h2>
+              <pdz-admin-breakdown [rows]="view.actions" />
+            </div>
+          </pdz-card>
+          <pdz-card>
+            <div class="panel">
+              <h2 class="panel__title">Where Visits Come From</h2>
+              <pdz-admin-breakdown [rows]="view.visits" />
+            </div>
+          </pdz-card>
+          <pdz-card>
+            <div class="panel">
+              <h2 class="panel__title">Old Addresses Still Used</h2>
+              <pdz-admin-breakdown [rows]="view.redirects" />
+              <h2 class="panel__title">Page Not Found</h2>
+              <pdz-admin-breakdown [rows]="view.notFound" />
+            </div>
+          </pdz-card>
+        </div>
+      </div>
+    }
+  } @else {
+    <pdz-skeleton-layout layout="cards" [count]="8" />
+  }
+</pdz-page>

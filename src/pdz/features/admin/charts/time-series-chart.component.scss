@@ -35,6 +35,11 @@ pdz-time-series-chart {
     stroke-opacity: 0.4;
   }
 
+  .ts-marker {
+    stroke: pdz.color(on-surface-muted);
+    stroke-dasharray: 2 4;
+  }
+
   .ts-focus {
     stroke: pdz.color(raised);
     stroke-width: 2;

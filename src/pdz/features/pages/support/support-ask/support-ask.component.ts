@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SUPPORT_PATH } from '@pdz/core/route-paths';
+import { TelemetryService } from '@pdz/core/telemetry/telemetry.service';
 import { SettingsService } from '@pdz/layout/top-navbar/settings.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
@@ -24,7 +26,11 @@ import { ASK_LATER_DAYS, askAgainAfter, askIsDue } from './support-ask.model';
 export class SupportAskComponent {
   readonly completedAt = input.required<string | Date | null | undefined>();
 
+  readonly place = input.required<'tournament' | 'final-results' | 'draft'>();
+
   private readonly settings = inject(SettingsService);
+  private readonly telemetry = inject(TelemetryService);
+  private counted = false;
 
   protected readonly supportLink = ['/', SUPPORT_PATH];
 
@@ -36,7 +42,25 @@ export class SupportAskComponent {
     ),
   );
 
+  constructor() {
+    effect(() => {
+      if (!this.shown() || this.counted) return;
+      this.counted = true;
+      this.telemetry.action(`support-shown-${this.place()}`);
+    });
+  }
+
+  protected support(): void {
+    this.telemetry.action('support-clicked');
+    this.snooze();
+  }
+
   protected askLater(): void {
+    this.telemetry.action('support-later');
+    this.snooze();
+  }
+
+  private snooze(): void {
     this.settings.setSettings({
       supportAskAfter: askAgainAfter(ASK_LATER_DAYS, Date.now()),
     });

@@ -15,6 +15,11 @@ export interface SeriesPoint {
   count: number;
 }
 
+export interface SeriesMarker {
+  date: string;
+  version: string;
+}
+
 interface ChartPoint {
   date: Date;
   count: number;
@@ -30,6 +35,8 @@ type TrendKind =
 
 const WIDTH = 760;
 const HEIGHT = 300;
+const TICK_WIDTH = 64;
+const MAX_BAR_WIDTH = 28;
 const MARGIN = { top: 16, right: 20, bottom: 36, left: 48 };
 
 @Component({
@@ -59,6 +66,7 @@ export class TimeSeriesChartComponent
   readonly trendDegree = input(3);
   readonly trendWindow = input(4);
   readonly valueLabel = input('Users');
+  readonly markers = input<readonly SeriesMarker[]>([]);
 
   width = WIDTH;
   readonly height = HEIGHT;
@@ -116,10 +124,14 @@ export class TimeSeriesChartComponent
       .append('g')
       .attr('transform', `translate(${MARGIN.left},${MARGIN.top})`);
 
+    const edge =
+      this.type() === 'bar'
+        ? Math.min(MAX_BAR_WIDTH, innerW / points.length) / 2
+        : 0;
     const x = d3
-      .scaleTime()
+      .scaleUtc()
       .domain(d3.extent(points, (d) => d.date) as [Date, Date])
-      .range([0, innerW]);
+      .range([edge, innerW - edge]);
 
     const trend = this.trend();
     const trendValues =
@@ -144,7 +156,13 @@ export class TimeSeriesChartComponent
       .call(
         d3
           .axisBottom<Date>(x)
-          .ticks(Math.min(8, points.length))
+          .ticks(
+            Math.min(
+              8,
+              points.length,
+              Math.max(2, Math.floor(innerW / TICK_WIDTH)),
+            ),
+          )
           .tickFormat((d) => tickFormat(d as Date)),
       );
 
@@ -169,7 +187,32 @@ export class TimeSeriesChartComponent
       this.renderTrend(g, points, trendValues, x, y);
     }
 
+    this.renderMarkers(g, x, innerH);
     this.attachHover(g, points, x, y, innerW, innerH);
+  }
+
+  private renderMarkers(
+    g: d3.Selection<SVGGElement, unknown, null, undefined>,
+    x: d3.ScaleTime<number, number>,
+    innerH: number,
+  ): void {
+    g.selectAll('line.ts-marker')
+      .data(this.markers())
+      .join('line')
+      .attr('class', 'ts-marker')
+      .attr('x1', ({ date }) => x(new Date(date)))
+      .attr('x2', ({ date }) => x(new Date(date)))
+      .attr('y1', 0)
+      .attr('y2', innerH);
+  }
+
+  private markersOn(point: ChartPoint): string {
+    const versions = this.markers()
+      .filter(({ date }) => new Date(date).getTime() === point.date.getTime())
+      .map(({ version }) => version);
+    return versions.length
+      ? `<br><span class="ts-tooltip-date">Deployed ${versions.join(', ')}</span>`
+      : '';
   }
 
   private renderLine(
@@ -214,7 +257,7 @@ export class TimeSeriesChartComponent
     innerH: number,
   ): void {
     const step = points.length > 1 ? x(points[1].date) - x(points[0].date) : 24;
-    const barW = Math.max(1, Math.min(28, step * 0.7));
+    const barW = Math.max(1, Math.min(MAX_BAR_WIDTH, step * 0.7));
 
     g.selectAll('rect.ts-bar')
       .data(points)
@@ -263,7 +306,7 @@ export class TimeSeriesChartComponent
   ): void {
     const tooltip = this.tooltipRef.nativeElement;
     const host = this.svgRef.nativeElement.parentElement as HTMLElement;
-    const fullFormat = d3.timeFormat(
+    const fullFormat = d3.utcFormat(
       this.bucket() === 'month' ? '%B %Y' : '%b %d, %Y',
     );
     const bisect = d3.bisector<ChartPoint, Date>((d) => d.date).center;
@@ -296,7 +339,7 @@ export class TimeSeriesChartComponent
         const py = (MARGIN.top + y(point.count)) * scale;
 
         tooltip.hidden = false;
-        tooltip.innerHTML = `<strong>${point.count.toLocaleString()}</strong> ${this.valueLabel()}<br><span class="ts-tooltip-date">${fullFormat(point.date)}</span>`;
+        tooltip.innerHTML = `<strong>${point.count.toLocaleString()}</strong> ${this.valueLabel()}<br><span class="ts-tooltip-date">${fullFormat(point.date)}</span>${this.markersOn(point)}`;
         tooltip.style.left = `${px}px`;
         tooltip.style.top = `${py}px`;
       })
@@ -307,8 +350,8 @@ export class TimeSeriesChartComponent
   }
 
   private axisFormat(): (d: Date) => string {
-    if (this.bucket() === 'month') return d3.timeFormat('%b %Y');
-    return d3.timeFormat('%b %d');
+    if (this.bucket() === 'month') return d3.utcFormat('%b %Y');
+    return d3.utcFormat('%b %d');
   }
 }
 

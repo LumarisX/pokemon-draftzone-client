@@ -9,17 +9,5 @@ export type Environment = {
     audience: string;
     scope: string;
   };
-  rum?: {
-    enabled: boolean;
-    appId: string;
-    appVersion: string;
-    region: string;
-    sessionSampleRate: number;
-    identityPoolId: string;
-    endpoint?: string;
-    telemetries?: Array<'performance' | 'errors' | 'http'>;
-    allowCookies?: boolean;
-    enableXRay?: boolean;
-    signing?: boolean;
-  };
+  telemetry?: boolean;
 };

@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService as Auth0Service, User } from '@auth0/auth0-angular';
 import { AccountDataService } from '@pdz/core/services/account-data.service';
+import { TelemetryService } from '@pdz/core/telemetry/telemetry.service';
 import { filter, firstValueFrom, map, shareReplay } from 'rxjs';
 
 export type LeagueRole = 'owner' | 'coach' | 'helper' | 'player' | 'spectator';
@@ -17,6 +18,7 @@ export class AuthService {
   private auth0 = inject(Auth0Service);
   private router = inject(Router);
   private accountData = inject(AccountDataService);
+  private telemetry = inject(TelemetryService);
 
   constructor() {
     this.auth0.appState$
@@ -38,6 +40,7 @@ export class AuthService {
   );
 
   public login(target?: string): void {
+    this.telemetry.signInPressed();
     this.auth0.loginWithRedirect({
       appState: {
         target: target ?? window.location.pathname + window.location.search,

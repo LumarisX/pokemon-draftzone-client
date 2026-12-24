@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DISCORD_INVITE_URL } from '@pdz/core/external-links';
+import { TelemetryService } from '@pdz/core/telemetry/telemetry.service';
 import { safeStorage } from '@pdz/core/utils/storage';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -106,6 +107,7 @@ type KORow = {
 export class ReplayComponent {
   private readonly replayService = inject(ReplayService);
   private readonly history = inject(ReplayHistoryService);
+  private readonly telemetry = inject(TelemetryService);
   private readonly dialog = inject(DialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -329,6 +331,7 @@ export class ReplayComponent {
         this.analysis.set(analysis);
         this.status.set('ready');
         this.history.record(replayURI, analysis, version);
+        this.telemetry.action('replay-analyzed');
       },
       error: () => {
         this.analysis.set(undefined);

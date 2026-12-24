@@ -93,7 +93,10 @@
             <pdz-podium [places]="places()" />
           </section>
 
-          <pdz-support-ask [completedAt]="askAbout()" />
+          <pdz-support-ask
+            place="final-results"
+            [completedAt]="askAbout()"
+          />
 
           <section class="final__section" aria-labelledby="final-table">
             <h2 class="final__title" id="final-table">Final Placements</h2>

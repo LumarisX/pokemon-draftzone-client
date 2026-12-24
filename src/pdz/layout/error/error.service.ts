@@ -2,8 +2,8 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { DEMO_ERROR_CODE } from '@pdz/core/demo/demo-league';
 import { ApiError, toApiError } from '@pdz/core/services/api-error';
-import { RumService } from '@pdz/core/services/rum.service';
 import { SiteStatusService } from '@pdz/core/services/site-status.service';
+import { TelemetryService } from '@pdz/core/telemetry/telemetry.service';
 import { environment } from '@pdz/environments/environment';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { Observable } from 'rxjs';
@@ -57,7 +57,7 @@ export interface ClientError {
   providedIn: 'root',
 })
 export class ErrorService {
-  private rumService = inject(RumService);
+  private telemetry = inject(TelemetryService);
   private siteStatus = inject(SiteStatusService);
   private http = inject(HttpClient);
   private toast = inject(ToastService);
@@ -94,8 +94,8 @@ export class ErrorService {
     );
   }
 
-  recordError(error: unknown): void {
-    this.rumService.recordClientError(this.toClientError(error));
+  recordError(error: ApiError): void {
+    if (!this.siteStatus.active()) this.telemetry.requestFailed(error.status);
   }
 
   reportError(error: unknown): void {

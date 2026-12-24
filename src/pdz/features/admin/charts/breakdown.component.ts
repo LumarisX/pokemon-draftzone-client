@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,13 +16,13 @@ export interface BreakdownRow {
 
 @Component({
   selector: 'pdz-admin-breakdown',
-  imports: [MeterComponent],
+  imports: [DecimalPipe, MeterComponent],
   template: `
     @for (row of rows(); track row.label) {
       <div class="row">
         <span class="row__label">{{ row.label }}</span>
         <span class="row__value">
-          {{ row.count }}
+          {{ row.count | number }}
           @if (row.share !== undefined) {
             <span class="row__muted">{{ row.share }}%</span>
           }

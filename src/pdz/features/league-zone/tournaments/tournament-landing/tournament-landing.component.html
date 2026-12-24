@@ -97,7 +97,10 @@
         <pdz-podium [places]="podium()" />
       }
       @if (askForSupport()) {
-        <pdz-support-ask [completedAt]="tournament.completedAt" />
+        <pdz-support-ask
+          place="tournament"
+          [completedAt]="tournament.completedAt"
+        />
       }
     } @else if (stage() === "season") {
       @if (featured(); as match) {
