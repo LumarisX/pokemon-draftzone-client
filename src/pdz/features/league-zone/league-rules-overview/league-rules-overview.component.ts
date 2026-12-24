@@ -1,39 +1,37 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   inject,
+  signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
+import { injectIsOrganizer } from '@pdz/features/league-zone/organizer-access';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { CardComponent } from '@pdz/shared/data/card/card.component';
-import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
+import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
-import {
-  PageSection,
-  PageSectionsComponent,
-} from '@pdz/shared/layout/page-sections/page-sections.component';
-import { MarkdownModule } from 'ngx-markdown';
-import { catchError, map, of } from 'rxjs';
-import { injectIsOrganizer } from '../organizer-access';
-import { waitingMessage } from '../tournament-milestones';
+import { PageSectionsComponent } from '@pdz/shared/layout/page-sections/page-sections.component';
+import { rulesTopics, topicLinks } from './rules-page.model';
+import { RulesTopicsComponent } from './rules-topics.component';
+import { RulesPage } from './rules.types';
 
 @Component({
   selector: 'pdz-league-rules-overview',
   imports: [
     RouterLink,
     ButtonComponent,
-    CardComponent,
     EmptyStateComponent,
-    SkeletonLayoutComponent,
-    MarkdownModule,
     PageComponent,
     PageHeaderComponent,
     PageSectionsComponent,
+    RulesTopicsComponent,
+    SkeletonLayoutComponent,
   ],
   templateUrl: './league-rules-overview.component.html',
   styleUrl: './league-rules-overview.component.scss',
@@ -41,40 +39,32 @@ import { waitingMessage } from '../tournament-milestones';
 })
 export class LeagueRulesOverviewComponent {
   private readonly leagueZoneService = inject(LeagueZoneService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly isOrganizer = injectIsOrganizer();
 
-  readonly rules = toSignal(
-    this.leagueZoneService.getRules().pipe(
-      map((sections) =>
-        sections.map((section) => ({
-          ...section,
-          body: section.body.replace(/\t/g, '  '),
-        })),
-      ),
-      catchError(() => of([])),
-    ),
-  );
+  private readonly page = signal<RulesPage | null>(null);
+  protected readonly loadError = signal<string | null>(null);
 
-  private readonly info = toSignal(
-    this.leagueZoneService.getLeagueInfo().pipe(catchError(() => of(null))),
-  );
+  protected readonly topics = computed(() => {
+    const page = this.page();
+    return page && rulesTopics(page);
+  });
+  protected readonly links = computed(() => topicLinks(this.topics() ?? []));
 
-  readonly noRulesMessage = computed(() =>
-    waitingMessage(
-      "The organizers haven't posted rules for this tournament yet.",
-      this.info(),
-    ),
-  );
+  constructor() {
+    this.load();
+  }
 
-  readonly sections = computed<PageSection[]>(() =>
-    (this.rules() ?? []).map((rule, index) => ({
-      id: this.sectionId(index),
-      label: rule.title,
-    })),
-  );
-
-  sectionId(index: number): string {
-    return `rule-${index}`;
+  protected load(): void {
+    this.loadError.set(null);
+    this.leagueZoneService
+      .getRulesPage()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => this.page.set(page),
+        error: (err) =>
+          this.loadError.set(apiErrorMessage(err, 'Could not load the rules.')),
+      });
   }
 }

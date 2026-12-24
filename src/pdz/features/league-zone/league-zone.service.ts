@@ -26,6 +26,10 @@ import {
   MatchupReportPayload,
 } from '@pdz/features/league-zone/league-matchup/league-matchup.model';
 import {
+  RulesContent,
+  RulesPage,
+} from '@pdz/features/league-zone/league-rules-overview/rules.types';
+import {
   OrganizedTournament,
   TournamentDetails,
 } from '@pdz/features/league-zone/league.model';
@@ -132,12 +136,29 @@ export class LeagueZoneService {
     );
   }
 
-  saveRules(
-    ruleSections: League.RuleSection[],
-  ): Observable<{ message: string }> {
+  getRulesPage(): Observable<RulesPage> {
+    return this.apiService
+      .get<RulesPage>(
+        `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/rules/page`,
+      )
+      .pipe(
+        map((page) => ({
+          ...page,
+          sections: page.sections.map((section) => ({
+            ...section,
+            body: section.body.replace(/\t/g, '  '),
+          })),
+        })),
+      );
+  }
+
+  saveRules({
+    sections,
+    shown,
+  }: RulesContent): Observable<{ message: string }> {
     return this.apiService.put<{ message: string }>(
       `${ROOTPATH}/${this.leagueSlug()}/tournaments/${this.tournamentSlug()}/rules`,
-      { ruleSections },
+      { ruleSections: sections, shown },
     );
   }
 

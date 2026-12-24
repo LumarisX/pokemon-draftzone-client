@@ -185,9 +185,13 @@ export namespace League {
       matchups: Matchup[];
     }[];
   };
+  export type RuleTopic =
+    'format' | 'draft' | 'matches' | 'trades' | 'standings' | 'prizes';
+
   export type RuleSection = {
     title: string;
     body: string;
+    topic?: RuleTopic;
   };
 
   export type DraftRound = {

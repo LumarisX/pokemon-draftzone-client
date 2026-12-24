@@ -3,22 +3,3 @@
 :host {
   display: block;
 }
-
-.rules__section {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(md);
-}
-
-.rules__section-title {
-  @include pdz.text(section-title);
-  margin: 0;
-  padding-bottom: pdz.space(sm);
-  border-bottom: 1px solid pdz.color(border-subtle);
-  color: pdz.color(on-surface);
-}
-
-.markdown-content {
-  @include pdz.text(body);
-  color: pdz.color(on-surface);
-}

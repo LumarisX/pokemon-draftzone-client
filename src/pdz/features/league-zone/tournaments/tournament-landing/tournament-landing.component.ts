@@ -38,6 +38,7 @@ import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
 import { SectionComponent } from '@pdz/shared/layout/section/section.component';
+import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { catchError, debounceTime, merge, of, switchMap } from 'rxjs';
 import { DRAFT_EVENTS } from '../tournament-pools/pool-clock';
 import { DraftLiveComponent } from './draft-live/draft-live.component';
@@ -94,6 +95,7 @@ type Loaded<T> = T | null | undefined;
     SpriteComponent,
     StandingsPreviewComponent,
     TeamComponent,
+    TooltipDirective,
     TopPokemonComponent,
   ],
 })

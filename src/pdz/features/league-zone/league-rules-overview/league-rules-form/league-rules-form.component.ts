@@ -2,113 +2,119 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { GuardsUnsavedChanges } from '@pdz/core/guards/unsaved-changes/unsaved-changes.guard';
+import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
-import { League } from '@pdz/features/league-zone/league.interface';
+import {
+  isWritten,
+  rulesTopics,
+} from '@pdz/features/league-zone/league-rules-overview/rules-page.model';
+import { RulesTopicsComponent } from '@pdz/features/league-zone/league-rules-overview/rules-topics.component';
+import { ruleItems } from '@pdz/features/league-zone/league-rules-overview/rules.model';
+import {
+  RulesContent,
+  RulesFacts,
+} from '@pdz/features/league-zone/league-rules-overview/rules.types';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { CardComponent } from '@pdz/shared/data/card/card.component';
+import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
-import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
-import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import { RulesEditorComponent } from './rules-editor.component';
 
 @Component({
   selector: 'pdz-league-rules-form',
   imports: [
     ButtonComponent,
-    CardComponent,
     EmptyStateComponent,
-    FieldComponent,
-    InputDirective,
     PageComponent,
     PageHeaderComponent,
+    RulesEditorComponent,
+    RulesTopicsComponent,
+    SkeletonLayoutComponent,
   ],
   templateUrl: './league-rules-form.component.html',
   styleUrl: './league-rules-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
-export class LeagueRulesFormComponent implements OnInit, GuardsUnsavedChanges {
+export class LeagueRulesFormComponent implements GuardsUnsavedChanges {
   private readonly leagueZoneService = inject(LeagueZoneService);
   private readonly dialogs = inject(DialogService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly rules = signal<League.RuleSection[]>([]);
-  private readonly savedRules = signal<League.RuleSection[]>([]);
-  readonly isSaving = signal(false);
+  private readonly facts = signal<RulesFacts | null>(null);
+  private readonly saved = signal<RulesContent | null>(null);
+  protected readonly content = signal<RulesContent | null>(null);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly isSaving = signal(false);
 
-  readonly hasUnsavedChanges = computed(
-    () => JSON.stringify(this.rules()) !== JSON.stringify(this.savedRules()),
+  protected readonly items = computed(() => {
+    const facts = this.facts();
+    const content = this.content();
+    return facts && content ? ruleItems(facts, content.shown) : [];
+  });
+  protected readonly topics = computed(() => {
+    const facts = this.facts();
+    const content = this.content();
+    return facts && content ? rulesTopics({ facts, ...content }) : [];
+  });
+
+  protected readonly hasUnsavedChanges = computed(
+    () => comparable(this.content()) !== comparable(this.saved()),
   );
 
-  ngOnInit(): void {
+  constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.loadError.set(null);
     this.leagueZoneService
-      .getRules()
+      .getRulesPage()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((ruleSections) => {
-        const normalized = ruleSections.map((section) => ({
-          title: section.title,
-          body: section.body.replace(/\t/g, '  '),
-        }));
-        this.rules.set(normalized);
-        this.savedRules.set(normalized);
+      .subscribe({
+        next: ({ facts, shown, sections }) => {
+          this.facts.set(facts);
+          this.saved.set({ shown, sections });
+          this.content.set({ shown, sections });
+        },
+        error: (err) =>
+          this.loadError.set(apiErrorMessage(err, 'Could not load the rules.')),
       });
   }
 
-  onBeforeUnload(event: BeforeUnloadEvent): void {
+  protected setContent(content: RulesContent): void {
+    this.content.set(content);
+  }
+
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
     if (this.hasUnsavedChanges()) event.preventDefault();
   }
 
-  updateSection(index: number, patch: Partial<League.RuleSection>): void {
-    this.rules.update((rules) =>
-      rules.map((section, i) => (i === index ? { ...section, ...patch } : section)),
-    );
-  }
-
-  addSection(): void {
-    this.rules.update((rules) => [...rules, { title: 'New Section', body: '' }]);
-  }
-
-  deleteSection(index: number): void {
-    this.rules.update((rules) => rules.filter((_, i) => i !== index));
-  }
-
-  move(index: number, offset: -1 | 1): void {
-    const target = index + offset;
-    this.rules.update((rules) => {
-      if (target < 0 || target >= rules.length) return rules;
-      const next = [...rules];
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
-  }
-
-  saveRules(): void {
-    if (this.isSaving()) return;
+  protected saveRules(): void {
+    const content = this.content();
+    if (!content || this.isSaving()) return;
     this.isSaving.set(true);
-    const rules = this.rules();
     this.leagueZoneService
-      .saveRules(rules)
+      .saveRules(written(content))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.savedRules.set(rules);
+          this.saved.set(content);
           this.isSaving.set(false);
-          this.toast.success('Rules saved.');
         },
-        error: () => {
+        error: (err) => {
           this.isSaving.set(false);
-          this.toast.error('Could not save the rules. Try again.');
+          this.toast.error(apiErrorMessage(err, 'Could not save the rules.'));
         },
       });
   }
@@ -121,4 +127,17 @@ export class LeagueRulesFormComponent implements OnInit, GuardsUnsavedChanges {
       confirmColor: 'danger',
     });
   }
+}
+
+function written({ shown, sections }: RulesContent): RulesContent {
+  return { shown, sections: sections.filter(isWritten) };
+}
+
+function comparable(content: RulesContent | null): string {
+  if (!content) return '';
+  const { shown, sections } = written(content);
+  return JSON.stringify([
+    Object.entries(shown).sort(([a], [b]) => a.localeCompare(b)),
+    sections.map(({ title, body, topic }) => [title, body, topic]),
+  ]);
 }

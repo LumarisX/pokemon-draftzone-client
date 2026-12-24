@@ -1,0 +1,153 @@
+<p class="intro">Everything else on the page comes from your settings.</p>
+
+@for (topic of topics(); track topic.id) {
+  <pdz-card padding="lg">
+    <section class="topic" [attr.aria-label]="topic.title">
+      <h2 class="topic__title">{{ topic.title }}</h2>
+
+      @if (topic.toggles.length) {
+        <div class="group">
+          <h3 class="group__title">Show on the Page</h3>
+          <ul class="rows">
+            @for (item of topic.toggles; track item.id) {
+              <li class="row">
+                <span class="row__text">
+                  <span class="row__label">{{ item.label }}</span>
+                  <span class="row__summary">{{ item.summary }}</span>
+                </span>
+                <pdz-slide-toggle
+                  size="sm"
+                  [aria-label]="'Show ' + item.label"
+                  [checked]="item.shown"
+                  (checkedChange)="show(item.id, $event)"
+                />
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="group">
+        <h3 class="group__title">Your Sections</h3>
+        @if (topic.sections.length) {
+          <ul class="rows">
+            @for (section of topic.sections; track section.index) {
+              @let open = openIndex() === section.index;
+              <li class="section">
+                <button
+                  type="button"
+                  class="section__open"
+                  [attr.aria-expanded]="open"
+                  (click)="toggleOpen(section.index)"
+                >
+                  <span class="row__label">{{
+                    section.title || section.excerpt || "New section"
+                  }}</span>
+                  <span class="row__summary">{{
+                    open ? "Close" : "Edit"
+                  }}</span>
+                </button>
+                @if (open) {
+                  <div class="section__form">
+                    <label pdz-field label="Title" hint="Optional.">
+                      <input
+                        pdz-input
+                        type="text"
+                        [value]="section.title"
+                        (input)="
+                          edit(section.index, {
+                            title: $any($event.target).value,
+                          })
+                        "
+                      />
+                    </label>
+                    <label
+                      pdz-field
+                      label="Rules"
+                      hint="Markdown is supported."
+                    >
+                      <textarea
+                        pdz-input
+                        class="section__body"
+                        rows="10"
+                        [value]="section.body"
+                        (input)="
+                          edit(section.index, {
+                            body: $any($event.target).value,
+                          })
+                        "
+                      ></textarea>
+                    </label>
+                    <div class="section__actions">
+                      <pdz-select
+                        class="section__topic"
+                        size="sm"
+                        aria-label="Topic"
+                        [value]="topic.id"
+                        (valueChange)="move(section.index, $event)"
+                      >
+                        @for (option of topicOptions; track option.id) {
+                          <pdz-option
+                            [value]="option.id"
+                            [label]="option.title"
+                          />
+                        }
+                      </pdz-select>
+                      <button
+                        pdz-button
+                        iconOnly
+                        size="sm"
+                        variant="ghost"
+                        color="neutral"
+                        icon="arrow_upward"
+                        aria-label="Move section up"
+                        [disabled]="$first"
+                        (click)="
+                          swap(section.index, topic.sections[$index - 1].index)
+                        "
+                      ></button>
+                      <button
+                        pdz-button
+                        iconOnly
+                        size="sm"
+                        variant="ghost"
+                        color="neutral"
+                        icon="arrow_downward"
+                        aria-label="Move section down"
+                        [disabled]="$last"
+                        (click)="
+                          swap(section.index, topic.sections[$index + 1].index)
+                        "
+                      ></button>
+                      <button
+                        pdz-button
+                        class="section__delete"
+                        size="sm"
+                        variant="ghost"
+                        color="danger"
+                        (click)="remove(section.index)"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+        <button
+          pdz-button
+          class="group__add"
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          icon="add"
+          (click)="add(topic.id)"
+        >
+          Add Section
+        </button>
+      </div>
+    </section>
+  </pdz-card>
+}

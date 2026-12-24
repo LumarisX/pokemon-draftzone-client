@@ -1,0 +1,127 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(section-gap);
+}
+
+.intro {
+  @include pdz.text(body-sm);
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+}
+
+.topic {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(lg);
+}
+
+.topic__title {
+  @include pdz.text(section-title);
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+}
+
+.group__title {
+  @include pdz.text(label-caps);
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+}
+
+.group__add {
+  align-self: flex-start;
+  margin-top: pdz.space(xs);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  @include pdz.row-divider;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(md);
+  padding-block: pdz.space(sm);
+}
+
+.row__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row__label {
+  @include pdz.text(card-title);
+  color: pdz.color(on-surface);
+}
+
+.row__summary {
+  @include pdz.text(body-sm);
+  color: pdz.color(on-surface-muted);
+}
+
+.section {
+  @include pdz.row-divider;
+}
+
+.section__open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(md);
+  width: 100%;
+  padding: pdz.space(sm);
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.section__form {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(md);
+  padding: pdz.space(xs) pdz.space(sm) pdz.space(lg);
+}
+
+.section__body {
+  font-family: pdz.font(mono);
+  resize: vertical;
+}
+
+.section__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(2xs);
+}
+
+.section__topic {
+  width: 11rem;
+  margin-inline-end: pdz.space(xs);
+}
+
+.section__delete {
+  margin-inline-start: auto;
+}

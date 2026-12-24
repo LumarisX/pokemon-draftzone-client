@@ -1,5 +1,5 @@
 <pdz-page type="detail">
-  <pdz-page-sections [sections]="sections()">
+  <pdz-page-sections [sections]="links()">
     <pdz-page-header title="Rules">
       @if (isOrganizer()) {
         <div pdz-page-header-actions>
@@ -16,40 +16,17 @@
       }
     </pdz-page-header>
 
-    @if (rules(); as rules) {
-      @if (rules.length) {
-        @for (rule of rules; track $index) {
-          <pdz-card padding="lg" [id]="sectionId($index)">
-            <section
-              class="rules__section"
-              [attr.aria-labelledby]="sectionId($index) + '-title'"
-            >
-              <h2 class="rules__section-title" [id]="sectionId($index) + '-title'">
-                {{ rule.title }}
-              </h2>
-              <markdown class="markdown-content" [data]="rule.body" />
-            </section>
-          </pdz-card>
-        }
-      } @else {
-        <pdz-empty-state
-          bordered
-          kind="waiting"
-          heading="No rules yet"
-          [message]="noRulesMessage()"
-        >
-          @if (isOrganizer()) {
-            <a
-              pdz-empty-state-actions
-              pdz-button
-              icon="edit"
-              routerLink="../manage/rules"
-            >
-              Write the Rules
-            </a>
-          }
-        </pdz-empty-state>
-      }
+    @if (loadError(); as message) {
+      <pdz-empty-state
+        bordered
+        kind="error"
+        heading="Couldn't load the rules"
+        [message]="message"
+        retry="event"
+        (retried)="load()"
+      />
+    } @else if (topics(); as topics) {
+      <pdz-rules-topics [topics]="topics" />
     } @else {
       <pdz-skeleton-layout layout="text" />
     }

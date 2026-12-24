@@ -12,7 +12,7 @@
   margin: 0;
 
   @include pdz.respond-above(medium) {
-    grid-template-columns: repeat(2, minmax(0, 13rem));
+    grid-template-columns: repeat(2, auto);
   }
 }
 
@@ -26,10 +26,12 @@
   margin: 0;
 }
 
-.landing-play__detail {
-  @include pdz.text(meta);
-  display: block;
-  color: pdz.color(on-surface-muted);
+.landing-play__hint {
+  border-radius: pdz.shape(corner-sm);
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
 }
 
 .landing-actions,

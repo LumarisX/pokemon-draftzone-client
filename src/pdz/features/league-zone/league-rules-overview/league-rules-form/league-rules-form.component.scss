@@ -4,30 +4,33 @@
   display: block;
 }
 
-.rules-editor__dirty {
-  color: pdz.color(on-surface-variant);
+.editor {
+  display: grid;
+  gap: pdz.layout(section-gap);
+
+  @include pdz.respond-above(large) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
 }
 
-.section {
+.editor__preview {
   display: flex;
   flex-direction: column;
-  gap: pdz.layout(stack);
+  gap: pdz.space(sm);
+  min-width: 0;
+
+  @include pdz.respond-above(large) {
+    position: sticky;
+    top: 0;
+    max-height: calc(100dvh - var(--pdz-navbar-height));
+    padding-block: pdz.space(sm);
+    overflow-y: auto;
+  }
 }
 
-.section__toolbar {
-  display: flex;
-  align-items: center;
-  gap: pdz.space(2xs);
-}
-
-.section__index {
+.editor__heading {
   @include pdz.text(label-caps);
-  flex: 1 1 auto;
-  color: pdz.color(on-surface-variant);
-}
-
-.section__body {
-  min-height: 10rem;
-  font-family: pdz.font(mono);
-  resize: vertical;
+  margin: 0;
+  color: pdz.color(on-surface-muted);
 }

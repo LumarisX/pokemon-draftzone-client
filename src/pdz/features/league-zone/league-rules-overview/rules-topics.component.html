@@ -1,0 +1,96 @@
+@for (topic of topics(); track topic.id) {
+  <section
+    class="topic"
+    [id]="topic.id"
+    [attr.aria-labelledby]="topic.id + '-title'"
+  >
+    <h2 class="topic__title" [id]="topic.id + '-title'">{{ topic.title }}</h2>
+    <pdz-card padding="none">
+      @if (topic.facts; as facts) {
+        <div class="topic__facts">
+          @if (facts.steps?.length) {
+            <div class="group">
+              <h3 class="group__label">Each Round</h3>
+              <ol class="steps">
+                @for (step of facts.steps; track step.title) {
+                  <li class="step">
+                    <span class="step__number" aria-hidden="true">{{
+                      $index + 1
+                    }}</span>
+                    <span class="step__title">{{ step.title }}</span>
+                    @if (step.detail) {
+                      <span class="step__detail">{{ step.detail }}</span>
+                    }
+                  </li>
+                }
+              </ol>
+            </div>
+          }
+          @for (row of facts.rows; track $index) {
+            <dl class="cells">
+              @for (item of row; track item.id) {
+                <div class="cell">
+                  <dt class="cell__label">{{ item.label }}</dt>
+                  <dd class="cell__value"><pdz-rule-item [item]="item" /></dd>
+                </div>
+              }
+            </dl>
+          }
+          @if (facts.ranking?.length) {
+            <div class="group">
+              <h3 class="group__label">Ranked By</h3>
+              <ol class="ranking">
+                @for (label of facts.ranking; track label) {
+                  <li class="ranking__step">
+                    <span class="ranking__number" aria-hidden="true">{{
+                      $index + 1
+                    }}</span
+                    >{{ label }}
+                  </li>
+                }
+              </ol>
+            </div>
+          }
+          @if (facts.prizes; as prizes) {
+            <pdz-rule-item [item]="prizes" />
+          }
+          @if (facts.notes?.length) {
+            <ul class="facts">
+              @for (note of facts.notes; track note) {
+                <li>{{ note }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+      @for (section of topic.written; track section.id) {
+        @if (section.title) {
+          <section
+            class="written written--titled"
+            [id]="section.id"
+            [attr.aria-labelledby]="section.id + '-title'"
+          >
+            <h3 class="written__title" [id]="section.id + '-title'">
+              {{ section.title }}
+            </h3>
+            <ng-container
+              [ngTemplateOutlet]="writing"
+              [ngTemplateOutletContext]="{ $implicit: section.body }"
+            />
+          </section>
+        } @else {
+          <div class="written">
+            <ng-container
+              [ngTemplateOutlet]="writing"
+              [ngTemplateOutletContext]="{ $implicit: section.body }"
+            />
+          </div>
+        }
+      }
+    </pdz-card>
+  </section>
+}
+
+<ng-template #writing let-body>
+  <markdown class="written__body" [data]="body" />
+</ng-template>

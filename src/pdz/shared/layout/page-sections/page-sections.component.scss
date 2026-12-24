@@ -126,6 +126,12 @@
   }
 }
 
+.pdz-page-sections__link--nested {
+  @include pdz.container-above(medium) {
+    padding-inline-start: pdz.space(xl);
+  }
+}
+
 .pdz-page-sections__count {
   @include pdz.text(meta);
   @include pdz.numeric;

@@ -13,7 +13,12 @@ import {
   viewChild,
 } from '@angular/core';
 
-export type PageSection = { id: string; label: string; count?: number };
+export type PageSection = {
+  id: string;
+  label: string;
+  count?: number;
+  nested?: boolean;
+};
 
 const JUMP_GAP = 16;
 const SPY_REACH = 160;
@@ -35,6 +40,7 @@ const PIN_TIMEOUT = 1000;
             <li>
               <a
                 class="pdz-page-sections__link"
+                [class.pdz-page-sections__link--nested]="section.nested"
                 [href]="'#' + section.id"
                 [attr.data-section]="section.id"
                 [attr.aria-current]="active() === section.id ? 'location' : null"

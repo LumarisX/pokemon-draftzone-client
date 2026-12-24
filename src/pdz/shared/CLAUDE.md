@@ -93,7 +93,8 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   Colors from `statColor`/`bstColor`/`scoreColor` in `@pdz/core/utils/styling`.
 - **`pdz-stat-strip`** `[stats] group="base|scores" [neutral]`: one Pokémon's cells; put two
   strips in a wrapping row. Never stat bars.
-- **`pdz-page-sections`** `[sections] heading` (`PageSection[]`: `id`, `label`, `count`):
+- **`pdz-page-sections`** `[sections] heading` (`PageSection[]`: `id`, `label`, `count`, `nested`
+  to indent a link under the one before):
   wraps the whole page body, `pdz-page-header` included. Sticky left column at 768px+,
   sticky strip when narrower; fewer than two sections drops the nav. `pdz-page` widens by
   the nav on both sides so the content stays centered.

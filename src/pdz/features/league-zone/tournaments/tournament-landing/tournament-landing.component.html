@@ -20,9 +20,16 @@
           <div class="landing-play__rule">
             <dt class="landing-play__label">{{ rule.label }}</dt>
             <dd class="landing-play__value">
-              {{ rule.value }}
               @if (rule.detail) {
-                <span class="landing-play__detail">{{ rule.detail }}</span>
+                <span
+                  class="landing-play__hint"
+                  tabindex="0"
+                  [pdzTooltip]="rule.detail"
+                  pdzTooltipPosition="below"
+                  >{{ rule.value }}</span
+                >
+              } @else {
+                {{ rule.value }}
               }
             </dd>
           </div>

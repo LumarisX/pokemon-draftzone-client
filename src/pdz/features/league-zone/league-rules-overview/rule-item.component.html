@@ -1,0 +1,120 @@
+@let view = item().view;
+@switch (view.kind) {
+  @case ("lines") {
+    @for (line of view.lines; track $index) {
+      <div class="line">
+        @if (line.pools; as pools) {
+          <p class="line__pools">{{ pools }}</p>
+        }
+        <p class="line__text" [class.lead]="line.value">
+          <span>
+            @if (line.value; as value) {
+              <strong>{{ value }}</strong
+              >{{ " " }}
+            }
+            {{ line.text }}</span
+          >
+          @if (line.help.length) {
+            <pdz-help [label]="item().label" [text]="line.help" />
+          }
+        </p>
+        @if (line.spots; as spots) {
+          <ng-container
+            [ngTemplateOutlet]="slots"
+            [ngTemplateOutletContext]="{ $implicit: spots, label: 'Picks' }"
+          />
+        }
+        @if (line.progression; as progression) {
+          <pdz-pick-order-diagram
+            class="line__picture"
+            [progression]="progression"
+          />
+        }
+        @if (line.pause; as pause) {
+          <pdz-pause-bar
+            class="line__picture line__picture--wide"
+            [start]="pause.start"
+            [end]="pause.end"
+          />
+        }
+      </div>
+    }
+  }
+  @case ("tiers") {
+    <ul class="tiers">
+      @for (group of view.groups; track $index) {
+        <li class="tier">
+          <span class="tier__name">{{ group.label }}</span>
+          @if (group.required || group.optional) {
+            <ng-container
+              [ngTemplateOutlet]="slots"
+              [ngTemplateOutletContext]="{
+                $implicit: group,
+                label: group.label,
+              }"
+            />
+          }
+          @if (group.cap; as cap) {
+            <span class="note">{{ cap }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+  @case ("swaps") {
+    <ul class="swaps">
+      @for (swap of view.swaps; track swap.to) {
+        <li class="swap" [class.swap--off]="!swap.allowed">
+          <span>Team</span>
+          <pdz-icon
+            [name]="swap.allowed ? 'swap_horiz' : 'block'"
+            [size]="24"
+            role="img"
+            [attr.aria-label]="swap.allowed ? 'for' : 'not allowed'"
+          />
+          <span>{{ swap.to }}</span>
+        </li>
+      }
+    </ul>
+  }
+  @case ("points") {
+    <ul class="points">
+      @for (row of pointRows(view.points); track row.letter) {
+        <li class="points__row">
+          <pdz-result-box [result]="row.result">{{
+            row.letter
+          }}</pdz-result-box>
+          <strong>{{ row.points }}</strong>
+        </li>
+      }
+      <li class="note">points</li>
+    </ul>
+  }
+  @case ("prizes") {
+    <ul class="prizes">
+      @for (share of view.shares; track share.place) {
+        <li
+          class="prizes__place"
+          [class.prizes__place--first]="$first"
+          [style.order]="share.order"
+        >
+          <strong>{{ share.place }}</strong>
+          <span class="prizes__step" [style.--share]="share.height"
+            >{{ share.percent }}%</span
+          >
+        </li>
+      }
+    </ul>
+  }
+}
+
+<ng-template #slots let-spots let-label="label">
+  <span class="slots" role="img" [attr.aria-label]="picksLabel(label, spots)">
+    @for (slot of balls(spots.required); track slot) {
+      <pdz-icon name="pokeball" [size]="18" />
+    }
+    @for (slot of balls(spots.optional); track slot) {
+      <pdz-icon class="slots__optional" name="pokeball" [size]="18" />
+    }
+  </span>
+</ng-template>
