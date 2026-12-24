@@ -50,7 +50,7 @@ Every routed page opens with `<pdz-page-header>` (`title`, `eyebrow`, `subtitle`
 `logo`, `backLink`, `backLabel`, `compact`, plus projection slots), never a hand-rolled title
 bar. `help` is a `pdz-help` beside the title saying what the page is for (a string or
 paragraphs). `subtitle` only shows facts about this thing (its description, version), never
-explains the page (About and Supporters excepted). `backLabel` names the destination
+explains the page (About and Support excepted). `backLabel` names the destination
 ("Teams"), never "Back to…". The `eyebrow` shows only
 when there is no `backLink`.
 A page with no data shows `<pdz-empty-state>`, never a bare sentence or endless spinner;

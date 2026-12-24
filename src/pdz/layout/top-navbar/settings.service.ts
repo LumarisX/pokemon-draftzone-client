@@ -11,6 +11,7 @@ export type Settings = {
   spriteSet?: string | null;
   shinyUnlock?: boolean | null;
   themeOverride?: string | null;
+  supportAskAfter?: string | null;
 };
 
 const STORAGE_KEY = SETTINGS_STORAGE_KEY;

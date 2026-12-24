@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SUPPORT_PATH } from '@pdz/core/route-paths';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { AboutPerk, AboutPerksComponent } from './about-perks.component';
@@ -12,7 +13,7 @@ import { AboutPerk, AboutPerksComponent } from './about-perks.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AboutCostComponent {
-  protected readonly supportLink = ['/', 'supporters'];
+  protected readonly supportLink = ['/', SUPPORT_PATH];
 
   protected readonly promises: readonly AboutPerk[] = [
     {

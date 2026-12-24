@@ -20,7 +20,8 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     key: SETTINGS_STORAGE_KEY,
     match: 'exact',
     scope: 'account',
-    holds: 'Theme, mode, time, date and sprite settings that sync with the account',
+    holds:
+      'Theme, mode, time, date and sprite settings, and when to next show the support card, synced with the account',
   },
   {
     key: PLANNER_STORAGE_KEY,

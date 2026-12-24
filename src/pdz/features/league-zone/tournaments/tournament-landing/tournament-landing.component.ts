@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { isDemoLeague } from '@pdz/core/demo/demo-league';
 import { LEAGUE_ZONE_PATH } from '@pdz/core/route-paths';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { DataService } from '@pdz/core/services/data.service';
@@ -21,6 +22,7 @@ import {
   getLeagueLogoUrl,
   getTeamLogoSrc,
 } from '@pdz/features/league-zone/league.util';
+import { SupportAskComponent } from '@pdz/features/pages/support/support-ask/support-ask.component';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import {
@@ -94,6 +96,7 @@ type Loaded<T> = T | null | undefined;
     SkeletonLayoutComponent,
     SpriteComponent,
     StandingsPreviewComponent,
+    SupportAskComponent,
     TeamComponent,
     TooltipDirective,
     TopPokemonComponent,
@@ -212,6 +215,12 @@ export class TournamentLandingComponent implements OnInit {
       base.length ? [...base, 'teams', teamSlug] : [],
     );
   });
+
+  protected readonly askForSupport = computed(
+    () =>
+      !!this.profile()?.teamId &&
+      !isDemoLeague(this.leagueService.leagueSlug()),
+  );
 
   protected readonly standingsGroups = computed(() => {
     const placements = this.placements();

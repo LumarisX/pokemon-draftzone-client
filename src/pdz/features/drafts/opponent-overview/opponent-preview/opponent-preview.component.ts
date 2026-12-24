@@ -14,6 +14,7 @@ import { DraftService } from '@pdz/features/drafts/draft-overview/draft.service'
 import { Draft } from '@pdz/features/drafts/draft.model';
 import { TeamSeasonComponent } from '@pdz/features/league-zone/league-team/team-season/team-season.component';
 import { LSDraftData } from '@pdz/features/planner/planner.component';
+import { SupportAskComponent } from '@pdz/features/pages/support/support-ask/support-ask.component';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
@@ -54,6 +55,7 @@ import { loadSeason, SeasonMatch } from '@pdz/features/drafts/draft-season';
     RecordComponent,
     RulesetLabelPipe,
     SkeletonLayoutComponent,
+    SupportAskComponent,
     TeamRosterComponent,
     TeamSeasonComponent,
     TooltipDirective,

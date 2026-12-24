@@ -1,0 +1,30 @@
+@if (shown()) {
+  <pdz-card padding="lg">
+    <section class="ask" aria-labelledby="support-ask-title">
+      <div class="ask__words">
+        <h2 class="ask__title" id="support-ask-title">
+          DraftZone Is Free and Always Will Be
+        </h2>
+        <p class="ask__text">
+          There are no ads and no paid features. Community support helps with
+          the costs, and the developer pays the rest. If DraftZone has been
+          useful to you, consider becoming a supporter.
+        </p>
+      </div>
+      <div class="ask__actions">
+        <a pdz-button icon="favorite" [routerLink]="supportLink" (click)="askLater()"
+          >Support DraftZone</a
+        >
+        <button
+          pdz-button
+          type="button"
+          variant="ghost"
+          color="neutral"
+          (click)="askLater()"
+        >
+          Ask Me Later
+        </button>
+      </div>
+    </section>
+  </pdz-card>
+}

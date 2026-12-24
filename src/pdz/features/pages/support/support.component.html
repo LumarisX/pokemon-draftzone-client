@@ -1,0 +1,91 @@
+<pdz-page type="detail">
+  <pdz-page-header
+    title="Support DraftZone"
+    subtitle="DraftZone is free and always will be. Community support helps with the costs, and the developer pays the rest."
+  />
+
+  <div class="support">
+    <pdz-card padding="lg">
+      <section class="support__section" aria-labelledby="support-fourthwall">
+        <h2 class="support__title" id="support-fourthwall">
+          Donate or Become a Member
+        </h2>
+        <p class="support__text">Give once, or join monthly from $3.</p>
+
+        <h3 class="support__label">What Members Get</h3>
+        <ul class="support__perks">
+          @for (perk of memberPerks; track perk) {
+            <li>{{ perk }}</li>
+          }
+        </ul>
+        <p class="support__note">
+          Every site feature stays free for everyone, member or not.
+        </p>
+
+        <div class="support__actions">
+          <a
+            pdz-button
+            icon="favorite"
+            target="_blank"
+            rel="noopener noreferrer"
+            [href]="fourthwallUrl"
+            >Support on Fourthwall</a
+          >
+          <a
+            pdz-button
+            variant="outlined"
+            color="neutral"
+            icon="apparel"
+            target="_blank"
+            rel="noopener noreferrer"
+            [href]="shopUrl"
+            >Shop Merch</a
+          >
+        </div>
+      </section>
+    </pdz-card>
+
+    <div class="support__more">
+      <pdz-card padding="lg">
+        <section class="support__section" aria-labelledby="support-tip">
+          <h2 class="support__title" id="support-tip">Tip the Developer</h2>
+          <p class="support__text">These go straight to Lumaris.</p>
+          <div class="support__actions">
+            @for (link of tipLinks; track link.name) {
+              <a
+                class="support-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                [href]="link.href"
+              >
+                <img class="support-link__icon" alt="" [src]="link.iconSrc" />
+                <span>{{ link.name }}</span>
+              </a>
+            }
+          </div>
+        </section>
+      </pdz-card>
+
+      <pdz-card padding="lg">
+        <section class="support__section" aria-labelledby="support-free">
+          <h2 class="support__title" id="support-free">Help for Free</h2>
+          <p class="support__text">
+            Tell another league about us, or share bugs and ideas on Discord.
+          </p>
+          <div class="support__actions">
+            <a
+              pdz-button
+              variant="outlined"
+              color="neutral"
+              icon="discord"
+              target="_blank"
+              rel="noopener noreferrer"
+              [href]="discordUrl"
+              >Join Our Discord</a
+            >
+          </div>
+        </section>
+      </pdz-card>
+    </div>
+  </div>
+</pdz-page>

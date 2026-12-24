@@ -96,6 +96,9 @@
       } @else if (podium().length) {
         <pdz-podium [places]="podium()" />
       }
+      @if (askForSupport()) {
+        <pdz-support-ask [completedAt]="tournament.completedAt" />
+      }
     } @else if (stage() === "season") {
       @if (featured(); as match) {
         <pdz-featured-match [match]="match" />

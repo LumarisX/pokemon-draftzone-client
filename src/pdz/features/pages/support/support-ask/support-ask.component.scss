@@ -1,0 +1,40 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(lg);
+}
+
+.ask__words {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+}
+
+.ask__title {
+  @include pdz.text(section-title);
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.ask__text {
+  @include pdz.text(body);
+  max-width: pdz.content-width(narrow);
+  margin: 0;
+  color: pdz.color(on-surface-variant);
+}
+
+.ask__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(sm);
+}

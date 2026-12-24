@@ -10,13 +10,14 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { demoPageLink } from '@pdz/core/demo/demo-league';
 import { tourStepLink } from '@pdz/core/demo/demo-tours';
-import { DISCORD_INVITE_URL, SUPPORT_URL } from '@pdz/core/external-links';
+import { DISCORD_INVITE_URL } from '@pdz/core/external-links';
 import {
   AI_POLICY_PATH,
   FIND_PATH,
   LEAGUE_ZONE_PATH,
   PLANNER_PATH,
   PRIVACY_PATH,
+  SUPPORT_PATH,
   TERMS_PATH,
   TOOLS_PATH,
 } from '@pdz/core/route-paths';
@@ -93,7 +94,7 @@ export class AboutComponent {
   };
 
   protected readonly discordUrl = DISCORD_INVITE_URL;
-  protected readonly supportUrl = SUPPORT_URL;
+  protected readonly supportLink = ['/', SUPPORT_PATH];
   protected readonly findLink = ['/', LEAGUE_ZONE_PATH, FIND_PATH];
   protected readonly trackLink = draftLinks('').create;
   protected readonly newLeagueLink = ['/', LEAGUE_ZONE_PATH, 'new'];

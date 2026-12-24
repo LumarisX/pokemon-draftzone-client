@@ -12,6 +12,15 @@
 <div class="home">
   <nav class="home__actions" aria-label="DraftZone links">
     <a pdz-button icon="info" [routerLink]="['/', aboutPath]">About DraftZone</a>
+    <a
+      pdz-button
+      variant="outlined"
+      color="neutral"
+      [routerLink]="['/', supportPath]"
+    >
+      <pdz-icon name="favorite" [fill]="true" [size]="20" />
+      Support DraftZone
+    </a>
     @for (link of links; track link.href) {
       <a
         pdz-button

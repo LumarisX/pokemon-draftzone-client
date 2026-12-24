@@ -21,6 +21,7 @@ import {
   SETTINGS_PATH,
   SHARED_MATCHUP_PATH,
   STATISTICS_PATH,
+  SUPPORT_PATH,
   TERMS_PATH,
   TIER_LIST_PATH,
   TOOLS_PATH,
@@ -168,19 +169,14 @@ export const routes: Routes = [
           import('@pdz/features/admin/admin.routes').then((m) => m.routes),
       },
       {
-        path: 'supporters',
+        path: SUPPORT_PATH,
         loadComponent: () =>
-          import('@pdz/features/pages/supporters/supporters.component').then(
-            (c) => c.SupportersComponent,
+          import('@pdz/features/pages/support/support.component').then(
+            (c) => c.SupportComponent,
           ),
       },
-      {
-        path: 'donate',
-        loadComponent: () =>
-          import('@pdz/features/pages/supporters/supporters.component').then(
-            (c) => c.SupportersComponent,
-          ),
-      },
+      { path: 'supporters', redirectTo: `/${SUPPORT_PATH}` },
+      { path: 'donate', redirectTo: `/${SUPPORT_PATH}` },
       {
         path: ABOUT_PATH,
         loadComponent: () =>

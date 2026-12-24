@@ -274,13 +274,7 @@
           [href]="discordUrl"
           >Discord</a
         >
-        <a
-          class="footer__link"
-          target="_blank"
-          rel="noopener noreferrer"
-          [href]="supportUrl"
-          >Support DraftZone</a
-        >
+        <a class="footer__link" [routerLink]="supportLink">Support DraftZone</a>
         @for (item of legalLinks; track item.label) {
           <a class="footer__link" [routerLink]="item.link">{{ item.label }}</a>
         }

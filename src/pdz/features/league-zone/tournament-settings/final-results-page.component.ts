@@ -12,7 +12,9 @@ import {
   LEAGUE_HALL_OF_FAME_PATH,
   LEAGUE_ZONE_PATH,
 } from '@pdz/core/route-paths';
+import { isDemoLeague } from '@pdz/core/demo/demo-league';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
+import { SupportAskComponent } from '@pdz/features/pages/support/support-ask/support-ask.component';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
@@ -67,6 +69,7 @@ function plural(count: number, one: string, many: string): string {
     PokemonComponent,
     RecordComponent,
     SkeletonLayoutComponent,
+    SupportAskComponent,
     TeamComponent,
   ],
   templateUrl: './final-results-page.component.html',
@@ -94,6 +97,12 @@ export class FinalResultsPageComponent {
 
   protected readonly completed = computed(
     () => !!this.results()?.completedAt || this.store.saved().completed,
+  );
+
+  protected readonly askAbout = computed(() =>
+    isDemoLeague(this.league.leagueSlug())
+      ? null
+      : this.results()?.completedAt,
   );
 
   protected readonly completedOn = computed(() => {

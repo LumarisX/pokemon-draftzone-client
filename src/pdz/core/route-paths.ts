@@ -26,6 +26,7 @@ export const TIER_LIST_PATH = 'tier-lists';
 export const LEAGUE_ADS_PATH = 'league-list';
 export const ADMIN_PATH = 'admin';
 export const ABOUT_PATH = 'about';
+export const SUPPORT_PATH = 'support';
 export const SETTINGS_PATH = 'settings';
 export const DISCORD_CALLBACK_PATH = 'discord';
 export const PRIVACY_PATH = 'privacy';

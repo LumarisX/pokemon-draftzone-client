@@ -4,9 +4,8 @@ import {
   DISCORD_INVITE_URL,
   GITHUB_URL,
   SHOP_URL,
-  SUPPORT_URL,
 } from '@pdz/core/external-links';
-import { ABOUT_PATH } from '@pdz/core/route-paths';
+import { ABOUT_PATH, SUPPORT_PATH } from '@pdz/core/route-paths';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
@@ -36,6 +35,7 @@ interface HomeLink {
 })
 export class HomeComponent {
   readonly aboutPath = ABOUT_PATH;
+  readonly supportPath = SUPPORT_PATH;
 
   readonly links: HomeLink[] = [
     {
@@ -47,12 +47,6 @@ export class HomeComponent {
       label: 'Shop Merch',
       icon: 'apparel',
       href: SHOP_URL,
-      fill: true,
-    },
-    {
-      label: 'Support DraftZone',
-      icon: 'favorite',
-      href: SUPPORT_URL,
       fill: true,
     },
     {

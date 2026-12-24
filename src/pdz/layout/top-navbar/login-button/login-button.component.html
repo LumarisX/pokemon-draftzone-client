@@ -13,6 +13,10 @@
 
     <a pdz-menu-item icon="settings" [routerLink]="settingsLink">Settings</a>
 
+    <a pdz-menu-item icon="favorite" [routerLink]="supportLink"
+      >Support DraftZone</a
+    >
+
     <button pdz-menu-item icon="logout" (click)="logout()">Log Out</button>
   </pdz-menu>
 } @else {
