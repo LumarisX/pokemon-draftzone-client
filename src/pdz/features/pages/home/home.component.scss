@@ -1,0 +1,403 @@
+@use "pdz-theming" as pdz;
+
+$rail: 3rem;
+$overlap: 6rem;
+$feather: 2px;
+$wordmark-size: min(3.25rem, 5.6vw);
+
+@function shade($amount) {
+  @return color-mix(in srgb, #{pdz.color(scrim)} $amount, transparent);
+}
+
+@mixin lamp($color, $edge, $base-position) {
+  $light: color-mix(in oklab, #{pdz.color($color)}, white 18%);
+  $size: var(--lamp-size) at $edge var(--lamp-height);
+  $glow: 64%;
+  $dark: 56%;
+
+  background-image:
+    radial-gradient(
+      $size,
+      color-mix(in srgb, #{$light} $glow, transparent),
+      color-mix(in srgb, #{$light} $glow * 0.72, transparent) 12%,
+      color-mix(in srgb, #{$light} $glow * 0.4, transparent) 28%,
+      color-mix(in srgb, #{$light} $glow * 0.14, transparent) 48%,
+      transparent 72%
+    ),
+    radial-gradient(
+      $size,
+      transparent,
+      shade($dark * 0.1) 12%,
+      shade($dark * 0.36) 30%,
+      shade($dark * 0.66) 50%,
+      shade($dark * 0.9) 75%,
+      shade($dark)
+    ),
+    pdz.color(versus-gradient);
+  background-position:
+    0 0,
+    0 0,
+    $base-position 0;
+  background-size:
+    auto,
+    auto,
+    600% 100%;
+}
+
+:host {
+  --lean: 3deg;
+  --seam-drop: 0rem;
+  --logo-shift: 0.66rem;
+  --lamp-size: 26rem 20rem;
+  --lamp-height: 5rem;
+  display: block;
+
+  @include pdz.respond-above(small) {
+    --lamp-size: 72rem 40rem;
+  }
+
+  @include pdz.respond-above(large) {
+    --lean: 5deg;
+    --seam-drop: 3rem;
+    --logo-shift: 1.2rem;
+  }
+}
+
+.opening {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: pdz.space(3xl) pdz.space(lg) calc(#{pdz.space(3xl)} + #{$overlap});
+  color: pdz.color(on-versus-gradient);
+
+  @include pdz.respond-below(small) {
+    padding-top: pdz.space(2xl);
+    padding-bottom: calc(#{pdz.space(xl)} + #{$overlap});
+  }
+
+  &::before,
+  &::after {
+    position: absolute;
+    inset-block: 0;
+    width: 60%;
+    transform: skewX(calc(-1 * var(--lean)));
+    content: "";
+  }
+
+  &::before {
+    inset-inline: auto calc(50% - 4px);
+    @include lamp(primary, 100%, 0);
+    transform-origin: calc(100% - 4px) calc(100% + var(--seam-drop));
+  }
+
+  &::after {
+    inset-inline: calc(50% - #{$feather} / 2) auto;
+    mask-image: linear-gradient(90deg, transparent, black $feather);
+    @include lamp(secondary, 0%, 100%);
+    transform-origin: calc(#{$feather} / 2) calc(100% + var(--seam-drop));
+  }
+}
+
+.wordmark {
+  @include pdz.text(display);
+  display: grid;
+  position: relative;
+  z-index: 1;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: calc(0.3 * 1em);
+  max-width: pdz.content-width(default);
+  margin: 0 auto;
+  font-size: $wordmark-size;
+  line-height: 1;
+  text-transform: uppercase;
+  transform: translateX(var(--logo-shift));
+
+  @include pdz.respond-below(medium) {
+    font-size: pdz.font-size(2xl);
+  }
+
+  @include pdz.respond-below(small) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: pdz.space(md);
+    font-size: min(#{pdz.font-size(2xl)}, 6.2vw);
+  }
+}
+
+.wordmark__word {
+  &:first-child {
+    text-align: end;
+  }
+
+  @include pdz.respond-below(small) {
+    grid-row: 2;
+    transform: translateX(calc(-1 * #{pdz.space(2xs)}));
+  }
+}
+
+.wordmark__logo-place {
+  position: relative;
+
+  @include pdz.respond-below(small) {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
+
+.wordmark__logo {
+  display: block;
+  width: 1.23em;
+  aspect-ratio: 1;
+  background: currentcolor;
+  mask: url("/assets/icons/logo-small.svg") center / contain no-repeat;
+
+  @include pdz.respond-below(small) {
+    width: 5rem;
+  }
+}
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(4xl);
+  max-width: pdz.content-width(wide);
+  margin-inline: auto;
+  padding: 0 pdz.space(xl) pdz.space(4xl);
+
+  @include pdz.respond-below(medium) {
+    padding: 0 pdz.space(md) pdz.space(3xl);
+  }
+}
+
+.ways {
+  --pivot: calc(#{$overlap} + var(--seam-drop));
+  position: relative;
+  margin-top: -$overlap;
+}
+
+.season,
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xl);
+}
+
+.heading {
+  @include pdz.text(title);
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: pdz.space(md) pdz.space(3xl);
+  padding-bottom: pdz.space(3xl);
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  @include pdz.respond-above(large) {
+    grid-template-columns: 19rem minmax(0, 1fr);
+    padding-bottom: pdz.space(4xl);
+    padding-inline-start: calc(#{$rail} + #{pdz.space(xl)});
+
+    &:not(:last-child)::before {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(#{$rail} / 2);
+      width: 2px;
+      background: pdz.color(border-subtle);
+      content: "";
+    }
+  }
+}
+
+.step__words {
+  display: contents;
+
+  @include pdz.respond-above(large) {
+    display: flex;
+    flex-direction: column;
+    gap: pdz.space(md);
+    position: sticky;
+    top: pdz.space(xl);
+  }
+}
+
+.step__title {
+  @include pdz.text(title);
+  display: flex;
+  align-items: center;
+  gap: pdz.space(md);
+  min-height: $rail;
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.step__number {
+  @include pdz.text(headline);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: $rail;
+  height: $rail;
+  border: 1px solid pdz.color(border-subtle);
+  border-radius: pdz.shape(corner-md);
+  background: pdz.color(raised);
+  transform: skewX(calc(-1 * var(--lean)));
+
+  @include pdz.respond-above(large) {
+    position: absolute;
+    top: 0;
+    inset-inline-start: calc(-1 * (#{$rail} + #{pdz.space(xl)}));
+  }
+}
+
+.step__text {
+  @include pdz.text(body);
+  margin: 0;
+  color: pdz.color(on-surface-variant);
+}
+
+.step__label {
+  @include pdz.text(meta);
+  margin: 0 0 pdz.space(2xs);
+  color: pdz.color(on-surface-muted);
+
+  @include pdz.respond-below(small) {
+    display: none;
+  }
+}
+
+.step__here {
+  @include pdz.text(card-title);
+  margin: 0;
+  color: pdz.color(on-surface);
+}
+
+.step__action {
+  align-self: flex-start;
+  justify-self: start;
+
+  @include pdz.respond-below(large) {
+    order: 1;
+  }
+}
+
+.battle {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(lg);
+}
+
+.step__screen {
+  min-width: 0;
+
+  &[data-step="prep"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: center;
+    gap: pdz.space(md);
+  }
+}
+
+.tools__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: pdz.space(sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include pdz.respond-above(medium) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: pdz.space(lg);
+  }
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(md);
+  padding: pdz.space(sm);
+  border-radius: pdz.shape(corner-md);
+  color: pdz.color(on-surface);
+  text-decoration: none;
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:active {
+    background: pdz.color(state-pressed);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.tool__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: $rail;
+  height: $rail;
+  border: 1px solid pdz.color(border-subtle);
+  border-radius: pdz.shape(corner-md);
+  background: pdz.color(raised);
+  transform: skewX(calc(-1 * var(--lean)));
+}
+
+.tool__words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tool__title {
+  @include pdz.text(card-title);
+}
+
+.tool__text {
+  @include pdz.text(body-sm);
+  color: pdz.color(on-surface-variant);
+
+  @include pdz.respond-below(small) {
+    display: none;
+  }
+}
+
+.free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(lg);
+  padding-top: pdz.space(xl);
+  border-top: 1px solid pdz.color(border-subtle);
+}
+
+.free__text {
+  @include pdz.text(body);
+  margin: pdz.space(xs) 0 0;
+  color: pdz.color(on-surface-variant);
+}
+
+.free__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(sm);
+}

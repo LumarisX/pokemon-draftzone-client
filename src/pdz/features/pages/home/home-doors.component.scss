@@ -1,0 +1,192 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.doors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: pdz.space(sm);
+  margin: 0;
+  padding: 0 pdz.space(md);
+  list-style: none;
+
+  @include pdz.respond-above(small) {
+    gap: pdz.space(md);
+    padding-inline: pdz.space(2xl);
+  }
+
+  @include pdz.respond-below(large) {
+    transform: skewX(calc(-1 * var(--lean)));
+    transform-origin: 50% var(--pivot, 50%);
+  }
+
+  @include pdz.respond-above(large) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-inline: pdz.space(lg);
+  }
+}
+
+.door {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid pdz.color(border-subtle);
+  border-radius: pdz.shape(corner-lg);
+  background: pdz.color(raised);
+  transition: border-color pdz.duration(fast) pdz.easing(standard);
+
+  &:hover,
+  &:focus-within {
+    border-color: pdz.color(primary);
+  }
+
+  @include pdz.respond-above(large) {
+    transform: skewX(calc(-1 * var(--lean)));
+    transform-origin: 50% var(--pivot, 50%);
+
+    &:hover {
+      transform: translateY(-1px) skewX(calc(-1 * var(--lean)));
+    }
+  }
+}
+
+.door__link {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: pdz.space(md);
+  min-width: 0;
+  padding: pdz.space(md);
+  color: pdz.color(on-surface);
+  text-decoration: none;
+  transform: skewX(var(--lean));
+
+  @include pdz.respond-above(small) {
+    gap: pdz.space(lg);
+    padding: pdz.space(lg);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-4px);
+  }
+
+  @include pdz.respond-above(large) {
+    padding: pdz.space(xl) pdz.space(2xl);
+  }
+}
+
+.door__words {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: pdz.space(2xs);
+}
+
+.door__title {
+  @include pdz.text(card-title);
+
+  @include pdz.respond-above(small) {
+    @include pdz.text(section-title);
+  }
+}
+
+.door__text {
+  @include pdz.text(body-sm);
+  color: pdz.color(on-surface-variant);
+
+  @include pdz.respond-below(small) {
+    display: none;
+  }
+}
+
+.door__scene {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: pdz.space(xs);
+  min-width: 0;
+
+  @include pdz.respond-above(small) {
+    min-height: 10rem;
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: pdz.space(xs);
+  place-items: center;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+  min-width: 0;
+  min-height: pdz.control-height(lg);
+  padding: pdz.space(2xs) pdz.space(sm);
+  border-radius: pdz.shape(corner-sm);
+  background: pdz.color(state-hover);
+
+  &[data-team="team1"] {
+    background: pdz.color(team1-subtle);
+  }
+
+  &[data-team="team2"] {
+    background: pdz.color(team2-subtle);
+  }
+
+  @include pdz.respond-below(small) {
+    gap: pdz.space(xs);
+    min-height: pdz.control-height(md);
+    padding: 0 pdz.space(xs);
+  }
+}
+
+.row__place {
+  @include pdz.text(meta);
+  @include pdz.numeric;
+  color: pdz.color(on-surface-muted);
+}
+
+.row__name {
+  @include pdz.text(body-sm);
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  @include pdz.respond-below(small) {
+    display: none;
+  }
+}
+
+.row__score {
+  display: flex;
+  gap: pdz.space(2xs);
+}
+
+.row__end {
+  flex: none;
+  white-space: nowrap;
+  @include pdz.text(body-sm-strong);
+  @include pdz.numeric;
+  margin-inline-start: auto;
+}
+
+.row__unit {
+  @include pdz.text(meta);
+  color: pdz.color(on-surface-muted);
+}
+
+.row__done {
+  color: pdz.color(success);
+}
+
+.row__status {
+  @include pdz.respond-below(small) {
+    display: none;
+  }
+}

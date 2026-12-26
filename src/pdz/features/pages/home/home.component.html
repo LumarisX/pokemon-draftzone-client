@@ -1,0 +1,129 @@
+<header class="opening">
+  <h1 class="wordmark" aria-label="Pokémon DraftZone">
+    <span class="wordmark__word" aria-hidden="true">Pokémon</span>
+    <span class="wordmark__logo-place" aria-hidden="true">
+      <span class="wordmark__logo"></span>
+    </span>
+    <span class="wordmark__word" aria-hidden="true">DraftZone</span>
+  </h1>
+</header>
+
+<div class="home">
+  <pdz-home-doors class="ways" />
+
+  <section class="season" aria-labelledby="home-season">
+    <h2 class="heading" id="home-season">How a Season Works</h2>
+    <ol class="steps">
+      @for (step of steps; track step.key) {
+        <li class="step">
+          <div class="step__words">
+            <h3 class="step__title">
+              <span class="step__number">{{ $index + 1 }}</span>
+              {{ step.title }}
+            </h3>
+            <p class="step__text">{{ step.draft }}</p>
+            <div>
+              <h4 class="step__label">On DraftZone</h4>
+              <p class="step__here">{{ step.here }}</p>
+            </div>
+            <a
+              class="step__action"
+              pdz-button
+              variant="outlined"
+              color="neutral"
+              [routerLink]="step.path"
+              [queryParams]="step.queryParams"
+              >{{ step.action }}</a
+            >
+          </div>
+          <div class="step__screen" [attr.data-step]="step.key">
+            @switch (step.key) {
+              @case ("draft") {
+                <pdz-draft-live
+                  [pools]="pools()"
+                  [base]="draftBase"
+                  [now]="now"
+                />
+              }
+              @case ("prep") {
+                <pdz-overview [teams]="rosters()" />
+                @if (!narrow()) {
+                  <pdz-speedchart
+                    [speedchart]="matchup.speedchart"
+                    [level]="matchup.details.level"
+                  />
+                }
+              }
+              @case ("battle") {
+                <pdz-card>
+                  <div class="battle">
+                    <pdz-matchup size="row" [team1]="side1" [team2]="side2" />
+                    <pdz-ko-recap [game]="game" [sideNames]="sideNames" />
+                  </div>
+                </pdz-card>
+              }
+              @case ("standings") {
+                <pdz-about-organizer [compact]="phone()" />
+              }
+              @case ("career") {
+                <pdz-profile-body
+                  pdzAboutSample
+                  [profile]="profile"
+                  (explore)="openSeason()"
+                />
+              }
+            }
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section class="tools" aria-labelledby="home-tools">
+    <h2 class="heading" id="home-tools">
+      Tools You Can Use Without an Account
+    </h2>
+    <ul class="tools__list">
+      @for (tool of tools; track tool.title) {
+        <li>
+          <a class="tool" [routerLink]="tool.path">
+            <span class="tool__icon">
+              <pdz-icon aria-hidden="true" [name]="tool.icon" [size]="24" />
+            </span>
+            <span class="tool__words">
+              <span class="tool__title">{{ tool.title }}</span>
+              <span class="tool__text">{{ tool.text }}</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="free" aria-labelledby="home-free">
+    <div>
+      <h2 class="heading" id="home-free">Free, With No Paid Features</h2>
+      <p class="free__text">
+        Community support helps with the costs, and the developer pays the rest.
+      </p>
+    </div>
+    <div class="free__actions">
+      <a
+        pdz-button
+        variant="outlined"
+        color="neutral"
+        target="_blank"
+        rel="noopener noreferrer"
+        [href]="discordUrl"
+        >Join the Discord</a
+      >
+      <a
+        pdz-button
+        variant="outlined"
+        color="neutral"
+        [routerLink]="supportLink"
+        >Support DraftZone</a
+      >
+    </div>
+  </section>
+</div>

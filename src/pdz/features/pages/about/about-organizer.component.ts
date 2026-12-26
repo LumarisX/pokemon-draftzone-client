@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  booleanAttribute,
   computed,
+  input,
   signal,
 } from '@angular/core';
 import { getTeamLogoSrc } from '@pdz/features/league-zone/league.util';
@@ -35,12 +37,23 @@ import {
 export class AboutOrganizerComponent {
   private readonly approved = signal<ReadonlySet<number>>(new Set());
 
-  protected readonly rounds = SAMPLE_ROUNDS;
+  readonly compact = input(false, { transform: booleanAttribute });
+
+  protected readonly rounds = computed(() =>
+    this.compact() ? [] : SAMPLE_ROUNDS,
+  );
   protected readonly cuts = SAMPLE_CUTS;
   protected readonly latestRound = computed(() =>
     this.approved().size ? SAMPLE_ROUNDS.length - 1 : SAMPLE_ROUNDS.length - 2,
   );
-  protected readonly table = computed(() => sampleStandings(this.approved()));
+  protected readonly table = computed(() => {
+    const table = sampleStandings(this.approved());
+    if (!this.compact()) return table;
+    return {
+      ...table,
+      teams: table.teams.map((team) => ({ ...team, results: [] })),
+    };
+  });
 
   protected readonly reports = computed(() =>
     REPORTS.map((report, index) => ({

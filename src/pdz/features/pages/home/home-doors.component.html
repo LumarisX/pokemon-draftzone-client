@@ -1,0 +1,101 @@
+<ul class="doors">
+  @for (door of doors; track door.key) {
+    <li class="door">
+      <a
+        class="door__link"
+        [routerLink]="door.path"
+        [queryParams]="door.queryParams"
+      >
+        <span class="door__words">
+          <span class="door__title">{{ door.title }}</span>
+          <span class="door__text">{{ door.text }}</span>
+        </span>
+        <span class="door__scene" aria-hidden="true">
+          @switch (door.key) {
+            @case ("learn") {
+              <span class="tiles">
+                @for (entry of board; track entry.pokemon.id) {
+                  <pdz-sprite
+                    [size]="phone() ? 'sm' : 'md'"
+                    [pokemon]="entry.pokemon"
+                    [state]="entry.takenLogo ? 'taken' : null"
+                    [takenLogo]="entry.takenLogo"
+                    [tooltipPosition]="null"
+                  />
+                }
+              </span>
+            }
+            @case ("look") {
+              @for (team of standings; track team.name) {
+                <span class="row">
+                  <span class="row__place">{{ $index + 1 }}</span>
+                  <pdz-team-logo
+                    size="sm"
+                    decorative
+                    [src]="team.logo"
+                    [name]="team.name"
+                  />
+                  <span class="row__name">{{ team.name }}</span>
+                  <pdz-record
+                    class="row__end"
+                    size="sm"
+                    [wins]="team.wins"
+                    [losses]="team.losses"
+                  />
+                </span>
+              }
+            }
+            @case ("track") {
+              @for (row of speeds; track row.pokemon.id) {
+                <span class="row" [attr.data-team]="row.slot">
+                  @if (phone()) {
+                    <pdz-sprite
+                      size="sm"
+                      [pokemon]="row.pokemon"
+                      [tooltipPosition]="null"
+                    />
+                  } @else {
+                    <pdz-pokemon size="inline" [pokemon]="row.pokemon" />
+                  }
+                  <span class="row__end"
+                    >{{ row.speed }} <span class="row__unit">Spe</span></span
+                  >
+                </span>
+              }
+            }
+            @case ("run") {
+              @for (score of scores; track score.winner.name) {
+                <span class="row">
+                  <pdz-team-logo
+                    size="sm"
+                    decorative
+                    [src]="score.winner.logo"
+                    [name]="score.winner.name"
+                  />
+                  <span class="row__score">
+                    <pdz-result-box size="sm" side="team1">{{
+                      score.margin
+                    }}</pdz-result-box>
+                    <pdz-result-box size="sm" side="team2">0</pdz-result-box>
+                  </span>
+                  <pdz-team-logo
+                    size="sm"
+                    decorative
+                    [src]="score.loser.logo"
+                    [name]="score.loser.name"
+                  />
+                  <pdz-icon
+                    class="row__end row__status"
+                    [class.row__done]="!$last"
+                    [name]="$last ? 'pending' : 'check_circle'"
+                    [size]="20"
+                  />
+                </span>
+              }
+            }
+          }
+        </span>
+      </a>
+    </li>
+  }
+</ul>

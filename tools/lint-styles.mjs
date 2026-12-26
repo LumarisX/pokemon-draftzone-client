@@ -12,7 +12,7 @@ const SVG_TEXT = /(^|[\s>])text([\s>.,:]|$)/i;
 
 const BESPOKE_DISPLAY = [
   "src/pdz/features/pages/about/about-cost.component.scss",
-  "src/pdz/features/pages/homepage/homepage.component.scss",
+  "src/pdz/features/pages/legacy-homepage/legacy-homepage.component.scss",
   "src/pdz/shared/forms/team-form/team-form.component.scss",
 ];
 
@@ -35,7 +35,8 @@ const LOUD_MOMENTS = {
   "src/pdz/features/pages/about/about-cost.component.scss":
     "exception: the About page makes the $0 price its one loud moment",
   "src/pdz/shared/layout/page-header/page-header.component.scss": "the page title",
-  "src/pdz/features/pages/homepage/homepage.component.scss": "the homepage band",
+  "src/pdz/features/pages/legacy-homepage/legacy-homepage.component.scss": "the homepage band",
+  "src/pdz/features/pages/home/home.component.scss": "the homepage band",
   "src/pdz/shared/data/matchup/matchup.component.scss": "the matchup scoreboard numerals",
   "src/pdz/features/league-zone/league-drafting/league-drafting.component.scss": "on the clock in a live draft",
   "src/pdz/shared/data/podium/podium.component.scss": "final results and the champion",

@@ -44,7 +44,7 @@ to `compact`). The density drives `section-gap`, `stack`, `card-pad` and table p
 never hardcode a table's `data-density`; the `density` input asks for the other one (an
 owner call). The page component's `:host` is just `display: block` (plus `height: 100%` for
 a workspace), with no max-width, padding or gap. `flush` is only for a workspace that owns
-its edges. Exceptions with their own layout: `homepage`, `not-found`, `external-link`.
+its edges. Exceptions with their own layout: `home`, `legacy-homepage`, `not-found`, `external-link`.
 
 Every routed page opens with `<pdz-page-header>` (`title`, `eyebrow`, `subtitle`, `help`,
 `logo`, `backLink`, `backLabel`, `compact`, plus projection slots), never a hand-rolled title

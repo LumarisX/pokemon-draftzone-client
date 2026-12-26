@@ -39,14 +39,16 @@ const CODES = [
 ];
 
 const PAGE_HEADER_EXEMPT = new Set([
-  "features/pages/homepage/homepage.component",
+  "features/pages/home/home.component",
+  "features/pages/legacy-homepage/legacy-homepage.component",
   "features/pages/not-found/not-found.component",
   "features/pages/external-link/external-link.component",
   "features/planner/planner.component",
 ]);
 
 const PAGE_TYPE_EXEMPT = new Set([
-  "features/pages/homepage/homepage.component",
+  "features/pages/home/home.component",
+  "features/pages/legacy-homepage/legacy-homepage.component",
   "features/pages/not-found/not-found.component",
   "features/pages/external-link/external-link.component",
 ]);

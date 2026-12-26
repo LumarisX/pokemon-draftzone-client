@@ -9,8 +9,8 @@ import { ABOUT_PATH, SUPPORT_PATH } from '@pdz/core/route-paths';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
-import { ChangelogCoreComponent } from './changelog-core/changelog-core.component';
-import { NewsCoreComponent } from './news-core/news-core.component';
+import { ChangelogCoreComponent } from '@pdz/features/pages/homepage/changelog-core/changelog-core.component';
+import { NewsCoreComponent } from '@pdz/features/pages/homepage/news-core/news-core.component';
 
 interface HomeLink {
   label: string;
@@ -20,7 +20,7 @@ interface HomeLink {
 }
 
 @Component({
-  selector: 'pdz-homepage',
+  selector: 'pdz-legacy-homepage',
   imports: [
     ButtonComponent,
     CardComponent,
@@ -29,11 +29,11 @@ interface HomeLink {
     NewsCoreComponent,
     RouterLink,
   ],
-  templateUrl: './homepage.component.html',
-  styleUrl: './homepage.component.scss',
+  templateUrl: './legacy-homepage.component.html',
+  styleUrl: './legacy-homepage.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HomeComponent {
+export class LegacyHomepageComponent {
   readonly aboutPath = ABOUT_PATH;
   readonly supportPath = SUPPORT_PATH;
 

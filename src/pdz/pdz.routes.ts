@@ -13,6 +13,7 @@ import {
   EXTERNAL_LINK_PATH,
   EXTERNAL_TOURNAMENTS_PATH,
   FIND_PATH,
+  HOME_PATH,
   LEAGUE_ADS_PATH,
   LEAGUE_ZONE_PATH,
   PLANNER_PATH,
@@ -30,7 +31,7 @@ import { deletionGuard } from '@pdz/core/guards/deletion/deletion.guard';
 import { adminGuard } from '@pdz/core/guards/admin/admin.guard';
 import { unsavedChangesGuard } from '@pdz/core/guards/unsaved-changes/unsaved-changes.guard';
 import { SHARED_MATCHUP_PAGE } from '@pdz/features/drafts/matchup-overview/matchup-page.config';
-import { HomeComponent } from '@pdz/features/pages/homepage/homepage.component';
+import { LegacyHomepageComponent } from '@pdz/features/pages/legacy-homepage/legacy-homepage.component';
 import { NotFoundComponent } from '@pdz/features/pages/not-found/not-found.component';
 import { externalLinkBypassGuard } from './features/pages/external-link/external-link.guard';
 
@@ -52,7 +53,14 @@ export const routes: Routes = [
     path: '',
     canActivateChild: [deletionGuard],
     children: [
-      { path: '', component: HomeComponent },
+      { path: '', component: LegacyHomepageComponent },
+      {
+        path: HOME_PATH,
+        loadComponent: () =>
+          import('@pdz/features/pages/home/home.component').then(
+            (c) => c.HomeComponent,
+          ),
+      },
       {
         path: DRAFT_OVERVIEW_PATH,
         children: [
