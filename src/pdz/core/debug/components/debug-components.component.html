@@ -1524,6 +1524,7 @@
     <div class="stat-strip-demo">
       <pdz-stat-strip [stats]="statTableEntries[0]" />
       <pdz-stat-strip group="scores" [stats]="statTableEntries[0]" />
+      <pdz-stat-strip fill [stats]="statTableEntries[0]" />
     </div>
 
     <pdz-stat-table
@@ -2126,6 +2127,17 @@
     <pdz-choice-card value="live" label="Live" description="Disabled group." />
     <pdz-choice-card value="slow" label="Slow" description="Disabled group." />
   </pdz-choice-cards>
+</section>
+
+<section class="section">
+  <h2 class="section__title">Stepper</h2>
+  <p class="section__note">
+    A small count changed one at a time, such as rerolls or picks per tier.
+  </p>
+  <div class="row">
+    <pdz-stepper label="rerolls" [value]="1" [max]="3" />
+    <pdz-stepper label="picks" [value]="0" />
+  </div>
 </section>
 
 <section class="section">

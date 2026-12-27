@@ -31,5 +31,6 @@ export class AdminNavComponent {
     { path: 'accounts', label: 'Accounts' },
     { path: 'health', label: 'Health' },
     { path: 'usage', label: 'Usage' },
+    { path: 'settings', label: 'Settings' },
   ].map((link) => ({ ...link, route: ['/', ADMIN_PATH, link.path] }));
 }

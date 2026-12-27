@@ -1,0 +1,44 @@
+<pdz-section heading="Your Team">
+  <pdz-card>
+    <ul class="team">
+      @for (pokemon of team(); track pokemon.id) {
+        <li>
+          <pdz-pokemon
+            size="card"
+            [pokemon]="pokemon"
+            [tier]="pokemon.tier"
+            [types]="pokemon.types"
+          />
+        </li>
+      }
+    </ul>
+  </pdz-card>
+</pdz-section>
+
+<div class="actions">
+  <a pdz-button [routerLink]="newDraftLink" [queryParams]="draftParams()"
+    >Track This Team</a
+  >
+  <a
+    pdz-button
+    variant="outlined"
+    color="neutral"
+    [routerLink]="matchupLink"
+    [queryParams]="matchupParams()"
+    >Open in Quick Matchup</a
+  >
+  <form method="post" action="https://pokepast.es/create" target="_blank">
+    <input type="hidden" name="title" value="Quick Draft" />
+    <input type="hidden" name="paste" [value]="paste()" />
+    <input
+      type="hidden"
+      name="author"
+      [value]="me()?.displayName ?? 'Pokémon DraftZone'"
+    />
+    <input type="hidden" name="notes" [value]="notes()" />
+    <button pdz-button type="submit" variant="outlined" color="neutral">
+      Open in PokePaste
+    </button>
+  </form>
+  <ng-content />
+</div>

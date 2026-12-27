@@ -1,0 +1,146 @@
+@use "pdz-theming" as pdz;
+
+$flip-duration: calc(#{pdz.duration(slow)} * 2);
+
+:host {
+  display: grid;
+  min-width: 0;
+  transform: perspective(60rem) rotateY(-180deg);
+  transition: transform $flip-duration pdz.easing(standard);
+  animation: deal pdz.duration(slow) pdz.easing(standard)
+    calc(var(--deal-order) * #{pdz.duration(fast)} / 2) backwards;
+}
+
+:host(.revealed),
+:host(.flipped) {
+  transform: perspective(60rem) rotateY(0deg);
+}
+
+:host(.revealed.flipped) {
+  transform: perspective(60rem) rotateY(180deg);
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    translate: 0 pdz.space(lg);
+  }
+}
+
+.card {
+  position: relative;
+  min-height: 8rem;
+
+  @include pdz.respond-above(medium) {
+    min-height: 11rem;
+  }
+
+  &:disabled {
+    pointer-events: none;
+  }
+}
+
+.faces {
+  display: grid;
+  height: 100%;
+}
+
+.face {
+  display: flex;
+  grid-area: 1 / 1;
+  gap: pdz.space(sm) pdz.space(md);
+  min-width: 0;
+  visibility: hidden;
+  transition: visibility 0s linear calc(#{$flip-duration} * 0.2);
+}
+
+.face--front {
+  align-items: center;
+
+  @include pdz.respond-above(medium) {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+.face--back {
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  transform: rotateY(180deg);
+  text-align: center;
+}
+
+:host(.revealed:not(.flipped)) .face--front,
+:host(.revealed.flipped) .face--back {
+  visibility: visible;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: pdz.color(state-hover);
+  color: pdz.color(on-surface-muted);
+  transition: visibility 0s linear calc(#{$flip-duration} * 0.2);
+}
+
+:host(.revealed) .cover {
+  visibility: hidden;
+}
+
+.face__info {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+  min-width: 0;
+
+  @include pdz.respond-above(medium) {
+    align-items: center;
+  }
+}
+
+.face__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 pdz.space(sm);
+
+  @include pdz.respond-above(medium) {
+    justify-content: center;
+  }
+}
+
+.face__name {
+  @include pdz.text(card-title);
+}
+
+.face__muted {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
+.face__types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(2xs);
+}
+
+.face__abilities {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 pdz.space(md);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+
+  @include pdz.respond-above(medium) {
+    flex-direction: column;
+  }
+}
+
+.face__stats {
+  width: 100%;
+}

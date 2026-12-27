@@ -1,0 +1,96 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: pdz.space(lg);
+  align-items: start;
+
+  @include pdz.respond-above(medium) {
+    grid-template-areas:
+      "settings tiers"
+      "actions tiers";
+    grid-template-columns: 20rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: pdz.space(xl);
+  }
+}
+
+.setup__settings {
+  @include pdz.respond-above(medium) {
+    grid-area: settings;
+  }
+}
+
+.setup__tiers {
+  @include pdz.respond-above(medium) {
+    grid-area: tiers;
+  }
+}
+
+.setup__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: pdz.space(sm);
+  padding-block: pdz.space(sm);
+  background: pdz.color(ground);
+
+  @include pdz.respond-above(medium) {
+    position: static;
+    grid-area: actions;
+    padding-block: 0;
+  }
+}
+
+.settings {
+  display: grid;
+  gap: pdz.space(lg);
+}
+
+.settings__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(md);
+}
+
+.settings__label {
+  color: pdz.color(on-surface-variant);
+  @include pdz.text(label);
+}
+
+.tiers {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tier {
+  @include pdz.row-divider;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: pdz.space(md);
+  padding: pdz.space(sm) pdz.space(md);
+}
+
+.tier__name {
+  @include pdz.text(card-title);
+}
+
+.tier--unused .tier__name {
+  color: pdz.color(on-surface-muted);
+}
+
+.tier__examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(xs);
+  height: pdz.sprite-size(md);
+  overflow: hidden;
+}

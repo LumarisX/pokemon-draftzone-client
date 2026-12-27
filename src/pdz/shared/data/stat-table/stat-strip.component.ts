@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  booleanAttribute,
   computed,
   input,
 } from '@angular/core';
@@ -26,11 +27,13 @@ type StripCell = StatTableColumn & {
   templateUrl: './stat-strip.component.html',
   styleUrl: './stat-strip.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.stat-strip-fill]': 'fill()' },
 })
 export class StatStripComponent {
   readonly stats = input.required<StatTableStats>();
   readonly group = input<'base' | 'scores'>('base');
   readonly neutral = input(80);
+  readonly fill = input(false, { transform: booleanAttribute });
 
   readonly heading = computed(() =>
     this.group() === 'base' ? 'Stats' : 'Scores',

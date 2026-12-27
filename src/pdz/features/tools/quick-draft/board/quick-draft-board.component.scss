@@ -1,0 +1,84 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: grid;
+  gap: pdz.layout(section-gap);
+  align-items: start;
+
+  @include pdz.respond-above(medium) {
+    grid-template-columns: minmax(0, 1fr) 16rem;
+  }
+}
+
+.board__main {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(section-gap);
+  min-width: 0;
+}
+
+.board__note {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
+.board__options {
+  display: grid;
+  gap: pdz.space(md);
+  transition: opacity pdz.duration(fast) pdz.easing(standard);
+
+  @include pdz.respond-above(medium) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.board__options--busy {
+  opacity: 0.6;
+}
+
+.board__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: pdz.space(sm);
+  margin-top: pdz.space(md);
+  padding-block: pdz.space(sm);
+  background: pdz.color(ground);
+
+  @include pdz.respond-above(medium) {
+    position: static;
+  }
+}
+
+.board__draft {
+  flex: 1 1 auto;
+
+  @include pdz.respond-above(medium) {
+    flex: 0 1 auto;
+  }
+}
+
+.team {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team__slot {
+  display: flex;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  padding: pdz.space(xs) pdz.space(sm);
+  border-radius: pdz.shape(corner-sm);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
+.team__slot--next {
+  background: pdz.color(state-selected);
+  color: pdz.color(on-surface);
+}

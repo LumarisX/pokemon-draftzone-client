@@ -1,0 +1,106 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.join {
+  display: flex;
+  align-items: flex-start;
+  gap: pdz.space(sm);
+}
+
+.join__name {
+  flex: 0 1 16rem;
+}
+
+.join__button {
+  margin-top: pdz.space(lg);
+}
+
+.players {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.players__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  min-height: pdz.control-height(md);
+  padding-inline: pdz.space(sm);
+  border-radius: pdz.shape(corner-sm);
+}
+
+.players__row--you {
+  background: pdz.color(team1-subtle);
+}
+
+.players__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.players__host {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: pdz.space(xs) pdz.space(lg);
+  margin: 0;
+
+  dt {
+    color: pdz.color(on-surface-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.waiting {
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: pdz.space(md);
+}
+
+.team {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: pdz.space(sm);
+}
+
+.team__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  width: 100%;
+}
+
+.team__name {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  @include pdz.text(card-title);
+}
+
+.team__progress {
+  flex-shrink: 0;
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}

@@ -1,0 +1,112 @@
+@let setup = state().data;
+
+<pdz-section class="setup__settings" [heading]="heading()">
+  <pdz-card>
+    <div class="settings">
+      <ng-content select="[quick-draft-setup-lead]" />
+      <pdz-format-select
+        [ngModel]="format()"
+        (ngModelChange)="setFormat($event)"
+      />
+      <pdz-ruleset-select
+        [ngModel]="ruleset()"
+        (ngModelChange)="setRuleset($event)"
+      />
+      @if (!state().error && setup?.tiers?.length) {
+        <div pdz-field label="Team Size">
+          <pdz-segmented
+            aria-label="Team size"
+            align="stretch"
+            variant="tonal"
+            [value]="choice()"
+            (valueChange)="choose($event)"
+          >
+            @for (template of setup!.templates; track template.size) {
+              <pdz-segmented-option
+                [value]="template.size"
+                [label]="template.size.toString()"
+              />
+            }
+          </pdz-segmented>
+        </div>
+        @if (setup!.hasMegas) {
+          <div pdz-field label="Megas per Team">
+            <pdz-segmented
+              aria-label="Megas per team"
+              align="stretch"
+              variant="tonal"
+              [value]="megas()"
+              (valueChange)="setMegas($event)"
+            >
+              @for (option of megaOptions; track option.value) {
+                <pdz-segmented-option
+                  [value]="option.value"
+                  [label]="option.label"
+                />
+              }
+            </pdz-segmented>
+          </div>
+        }
+        <div class="settings__line">
+          <span class="settings__label">Rerolls</span>
+          <pdz-stepper label="rerolls" [max]="maxRerolls" [(value)]="rerolls" />
+        </div>
+      }
+    </div>
+  </pdz-card>
+</pdz-section>
+
+<pdz-section
+  class="setup__tiers"
+  heading="Picks by Tier"
+  help="Higher tiers hold stronger Pokémon."
+>
+  @if (setup?.tiers?.length && !state().error) {
+    <span pdz-section-trailing>{{ total() }} Pokémon</span>
+  }
+  @if (state().error; as error) {
+    <pdz-empty-state
+      kind="error"
+      heading="Tiers Not Loaded"
+      [message]="error"
+      retry="event"
+      (retried)="retry()"
+    />
+  } @else if (!setup) {
+    <pdz-skeleton-layout layout="list" count="5" />
+  } @else if (!setup.tiers.length) {
+    <pdz-empty-state
+      kind="empty"
+      heading="No Pokémon for This Format"
+      message="Pick another format or ruleset."
+    />
+  } @else {
+    <pdz-card padding="none">
+      <ul class="tiers">
+        @for (tier of rows(); track tier.name) {
+          <li class="tier" [class.tier--unused]="!tier.picks">
+            <span class="tier__name">{{ tier.name }}</span>
+            <span class="tier__examples" aria-hidden="true">
+              @for (pokemon of tier.examples; track pokemon.id) {
+                <pdz-sprite
+                  [pokemon]="pokemon"
+                  [state]="tier.picks ? null : 'benched'"
+                />
+              }
+            </span>
+            <pdz-stepper
+              [label]="tier.name + ' picks'"
+              [value]="tier.picks"
+              [max]="tier.picks + maxPicks - total()"
+              (valueChange)="setCount(tier.name, $event)"
+            />
+          </li>
+        }
+      </ul>
+    </pdz-card>
+  }
+</pdz-section>
+
+<div class="setup__actions">
+  <ng-content />
+</div>

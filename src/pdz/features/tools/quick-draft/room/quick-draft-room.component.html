@@ -1,0 +1,261 @@
+<pdz-page type="tool">
+  <pdz-page-header
+    [title]="'Room ' + code()"
+    [backLink]="toolLink"
+    backLabel="Quick Draft"
+  >
+    @if (!missing() && room(); as room) {
+      <span pdz-page-header-detail>
+        {{ room.settings.ruleset | rulesetLabel }}, {{ room.settings.format }},
+        team of {{ room.totalPicks }}
+      </span>
+    }
+    @if (!missing() && room(); as room) {
+      <div pdz-page-header-actions>
+        @if (room.status === "lobby") {
+          <button
+            pdz-button
+            icon="content_copy"
+            variant="outlined"
+            color="neutral"
+            (click)="copyLink()"
+          >
+            Copy Link
+          </button>
+        }
+        @if (you()) {
+          <button
+            pdz-button
+            variant="ghost"
+            color="neutral"
+            [disabled]="busy()"
+            (click)="leave()"
+          >
+            Leave Room
+          </button>
+        }
+      </div>
+    }
+  </pdz-page-header>
+
+  @if (missing()) {
+    <pdz-empty-state
+      kind="empty"
+      heading="Room Not Found"
+      message="Check the code, or the room may have expired."
+    >
+      <a pdz-button pdz-empty-state-actions [routerLink]="toolLink"
+        >Create or Join a Room</a
+      >
+    </pdz-empty-state>
+  } @else if (loadError(); as error) {
+    <pdz-empty-state
+      kind="error"
+      heading="Room Not Loaded"
+      [message]="error"
+      retry="event"
+      (retried)="retry()"
+    />
+  } @else if (room(); as room) {
+    @if (room.status === "lobby") {
+      @if (!you()) {
+        <pdz-section heading="Join This Room">
+          <form class="join" (ngSubmit)="join()">
+            <label
+              pdz-field
+              class="join__name"
+              label="Your Name"
+              [error]="nameError()"
+            >
+              <input
+                pdz-input
+                name="name"
+                autocomplete="nickname"
+                [maxlength]="maxNameLength"
+                [ngModel]="name()"
+                (ngModelChange)="name.set($event); nameError.set(null)"
+              />
+            </label>
+            <button
+              pdz-button
+              type="submit"
+              class="join__button"
+              [loading]="busy()"
+            >
+              Join Room
+            </button>
+          </form>
+        </pdz-section>
+      }
+
+      <pdz-section [heading]="'Players (' + room.players.length + ')'">
+        <pdz-card>
+          <ul class="players">
+            @for (player of room.players; track player.id) {
+              <li
+                class="players__row"
+                [class.players__row--you]="player.id === room.youId"
+              >
+                <span class="players__name">{{ player.name }}</span>
+                @if (player.id === room.hostId) {
+                  <span class="players__host">Host</span>
+                } @else if (isHost()) {
+                  <button
+                    pdz-button
+                    iconOnly
+                    size="sm"
+                    variant="ghost"
+                    color="neutral"
+                    icon="close"
+                    [attr.aria-label]="'Remove ' + player.name"
+                    (click)="remove(player)"
+                  ></button>
+                }
+              </li>
+            }
+          </ul>
+        </pdz-card>
+      </pdz-section>
+
+      @if (editing()) {
+        <pdz-quick-draft-setup
+          heading="Draft Settings"
+          [initial]="room.settings"
+          (settingsChange)="edited.set($event)"
+        >
+          <button
+            pdz-button
+            size="lg"
+            [disabled]="!edited()"
+            [loading]="busy()"
+            (click)="saveSettings()"
+          >
+            Save Settings
+          </button>
+          <button
+            pdz-button
+            variant="ghost"
+            color="neutral"
+            (click)="editing.set(false)"
+          >
+            Cancel
+          </button>
+        </pdz-quick-draft-setup>
+      } @else {
+        <pdz-section
+          heading="Draft Settings"
+          help="Everyone drafts at once, and no Pokémon repeats in the room."
+        >
+          @if (isHost()) {
+            <button
+              pdz-button
+              pdz-section-trailing
+              size="sm"
+              variant="ghost"
+              color="neutral"
+              icon="edit"
+              (click)="edit()"
+            >
+              Edit
+            </button>
+          }
+          <pdz-card>
+            <dl class="facts">
+              <dt>Tiers</dt>
+              <dd>{{ describeTiers(room.settings.tiers) }}</dd>
+              <dt>Rerolls</dt>
+              <dd>{{ room.settings.rerolls }}</dd>
+              <dt>Megas</dt>
+              <dd>{{ megaLabels[room.settings.megas] }}</dd>
+            </dl>
+          </pdz-card>
+        </pdz-section>
+      }
+
+      @if (isHost()) {
+        @if (!editing()) {
+          <div>
+            <button
+              pdz-button
+              [disabledReason]="startBlocked()"
+              [loading]="busy()"
+              (click)="start()"
+            >
+              Start Draft
+            </button>
+          </div>
+        }
+      } @else if (you()) {
+        <p class="waiting">Waiting for {{ hostName() }} to start the draft.</p>
+      }
+    } @else {
+      @if (you(); as you) {
+        @if (!you.finished) {
+          <pdz-quick-draft-board
+            [settings]="room.settings"
+            [team]="you.picks"
+            [options]="room.options"
+            [rerolls]="room.rerolls"
+            [busy]="busy()"
+            (picked)="pick($event)"
+            (rerolled)="reroll()"
+          />
+        } @else {
+          <pdz-quick-draft-final [team]="you.picks" [settings]="room.settings">
+            @if (isHost()) {
+              <button
+                pdz-button
+                variant="outlined"
+                color="neutral"
+                [loading]="busy()"
+                (click)="draftAgain()"
+              >
+                Draft Again
+              </button>
+            }
+          </pdz-quick-draft-final>
+        }
+      }
+
+      @if (others().length) {
+        <pdz-section [heading]="you() ? 'Other Teams' : 'Teams'">
+          <div class="teams">
+            @for (player of others(); track player.id) {
+              <pdz-card>
+                <div class="team">
+                  <div class="team__head">
+                    <h3 class="team__name">{{ player.name }}</h3>
+                    @if (!player.finished) {
+                      <span class="team__progress"
+                        >{{ player.picks.length }} of
+                        {{ room.totalPicks }}</span
+                      >
+                    }
+                  </div>
+                  <pdz-roster-sprites
+                    [pokemon]="player.picks"
+                    [spots]="player.finished ? 0 : room.totalPicks"
+                    [name]="player.name"
+                  />
+                  @if (you()?.finished && player.finished) {
+                    <a
+                      pdz-button
+                      size="sm"
+                      variant="tonal"
+                      color="neutral"
+                      [routerLink]="matchupLink"
+                      [queryParams]="matchupParams(player)"
+                      >Open Matchup</a
+                    >
+                  }
+                </div>
+              </pdz-card>
+            }
+          </div>
+        </pdz-section>
+      }
+    }
+  } @else {
+    <pdz-skeleton-layout layout="cards" count="3" />
+  }
+</pdz-page>

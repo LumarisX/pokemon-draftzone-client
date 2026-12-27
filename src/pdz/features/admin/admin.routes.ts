@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { unsavedChangesGuard } from '@pdz/core/guards/unsaved-changes/unsaved-changes.guard';
 
 export const routes: Routes = [
   {
@@ -42,6 +43,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./telemetry/admin-usage.component').then(
         (c) => c.AdminUsageComponent,
+      ),
+  },
+  {
+    path: 'settings',
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: () =>
+      import('./admin-settings/admin-settings.component').then(
+        (c) => c.AdminSettingsComponent,
       ),
   },
 ];

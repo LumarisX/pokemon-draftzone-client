@@ -24,6 +24,11 @@ interface ErrorHandlingOptions {
   suppressStatuses?: number[];
 }
 
+interface MutationOptions {
+  invalidateCache?: (string | string[])[];
+  additionalHeaders?: { [key: string]: string };
+}
+
 export function apiErrorMessage(err: unknown, fallback: string): string {
   return toApiError(err)?.message || fallback;
 }
@@ -73,7 +78,10 @@ export class ApiService {
       ...options.additionalHeaders,
     });
     const apiUrl = Array.isArray(path) ? path.join('/') : path;
-    const key = apiUrl + JSON.stringify(options.params);
+    const key =
+      apiUrl +
+      JSON.stringify(options.params) +
+      JSON.stringify(options.additionalHeaders ?? {});
     if (this.pendingRequests.has(key)) return this.pendingRequests.get(key)!;
     const request$ = this.http
       .get<T>(`${this.serverUrl}/${apiUrl}`, {
@@ -94,12 +102,13 @@ export class ApiService {
   post<T>(
     path: string | string[],
     data: Object,
-    options: {
-      invalidateCache?: (string | string[])[];
-    } = {},
+    options?: MutationOptions,
   ): Observable<T> {
     const apiUrl = Array.isArray(path) ? path.join('/') : path;
-    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json',
+      ...options?.additionalHeaders,
+    });
     const request$ = this.http
       .post<T>(`${this.serverUrl}/${apiUrl}`, data, { headers })
       .pipe(
@@ -115,10 +124,13 @@ export class ApiService {
   patch<T>(
     path: string | string[],
     data: Object,
-    options?: { invalidateCache?: (string | string[])[] },
+    options?: MutationOptions,
   ): Observable<T> {
     const apiUrl = Array.isArray(path) ? path.join('/') : path;
-    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json',
+      ...options?.additionalHeaders,
+    });
     const request$ = this.http
       .patch<T>(`${this.serverUrl}/${apiUrl}`, data, { headers })
       .pipe(
@@ -134,10 +146,13 @@ export class ApiService {
   put<T>(
     path: string | string[],
     data: Object,
-    options?: { invalidateCache?: (string | string[])[] },
+    options?: MutationOptions,
   ): Observable<T> {
     const apiUrl = Array.isArray(path) ? path.join('/') : path;
-    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json',
+      ...options?.additionalHeaders,
+    });
     const request$ = this.http
       .put<T>(`${this.serverUrl}/${apiUrl}`, data, { headers })
       .pipe(
@@ -152,10 +167,13 @@ export class ApiService {
 
   delete<T>(
     path: string | string[],
-    options?: { invalidateCache?: (string | string[])[] },
+    options?: MutationOptions,
   ): Observable<T> {
     const apiUrl = Array.isArray(path) ? path.join('/') : path;
-    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json',
+      ...options?.additionalHeaders,
+    });
     const request$ = this.http
       .delete<T>(`${this.serverUrl}/${apiUrl}`, { headers })
       .pipe(

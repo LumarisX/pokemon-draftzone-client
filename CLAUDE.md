@@ -88,6 +88,7 @@ when.
 | `<input>` / `<textarea>` | `<input pdz-input>` inside `label[pdz-field]` or `div[pdz-field]` |
 | `<select>` | `<pdz-select>` + `<pdz-option>`, the only dropdown |
 | checkbox / radio | `<input pdz-checkbox>` / `<input pdz-radio>` (literal `type`), or `label[pdz-check]` |
+| a small count (0–24) | `<pdz-stepper [label] [max] [(value)]>` |
 | a 2–5 way choice | `<pdz-segmented>` + `<pdz-segmented-option>` |
 | a 2–4 way choice a newcomer needs explained | `<pdz-choice-cards>` + `<pdz-choice-card>` |
 | explaining a setting or term | `<pdz-help [label] [text]>` beside the title; never a "More" toggle or hover-only tooltip |

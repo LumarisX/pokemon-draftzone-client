@@ -1,0 +1,51 @@
+<button
+  pdz-card
+  class="card"
+  [selected]="selected()"
+  [disabled]="!revealed()"
+  [attr.aria-pressed]="selected()"
+  [attr.aria-label]="
+    pokemon() ? pokemon()!.name + ', ' + pokemon()!.tier : 'Loading'
+  "
+  (click)="chosen.emit(pokemon()!)"
+>
+  @if (pokemon(); as pokemon) {
+    <span class="faces">
+      <span class="face face--front">
+        <pdz-sprite
+          size="xl"
+          [pokemon]="pokemon"
+          [tooltipPosition]="null"
+          (loadedEvent)="spriteReady.set(true)"
+        />
+        <span class="face__info">
+          <span class="face__title">
+            <span class="face__name">{{ pokemon.name }}</span>
+            <span class="face__muted">{{ pokemon.tier }}</span>
+          </span>
+          <span class="face__types">
+            @for (type of pokemon.types; track type) {
+              <pdz-pokemon-type size="sm" [type]="type" />
+            }
+          </span>
+        </span>
+      </span>
+      <span class="face face--back">
+        <span class="face__name">{{ pokemon.name }}</span>
+        <span class="face__abilities">
+          @for (ability of pokemon.abilities; track ability) {
+            <span>{{ ability }}</span>
+          }
+        </span>
+        <pdz-stat-strip
+          class="face__stats"
+          fill
+          [stats]="pokemon"
+        />
+      </span>
+    </span>
+  }
+  <span class="cover">
+    <pdz-icon name="pokeball" [size]="48" aria-hidden="true" />
+  </span>
+</button>

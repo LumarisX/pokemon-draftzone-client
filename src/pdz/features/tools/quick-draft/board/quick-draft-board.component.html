@@ -1,0 +1,92 @@
+<div class="board__main">
+  <pdz-section [heading]="'Pick ' + (team().length + 1) + ' of ' + total()">
+    @if (filledFrom(); as filled) {
+      <span pdz-section-subtitle class="board__note"
+        >No {{ filled.wanted }} Pokémon left, so these are
+        {{ filled.given }}.</span
+      >
+    }
+    @if (!error()) {
+      <button
+        pdz-button
+        pdz-section-trailing
+        size="sm"
+        variant="ghost"
+        color="neutral"
+        icon="flip"
+        (click)="flip()"
+      >
+        {{ flipped() ? "Hide Stats" : "Show Stats" }}
+      </button>
+    }
+    @if (error(); as message) {
+      <pdz-empty-state
+        kind="error"
+        heading="Pokémon Not Loaded"
+        [message]="message"
+        retry="event"
+        (retried)="retried.emit()"
+      />
+    } @else {
+      <div
+        class="board__options"
+        [class.board__options--busy]="busy() && options().length"
+        [attr.aria-busy]="busy()"
+      >
+        @for (slot of slots(); track slot.key) {
+          <pdz-quick-draft-card
+            [pokemon]="slot.pokemon"
+            [order]="$index"
+            [flipped]="flipped()"
+            [selected]="!!slot.pokemon && slot.pokemon.id === selected()?.id"
+            (chosen)="selected.set($event)"
+          />
+        }
+      </div>
+      <div class="board__actions">
+        <button
+          pdz-button
+          class="board__draft"
+          [disabled]="!selected()"
+          [loading]="busy() && !!options().length"
+          (click)="draft()"
+        >
+          {{ selected() ? "Draft " + selected()!.name : "Choose a Pokémon" }}
+        </button>
+        <button
+          pdz-button
+          variant="outlined"
+          color="neutral"
+          icon="refresh"
+          [disabled]="busy() || rerolls() <= 0"
+          (click)="rerolled.emit()"
+        >
+          Reroll ({{ rerolls() }})
+        </button>
+      </div>
+    }
+  </pdz-section>
+  <ng-content />
+</div>
+
+<pdz-section class="board__team" heading="Your Team">
+  <pdz-card>
+    <ol class="team">
+      @for (pokemon of team(); track pokemon.id) {
+        <li class="team__pick">
+          <pdz-pokemon
+            [pokemon]="pokemon"
+            [tier]="pokemon.tier"
+            [types]="pokemon.types"
+          />
+        </li>
+      }
+      @for (slot of upcoming(); track slot.pick) {
+        <li class="team__slot" [class.team__slot--next]="$first">
+          <span>Pick {{ slot.pick }}</span>
+          <span>{{ slot.tier }}</span>
+        </li>
+      }
+    </ol>
+  </pdz-card>
+</pdz-section>

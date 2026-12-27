@@ -1,0 +1,23 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  border: 1px solid pdz.color(border-control);
+  border-radius: pdz.shape(corner-md);
+  overflow: hidden;
+  background: pdz.color(field);
+}
+
+.pdz-stepper__value {
+  min-width: 2ch;
+  color: pdz.color(on-surface);
+  text-align: center;
+  @include pdz.text(body-sm-strong);
+  @include pdz.numeric;
+}
+
+:host(.pdz-stepper--zero) .pdz-stepper__value {
+  color: pdz.color(on-surface-muted);
+}

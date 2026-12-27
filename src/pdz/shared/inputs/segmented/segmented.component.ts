@@ -140,6 +140,8 @@ export class SegmentedComponent<T = unknown> implements ControlValueAccessor {
     afterNextRender(() => {
       const observer = new ResizeObserver(() => this.moveIndicator(false));
       observer.observe(host.nativeElement);
+      for (const button of this.buttons())
+        observer.observe(button.nativeElement);
       destroyRef.onDestroy(() => observer.disconnect());
     });
   }

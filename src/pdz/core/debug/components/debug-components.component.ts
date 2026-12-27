@@ -40,6 +40,7 @@ import {
 import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
 import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
 import { PickOrderDiagramComponent } from '@pdz/features/league-zone/tournament-settings/pick-order-diagram.component';
+import { StepperComponent } from '@pdz/shared/inputs/stepper/stepper.component';
 import { ChoiceCardComponent } from '@pdz/shared/inputs/choice-cards/choice-card.component';
 import { ChoiceCardsComponent } from '@pdz/shared/inputs/choice-cards/choice-cards.component';
 import { HelpComponent } from '@pdz/shared/help/help.component';
@@ -254,6 +255,7 @@ const MODE_ATTR = 'pdz-theme-mode';
     SegmentedComponent,
     SegmentedOptionComponent,
     ChoiceCardsComponent,
+    StepperComponent,
     ChoiceCardComponent,
     PickOrderDiagramComponent,
     HelpComponent,

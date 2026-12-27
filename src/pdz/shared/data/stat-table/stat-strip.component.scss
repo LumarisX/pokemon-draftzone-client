@@ -50,6 +50,25 @@
   @include parts.cell-end;
 }
 
+:host(.stat-strip-fill) {
+  justify-content: stretch;
+
+  .stat-strip__group {
+    display: none;
+  }
+
+  .stat-strip {
+    grid-template-columns: repeat(var(--stat-strip-count), minmax(0, 1fr));
+  }
+
+  .stat-strip__cell {
+    min-height: pdz.control-height(sm);
+    padding: 0;
+    @include pdz.text(body-sm);
+    @include pdz.numeric;
+  }
+}
+
 .stat-strip__hidden {
   position: absolute;
   width: 1px;

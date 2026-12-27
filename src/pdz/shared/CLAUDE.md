@@ -8,7 +8,7 @@ Inventory: buttons, data (badge, card, chip, meter, record, result-box, diff, gr
 team-roster, skeleton, sort, stat-table, stat-strip, pokemon-type, pokemon, team, matchup),
 dialogs, dropdowns (select, pokemon-search, format, ruleset), feedback (empty-state,
 save-bar, toast, tour), images (icon, sprite, team-logo, roster-sprites, roster-pattern, loading),
-inputs (field, choice, choice-cards, segmented, slide-toggle, slider, duration), layout (page,
+inputs (field, choice, choice-cards, segmented, slide-toggle, slider, stepper, duration), layout (page,
 page-header, page-sections, section, tab-nav, widget, disclosure, masonry), help, menu, pipes,
 time, tooltip, widgets.
 
@@ -91,8 +91,8 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   `[pdz-stat-table-trail]`; `pdz-stat-table-foot [entries]` adds Average/Median/Max. The
   consumer sorts. `collapse` drops abilities, then base stats, then scores as it narrows.
   Colors from `statColor`/`bstColor`/`scoreColor` in `@pdz/core/utils/styling`.
-- **`pdz-stat-strip`** `[stats] group="base|scores" [neutral]`: one Pokémon's cells; put two
-  strips in a wrapping row. Never stat bars.
+- **`pdz-stat-strip`** `[stats] group="base|scores" [neutral] fill`: one Pokémon's cells; put two
+  strips in a wrapping row. `fill` drops the heading and stretches to a card's width. Never stat bars.
 - **`pdz-page-sections`** `[sections] heading` (`PageSection[]`: `id`, `label`, `count`, `nested`
   to indent a link under the one before):
   wraps the whole page body, `pdz-page-header` included. Sticky left column at 768px+,
@@ -106,6 +106,8 @@ bar (tab navs, switchers). Plain-tone headers paint `header-backdrop`, switched 
   drawing, shown above the label, for a choice words explain badly. `points` is a short checklist under a
   divider; `lg` (bigger padding, icon and type) is for a choice that starts something big,
   like Add a League.
+- **`pdz-stepper`** `[label] [min] [max] [(value)]`: a small count between − and + (tier picks,
+  rerolls); `label` is the plural noun the buttons read out.
 - **`pdz-help`** `[label] [text]`: `text` takes a string, paragraphs or projected content.
   Every settings node carries one (`help` is required on `NodeFor`).
 - **`pdz-pokemon-search`** `[options$] [takenIds] [maxCost]`: options with a `tier` group

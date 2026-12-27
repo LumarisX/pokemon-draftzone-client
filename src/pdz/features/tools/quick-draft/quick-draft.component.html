@@ -1,26 +1,140 @@
 <pdz-page type="tool">
-  <pdz-page-header title="Quick Draft">
-    @if (draftSettings; as settings) {
-      <span pdz-page-header-detail
-        >{{ settings.ruleset | rulesetLabel }} · {{ settings.format }} · Team of
-        {{ getTotalPicks() }}</span
+  <pdz-page-header
+    title="Quick Draft"
+    help="Build a team from random options, alone or with friends."
+  >
+    @if (draft(); as draft) {
+      <span pdz-page-header-detail>
+        {{ draft.settings.ruleset | rulesetLabel }}, {{ draft.settings.format }},
+        team of {{ teamSize() }}
+      </span>
+    }
+    @if (draft()) {
+      <button
+        pdz-button
+        pdz-page-header-actions
+        variant="outlined"
+        color="neutral"
+        (click)="changeSettings()"
       >
+        Change Settings
+      </button>
     }
   </pdz-page-header>
-  @if (draftSettings) {
-    @if (finalDraft) {
-      <pdz-quick-draft-final
-        [draft]="finalDraft"
-        [settings]="draftSettings"
-        (restartDraft)="restartDraft()"
+
+  @if (draft(); as draft) {
+    @if (!draft.finished) {
+      <pdz-quick-draft-board
+        [settings]="draft.settings"
+        [team]="draft.team"
+        [options]="draft.options"
+        [rerolls]="draft.rerolls"
+        [busy]="loading()"
+        [error]="loadError()"
+        (picked)="pick($event)"
+        (rerolled)="reroll()"
+        (retried)="retry()"
       />
+    } @else if (draft.team.length) {
+      <pdz-quick-draft-final [team]="draft.team" [settings]="draft.settings">
+        <button
+          pdz-button
+          variant="outlined"
+          color="neutral"
+          (click)="startSolo(draft.settings)"
+        >
+          Draft Again
+        </button>
+      </pdz-quick-draft-final>
     } @else {
-      <pdz-quick-draft-picks
-        [settings]="draftSettings"
-        (finalDraft)="updateFinalDraft($event)"
+      <pdz-empty-state
+        kind="empty"
+        heading="No Pokémon to Draft"
+        message="This ruleset has no Pokémon in those tiers."
       />
     }
   } @else {
-    <pdz-quick-draft-setting (settingsUpdated)="updateSettings($event)" />
+    <pdz-segmented
+      aria-label="Who is drafting"
+      variant="neutral"
+      [value]="mode()"
+      (valueChange)="mode.set($event ?? 'solo')"
+    >
+      <pdz-segmented-option value="solo" label="Solo" icon="person" />
+      <pdz-segmented-option
+        value="friends"
+        label="With Friends"
+        icon="groups"
+      />
+    </pdz-segmented>
+
+    @if (mode() === "friends") {
+      <pdz-card>
+        <form class="join" (ngSubmit)="joinRoom()">
+          <h2 class="join__title">Have a Room Code?</h2>
+          <div class="join__entry">
+            <div pdz-field [error]="codeError()">
+              <input
+                pdz-input
+                class="join__code"
+                name="code"
+                aria-label="Room code"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                [maxlength]="codeLength"
+                [ngModel]="code()"
+                (ngModelChange)="code.set($event); codeError.set(null)"
+              />
+            </div>
+            <button pdz-button type="submit" variant="tonal">Join Room</button>
+          </div>
+        </form>
+      </pdz-card>
+    }
+
+    <pdz-quick-draft-setup
+      [heading]="mode() === 'solo' ? 'Settings' : 'New Room'"
+      [initial]="initial()"
+      (settingsChange)="settings.set($event)"
+    >
+      @if (mode() === "friends") {
+        <label
+          quick-draft-setup-lead
+          pdz-field
+          label="Your Name"
+          [error]="nameError()"
+        >
+          <input
+            pdz-input
+            name="name"
+            autocomplete="nickname"
+            [maxlength]="maxNameLength"
+            [ngModel]="name()"
+            (ngModelChange)="name.set($event); nameError.set(null)"
+          />
+        </label>
+      }
+      @if (mode() === "solo") {
+        <button
+          pdz-button
+          size="lg"
+          [disabled]="!settings()"
+          (click)="startSolo()"
+        >
+          Start Draft
+        </button>
+      } @else {
+        <button
+          pdz-button
+          size="lg"
+          [disabled]="!settings()"
+          [loading]="creating()"
+          (click)="createRoom()"
+        >
+          Create Room
+        </button>
+      }
+    </pdz-quick-draft-setup>
   }
 </pdz-page>

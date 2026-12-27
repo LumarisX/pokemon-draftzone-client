@@ -1,0 +1,113 @@
+<pdz-page type="detail">
+  <pdz-page-header title="Settings" eyebrow="Admin">
+    <pdz-admin-nav />
+  </pdz-page-header>
+
+  @if (loadError(); as message) {
+    <pdz-empty-state
+      kind="error"
+      heading="Settings Not Loaded"
+      [message]="message"
+      retry="event"
+      (retried)="load()"
+    />
+  } @else if (saved()) {
+    @let site = draft()!;
+    <pdz-section
+      heading="Discord Channels"
+      help="Anyone in the review channel can approve league ads."
+    >
+      <pdz-card>
+        <div class="fields">
+          @if (!saved()!.discordOnline) {
+            <p class="offline">
+              The bot is offline, so channels can't be checked.
+            </p>
+          }
+          @for (channel of channels(); track channel.key) {
+            <div
+              pdz-field
+              [label]="channel.label"
+              [hint]="channel.hint"
+              [error]="channel.error"
+            >
+              <div class="channel">
+                <input
+                  pdz-input
+                  type="text"
+                  autocomplete="off"
+                  [attr.name]="channel.key"
+                  [placeholder]="channel.placeholder"
+                  [invalid]="!!channel.error"
+                  [ngModel]="channel.value"
+                  (ngModelChange)="setChannel(channel.key, $event)"
+                />
+                <button
+                  pdz-button
+                  variant="outlined"
+                  color="neutral"
+                  [attr.aria-label]="'Send Test to ' + channel.label"
+                  [loading]="testing() === channel.key"
+                  [disabledReason]="
+                    channel.changed ? 'Save this channel first.' : null
+                  "
+                  (click)="sendTest(channel.key)"
+                >
+                  Send Test
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </pdz-card>
+    </pdz-section>
+
+    <pdz-section heading="Hosting">
+      <pdz-card>
+        <div class="fields">
+          <div pdz-field label="Who Can Host Leagues">
+            <pdz-segmented
+              aria-label="Who Can Host Leagues"
+              [value]="site.tournamentCreation"
+              (valueChange)="set('tournamentCreation', $event)"
+            >
+              <pdz-segmented-option value="beta" label="Approved Hosts" />
+              <pdz-segmented-option value="open" label="Everyone" />
+            </pdz-segmented>
+          </div>
+          <label
+            pdz-field
+            label="Active Tournaments per Host"
+            hint="Site admins have no limit."
+            [error]="limitError()"
+          >
+            <input
+              pdz-input
+              class="limit"
+              type="number"
+              name="maxActiveTournaments"
+              min="1"
+              step="1"
+              [max]="maxActiveLimit"
+              [invalid]="!!limitError()"
+              [ngModel]="site.maxActiveTournaments"
+              (ngModelChange)="set('maxActiveTournaments', $event)"
+            />
+          </label>
+        </div>
+      </pdz-card>
+    </pdz-section>
+
+    <pdz-save-bar
+      label="Save Changes"
+      [count]="changeCount()"
+      [blocked]="blocked()"
+      [pending]="saving()"
+      [error]="saveError()"
+      (save)="save()"
+      (revert)="revert()"
+    />
+  } @else {
+    <pdz-skeleton-layout layout="form" />
+  }
+</pdz-page>

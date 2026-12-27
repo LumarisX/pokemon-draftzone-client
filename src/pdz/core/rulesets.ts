@@ -1,1 +1,1 @@
-export const DEFAULT_RULESET = 'Champions MC';
+export const DEFAULT_RULESET = 'Champions NatDex';
