@@ -176,10 +176,12 @@ describe('TelemetryService', () => {
   it('reports a crash once, and at most ten per load', async () => {
     const { telemetry, router } = setup();
     await router.navigateByUrl('/planner');
-    const same = new TypeError('boom');
+    const stack = 'at a (https://x/chunk-AB.js:1:20)';
+    const same = Object.assign(new TypeError('boom'), { stack });
     telemetry.crash(same);
     telemetry.crash(same);
-    for (let i = 0; i < 20; i++) telemetry.crash(new Error(`e${i}`));
+    for (let i = 0; i < 20; i++)
+      telemetry.crash(Object.assign(new Error(`e${i}`), { stack }));
     await telemetry.send();
     expect(sent()[0].crashes).toHaveLength(10);
     expect(sent()[0].crashes[0]).toMatchObject({
@@ -214,6 +216,23 @@ describe('telemetry model', () => {
     ])
       expect(readCrash(thrown, 'planner')).toBeNull();
   });
+
+  it.each([
+    'TypeError: x\n    at <anonymous>:1:20\n    at https://x/:3:14',
+    'inject@https://x/leagues:1:20',
+  ])('ignores a crash that never touched our code: %s', (stack) =>
+    expect(
+      readCrash(Object.assign(new TypeError('x'), { stack }), '/'),
+    ).toBeNull(),
+  );
+
+  it.each(['', 'TypeError: x'])(
+    'keeps a crash that does not say where it happened: "%s"',
+    (stack) =>
+      expect(
+        readCrash(Object.assign(new TypeError('x'), { stack }), '/'),
+      ).toMatchObject({ message: 'x', stack: [] }),
+  );
 
   it('knows a page chunk that a deploy removed', () => {
     expect(

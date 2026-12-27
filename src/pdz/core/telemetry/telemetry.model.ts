@@ -71,6 +71,7 @@ const EXPIRED_SIGN_IN = new Set([
   'invalid_grant',
 ]);
 const FRAME = /([\w.-]+\.js)(?:\?[^:\s]*)?:(\d+):(\d+)/g;
+const ANY_FRAME = /^\s*at \S|^[^\n]*@\S*:\d+/m;
 const MAX_FRAMES = 12;
 const KEEP_QUOTED = /(reading|setting|property|evaluating|calling) $/i;
 
@@ -169,6 +170,8 @@ export function readCrash(
   if (NOISE.test(message) || EXTENSION.test(stack + message)) return null;
   if (held?.name === 'AbortError') return null;
   if (STALE.test(message)) return 'stale';
+  const frames = stackFrames(stack);
+  if (!frames.length && ANY_FRAME.test(stack)) return null;
 
   return {
     type:
@@ -177,6 +180,6 @@ export function readCrash(
         : 'Error',
     message: cleanMessage(message) || 'No message',
     page,
-    stack: stackFrames(stack),
+    stack: frames,
   };
 }
