@@ -127,6 +127,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     holds: 'A Discord server link in progress, until Discord sends the user back',
   },
   {
+    key: 'pdz.matchup-panel-width',
+    match: 'exact',
+    scope: 'device',
+    holds: 'Width of the breakdown notes panel',
+  },
+  {
     key: 'pdz_teambuilder_pending',
     match: 'exact',
     scope: 'device',

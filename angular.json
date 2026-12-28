@@ -93,7 +93,8 @@
               "buildTarget": "pokemon-draftzone-client:build:production"
             },
             "broadcast": {
-              "buildTarget": "pokemon-draftzone-client:build:broadcast"
+              "buildTarget": "pokemon-draftzone-client:build:broadcast",
+              "proxyConfig": "proxy.broadcast.json"
             },
             "development": {
               "buildTarget": "pokemon-draftzone-client:build:development"

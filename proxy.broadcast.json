@@ -1,0 +1,7 @@
+{
+  "/dev-api": {
+    "target": "http://127.0.0.1:3860",
+    "pathRewrite": { "^/dev-api": "" },
+    "headers": { "origin": "http://localhost:4200" }
+  }
+}
