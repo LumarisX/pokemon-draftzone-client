@@ -90,19 +90,19 @@ describe('demo tours', () => {
   });
 
   it('runs only on the page of its step', () => {
-    const place = { tour: 'new', index: 8 } as const;
-    expect(isAtTourStep('/demo/leagues/hall-of-fame?tour=new.9', place)).toBe(
+    const place = { tour: 'new', index: 11 } as const;
+    expect(isAtTourStep('/demo/leagues/hall-of-fame?tour=new.12', place)).toBe(
       true,
     );
-    expect(isAtTourStep('/demo/organizer/hall-of-fame?tour=new.9', place)).toBe(
-      false,
-    );
-    expect(isAtTourStep('/demo/leagues/finished?tour=new.9', place)).toBe(
+    expect(
+      isAtTourStep('/demo/organizer/hall-of-fame?tour=new.12', place),
+    ).toBe(false);
+    expect(isAtTourStep('/demo/leagues/finished?tour=new.12', place)).toBe(
       false,
     );
     expect(tourStepLink(place)).toEqual({
       path: ['/', 'leagues', 'demo-league', 'hall-of-fame'],
-      queryParams: { tour: 'new.9' },
+      queryParams: { tour: 'new.12' },
     });
   });
 });

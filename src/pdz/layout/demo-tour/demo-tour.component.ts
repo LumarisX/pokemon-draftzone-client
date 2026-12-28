@@ -62,6 +62,15 @@ import { TourComponent } from '@pdz/shared/feedback/tour/tour.component';
               >Request Access to Host</a
             >
           }
+          <a
+            pdz-button
+            size="sm"
+            variant="outlined"
+            color="neutral"
+            routerLink="/"
+            (click)="tour.forget()"
+            >Back to Home</a
+          >
         </div>
       </pdz-tour>
     }

@@ -104,6 +104,19 @@ describe('TeamStore', () => {
       router.url = '/demo/leagues/mid-season/matchups/week-5-4/breakdown';
       await buildsUnsaved();
     });
+
+    it('starts the demo matchup with a sample team', async () => {
+      router.url = '/demo/leagues/mid-season/matchups/week-5-4/breakdown';
+      await store.load({ type: 'matchup', id: 'week-5-4' }, 'Paldea Dex', 100);
+      expect(store.used()).toHaveLength(6);
+      expect(service.listTeams).not.toHaveBeenCalled();
+    });
+
+    it('never starts a real matchup with the sample team', async () => {
+      signedIn = false;
+      await store.load({ type: 'matchup', id: 'week-5-4' }, 'Paldea Dex', 100);
+      expect(store.sets()).toHaveLength(0);
+    });
   });
 
   describe('load', () => {

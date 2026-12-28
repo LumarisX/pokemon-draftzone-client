@@ -26,15 +26,26 @@
               <h4 class="step__label">On DraftZone</h4>
               <p class="step__here">{{ step.here }}</p>
             </div>
-            <a
-              class="step__action"
-              pdz-button
-              variant="outlined"
-              color="neutral"
-              [routerLink]="step.path"
-              [queryParams]="step.queryParams"
-              >{{ step.action }}</a
-            >
+            <div class="step__actions">
+              <a
+                pdz-button
+                variant="outlined"
+                color="neutral"
+                [routerLink]="step.path"
+                [queryParams]="step.queryParams"
+                >{{ step.action }}</a
+              >
+              @if (step.example; as example) {
+                <a
+                  pdz-button
+                  variant="outlined"
+                  color="neutral"
+                  [routerLink]="example.path"
+                  [queryParams]="example.queryParams"
+                  >{{ example.label }}</a
+                >
+              }
+            </div>
           </div>
           <div class="step__screen" [attr.data-step]="step.key">
             @switch (step.key) {

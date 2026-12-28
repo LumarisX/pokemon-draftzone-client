@@ -286,9 +286,10 @@ $wordmark-size: min(3.25rem, 5.6vw);
   color: pdz.color(on-surface);
 }
 
-.step__action {
-  align-self: flex-start;
-  justify-self: start;
+.step__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(sm);
 
   @include pdz.respond-below(large) {
     order: 1;

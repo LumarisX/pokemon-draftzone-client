@@ -7,8 +7,11 @@
       <pdz-demo-tour />
     }
   }
-  <main>
-    <router-outlet pdzRouteEnter></router-outlet>
+  <main #main>
+    <router-outlet
+      pdzRouteEnter
+      (activate)="main.scrollTop = 0"
+    ></router-outlet>
   </main>
 </div>
 <pdz-error></pdz-error>

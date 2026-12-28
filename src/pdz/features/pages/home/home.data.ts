@@ -14,6 +14,8 @@ import { TEAM_NAMES, teamLogo } from '@pdz/features/pages/about/about.fixtures';
 import { Profile } from '@pdz/features/profile/profile.model';
 
 const HOUR = 60 * 60 * 1000;
+const EXAMPLE_REPLAY =
+  'https://replay.pokemonshowdown.com/dl-gen9paldeadexdraft-154477';
 
 type HomeLink = {
   path: readonly unknown[];
@@ -67,6 +69,7 @@ export type HomeStep = HomeLink & {
   draft: string;
   here: string;
   action: string;
+  example?: HomeLink & { label: string };
 };
 
 export const HOME_STEPS: readonly HomeStep[] = [
@@ -82,9 +85,8 @@ export const HOME_STEPS: readonly HomeStep[] = [
   {
     key: 'prep',
     title: 'Prep for Your Opponent',
-    draft:
-      'You battle one coach a round. You already know every Pokémon they can bring.',
-    here: 'Who outspeeds who is worked out for you, along with types and coverage.',
+    draft: 'You battle one coach per round. Plan how best to seize victory!',
+    here: 'Matchup information is laid out for easy comparison, including speed tiers, coverage, types and more.',
     action: 'Compare Two Teams',
     path: ['/', TOOLS_PATH, 'quick-matchup'],
   },
@@ -92,9 +94,14 @@ export const HOME_STEPS: readonly HomeStep[] = [
     key: 'battle',
     title: 'Battle and Send the Replay',
     draft: 'Matches are usually played on Pokémon Showdown.',
-    here: 'Paste the replay link, and the score and every KO are filled in.',
+    here: 'Paste the replay link, and the replay analyzer takes care of the details for you. Scores, KOs and turn events are all tracked at once.',
     action: 'Analyze a Replay',
     path: ['/', TOOLS_PATH, 'replay-analyzer'],
+    example: {
+      label: 'Example Analysis',
+      path: ['/', TOOLS_PATH, 'replay-analyzer'],
+      queryParams: { replay: EXAMPLE_REPLAY },
+    },
   },
   {
     key: 'standings',

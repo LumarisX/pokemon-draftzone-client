@@ -1,6 +1,7 @@
 @if (matchupData()) {
   <div class="matchup-container">
     <pdz-overview
+      data-tour="matchup-teams"
       [teams]="matchupData().summary"
       [foesPickable]="foesPickable()"
       (foePicked)="foePicked.emit($event)"

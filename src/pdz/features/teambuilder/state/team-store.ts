@@ -23,6 +23,7 @@ import {
   withPoints,
 } from '@pdz/sets';
 import { parseDemoUrl } from '@pdz/core/demo/demo-league';
+import { demoTeamFor } from '@pdz/core/demo/demo-team';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { getNameByPid } from '@pdz/shared/data/namedex';
 import { firstValueFrom } from 'rxjs';
@@ -228,7 +229,9 @@ export class TeamStore {
     this.signedOut.set(!demo && !this.saves);
     if (!this.saves) {
       this.startEmpty();
-      const kept = this.unsaved.get(context.id);
+      const kept =
+        this.unsaved.get(context.id) ??
+        demoTeamFor(this.router.url, context.id, level);
       if (kept) {
         this.sets.set(kept.sets);
         this.foes.set(kept.foes);
