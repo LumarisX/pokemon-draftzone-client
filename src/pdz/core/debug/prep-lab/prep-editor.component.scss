@@ -1,0 +1,244 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.editor__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  height: 3rem;
+  padding-inline: pdz.space(md);
+  background: pdz.color(team1-wash);
+
+  &[data-side="1"] {
+    background: pdz.color(team2-wash);
+  }
+}
+
+.editor__team {
+  margin: 0;
+  @include pdz.text(card-title);
+}
+
+.editor__roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+  border-bottom: 1px solid pdz.color(border-subtle);
+
+  @container (min-width: 26rem) {
+    grid-template-columns: repeat(auto-fit, minmax(3.25rem, 1fr));
+  }
+}
+
+.editor__mate {
+  display: flex;
+  justify-content: center;
+  padding: pdz.space(2xs);
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.editor__mate--on,
+.editor__mate--on:hover {
+  background: pdz.color(team1-wash);
+
+  &[data-side="1"] {
+    background: pdz.color(team2-wash);
+  }
+}
+
+.editor__body {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(lg);
+  padding: pdz.space(md);
+}
+
+.editor__subject {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(sm) pdz.space(md);
+}
+
+.editor__name {
+  margin: 0;
+  outline: none;
+  @include pdz.text(title);
+}
+
+.editor__add {
+  margin-inline-start: auto;
+}
+
+.editor__switched {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+
+  pdz-select,
+  pdz-tera-picker {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.editor__move--head {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}
+
+.editor__moves {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+}
+
+.editor__move {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: pdz.space(2xs) pdz.space(sm);
+
+  .editor__moves--versus & {
+    grid-template-columns: minmax(0, 1fr) auto 5rem;
+  }
+
+  @container (min-width: 36rem) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .editor__moves--versus & {
+      grid-template-columns: minmax(0, 1fr) auto 5.5rem 5rem;
+    }
+  }
+}
+
+.editor__move--head {
+  display: none;
+
+  @container (min-width: 36rem) {
+    display: grid;
+  }
+}
+
+.editor__slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(xs);
+  min-width: 0;
+  height: pdz.control-height(sm);
+  padding-inline: pdz.space(sm);
+  border: 1px solid pdz.color(outline);
+  border-radius: pdz.shape(corner-xs);
+  background: pdz.color(field);
+  color: pdz.color(on-surface);
+  text-align: start;
+  cursor: pointer;
+  @include pdz.text(label);
+
+  &:hover {
+    border-color: pdz.color(on-surface-muted);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.editor__slot--empty {
+  color: pdz.color(on-surface-placeholder);
+}
+
+.editor__slot--on,
+.editor__slot--on:hover {
+  border-color: pdz.color(primary-accent);
+  background: pdz.color(state-selected);
+}
+
+.editor__slot-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor__about {
+  display: flex;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: pdz.space(sm);
+  min-height: 1.25rem;
+  color: pdz.color(on-surface-muted);
+
+  @container (min-width: 36rem) {
+    display: grid;
+    grid-template-columns: 3.5rem 1.25rem 2.75rem 2.75rem;
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+.editor__unit {
+  @container (min-width: 36rem) {
+    display: none;
+  }
+}
+
+.editor__versus {
+  grid-column: span 2;
+  text-align: end;
+}
+
+.editor__range {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: pdz.space(3xs);
+  text-align: end;
+  white-space: nowrap;
+  @include pdz.text(body-sm-strong);
+  @include pdz.numeric;
+}
+
+.editor__ko {
+  color: pdz.color(on-surface-muted);
+  text-align: end;
+  white-space: nowrap;
+  @include pdz.text(meta);
+}
+
+.editor__meter {
+  grid-column: 1 / -1;
+}
+
+.editor__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: pdz.space(md);
+
+  @container (min-width: 26rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(xs);
+  min-height: pdz.control-height(sm);
+}

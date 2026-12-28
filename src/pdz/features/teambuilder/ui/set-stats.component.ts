@@ -2,7 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  inject,
+  input,
+  output,
   signal,
 } from '@angular/core';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
@@ -17,11 +18,20 @@ import {
   MAX_IV,
   maxStat,
   minStat,
+  type PokemonSet,
   points,
   resetStats,
   setNature,
+  setStats,
+  spentPoints,
   type Stat,
   STATS,
+  type StatsTable,
+  type StatSystem,
+  wastedEvs,
+  withIv,
+  withNature,
+  withPoints,
 } from '@pdz/sets';
 import type { KoChange } from '../calc/ko-changes';
 import {
@@ -30,8 +40,9 @@ import {
   statSteps,
   totalSteps,
   valueAt,
+  withTotal,
 } from '../calc/notches';
-import { MatchupStore } from '../state/matchup-store';
+import type { MoveKoChanges } from '../state/matchup-store';
 import { StepTrackComponent } from './step-track.component';
 
 @Component({
@@ -47,10 +58,19 @@ import { StepTrackComponent } from './step-track.component';
   templateUrl: './set-stats.component.html',
   styleUrl: './set-stats.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[attr.data-side]': 'side()' },
 })
 export class SetStatsComponent {
-  protected readonly builder = inject(MatchupStore);
-  protected readonly store = this.builder.team;
+  readonly set = input.required<PokemonSet>();
+  readonly base = input.required<StatsTable | null>();
+  readonly rules = input.required<StatSystem>();
+  readonly koChanges =
+    input.required<
+      (stat: Stat, totals: readonly number[]) => readonly MoveKoChanges[]
+    >();
+  readonly side = input<0 | 1>(0);
+  readonly changed = output<(set: PokemonSet) => PokemonSet>();
+
   protected readonly parts = ['bare', 'ivs', 'gained', 'points'] as const;
   protected readonly help = [
     'Taller blocks give an extra stat from your nature.',
@@ -63,18 +83,18 @@ export class SetStatsComponent {
   protected readonly picked = signal<Stat>('spe');
 
   protected readonly rows = computed(() => {
-    const set = this.store.activeSet();
-    const species = this.store.activeSpecies();
-    const stats = this.store.activeStats();
-    const rules = this.store.statRules();
-    if (!set || !species || !stats) return [];
+    const set = this.set();
+    const baseStats = this.base();
+    const rules = this.rules();
+    if (!baseStats) return [];
+    const stats = setStats(set, rules, baseStats);
     const nature = setNature(set);
     const spent = points(set, rules);
     const divisor = this.divisor();
     const residue = this.residue();
     const left = this.left();
     return STATS.map(({ id, name, full }) => {
-      const base = species.baseStats[id];
+      const base = baseStats[id];
       const curve = {
         stat: id,
         base,
@@ -169,7 +189,7 @@ export class SetStatsComponent {
   );
   protected readonly kos = computed(() => {
     const { stat, totals } = this.investable();
-    return this.builder.koChangesFor(stat, totals);
+    return this.koChanges()(stat, totals);
   });
   protected readonly flags = computed(() => [
     ...new Set(
@@ -181,8 +201,17 @@ export class SetStatsComponent {
     Math.max(1, ...this.rows().map(({ ceiling }) => ceiling)),
   );
 
+  protected readonly spent = computed(() =>
+    spentPoints(this.set(), this.rules()),
+  );
+  protected readonly remaining = computed(
+    () => this.rules().total - this.spent(),
+  );
+  protected readonly unusable = computed(() =>
+    wastedEvs(this.set(), this.rules()),
+  );
   protected readonly left = computed(() =>
-    Math.max(0, this.store.statRules().usableTotal - this.store.spent()),
+    Math.max(0, this.rules().usableTotal - this.spent()),
   );
 
   protected readonly hp = computed(() => this.rows()[0]?.value ?? 0);
@@ -204,11 +233,16 @@ export class SetStatsComponent {
     const row = this.rows().find(({ id }) => id === stat);
     if (!row || Number.isNaN(value)) return;
     const nearest = row.notches[nearestIndex(row.notches, value)];
-    if (nearest !== undefined) this.store.setPoints(stat, nearest);
+    if (nearest !== undefined) this.spend(stat, nearest);
   }
 
   protected setTotal(stat: Stat, value: number): void {
-    this.store.setTargetStat(stat, value);
+    const base = this.base();
+    const rules = this.rules();
+    if (base)
+      this.changed.emit((set) =>
+        withTotal(set, rules, base[stat], stat, value),
+      );
   }
 
   protected typed(
@@ -219,7 +253,8 @@ export class SetStatsComponent {
     const value = box.valueAsNumber;
     if (!Number.isNaN(value)) {
       if (field === 'points') this.setPoints(stat, value);
-      else if (field === 'iv') this.store.setIv(stat, value);
+      else if (field === 'iv')
+        this.changed.emit((set) => withIv(set, stat, value));
       else this.setTotal(stat, value);
     }
     const row = this.rows().find(({ id }) => id === stat);
@@ -227,8 +262,8 @@ export class SetStatsComponent {
   }
 
   protected reset(): void {
-    const rules = this.store.statRules();
-    this.store.updateActive((set) => resetStats(set, rules));
+    const rules = this.rules();
+    this.changed.emit((set) => resetStats(set, rules));
   }
 
   protected toggleDivisor(divisor: number): void {
@@ -245,13 +280,11 @@ export class SetStatsComponent {
     const hp = this.rows()[0];
     if (!hp || this.divisor() === 0 || hp.notches.length === 0) return;
     const nearest = hp.notches[nearestIndex(hp.notches, hp.points)]!;
-    if (nearest !== hp.points) this.store.setPoints('hp', nearest);
+    if (nearest !== hp.points) this.spend('hp', nearest);
   }
 
   protected nudgeNature(stat: Stat, direction: 'raise' | 'lower'): void {
-    const set = this.store.activeSet();
-    if (!set) return;
-    const nature = setNature(set);
+    const nature = setNature(this.set());
     const active = nature && nature.boost !== nature.drop ? nature : null;
     const other: Stat = stat === 'atk' ? 'spa' : 'atk';
     const [mine, theirs] =
@@ -259,11 +292,20 @@ export class SetStatsComponent {
         ? [active?.boost, active?.drop]
         : [active?.drop, active?.boost];
     if (mine === stat) {
-      this.store.setNature(stat, stat);
+      this.swing(stat, stat);
       return;
     }
     const partner = theirs && theirs !== stat ? theirs : other;
-    if (direction === 'raise') this.store.setNature(stat, partner);
-    else this.store.setNature(partner, stat);
+    if (direction === 'raise') this.swing(stat, partner);
+    else this.swing(partner, stat);
+  }
+
+  private spend(stat: Stat, value: number): void {
+    const rules = this.rules();
+    this.changed.emit((set) => withPoints(set, rules, stat, value));
+  }
+
+  private swing(boost: Stat, drop: Stat): void {
+    this.changed.emit((set) => withNature(set, boost, drop));
   }
 }

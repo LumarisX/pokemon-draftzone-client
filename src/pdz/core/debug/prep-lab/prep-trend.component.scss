@@ -1,0 +1,14 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: inline-flex;
+  align-self: center;
+}
+
+:host([data-tone="better"]) {
+  color: pdz.color(success);
+}
+
+:host([data-tone="worse"]) {
+  color: pdz.color(danger);
+}

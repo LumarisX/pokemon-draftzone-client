@@ -46,6 +46,14 @@ const CONDITIONAL = new Set([
   'upperhand',
 ]);
 
+export type Trend = 'up' | 'down';
+
+export function trendOf(now: Hit | null, before: Hit | null): Trend | null {
+  const change = (now?.average ?? 0) - (before?.average ?? 0);
+  if (Math.abs(change) < 0.05) return null;
+  return change > 0 ? 'up' : 'down';
+}
+
 export function isDependable(move: LearnsetMove): boolean {
   if (move.category === 'Status') return false;
   if (CONDITIONAL.has(move.id) || move.tags.includes('Charge')) return false;

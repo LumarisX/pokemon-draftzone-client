@@ -1,0 +1,68 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-direction: column;
+}
+
+.sets__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: pdz.space(sm);
+  padding: pdz.space(xs) pdz.space(sm);
+  text-align: start;
+}
+
+.sets__row--versus {
+  grid-template-columns: minmax(0, 1fr) 3rem 5rem 5rem;
+}
+
+.sets__row--head {
+  padding-block: 0 pdz.space(2xs);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}
+
+.sets__row--pick {
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: none;
+  color: pdz.color(on-surface);
+  cursor: pointer;
+  @include pdz.text(body-sm);
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.sets__row--on,
+.sets__row--on:hover {
+  background: pdz.color(state-selected);
+}
+
+.sets__name {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: pdz.space(sm);
+  min-width: 0;
+}
+
+.sets__label {
+  font-weight: pdz.font-weight(semibold);
+}
+
+.sets__about {
+  color: pdz.color(on-surface-muted);
+}
+
+.sets__num {
+  text-align: end;
+  white-space: nowrap;
+  @include pdz.numeric;
+}

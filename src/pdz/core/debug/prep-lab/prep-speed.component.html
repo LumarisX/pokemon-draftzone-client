@@ -1,0 +1,101 @@
+<section aria-labelledby="prep-speed">
+  <header class="speed__head">
+    <h2 id="prep-speed" class="speed__title">Speed</h2>
+    <pdz-menu
+      class="speed__menu"
+      role="dialog"
+      aria-label="Common speeds to show"
+    >
+      <button
+        pdz-button
+        pdz-menu-trigger
+        iconOnly
+        size="sm"
+        [variant]="shown().size > 0 ? 'tonal' : 'ghost'"
+        [color]="shown().size > 0 ? 'primary' : 'neutral'"
+        icon="tune"
+        aria-label="Common speeds to show"
+      ></button>
+      <div class="speed__options">
+        @for (modifier of modifiers(); track modifier) {
+          <pdz-chip
+            size="xs"
+            variant="outline"
+            clickable
+            tone="primary"
+            [selected]="shown().has(modifier)"
+            [actionLabel]="'Show ' + modifier"
+            (activated)="toggle(modifier)"
+          >
+            {{ modifier }}
+          </pdz-chip>
+        }
+      </div>
+    </pdz-menu>
+  </header>
+  <ol class="speed__tiers">
+    @for (tier of rows(); track tier.key) {
+      <li class="speed__tier">
+        @if (tier.common; as common) {
+          <button
+            type="button"
+            class="speed__common"
+            [disabled]="common.blocked"
+            [attr.data-side]="common.member.side"
+            [attr.aria-label]="about(common, tier.speed)"
+            [attr.title]="about(common, tier.speed)"
+            (click)="chase(common, tier.speed)"
+          >
+            <pdz-sprite
+              [pokemon]="common.forme"
+              size="xs"
+              [flipped]="common.member.side === 0"
+            />
+            <span class="speed__value">{{ tier.speed }}</span>
+            <span class="speed__note">{{ common.short }}</span>
+          </button>
+        }
+        @for (half of tier.sides; track half.side) {
+          <span
+            class="speed__side"
+            [class.speed__side--on]="half.on"
+            [attr.data-side]="half.side"
+          >
+            @for (entry of half.entries; track entry.build.key) {
+              <button
+                type="button"
+                class="speed__pick"
+                [attr.aria-pressed]="entry.on"
+                [attr.aria-label]="entry.name + ', ' + tier.speed"
+                [attr.title]="entry.name"
+                (click)="picked.emit(entry.build)"
+              >
+                <pdz-sprite
+                  [pokemon]="entry.build.forme"
+                  size="sm"
+                  [flipped]="half.side === 0"
+                />
+              </button>
+            }
+            @if (half.passed; as passed) {
+              <pdz-icon
+                size="xs"
+                class="speed__passed"
+                [attr.data-passed]="passed"
+                [name]="passed === 'up' ? 'arrow_upward' : 'arrow_downward'"
+                [attr.aria-label]="
+                  passed === 'up'
+                    ? 'Now slower than your pick'
+                    : 'Now faster than your pick'
+                "
+              />
+            }
+          </span>
+        }
+        @if (!tier.common) {
+          <span class="speed__value">{{ tier.speed }}</span>
+        }
+      </li>
+    }
+  </ol>
+</section>

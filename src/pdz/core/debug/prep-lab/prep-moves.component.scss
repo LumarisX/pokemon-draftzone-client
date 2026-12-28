@@ -1,0 +1,143 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.moves {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+}
+
+.moves__bar {
+  display: flex;
+  gap: pdz.space(xs);
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.moves__list {
+  max-height: 20rem;
+  overflow-y: auto;
+  border-block: 1px solid pdz.color(border-subtle);
+  scrollbar-gutter: stable;
+}
+
+.moves__row {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem 2.25rem 5rem;
+  align-items: center;
+  gap: pdz.space(sm);
+  width: 100%;
+  padding: pdz.space(xs);
+  text-align: start;
+
+  @container (min-width: 36rem) {
+    grid-template-columns: 2.75rem 8.5rem 2.75rem 2.25rem minmax(0, 1fr) 5rem;
+  }
+}
+
+.moves__row--head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: pdz.color(raised);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}
+
+.moves__sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    color: pdz.color(on-surface);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.moves__sort--on {
+  color: pdz.color(on-surface);
+  font-weight: pdz.font-weight(semibold);
+}
+
+.moves__row--pick {
+  border: 0;
+  background: none;
+  color: pdz.color(on-surface);
+  cursor: pointer;
+  @include pdz.text(body-sm);
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+
+  &:disabled {
+    background: none;
+    color: pdz.color(on-surface-disabled);
+    cursor: default;
+  }
+}
+
+.moves__row--on,
+.moves__row--on:hover {
+  background: pdz.color(state-selected);
+}
+
+.moves__type {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+}
+
+.moves__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moves__effect {
+  grid-row: 2;
+  grid-column: 2 / -1;
+  color: pdz.color(on-surface-muted);
+
+  .moves__row--head & {
+    display: none;
+  }
+
+  @container (min-width: 36rem) {
+    grid-row: auto;
+    grid-column: auto;
+
+    .moves__row--head & {
+      display: block;
+    }
+  }
+}
+
+.moves__num {
+  text-align: end;
+  white-space: nowrap;
+  @include pdz.numeric;
+}
+
+.moves__worth {
+  font-weight: pdz.font-weight(semibold);
+}

@@ -61,7 +61,7 @@
     }
     <div class="build">
       <pdz-team-list column class="build__team" />
-      @if (store.activeSet()) {
+      @if (store.activeSet(); as set) {
         <div class="build__column">
           <pdz-card class="build__card build__card--details">
             <pdz-set-details />
@@ -72,7 +72,13 @@
         </div>
         <div class="build__column">
           <pdz-card class="build__card build__card--stats">
-            <pdz-set-stats />
+            <pdz-set-stats
+              [set]="set"
+              [base]="store.activeSpecies()?.baseStats ?? null"
+              [rules]="store.statRules()"
+              [koChanges]="koChanges"
+              (changed)="store.updateActive($event)"
+            />
           </pdz-card>
           <pdz-card class="build__card build__card--foes">
             <pdz-opponent-sets editable class="build__fill" />

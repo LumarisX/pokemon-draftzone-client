@@ -1,0 +1,101 @@
+<section class="moves" [attr.aria-label]="'Choose move ' + (slot() + 1)">
+  <div class="moves__bar">
+    <input
+      pdz-input
+      size="sm"
+      type="search"
+      spellcheck="false"
+      placeholder="Filter, like fire !contact"
+      aria-label="Filter moves"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+    />
+    @if (current()) {
+      <button
+        pdz-button
+        size="sm"
+        variant="ghost"
+        color="neutral"
+        (click)="chosen.emit('')"
+      >
+        Clear
+      </button>
+    }
+    <button
+      pdz-button
+      size="sm"
+      variant="outlined"
+      color="neutral"
+      (click)="closed.emit()"
+    >
+      Done
+    </button>
+  </div>
+
+  @if (rows().length === 0) {
+    <pdz-empty-state
+      size="sm"
+      kind="empty"
+      heading="No Moves Match"
+      message="Try a shorter filter."
+    />
+  } @else {
+    <div class="moves__list">
+      <div class="moves__row moves__row--head">
+        @for (column of columns; track column.id) {
+          <button
+            type="button"
+            class="moves__sort"
+            [class.moves__sort--on]="sort() === column.id"
+            [class.moves__num]="
+              column.id === 'power' || column.id === 'accuracy'
+            "
+            [attr.aria-pressed]="sort() === column.id"
+            (click)="sort.set(column.id)"
+          >
+            {{ column.label }}
+          </button>
+        }
+        <span class="moves__effect">Effect</span>
+        <button
+          type="button"
+          class="moves__sort moves__num"
+          [class.moves__sort--on]="sort() === 'best'"
+          [attr.aria-pressed]="sort() === 'best'"
+          (click)="sort.set('best')"
+        >
+          {{ rival() ? "Damage" : "Strength" }}
+        </button>
+      </div>
+      @for (row of rows(); track row.move.id) {
+        <button
+          type="button"
+          class="moves__row moves__row--pick"
+          [class.moves__row--on]="row.here"
+          [disabled]="row.chosen && !row.here"
+          [attr.aria-pressed]="row.here"
+          (click)="chosen.emit(row.move.id)"
+        >
+          <span class="moves__type">
+            <pdz-pokemon-type size="sm" content="icon" [type]="row.move.type" />
+            <pdz-icon
+              size="sm"
+              role="img"
+              [name]="row.move.category.toLowerCase()"
+              [attr.aria-label]="row.move.category"
+            />
+          </span>
+          <span class="moves__name">{{ row.move.name }}</span>
+          <span class="moves__num">{{ row.move.basePower || "—" }}</span>
+          <span class="moves__num">{{
+            row.move.accuracy === true ? "—" : row.move.accuracy
+          }}</span>
+          <span class="moves__effect" [attr.title]="row.move.desc">{{
+            row.move.desc
+          }}</span>
+          <span class="moves__num moves__worth">{{ row.worth }}</span>
+        </button>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,12 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(2xs);
+}
+
+.types__tera {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label);
+}

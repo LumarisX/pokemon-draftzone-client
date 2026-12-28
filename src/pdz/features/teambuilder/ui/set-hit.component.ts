@@ -6,7 +6,7 @@ import {
   input,
 } from '@angular/core';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
-import type { Hit } from '../calc/damage';
+import { type Hit, trendOf } from '../calc/damage';
 
 @Component({
   selector: 'pdz-set-hit',
@@ -58,12 +58,8 @@ export class SetHitComponent {
   readonly spread = input(false, { transform: booleanAttribute });
 
   protected readonly trend = computed(() => {
-    const now = this.hit();
     const before = this.previous();
-    if (before === undefined || (!now && !before)) return null;
-    const change = (now?.average ?? 0) - (before?.average ?? 0);
-    if (Math.abs(change) < 0.05) return null;
-    return change > 0 ? 'up' : 'down';
+    return before === undefined ? null : trendOf(this.hit(), before);
   });
 
   protected readonly tone = computed(() => {

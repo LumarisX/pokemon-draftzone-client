@@ -35,7 +35,7 @@ import type {
   TeamContext,
 } from '../data/teambuilder.models';
 import { TeambuilderService } from '../data/teambuilder.service';
-import { spreadForTotal } from '../calc/notches';
+import { withTotal } from '../calc/notches';
 import { type MegaState, megaStateOf } from './formes';
 import {
   clearLegacyTeams,
@@ -406,22 +406,9 @@ export class TeamStore {
     const species = set && this.buildOf(set);
     if (!set || !species) return;
     const rules = this.statRules();
-    this.updateAt(index, (current) => {
-      const spread = spreadForTotal(
-        {
-          stat,
-          base: species.baseStats[stat],
-          iv: current.ivs[stat],
-          level: current.level,
-          nature: setNature(current),
-          rules,
-        },
-        target,
-      );
-      if (!spread) return current;
-      const next = withPoints(current, rules, stat, spread.points);
-      return rules.usesIvs ? withIv(next, stat, spread.iv) : next;
-    });
+    this.updateAt(index, (current) =>
+      withTotal(current, rules, species.baseStats[stat], stat, target),
+    );
   }
 
   setNatureAt(index: number, boost: Stat, drop: Stat): void {

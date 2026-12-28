@@ -40,11 +40,11 @@
 }
 
 .track__cell--on {
-  background: pdz.color(primary);
+  background: var(--pdz-cmp-step-track-on, #{pdz.color(primary)});
 }
 
 .track__cell--iv {
-  background: pdz.color(secondary);
+  background: var(--pdz-cmp-step-track-iv, #{pdz.color(secondary)});
 }
 
 .track__flags {

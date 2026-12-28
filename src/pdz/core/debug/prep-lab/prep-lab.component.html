@@ -1,0 +1,89 @@
+<pdz-page type="dashboard">
+  <pdz-page-header
+    title="Matchup Prep"
+    compact
+    help="Pick a Pokémon to edit its set and see its damage."
+  >
+    @if (store.ready()) {
+      <pdz-menu pdz-page-header-actions role="dialog" aria-label="Field">
+        <button
+          pdz-button
+          pdz-menu-trigger
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          icon="tune"
+        >
+          {{ field() || "Field" }}
+        </button>
+        <div class="prep__field">
+          <pdz-segmented
+            size="sm"
+            aria-label="Weather"
+            [value]="store.weather()"
+            (valueChange)="store.weather.set($any($event))"
+          >
+            @for (weather of weathers; track weather) {
+              <pdz-segmented-option [value]="weather" [label]="weather" />
+            }
+          </pdz-segmented>
+          @for (side of sides; track side) {
+            <label pdz-check [label]="store.teamNames()[side] + ' Tailwind'">
+              <input
+                pdz-checkbox
+                type="checkbox"
+                [checked]="store.tailwind()[side]"
+                (change)="setTailwind(side, $any($event.target).checked)"
+              />
+            </label>
+          }
+          <label pdz-check label="Trick Room">
+            <input
+              pdz-checkbox
+              type="checkbox"
+              [checked]="store.trickRoom()"
+              (change)="store.trickRoom.set($any($event.target).checked)"
+            />
+          </label>
+        </div>
+      </pdz-menu>
+    }
+  </pdz-page-header>
+
+  @if (store.error(); as error) {
+    <pdz-empty-state
+      kind="error"
+      heading="Could Not Load the Matchup"
+      [message]="error"
+      retry="event"
+      (retried)="store.load()"
+    />
+  } @else if (!store.ready()) {
+    <pdz-skeleton-layout layout="board" label="Loading matchup" />
+  } @else {
+    <div class="prep__halves">
+      @for (side of sides; track side) {
+        <pdz-card class="prep__half" padding="none" [attr.data-side]="side">
+          @if (store.picks()[side]; as member) {
+            <pdz-prep-editor
+              [side]="side"
+              [member]="member"
+              (picked)="pick(side, $event)"
+              (done)="pick(side, null)"
+            />
+          } @else {
+            <pdz-prep-summary [side]="side" (picked)="pickBuild($event)" />
+          }
+        </pdz-card>
+        @if (side === 0) {
+          <pdz-card class="prep__speed" padding="none">
+            <pdz-prep-speed
+              (picked)="pickBuild($event)"
+              (aimed)="aim($event)"
+            />
+          </pdz-card>
+        }
+      }
+    </div>
+  }
+</pdz-page>

@@ -6,17 +6,15 @@
     </h2>
     <span
       class="stats__budget"
-      [class.stats__budget--over]="store.remaining() < 0"
-      [class.stats__budget--waste]="
-        store.remaining() >= 0 && store.wasted() > 0
-      "
+      [class.stats__budget--over]="remaining() < 0"
+      [class.stats__budget--waste]="remaining() >= 0 && unusable() > 0"
     >
-      @if (store.remaining() < 0) {
-        {{ -store.remaining() }} {{ store.statRules().pointLabel }}s over
-      } @else if (store.wasted() > 0) {
-        {{ store.wasted() }} {{ store.statRules().pointLabel }}s wasted
+      @if (remaining() < 0) {
+        {{ -remaining() }} {{ rules().pointLabel }}s over
+      } @else if (unusable() > 0) {
+        {{ unusable() }} {{ rules().pointLabel }}s wasted
       } @else {
-        {{ left() }} {{ store.statRules().pointLabel }}s left
+        {{ left() }} {{ rules().pointLabel }}s left
       }
     </span>
     <button
@@ -25,7 +23,7 @@
       size="xs"
       variant="ghost"
       color="neutral"
-      [disabled]="store.spent() === 0"
+      [disabled]="spent() === 0"
       (click)="reset()"
     >
       Reset
@@ -104,23 +102,21 @@
       <header class="editor__head">
         <h3 class="editor__name">{{ row.full }}</h3>
         <label class="editor__field">
-          <span class="stats__label">{{ store.statRules().pointLabel }}s</span>
+          <span class="stats__label">{{ rules().pointLabel }}s</span>
           <input
             pdz-input
             size="xs"
             type="number"
             min="0"
-            [max]="store.statRules().perStatMax"
-            [step]="store.statRules().granularity"
+            [max]="rules().perStatMax"
+            [step]="rules().granularity"
             [value]="row.points"
-            [attr.aria-label]="
-              row.full + ' ' + store.statRules().pointLabel + 's, exact'
-            "
+            [attr.aria-label]="row.full + ' ' + rules().pointLabel + 's, exact'"
             [class.stats__waste]="row.wasted"
             (change)="typed(row.id, 'points', $any($event.target))"
           />
         </label>
-        @if (store.statRules().usesIvs) {
+        @if (rules().usesIvs) {
           <label class="editor__field">
             <span class="stats__label">IV</span>
             <input

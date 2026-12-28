@@ -1,10 +1,22 @@
 @use "pdz-theming" as pdz;
 
 :host {
+  --stats-own: #{pdz.color(primary)};
+  --stats-other: #{pdz.color(secondary)};
+  --stats-own-text: #{pdz.color(team1-accent)};
+  --stats-other-text: #{pdz.color(team2-accent)};
+
   display: flex;
   flex-direction: column;
   gap: pdz.space(sm);
   container-type: inline-size;
+}
+
+:host([data-side="1"]) {
+  --stats-own: #{pdz.color(secondary)};
+  --stats-other: #{pdz.color(primary)};
+  --stats-own-text: #{pdz.color(team2-accent)};
+  --stats-other-text: #{pdz.color(team1-accent)};
 }
 
 .stats__head {
@@ -119,11 +131,11 @@
 
 .stats__part--gained,
 .stats__part--points {
-  background: pdz.color(primary);
+  background: var(--stats-own);
 }
 
 .stats__part--ivs {
-  background: pdz.color(secondary);
+  background: var(--stats-other);
 }
 
 .stats__total {
@@ -162,6 +174,9 @@
 }
 
 .editor pdz-step-track {
+  --pdz-cmp-step-track-on: var(--stats-own);
+  --pdz-cmp-step-track-iv: var(--stats-other);
+
   margin-inline: calc(-1 * #{pdz.space(xs)});
 }
 
@@ -213,12 +228,12 @@
 .kos__move {
   flex: 1;
   min-width: 6rem;
-  color: pdz.color(team1-accent);
+  color: var(--stats-own-text);
   @include pdz.text(label);
 }
 
 .kos__move--incoming {
-  color: pdz.color(team2-accent);
+  color: var(--stats-other-text);
 }
 
 .kos__change {

@@ -18,18 +18,14 @@ import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { toID } from '@pdz/sets';
 import type { Hit } from '../calc/damage';
+import {
+  COMPARE_MOVES,
+  matchesMove,
+  type MoveRow,
+  type MoveSort,
+} from '../calc/move-list';
 import { SetHitComponent } from './set-hit.component';
 import { MatchupStore } from '../state/matchup-store';
-
-type MoveSort = 'best' | 'name' | 'type' | 'power' | 'accuracy';
-
-interface MoveRow {
-  readonly move: LearnsetMove;
-  readonly hit: Hit | null;
-  readonly chosen: boolean;
-}
-
-const clean = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 @Component({
   selector: 'pdz-set-moves',
@@ -84,7 +80,7 @@ export class SetMovesComponent {
     const terms = this.query().trim().split(/\s+/).filter(Boolean);
     const chosen = new Set(set.moves.map((id) => (id ? toID(id) : '')));
     const moves = (this.learnset() ?? []).filter((move) =>
-      terms.every((term) => matches(move, term)),
+      terms.every((term) => matchesMove(move, term)),
     );
     const hits = this.builder.dealTo(set, moves);
     const rows = moves.map((move) => ({
@@ -92,7 +88,7 @@ export class SetMovesComponent {
       hit: hits.get(move.id) ?? null,
       chosen: chosen.has(move.id),
     }));
-    return rows.sort(COMPARE[this.sort()]);
+    return rows.sort(COMPARE_MOVES[this.sort()]);
   });
 
   constructor() {
@@ -138,28 +134,3 @@ export class SetMovesComponent {
     return move.category.toLowerCase();
   }
 }
-
-function matches(move: LearnsetMove, term: string): boolean {
-  const inverse = term.startsWith('!');
-  const needle = clean(term);
-  if (!needle) return true;
-  const found = [move.name, move.type, move.category, ...move.tags].some(
-    (text) => clean(text).includes(needle),
-  );
-  return found !== inverse;
-}
-
-const accuracyOf = (move: LearnsetMove) =>
-  move.accuracy === true ? 101 : move.accuracy;
-
-const best = (a: MoveRow, b: MoveRow) =>
-  (b.hit?.average ?? -1) - (a.hit?.average ?? -1) ||
-  b.move.strength - a.move.strength;
-
-const COMPARE: Record<MoveSort, (a: MoveRow, b: MoveRow) => number> = {
-  best,
-  name: (a, b) => a.move.name.localeCompare(b.move.name),
-  type: (a, b) => a.move.type.localeCompare(b.move.type) || best(a, b),
-  power: (a, b) => b.move.basePower - a.move.basePower,
-  accuracy: (a, b) => accuracyOf(b.move) - accuracyOf(a.move),
-};

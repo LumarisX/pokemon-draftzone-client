@@ -1,0 +1,264 @@
+<section [attr.aria-label]="build().forme.name + ' set'">
+  <header class="editor__head" [attr.data-side]="side()">
+    <h2 class="editor__team">{{ store.teamNames()[side()] }}</h2>
+    <button
+      pdz-button
+      size="sm"
+      variant="ghost"
+      color="neutral"
+      (click)="done.emit()"
+    >
+      Show Team
+    </button>
+  </header>
+
+  <div class="editor__roster">
+    @for (mate of store.teams()[side()]; track mate.id) {
+      <button
+        type="button"
+        class="editor__mate"
+        [class.editor__mate--on]="mate.id === member().id"
+        [attr.data-side]="side()"
+        [attr.aria-pressed]="mate.id === member().id"
+        [attr.aria-label]="store.nameOf(mate)"
+        [attr.title]="store.nameOf(mate)"
+        (click)="picked.emit(mate)"
+      >
+        <pdz-sprite
+          [pokemon]="store.active(mate).forme"
+          size="md"
+          [flipped]="side() === 0"
+        />
+      </button>
+    }
+  </div>
+
+  <div class="editor__body">
+    <div class="editor__subject">
+      <pdz-sprite
+        [pokemon]="build().forme"
+        size="lg"
+        [flipped]="side() === 0"
+      />
+      <h3 class="editor__name" tabindex="-1">{{ build().forme.name }}</h3>
+      <pdz-prep-types [build]="build()" />
+      <button
+        pdz-button
+        class="editor__add"
+        size="sm"
+        variant="outlined"
+        color="neutral"
+        icon="add"
+        (click)="store.addSet(member())"
+      >
+        Add Set
+      </button>
+    </div>
+
+    @if (several()) {
+      <pdz-prep-sets [member]="member()" [rival]="rival()" />
+    }
+
+    <section class="editor__moves" [class.editor__moves--versus]="rival()">
+      <div class="editor__move editor__move--head" aria-hidden="true">
+        <span>Move</span>
+        <span class="editor__about">
+          <span>Type</span>
+          <span></span>
+          <span class="editor__num">Power</span>
+          <span class="editor__num">Acc.</span>
+        </span>
+        @if (rival(); as rival) {
+          <span class="editor__versus">Into {{ store.nameOf(rival) }}</span>
+        }
+      </div>
+      @for (row of moveRows(); track row.slot) {
+        <div class="editor__move">
+          <button
+            type="button"
+            class="editor__slot"
+            [class.editor__slot--on]="slot() === row.slot"
+            [class.editor__slot--empty]="!row.move"
+            [attr.aria-expanded]="slot() === row.slot"
+            [attr.aria-label]="
+              'Move ' + (row.slot + 1) + ', ' + (row.move?.name ?? 'empty')
+            "
+            (click)="slot.set(slot() === row.slot ? null : row.slot)"
+          >
+            <span class="editor__slot-name">{{
+              row.move?.name ?? "Choose a move"
+            }}</span>
+            <pdz-icon
+              size="sm"
+              [name]="slot() === row.slot ? 'expand_less' : 'expand_more'"
+            />
+          </button>
+          <span class="editor__about">
+            @if (row.move; as move) {
+              <pdz-pokemon-type size="sm" [type]="move.type" />
+              <pdz-icon
+                role="img"
+                [name]="move.category.toLowerCase()"
+                [size]="20"
+                [attr.aria-label]="move.category"
+                [attr.title]="move.category"
+              />
+              <span class="editor__num"
+                >{{ move.basePower || "—" }}
+                @if (move.basePower) {
+                  <span class="editor__unit"> power</span>
+                }
+              </span>
+              <span class="editor__num"
+                >{{ move.accuracy === true ? "—" : move.accuracy + "%"
+                }}<span class="editor__unit"> accuracy</span></span
+              >
+            }
+          </span>
+          @if (rival()) {
+            <span class="editor__range">
+              <pdz-prep-trend [now]="row.hit" [before]="row.before" />
+              {{ row.range }}
+            </span>
+            <span class="editor__ko">{{ row.ko }}</span>
+            <pdz-meter
+              class="editor__meter"
+              size="sm"
+              aria-hidden="true"
+              [tone]="side() === 0 ? 'primary' : 'secondary'"
+              [parts]="row.parts"
+            />
+          }
+        </div>
+      }
+      @if (slot() !== null) {
+        <pdz-prep-moves
+          [member]="member()"
+          [rival]="rival()"
+          [slot]="slot()!"
+          (chosen)="setMove(slot()!, $event)"
+          (closed)="slot.set(null)"
+        />
+      }
+    </section>
+
+    <section class="editor__fields">
+      <div pdz-field label="Item" [hint]="itemHint()">
+        <div class="editor__switched">
+          <pdz-select
+            size="sm"
+            searchable
+            aria-label="Item"
+            [value]="set().item ?? ''"
+            (valueChange)="patch({ item: $any($event) || undefined })"
+          >
+            <pdz-option value="" label="No Item" />
+            @for (item of member().items; track item.id) {
+              <pdz-option
+                [value]="item.id"
+                [label]="item.name"
+                [description]="item.desc"
+                [iconUrl]="item.pngId"
+              />
+            }
+          </pdz-select>
+          @if (build().mega?.ready) {
+            <pdz-slide-toggle
+              size="sm"
+              label="Mega"
+              aria-label="Mega Evolved"
+              [checked]="store.isEvolved(member())"
+              (checkedChange)="store.evolve(member(), $event)"
+            />
+          }
+        </div>
+      </div>
+      <div pdz-field label="Ability">
+        <pdz-select
+          size="sm"
+          aria-label="Ability"
+          [value]="ability()"
+          (valueChange)="setAbility($any($event))"
+        >
+          @for (ability of abilities(); track ability.id) {
+            <pdz-option [value]="ability.id" [label]="ability.name" />
+          }
+        </pdz-select>
+      </div>
+      <div pdz-field label="Nature">
+        <pdz-nature-picker
+          size="sm"
+          [value]="set().nature"
+          (picked)="setNature($event.boost, $event.drop)"
+        />
+      </div>
+      <div pdz-field label="Tera Type">
+        <div class="editor__switched">
+          <pdz-tera-picker
+            size="sm"
+            allowNone
+            [value]="set().teraType"
+            (picked)="store.setTera(member(), $event)"
+          />
+          @if (set().teraType) {
+            <pdz-slide-toggle
+              size="sm"
+              label="Active"
+              aria-label="Terastallized"
+              [checked]="store.isTera(member())"
+              (checkedChange)="store.terastallize(member(), $event)"
+            />
+          }
+        </div>
+      </div>
+    </section>
+
+    <pdz-set-stats
+      [set]="set()"
+      [base]="build().forme.baseStats"
+      [rules]="rules"
+      [koChanges]="koChanges"
+      [side]="side()"
+      (changed)="change($event)"
+    />
+
+    @if (pass() || several() || store.isEdited(member())) {
+      <div class="editor__actions">
+        @if (pass(); as pass) {
+          <button
+            pdz-button
+            size="sm"
+            variant="ghost"
+            color="neutral"
+            (click)="usePass(pass)"
+          >
+            {{ store.trickRoom() ? "Underspeed" : "Outspeed" }}
+            {{ rivalName() }} ({{ pass.label }})
+          </button>
+        }
+        @if (store.isEdited(member())) {
+          <button
+            pdz-button
+            size="sm"
+            variant="ghost"
+            color="neutral"
+            (click)="store.reset(member())"
+          >
+            Reset Set
+          </button>
+        }
+        @if (several()) {
+          <button
+            pdz-button
+            size="sm"
+            variant="ghost"
+            color="neutral"
+            (click)="remove()"
+          >
+            Remove Set
+          </button>
+        }
+      </div>
+    }
+  </div>
+</section>

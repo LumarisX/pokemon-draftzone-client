@@ -23,6 +23,7 @@ import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import type { Stat } from '@pdz/sets';
 import {
   BehaviorSubject,
   catchError,
@@ -68,6 +69,8 @@ const LEAVE_WAIT_MS = 2000;
 export class TeambuilderComponent implements GuardsUnsavedChanges {
   protected readonly builder = inject(MatchupStore);
   protected readonly store = this.builder.team;
+  protected readonly koChanges = (stat: Stat, totals: readonly number[]) =>
+    this.builder.koChangesFor(stat, totals);
   private readonly matchups = inject(MatchupService);
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(DialogService);

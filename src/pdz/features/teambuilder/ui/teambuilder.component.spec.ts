@@ -453,9 +453,18 @@ describe('TeambuilderComponent', () => {
 
     beforeEach(async () => {
       await open();
-      stats = fixture.debugElement.query(
+      const widget = fixture.debugElement.query(
         By.directive(SetStatsComponent),
       ).componentInstance;
+      stats = new Proxy(widget, {
+        get: (target, key) => {
+          fixture.detectChanges();
+          const value = target[key];
+          return key !== 'picked' && typeof value === 'function'
+            ? value.bind(target)
+            : value;
+        },
+      });
     });
 
     it('thins the HP notches as the divisor grows, keeping both ends', () => {

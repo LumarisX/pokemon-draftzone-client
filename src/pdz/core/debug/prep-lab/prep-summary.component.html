@@ -1,0 +1,98 @@
+<section [attr.aria-label]="store.teamNames()[side()]">
+  <header class="summary__team" [attr.data-side]="side()">
+    <h2 class="summary__title">{{ store.teamNames()[side()] }}</h2>
+    <pdz-menu
+      [attr.aria-label]="'Change every ' + store.teamNames()[side()] + ' set'"
+    >
+      <button
+        pdz-button
+        pdz-menu-trigger
+        size="sm"
+        variant="ghost"
+        color="neutral"
+      >
+        Set Spreads
+      </button>
+      @for (option of spreads; track option.id) {
+        <button pdz-menu-item (click)="spread(option.id)">
+          All {{ option.label }}
+        </button>
+      }
+      <button pdz-menu-item icon="restart_alt" (click)="reset()">
+        Reset Every Set
+      </button>
+    </pdz-menu>
+  </header>
+
+  <div
+    class="summary__row summary__row--head"
+    [class.summary__row--damage]="rival()"
+    aria-hidden="true"
+  >
+    <span class="summary__lead">Pokémon</span>
+    @if (rival(); as rival) {
+      <span>{{ store.nameOf(rival) }} Deals</span>
+      <span>{{ store.nameOf(rival) }} Takes</span>
+    } @else {
+      <span class="summary__abilities">Abilities</span>
+      <span class="summary__stats">
+        @for (stat of stats; track stat.id) {
+          <span class="summary__stat">{{ stat.name }}</span>
+        }
+      </span>
+    }
+  </div>
+
+  @for (row of rows(); track row.build.key) {
+    <button
+      type="button"
+      class="summary__row summary__row--pick"
+      [class.summary__row--damage]="rival()"
+      (click)="picked.emit(row.build)"
+    >
+      <span class="summary__lead">
+        <pdz-sprite
+          [pokemon]="row.build.forme"
+          size="md"
+          [flipped]="side() === 0"
+        />
+        <span class="summary__identity">
+          <span class="summary__name">{{ row.build.forme.name }}</span>
+          <pdz-prep-types size="sm" [build]="row.build" />
+          <span class="summary__muted">{{ row.about }}</span>
+        </span>
+      </span>
+      @if (rival()) {
+        @for (hit of row.hits; track hit.at) {
+          <span class="summary__hit">
+            <span class="summary__damage">
+              <span class="summary__range">{{ hit.range }}</span>
+              <pdz-prep-trend
+                [now]="hit.hit"
+                [before]="hit.before"
+                [incoming]="hit.at === 1"
+              />
+              <span class="summary__muted">{{ hit.ko }}</span>
+            </span>
+            <span class="summary__muted">{{ hit.move }}</span>
+          </span>
+        }
+      } @else {
+        <span class="summary__abilities summary__muted">
+          @for (ability of row.build.forme.abilities; track ability) {
+            <span>{{ ability }}</span>
+          }
+        </span>
+        <span class="summary__stats">
+          @for (stat of row.stats; track stat.id) {
+            <span
+              class="summary__stat summary__stat--value"
+              [style.background-color]="stat.color"
+              >{{ stat.value }}</span
+            >
+          }
+        </span>
+      }
+    </button>
+  }
+</section>

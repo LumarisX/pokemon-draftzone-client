@@ -2,8 +2,12 @@ import {
   calcStat,
   MAX_IV,
   type Nature,
+  type PokemonSet,
+  setNature,
   type Stat,
   type StatSystem,
+  withIv,
+  withPoints,
 } from '@pdz/sets';
 
 export interface StatCurve {
@@ -84,6 +88,29 @@ export function spreadForTotal(
 ): TotalStep | undefined {
   const steps = totalSteps(curve);
   return steps.find(({ value }) => value >= target) ?? steps.at(-1);
+}
+
+export function withTotal(
+  set: PokemonSet,
+  rules: StatSystem,
+  base: number,
+  stat: Stat,
+  target: number,
+): PokemonSet {
+  const spread = spreadForTotal(
+    {
+      stat,
+      base,
+      iv: set.ivs[stat],
+      level: set.level,
+      nature: setNature(set),
+      rules,
+    },
+    target,
+  );
+  if (!spread) return set;
+  const next = withPoints(set, rules, stat, spread.points);
+  return rules.usesIvs ? withIv(next, stat, spread.iv) : next;
 }
 
 export function buildNotches(
