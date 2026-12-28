@@ -1,0 +1,82 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-flow: row wrap;
+  gap: pdz.space(2xs);
+}
+
+.roster__row {
+  display: flex;
+  align-items: center;
+  border-radius: pdz.shape(corner-sm);
+}
+
+.roster__row--on {
+  background: pdz.color(state-selected);
+}
+
+.roster__open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: pdz.space(sm);
+  min-width: 0;
+  padding: pdz.space(xs) pdz.space(sm);
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: transparent;
+  color: pdz.color(on-surface);
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.roster__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.roster__name,
+.roster__detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roster__name {
+  @include pdz.text(body-sm-strong);
+}
+
+.roster__detail {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label);
+}
+
+.roster__detail--error {
+  color: pdz.color(danger);
+}
+
+:host(.team-list--column) {
+  @include pdz.container-above(wide, teambuilder) {
+    flex-flow: column;
+  }
+}
+
+.roster__detail {
+  display: none;
+}
+
+:host(.team-list--column) .roster__detail {
+  @include pdz.container-above(wide, teambuilder) {
+    display: block;
+  }
+}

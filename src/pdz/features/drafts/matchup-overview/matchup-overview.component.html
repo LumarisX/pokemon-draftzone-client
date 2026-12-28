@@ -13,7 +13,7 @@
         <span>{{ details.format }}</span>
         <span>{{ details.ruleset | rulesetLabel }}</span>
       </span>
-      @if (matchupData.summary.length === 2) {
+      @if (matchupData.summary.length === 2 && panelTool === null) {
         <div
           pdz-page-header-center
           class="versus"
@@ -89,6 +89,17 @@
           </pdz-menu>
         </div>
       }
+      @if (config.teambuilder) {
+        <a
+          pdz-page-header-actions
+          pdz-button
+          icon="build"
+          variant="outlined"
+          color="neutral"
+          routerLink="teambuilder"
+          >Teambuilder</a
+        >
+      }
       @if (config.share && matchupData.summary.length === 2) {
         <pdz-menu pdz-page-header-actions aria-label="Share this matchup">
           <button
@@ -117,54 +128,130 @@
     </pdz-page-header>
 
     <div class="matchup__body" [class.matchup__body--fabs]="panelEnabled">
-      <pdz-matchup-breakdown [matchupData]="matchupData" />
+      <pdz-matchup-breakdown
+        [matchupData]="matchupData"
+        [foesPickable]="config.teambuilder"
+        (foePicked)="showFoe($event)"
+      />
     </div>
     </pdz-page>
   </div>
 
   @if (panelEnabled) {
     <div
+      #panel
       class="matchup__panel"
       [class.matchup__panel--open]="panelTool !== null"
-      [class.matchup__panel--resizing]="isResizing"
-      [style.width.%]="
-        panelTool !== null ? (isMobile ? 100 : panelWidthPercent) : 0
-      "
+      [inert]="panelTool === null"
+      [style.--panel-width]="panelPercent + '%'"
     >
-      <div
-        class="matchup__resize-handle"
-        (mousedown)="startResize($event)"
-      ></div>
-      @if (config.teambuilder && teambuilderContext; as tbContext) {
+      <pdz-panel-resizer
+        class="matchup__resizer"
+        [label]="shownTool === 'notes' ? 'Resize notes' : 'Resize your sets'"
+        [panel]="panel"
+        [percent]="panelPercent"
+        (resized)="resizePanel($event)"
+        (resetWidth)="resizePanel(null)"
+      />
+      <div class="matchup__sheet" tabindex="-1">
+        <header class="matchup__bar">
+          @if (config.teambuilder && notesEnabled) {
+            <pdz-segmented
+              size="sm"
+              aria-label="Show in this panel"
+              [value]="shownTool"
+              (valueChange)="switchTool($any($event))"
+            >
+              <pdz-segmented-option value="sets" label="Your Sets" />
+              <pdz-segmented-option value="notes" label="Notes" />
+            </pdz-segmented>
+          } @else {
+            <h2 class="matchup__bar-title">
+              {{ shownTool === "notes" ? "Notes" : "Your Sets" }}
+            </h2>
+          }
+          <span class="matchup__bar-gap"></span>
+          @if (shownTool === "sets") {
+            <a
+              pdz-button
+              size="sm"
+              variant="outlined"
+              color="neutral"
+              icon="build"
+              routerLink="teambuilder"
+              [queryParams]="setsPanel()?.viewing()"
+              >Teambuilder</a
+            >
+          } @else if (notesPanel(); as notes) {
+            <span
+              class="matchup__bar-status"
+              role="status"
+              [class.matchup__bar-status--error]="notes.status() === 'error'"
+              >{{ notes.statusLabel() }}</span
+            >
+            <button
+              pdz-button
+              size="sm"
+              variant="outlined"
+              color="neutral"
+              [icon]="notes.preview() ? 'edit_note' : 'preview'"
+              (click)="notes.togglePreview()"
+            >
+              {{ notes.preview() ? "Edit" : "Preview" }}
+            </button>
+          }
+          <button
+            pdz-button
+            iconOnly
+            size="sm"
+            variant="ghost"
+            color="neutral"
+            icon="close"
+            [attr.aria-label]="
+              shownTool === 'notes' ? 'Close notes' : 'Close your sets'
+            "
+            (click)="closePanel()"
+          ></button>
+        </header>
+      @if (config.teambuilder) {
         <div
           class="matchup__tool"
-          [class.matchup__tool--hidden]="panelTool !== 'teambuilder'"
+          [class.matchup__tool--hidden]="shownTool !== 'sets'"
         >
-          <pdz-teambuilder [context]="tbContext" (closed)="closePanel()" />
+          @defer (when setsOpened) {
+            <pdz-team-reference
+              #sets
+              [matchupId]="matchupId"
+              [data]="matchupData"
+              [show]="pickedFoe()"
+            />
+          }
         </div>
       }
       @if (notesEnabled && notesTarget; as target) {
         <div
           class="matchup__tool"
-          [class.matchup__tool--hidden]="panelTool !== 'notes'"
+          [class.matchup__tool--hidden]="shownTool !== 'notes'"
         >
           <pdz-matchup-notes
             [target]="target"
             [notes]="matchupData.notes ?? ''"
-            (closed)="closePanel()"
           />
         </div>
       }
+      </div>
     </div>
 
     <div
       class="matchup__fabs"
       [class.matchup__fabs--hidden]="panelTool !== null"
+      [inert]="panelTool !== null"
     >
       @if (notesEnabled) {
         <button
           pdz-button
           class="matchup__fab"
+          data-tool="notes"
           icon="edit_note"
           iconOnly
           pill
@@ -178,13 +265,14 @@
         <button
           pdz-button
           class="matchup__fab"
-          icon="build"
+          data-tool="sets"
+          icon="pokeball"
           iconOnly
           pill
           size="lg"
           color="neutral"
-          aria-label="Open teambuilder"
-          (click)="openTool('teambuilder')"
+          aria-label="Show your sets"
+          (click)="openTool('sets')"
         ></button>
       }
     </div>

@@ -1,0 +1,92 @@
+@use "pdz-theming" as pdz;
+@use "./picker-trigger" as trigger;
+
+:host {
+  --pdz-menu-max-width: none;
+
+  display: block;
+  min-width: 0;
+}
+
+.nature__menu {
+  display: block;
+}
+
+.nature__menu .nature__trigger {
+  @include trigger.select-look;
+}
+
+.nature__arrow {
+  @include trigger.arrow;
+}
+
+.nature__effect {
+  display: inline-flex;
+  gap: pdz.space(xs);
+  color: pdz.color(on-surface-muted);
+}
+
+.nature__up {
+  color: pdz.color(primary-accent);
+}
+
+.nature__down {
+  color: pdz.color(secondary-accent);
+}
+
+.nature {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  padding: pdz.space(sm);
+}
+
+.nature__grid {
+  border-collapse: collapse;
+
+  th {
+    padding: pdz.space(xs) pdz.space(sm);
+    white-space: nowrap;
+    @include pdz.text(label-strong);
+  }
+
+  tbody th {
+    text-align: left;
+  }
+
+  td {
+    padding: pdz.space(3xs);
+  }
+}
+
+.nature__cell {
+  width: 100%;
+  min-width: 4.5rem;
+  height: pdz.control-height(sm);
+  padding: 0 pdz.space(xs);
+  border: 0;
+  border-radius: pdz.shape(corner-xs);
+  background: pdz.color(state-hover);
+  color: pdz.color(on-surface);
+  cursor: pointer;
+  @include pdz.text(body-sm);
+
+  &:hover {
+    background: pdz.color(state-pressed);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.nature__cell--neutral,
+.nature__cell--miss {
+  color: pdz.color(on-surface-placeholder);
+}
+
+.nature__cell--on {
+  background: pdz.color(state-selected);
+  color: pdz.color(on-surface);
+  font-weight: pdz.font-weight(semibold);
+}

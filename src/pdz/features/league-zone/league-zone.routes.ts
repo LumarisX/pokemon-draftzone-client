@@ -211,6 +211,15 @@ export const routes: Routes = [
         data: { matchup: LEAGUE_MATCHUP_PAGE },
       },
       {
+        path: 'matchups/:matchupSlug/breakdown/teambuilder',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('@pdz/features/teambuilder/ui/teambuilder.component').then(
+            (m) => m.TeambuilderComponent,
+          ),
+        data: { matchup: LEAGUE_MATCHUP_PAGE },
+      },
+      {
         path: STANDINGS_PATH,
         component: LeagueStandingsComponent,
       },

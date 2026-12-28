@@ -29,6 +29,7 @@ import { PokemonSearchComponent } from '@pdz/shared/dropdowns/pokemon-search/pok
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
+import { TypeGridComponent } from '@pdz/shared/inputs/type-grid/type-grid.component';
 
 type CaptKind = 'tera' | 'z' | 'dmax';
 
@@ -48,6 +49,7 @@ type CaptKind = 'tera' | 'z' | 'dmax';
     ButtonComponent,
     FieldComponent,
     InputDirective,
+    TypeGridComponent,
   ],
   templateUrl: './team-editor.component.html',
   styleUrl: './team-editor.component.scss',
@@ -208,14 +210,6 @@ export class TeamEditorComponent {
 
   isInvalid(group: PokemonFormGroup): boolean {
     return group.controls.pokemon.invalid;
-  }
-
-  teraIconPath(type: string): string {
-    return `assets/icons/tera_types/Tera${type}.png`;
-  }
-
-  zIconPath(type: string): string {
-    return `assets/icons/z_types/${type}_Z_Crystal.png`;
   }
 }
 

@@ -1,0 +1,146 @@
+<div class="reference__body">
+  @if (builder.error(); as message) {
+    <pdz-empty-state
+      kind="error"
+      heading="Your Sets Did Not Load"
+      [message]="message"
+      retry="event"
+      (retried)="builder.reopen()"
+    />
+  } @else if (!builder.ready()) {
+    <pdz-skeleton-layout layout="list" label="Loading your sets" />
+  } @else if (store.activeSet(); as set) {
+    @if (builder.calcFailed()) {
+      <pdz-empty-state
+        size="sm"
+        kind="error"
+        heading="Damage Did Not Load"
+        message="Everything else still works."
+        retry="event"
+        (retried)="builder.fetchMissing()"
+      />
+    }
+    @if (builder.failed().size > 0) {
+      <pdz-empty-state
+        size="sm"
+        kind="error"
+        heading="Some Pokémon Did Not Load"
+        message="Their moves and damage are missing."
+        retry="event"
+        (retried)="builder.fetchMissing()"
+      />
+    }
+    <ul class="reference__team" aria-label="Your sets">
+      @for (member of members(); track member.id) {
+        <li>
+          <button
+            type="button"
+            class="reference__pick"
+            [class.reference__pick--on]="member.id === set.id"
+            [attr.aria-pressed]="member.id === set.id"
+            [attr.aria-label]="member.name"
+            (click)="builder.edit(member.id)"
+          >
+            <pdz-sprite size="md" [pokemon]="member" />
+          </button>
+        </li>
+      }
+    </ul>
+
+    <section class="reference__set">
+      <header class="reference__who">
+        <pdz-sprite
+          size="xl"
+          [pokemon]="{
+            id: builder.formeOf(set)?.id ?? set.id,
+            name: store.displayName(set),
+            shiny: set.shiny,
+          }"
+        />
+        <div class="reference__title-block">
+          <h3 class="reference__name">{{ store.displayName(set) }}</h3>
+          <span class="reference__types">
+            @for (type of builder.typesOf(set); track type) {
+              <pdz-pokemon-type size="sm" [type]="type" />
+            }
+          </span>
+        </div>
+        @if (builder.variants().length > 1) {
+          <pdz-segmented
+            size="sm"
+            aria-label="Set in use"
+            [value]="store.activeIndex()"
+            (valueChange)="store.choose($any($event))"
+          >
+            @for (variant of builder.variants(); track variant.index) {
+              <pdz-segmented-option
+                [value]="variant.index"
+                [label]="variant.label"
+              />
+            }
+          </pdz-segmented>
+        }
+      </header>
+
+      <pdz-mega-toggle class="reference__mega" />
+      <dl class="reference__facts">
+        @for (fact of facts(); track fact.label) {
+          <div class="reference__fact">
+            <dt>{{ fact.label }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
+        }
+      </dl>
+
+      <dl class="reference__stats">
+        @for (stat of stats(); track stat.id) {
+          <div class="reference__stat">
+            <dt>{{ stat.name }}</dt>
+            <dd
+              [class.reference__stat--up]="stat.raised"
+              [class.reference__stat--down]="stat.lowered"
+            >
+              {{ stat.value }}
+            </dd>
+          </div>
+        }
+      </dl>
+
+      <ul class="reference__moves" aria-label="Moves">
+        @for (entry of moves(); track entry.move.id) {
+          <li class="reference__move">
+            <pdz-pokemon-type
+              size="sm"
+              content="icon"
+              [type]="entry.move.type"
+            />
+            <span class="reference__move-text">
+              {{ entry.move.name }}
+              @if (entry.hit; as hit) {
+                <pdz-set-hit [showMove]="false" [hit]="hit" />
+              }
+            </span>
+          </li>
+        } @empty {
+          <li class="reference__move reference__move--none">No moves yet</li>
+        }
+      </ul>
+    </section>
+    <pdz-opponent-sets class="reference__foes" />
+  } @else {
+    <pdz-empty-state
+      kind="empty"
+      heading="No Sets Yet"
+      message="Build them in the teambuilder first."
+    >
+      <a
+        pdz-empty-state-actions
+        pdz-button
+        icon="build"
+        routerLink="teambuilder"
+        [queryParams]="viewing()"
+        >Open Teambuilder</a
+      >
+    </pdz-empty-state>
+  }
+</div>

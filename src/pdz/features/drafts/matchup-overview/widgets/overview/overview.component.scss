@@ -72,6 +72,24 @@
   flex-direction: row-reverse;
 }
 
+.row--pick {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
 .row__sprite {
   flex-shrink: 0;
   width: pdz.sprite-size(lg);

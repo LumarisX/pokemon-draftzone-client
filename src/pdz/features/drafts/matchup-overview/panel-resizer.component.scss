@@ -1,0 +1,27 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: grid;
+  place-items: center;
+  border-radius: pdz.shape(corner-sm);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.grip {
+  width: 0.3125rem;
+  height: 3rem;
+  border-radius: pdz.shape(corner-full);
+  background: pdz.color(outline);
+  transition: background-color pdz.duration(fast) pdz.easing(standard);
+}
+
+:host(:hover) .grip,
+:host(:active) .grip {
+  background: pdz.color(primary);
+}

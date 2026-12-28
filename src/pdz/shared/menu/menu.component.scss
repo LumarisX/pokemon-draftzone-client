@@ -10,7 +10,7 @@
   margin: 0;
   padding: pdz.space(2xs);
   min-width: 10rem;
-  max-width: 20rem;
+  max-width: var(--pdz-menu-max-width, 20rem);
   border: 1px solid pdz.color(border-subtle);
   border-radius: pdz.shape(corner-sm);
   background-color: pdz.color(floating);

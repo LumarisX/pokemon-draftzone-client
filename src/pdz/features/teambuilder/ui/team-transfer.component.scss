@@ -1,0 +1,17 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  --pdz-menu-max-width: none;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(xs);
+}
+
+.transfer {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  width: min(24rem, 80vw);
+  padding: pdz.space(md);
+}

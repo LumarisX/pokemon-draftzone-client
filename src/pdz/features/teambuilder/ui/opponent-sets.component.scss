@@ -1,0 +1,241 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  min-width: 0;
+  min-height: 0;
+}
+
+.foes__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  min-height: pdz.control-height(lg);
+  margin: calc(-1 * var(--set-bleed, 0px));
+  margin-block-end: 0;
+  padding: pdz.space(xs) var(--set-bleed, 0);
+  background: pdz.color(team2-subtle);
+}
+
+.foes__title {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  min-width: 0;
+  margin: 0;
+  @include pdz.text(card-title);
+}
+
+.foes__actions {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+}
+
+.foes__mega {
+  margin-inline-start: auto;
+}
+
+.foes {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.foes__row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1.6fr) minmax(0, 1fr) 3.75rem;
+  align-items: center;
+  gap: pdz.space(sm);
+  width: 100%;
+  padding: pdz.space(xs) pdz.space(sm);
+  text-align: left;
+
+  @include pdz.container-above(small) {
+    grid-template-columns:
+      2rem minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.25fr)
+      3.75rem;
+  }
+}
+
+.foes__row--head {
+  > :nth-child(2) {
+    display: none;
+
+    @include pdz.container-above(small) {
+      display: block;
+    }
+  }
+
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--set-ground, #{pdz.color(raised)});
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label-strong);
+}
+
+.foes__item {
+  @include pdz.row-divider;
+}
+
+.foes__row--foe {
+  border: 0;
+  background: transparent;
+  color: pdz.color(on-surface);
+  cursor: pointer;
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.foes__item--on > .foes__row--foe {
+  background: pdz.color(team2-subtle);
+}
+
+.foes__row--foe {
+  row-gap: 0;
+
+  > pdz-sprite {
+    grid-row: 1 / span 2;
+  }
+
+  > .foes__who {
+    grid-column: 2 / span 2;
+  }
+
+  > .foes__speed {
+    grid-area: 1 / 4;
+  }
+
+  > pdz-set-hit {
+    grid-area: 2 / 2;
+    flex-direction: row;
+    align-items: baseline;
+    gap: pdz.space(xs);
+  }
+
+  > pdz-set-hit[incoming] {
+    grid-column: 3 / span 2;
+  }
+
+  @include pdz.container-above(small) {
+    > pdz-sprite,
+    > .foes__who,
+    > .foes__speed,
+    > pdz-set-hit,
+    > pdz-set-hit[incoming] {
+      grid-area: auto;
+    }
+
+    > pdz-set-hit {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+  }
+}
+
+.foes__who {
+  display: flex;
+  align-items: baseline;
+  gap: pdz.space(xs);
+  min-width: 0;
+
+  @include pdz.container-above(small) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+}
+
+.foes__name,
+.foes__set {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foes__name {
+  @include pdz.text(body-sm-strong);
+}
+
+.foes__set {
+  flex: 1 1 0;
+  color: pdz.color(on-surface-muted);
+  @include pdz.container-above(small) {
+    flex: none;
+  }
+
+  @include pdz.text(label);
+}
+
+.foes__speed {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: pdz.space(2xs);
+  white-space: nowrap;
+}
+
+.foes__speed-value {
+  @include pdz.text(body-sm-strong);
+  @include pdz.numeric;
+}
+
+.foes__pace {
+  color: pdz.color(on-surface-muted);
+}
+
+.foes__speed[data-pace="faster"] .foes__pace {
+  color: pdz.color(team1-accent);
+}
+
+.foes__speed[data-pace="slower"] .foes__pace {
+  color: pdz.color(team2-accent);
+}
+
+.foes__speed--flipped {
+  &[data-pace="faster"] > * {
+    color: pdz.color(success);
+  }
+
+  &[data-pace="slower"] > * {
+    color: pdz.color(danger);
+  }
+}
+
+.foes__open {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  padding: pdz.space(xs) pdz.space(sm) pdz.space(sm);
+}
+
+.foes__hits {
+  display: grid;
+  gap: pdz.space(2xs) pdz.space(xl);
+
+  @include pdz.container-above(small) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.foes__none {
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}

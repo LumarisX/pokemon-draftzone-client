@@ -1,39 +1,3 @@
-<header class="notes__header">
-  <h2 class="notes__title">Notes</h2>
-  @if (statusLabel(); as label) {
-    <span
-      class="notes__status"
-      role="status"
-      [class.notes__status--error]="status() === 'error'"
-    >
-      {{ label }}
-    </span>
-  }
-  <button
-    pdz-button
-    iconOnly
-    size="sm"
-    variant="ghost"
-    color="neutral"
-    [attr.aria-label]="preview() ? 'Edit notes' : 'Preview notes'"
-    [pdzTooltip]="preview() ? 'Edit notes' : 'Preview notes'"
-    (click)="togglePreview()"
-  >
-    <pdz-icon [name]="preview() ? 'edit_note' : 'preview'" />
-  </button>
-  <button
-    pdz-button
-    iconOnly
-    size="sm"
-    variant="ghost"
-    color="neutral"
-    aria-label="Close notes"
-    (click)="close()"
-  >
-    <pdz-icon name="close" />
-  </button>
-</header>
-
 <div class="notes__body">
   @if (preview()) {
     @if (draft().trim()) {

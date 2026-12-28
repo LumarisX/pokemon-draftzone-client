@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { ApiService } from '@pdz/core/services/api.service';
 import { Observable } from 'rxjs';
 import type {
+  CalcData,
   LearnsetMove,
   LearnsetQuery,
   SaveTeamPayload,
@@ -15,6 +16,12 @@ const TEAMS_PATH = 'teambuilder/teams';
 @Injectable({ providedIn: 'root' })
 export class TeambuilderService {
   private readonly api = inject(ApiService);
+
+  getCalcData(ruleset: string): Observable<CalcData> {
+    return this.api.get<CalcData>(['teambuilder', 'calc-data'], {
+      params: { ruleset },
+    });
+  }
 
   getSpecies(id: string, ruleset: string): Observable<SpeciesBuildData> {
     return this.api.get<SpeciesBuildData>(

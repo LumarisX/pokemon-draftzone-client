@@ -49,6 +49,7 @@ let nextSegmentedId = 0;
           class="pdz-segmented__option"
           role="radio"
           [id]="optionId(i)"
+          [attr.aria-label]="option.ariaLabel()"
           [attr.aria-checked]="isChecked(i)"
           [attr.tabindex]="i === tabbableIndex() ? 0 : -1"
           [disabled]="disabled() || option.disabled()"

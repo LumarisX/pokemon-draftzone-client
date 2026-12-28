@@ -1,78 +1,152 @@
 @use "pdz-theming" as pdz;
 
-.speed {
+:host {
   display: flex;
   flex-direction: column;
-  gap: pdz.space(2xs);
+  gap: pdz.space(sm);
+  min-width: 0;
+  min-height: 0;
 }
 
-.speed__filters {
+.speed__head {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
-  gap: pdz.space(3xs);
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
 }
 
-.speed__hint {
+.speed__title {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
   margin: 0;
-  color: pdz.color(on-surface-variant);
-  @include pdz.text(body-sm);
+  @include pdz.text(card-title);
+}
+
+.speed__filters,
+.speed__boosts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: pdz.space(xs);
+}
+
+.speed__boosts {
+  width: min(18rem, 80vw);
+  padding: pdz.space(md);
 }
 
 .speed__list {
+  position: relative;
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.tier {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 3rem auto;
-  align-items: center;
-  gap: pdz.space(2xs);
-  padding: pdz.space(3xs) pdz.space(2xs);
+.speed__rung {
+  --speed-chip: #{pdz.color(team2-container)};
+  --speed-chip-ink: #{pdz.color(on-team2-container)};
+
+  flex: none;
   border-radius: pdz.shape(corner-sm);
-  @include pdz.row-divider;
-}
 
-.tier--mine {
-  background: pdz.color(state-selected);
-}
+  &[data-side="tier"] {
+    --speed-chip: transparent;
+    --speed-chip-ink: #{pdz.color(team2-accent)};
+  }
 
-.tier--draggable {
-  cursor: grab;
+  &[data-side="mine"],
+  &[data-side="active"] {
+    --speed-chip: #{pdz.color(team1-container)};
+    --speed-chip-ink: #{pdz.color(on-team1-container)};
+  }
 
-  &:active {
-    cursor: grabbing;
+  &[data-side="set"] .speed__name,
+  &[data-side="mine"] .speed__name {
+    font-weight: pdz.font-weight(semibold);
+  }
+
+  &[data-side="active"] {
+    --speed-chip: #{pdz.color(team1)};
+    --speed-chip-ink: #{pdz.color(on-team1)};
+
+    background: pdz.color(team1-subtle);
+    font-weight: pdz.font-weight(semibold);
   }
 }
 
-.tier__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.speed__rung--target {
+  background: pdz.color(team2-subtle);
+}
+
+.speed__row {
+  display: grid;
+  grid-template-columns: 2.75rem 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: pdz.space(sm);
+  width: 100%;
+  padding: pdz.space(xs) pdz.space(sm);
+  border: 0;
+  border-radius: pdz.shape(corner-xs);
+  background: transparent;
+  color: pdz.color(on-surface);
+  text-align: left;
   @include pdz.text(body-sm);
 }
 
-.tier__speed {
+.speed__row--pick {
+  cursor: pointer;
+
+  &:disabled {
+    color: pdz.color(on-surface-disabled);
+    cursor: default;
+  }
+
+  &:hover:not(:disabled) {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.speed__value {
+  padding: pdz.space(3xs) pdz.space(xs);
+  border-radius: pdz.shape(corner-xs);
+  background: var(--speed-chip);
+  color: var(--speed-chip-ink);
   text-align: right;
-  font-variant-numeric: tabular-nums;
-  @include pdz.text(body-sm-strong);
+  font-weight: pdz.font-weight(semibold);
+  @include pdz.numeric;
 }
 
-.tier__modifiers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: pdz.space(3xs);
-  justify-content: flex-end;
+.speed__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.cdk-drag-preview {
-  @include pdz.drag-lift;
+.speed__note {
+  display: inline-flex;
+  align-items: center;
+  gap: pdz.space(2xs);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label);
 }
 
-.cdk-drag-placeholder {
-  opacity: 0.4;
+.speed__rung[data-passed="gained"] .speed__passed {
+  color: pdz.color(success);
 }
 
-.cdk-drop-list-dragging .tier:not(.cdk-drag-placeholder) {
-  transition: transform pdz.duration(base) pdz.easing(standard);
+.speed__rung[data-passed="lost"] .speed__passed {
+  color: pdz.color(danger);
 }

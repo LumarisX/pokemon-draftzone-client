@@ -1,0 +1,69 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:host(.hit--spread) {
+  flex-direction: row-reverse;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+
+  .hit__move {
+    color: pdz.color(on-surface);
+    @include pdz.text(body-sm);
+  }
+}
+
+.hit__line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: pdz.space(2xs);
+  max-width: 100%;
+  white-space: nowrap;
+  @include pdz.text(body-sm-strong);
+  @include pdz.numeric;
+
+  pdz-icon {
+    align-self: center;
+  }
+}
+
+.hit__range {
+  color: pdz.color(team1-accent);
+}
+
+:host(.hit--incoming) .hit__range {
+  color: pdz.color(team2-accent);
+}
+
+:host([data-tone="better"]) pdz-icon {
+  color: pdz.color(success);
+}
+
+:host([data-tone="worse"]) pdz-icon {
+  color: pdz.color(danger);
+}
+
+.hit__move {
+  overflow: hidden;
+  color: pdz.color(on-surface-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  @include pdz.text(label);
+}
+
+.hit__ko {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label);
+}
+
+.hit__ko--sure {
+  color: pdz.color(on-surface);
+  font-weight: pdz.font-weight(semibold);
+}

@@ -193,6 +193,7 @@ export type MatchupData = {
     leagueName: string;
     stage: string;
     format: string;
+    doubles?: boolean;
     ruleset: string;
     level: number;
     scheduledDate?: string | null;

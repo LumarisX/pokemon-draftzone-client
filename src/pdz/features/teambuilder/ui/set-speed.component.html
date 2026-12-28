@@ -1,103 +1,117 @@
-@if (tiers().length === 0) {
-  <pdz-empty-state
-    kind="empty"
-    heading="No speed tiers"
-    message="Add a Pokémon to your team to compare speed."
-  />
-} @else {
-  <div class="speed">
-    @if (modifiers().length > 0) {
-      <div class="speed__filters" role="group" aria-label="Speed tier filters">
-        @for (modifier of spreads(); track modifier) {
-          <pdz-chip
-            size="sm"
-            variant="outline"
-            clickable
-            tone="primary"
-            [selected]="isShown(modifier)"
-            [actionLabel]="'Toggle ' + modifier + ' tiers'"
-            (activated)="toggleModifier(modifier)"
-          >
-            {{ modifier }}
-          </pdz-chip>
-        }
-
-        @if (extras().length > 0) {
-          <button
-            pdz-button
-            variant="ghost"
-            color="neutral"
-            size="xs"
-            [attr.aria-expanded]="filtersOpen()"
-            (click)="filtersOpen.set(!filtersOpen())"
-          >
-            {{ filtersOpen() ? "Fewer Modifiers" : "More Modifiers" }}
-          </button>
+<header class="speed__head">
+  <h2 class="speed__title">
+    Speed Tiers
+    <pdz-help
+      label="Speed Tiers"
+      text="Pick a Pokémon to go just above or below its speed."
+    />
+  </h2>
+  <pdz-segmented
+    size="sm"
+    variant="neutral"
+    aria-label="What picking a Pokémon does"
+    [value]="pace()"
+    (valueChange)="pace.set($any($event))"
+  >
+    <pdz-segmented-option
+      value="outspeed"
+      icon="keyboard_double_arrow_up"
+      aria-label="Outspeed"
+    />
+    <pdz-segmented-option
+      value="underspeed"
+      icon="keyboard_double_arrow_down"
+      aria-label="Underspeed"
+    />
+  </pdz-segmented>
+</header>
+<div class="speed__filters" role="group" aria-label="Opponent speeds to show">
+  @for (modifier of spreads(); track modifier) {
+    <ng-container
+      [ngTemplateOutlet]="chip"
+      [ngTemplateOutletContext]="{ $implicit: modifier }"
+    />
+  }
+  @if (boosts().length > 0) {
+    <pdz-menu role="dialog" aria-label="More speed modifiers">
+      <button
+        pdz-button
+        pdz-menu-trigger
+        size="xs"
+        variant="ghost"
+        color="neutral"
+        icon="tune"
+      >
+        Boosts{{ boostsShown() ? " " + boostsShown() : "" }}
+      </button>
+      <div class="speed__boosts">
+        @for (modifier of boosts(); track modifier) {
+          <ng-container
+            [ngTemplateOutlet]="chip"
+            [ngTemplateOutletContext]="{ $implicit: modifier }"
+          />
         }
       </div>
-
-      @if (filtersOpen() && extras().length > 0) {
-        <div class="speed__filters" role="group" aria-label="Speed modifiers">
-          @for (modifier of extras(); track modifier) {
-            <pdz-chip
-              size="sm"
-              variant="outline"
-              clickable
-              tone="primary"
-              [selected]="isShown(modifier)"
-              [actionLabel]="'Toggle ' + modifier + ' tiers'"
-              (activated)="toggleModifier(modifier)"
-            >
-              {{ modifier }}
-            </pdz-chip>
-          }
-
-          <button
-            pdz-button
-            variant="ghost"
-            color="neutral"
-            size="xs"
-            (click)="toggleAll()"
-          >
-            {{ allShown() ? "Reset" : "Select all" }}
-          </button>
-        </div>
-      }
-    }
-
-    <p class="speed__hint">
-      Drag one of your Pokémon to reposition it and its spread updates to match.
-    </p>
-
-    <div class="speed__list" cdkDropList (cdkDropListDropped)="drop($event)">
-      @for (tier of tiers(); track tier.key) {
-        <div
-          class="tier"
-          [class.tier--mine]="tier.mine"
-          [class.tier--draggable]="tier.mine"
-          cdkDrag
-          [cdkDragData]="tier"
-          [cdkDragDisabled]="!tier.mine"
+    </pdz-menu>
+  }
+</div>
+<ng-template #chip let-modifier>
+  <pdz-chip
+    size="xs"
+    variant="outline"
+    clickable
+    tone="primary"
+    [selected]="shown().has(modifier)"
+    [actionLabel]="'Show ' + modifier"
+    (activated)="toggle(modifier)"
+  >
+    {{ modifier }}
+  </pdz-chip>
+</ng-template>
+<ol #list class="speed__list">
+  @for (rung of rungs(); track rung.key) {
+    <li
+      class="speed__rung"
+      [attr.data-side]="rung.side"
+      [attr.data-passed]="rung.passed"
+      [class.speed__rung--target]="rung.target"
+    >
+      @if (rung.side === "active") {
+        <span class="speed__row">
+          <span class="speed__value">{{ rung.speed }}</span>
+          <pdz-sprite size="sm" [pokemon]="rung.pokemon" />
+          <span class="speed__name">{{ rung.pokemon.name }}</span>
+          <span class="speed__note">{{ rung.note }}</span>
+        </span>
+      } @else {
+        <button
+          type="button"
+          class="speed__row speed__row--pick"
+          [disabled]="!reaches(rung)"
+          (click)="setPace(rung)"
         >
-          <pdz-sprite
-            size="sm"
-            [pokemon]="tier.pokemon"
-          />
-          <span class="tier__name">{{ tier.pokemon.name }}</span>
-          <span class="tier__speed">{{ tier.speed }}</span>
-          <span class="tier__modifiers">
-            @for (modifier of tier.modifiers; track modifier) {
-              <pdz-chip
+          <span class="speed__value">{{ rung.speed }}</span>
+          <pdz-sprite size="sm" [pokemon]="rung.pokemon" />
+          <span class="speed__name">{{ rung.pokemon.name }}</span>
+          <span class="speed__note">
+            {{ rung.note }}
+            @if (rung.passed) {
+              <pdz-icon
                 size="xs"
-                variant="outline"
-                [tone]="tier.mine ? 'primary' : 'secondary'"
-              >
-                {{ modifier }}
-              </pdz-chip>
+                class="speed__passed"
+                [name]="
+                  rung.passed === 'gained' ? 'arrow_upward' : 'arrow_downward'
+                "
+                [attr.aria-label]="
+                  rung.passed === 'gained'
+                    ? 'You now outspeed this'
+                    : 'You no longer outspeed this'
+                "
+              />
             }
           </span>
-        </div>
+        </button>
       }
-    </div>
-  </div>
-}
+    </li>
+  }
+</ol>

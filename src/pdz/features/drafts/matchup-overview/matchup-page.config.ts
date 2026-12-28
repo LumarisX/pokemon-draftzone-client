@@ -1,5 +1,7 @@
+export type MatchupSource = 'draft' | 'league' | 'shared';
+
 export interface MatchupPageConfig {
-  source: 'draft' | 'league' | 'shared';
+  source: MatchupSource;
   back: boolean;
   share: boolean;
   teambuilder: boolean;

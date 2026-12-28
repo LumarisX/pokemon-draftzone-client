@@ -101,6 +101,8 @@ import {
 } from '@pdz/shared/layout/page-sections/page-sections.component';
 import { WidgetComponent } from '@pdz/shared/layout/widget/widget.component';
 import { SectionComponent } from '@pdz/shared/layout/section/section.component';
+import { TERATYPES } from '@pdz/shared/data';
+import { TypeGridComponent } from '@pdz/shared/inputs/type-grid/type-grid.component';
 import { SlideToggleComponent } from '@pdz/shared/inputs/slide-toggle/slide-toggle.component';
 import { DurationInputComponent } from '@pdz/shared/inputs/duration/duration-input.component';
 import {
@@ -273,6 +275,7 @@ const MODE_ATTR = 'pdz-theme-mode';
     PageHeaderComponent,
     PageSectionsComponent,
     SlideToggleComponent,
+    TypeGridComponent,
     SliderComponent,
     DurationInputComponent,
     SortDirective,
@@ -328,6 +331,17 @@ export class DebugComponentsComponent {
     { label: 'Starting now', target: isoIn(-10) },
     { label: 'Already played', target: isoIn(-5 * 24 * 60) },
   ];
+
+  protected readonly gridTypes = TERATYPES;
+  protected readonly gridPicked = signal<readonly string[]>(['Fire', 'Fairy']);
+
+  protected toggleGridType(type: string): void {
+    this.gridPicked.update((picked) =>
+      picked.includes(type)
+        ? picked.filter((other) => other !== type)
+        : [...picked, type],
+    );
+  }
 
   protected readonly converterValue = signal<string | null>(
     this.countdownSamples[0].target,

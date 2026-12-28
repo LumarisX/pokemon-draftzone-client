@@ -1,178 +1,154 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   computed,
   effect,
   inject,
-  input,
-  output,
   signal,
   untracked,
-  viewChildren,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { BehaviorSubject } from 'rxjs';
-import { exportTeam } from '@pdz/sets';
-import type { DraftPokemon } from '@pdz/features/drafts/draft.model';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import type { GuardsUnsavedChanges } from '@pdz/core/guards/unsaved-changes/unsaved-changes.guard';
+import { apiErrorMessage } from '@pdz/core/services/api.service';
+import type { MatchupPageConfig } from '@pdz/features/drafts/matchup-overview/matchup-page.config';
+import {
+  matchupIdFrom,
+  MatchupService,
+} from '@pdz/features/drafts/matchup-overview/matchup.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { CardComponent } from '@pdz/shared/data/card/card.component';
-import { PokemonSearchComponent } from '@pdz/shared/dropdowns/pokemon-search/pokemon-search.component';
+import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
+import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
-import { IconComponent } from '@pdz/shared/images/icon/icon.component';
-import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
-import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
-import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
-import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
-import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
-import { TeambuilderService } from '../data/teambuilder.service';
+import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
+import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import {
+  BehaviorSubject,
+  catchError,
+  combineLatest,
+  EMPTY,
+  map,
+  switchMap,
+} from 'rxjs';
+import { MatchupStore } from '../state/matchup-store';
 import { TeamStore } from '../state/team-store';
-import type { TeambuilderContext } from '../teambuilder.context';
+import { OpponentSetsComponent } from './opponent-sets.component';
 import { SetDetailsComponent } from './set-details.component';
 import { SetMovesComponent } from './set-moves.component';
 import { SetSpeedComponent } from './set-speed.component';
 import { SetStatsComponent } from './set-stats.component';
+import { TeamListComponent } from './team-list.component';
+import { TeamTransferComponent } from './team-transfer.component';
 
-type View = 'details' | 'moves' | 'stats' | 'speed';
-type Panel = 'set' | 'export';
+const LEAVE_WAIT_MS = 2000;
 
 @Component({
   selector: 'pdz-teambuilder',
-  templateUrl: './teambuilder.component.html',
-  styleUrl: './teambuilder.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [TeamStore],
   imports: [
     ButtonComponent,
     CardComponent,
     EmptyStateComponent,
-    FieldComponent,
-    IconComponent,
-    InputDirective,
-    PokemonSearchComponent,
-    SegmentedComponent,
-    SegmentedOptionComponent,
+    OpponentSetsComponent,
+    PageComponent,
+    PageHeaderComponent,
     SetDetailsComponent,
     SetMovesComponent,
     SetSpeedComponent,
     SetStatsComponent,
-    SpriteComponent,
+    SkeletonLayoutComponent,
+    TeamListComponent,
+    TeamTransferComponent,
   ],
+  providers: [TeamStore, MatchupStore],
+  templateUrl: './teambuilder.component.html',
+  styleUrl: './teambuilder.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TeambuilderComponent {
-  readonly context = input.required<TeambuilderContext>();
-  readonly closed = output<void>();
+export class TeambuilderComponent implements GuardsUnsavedChanges {
+  protected readonly builder = inject(MatchupStore);
+  protected readonly store = this.builder.team;
+  private readonly matchups = inject(MatchupService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly dialog = inject(DialogService);
 
-  protected readonly store = inject(TeamStore);
-  private readonly service = inject(TeambuilderService);
+  private readonly loadError = signal<string | null>(null);
+  private readonly retries = new BehaviorSubject<void>(undefined);
 
-  protected readonly view = signal<View>('details');
-  protected readonly panel = signal<Panel>('set');
-
-  protected readonly rosterOptions$ = new BehaviorSubject<DraftPokemon[]>([]);
-
-  private readonly slotEls = viewChildren<ElementRef<HTMLElement>>('slot');
-
-  private readonly speciesRequest = computed(() => {
-    const set = this.store.activeSet();
-    const ruleset = this.store.ruleset();
-    if (!set || !ruleset) return undefined;
-    return { id: set.id, ruleset };
+  protected readonly error = computed(
+    () => this.loadError() ?? this.builder.error(),
+  );
+  protected readonly versus = computed(() => {
+    const [mine, theirs] = this.builder.matchup()?.summary ?? [];
+    return mine && theirs
+      ? `${mine.teamName} vs ${theirs.teamName}`
+      : undefined;
   });
-
-  protected readonly species = rxResource({
-    params: this.speciesRequest,
-    stream: ({ params }) => this.service.getSpecies(params.id, params.ruleset),
-  });
-
-  protected readonly rosterSprites = computed(() =>
-    this.store.sets().map((set) => ({
-      id: set.id,
-      name: this.store.displayName(set),
-      shiny: set.shiny,
-    })),
-  );
-
-  protected readonly opponent = computed(() => this.context().opponent ?? []);
-
-  protected readonly hasRoster = computed(
-    () => this.context().roster.length > 0,
-  );
-
-  protected readonly takenIds = computed(() =>
-    this.store.sets().map((set) => set.id),
-  );
-
-  protected readonly activeSprite = computed(
-    () => this.rosterSprites()[this.store.activeIndex()],
-  );
-
-  protected readonly exportText = computed(() => {
-    const sets = this.store.sets();
-    if (sets.length === 0) return '';
-    return exportTeam([...sets], this.store.statRules(), this.store.names());
-  });
-
-  protected readonly statusLabel = computed(() => {
+  protected readonly status = computed(() => {
+    if (this.store.signedOut()) return 'Sign in to save your sets';
     switch (this.store.status()) {
       case 'saving':
         return 'Saving…';
       case 'saved':
         return 'Saved';
-      case 'error':
-        return 'Saved locally, will retry';
       default:
         return '';
     }
   });
 
   constructor() {
-    effect(() => {
-      const context = this.context();
-      this.rosterOptions$.next([...context.roster]);
-      void untracked(() =>
-        this.store.load(
-          { type: context.type, id: context.id },
-          context.ruleset,
-          context.level,
+    combineLatest([this.route.data, this.route.params, this.retries])
+      .pipe(
+        switchMap(([data, params]) => {
+          const { source } = data['matchup'] as MatchupPageConfig;
+          this.loadError.set(null);
+          this.builder.matchup.set(null);
+          return this.matchups.loadFor(source, params).pipe(
+            map((matchup) => ({ id: matchupIdFrom(source, params), matchup })),
+            catchError((error: unknown) => {
+              this.loadError.set(
+                apiErrorMessage(error, 'Could not load this matchup.'),
+              );
+              return EMPTY;
+            }),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe(
+        ({ id, matchup }) =>
+          void this.builder.open({ type: 'matchup', id }, matchup),
+      );
+
+    const resuming = effect(() => {
+      if (!this.builder.ready()) return;
+      const query = this.route.snapshot.queryParamMap;
+      const foe = query.get('foe');
+      untracked(() =>
+        this.builder.resume(
+          query.get('set'),
+          foe === null ? null : Number(foe),
         ),
       );
-    });
-
-    effect(() => {
-      const data = this.species.value();
-      if (data) untracked(() => this.store.rememberSpecies(data));
-    });
-
-    effect(() => {
-      const slot = this.slotEls()[this.store.activeIndex()];
-      slot?.nativeElement.scrollIntoView({
-        block: 'nearest',
-        inline: 'nearest',
-      });
+      resuming.destroy();
     });
   }
 
-  protected addFromRoster(entry: DraftPokemon): void {
-    const index = this.store.addSet(
-      entry.id,
-      entry.nickname ? { nickname: entry.nickname } : {},
-    );
-    this.store.activeIndex.set(index);
-    this.panel.set('set');
-    this.view.set('details');
+  protected retry(): void {
+    if (this.loadError()) this.retries.next();
+    else this.builder.reopen();
   }
 
-  protected selectSet(index: number): void {
-    this.store.activeIndex.set(index);
-    this.panel.set('set');
-  }
-
-  protected removeActive(): void {
-    this.store.removeSet(this.store.activeIndex());
-  }
-
-  protected toggleExport(): void {
-    this.panel.set(this.panel() === 'export' ? 'set' : 'export');
+  async canDeactivate(): Promise<boolean> {
+    await Promise.race([
+      this.store.settle(),
+      new Promise((resolve) => setTimeout(resolve, LEAVE_WAIT_MS)),
+    ]);
+    if (!this.store.unsafe()) return true;
+    return this.dialog.confirm('Leave without saving?', {
+      message: 'Your sets could not be saved and will be lost.',
+      confirmLabel: 'Discard Sets',
+      confirmColor: 'danger',
+    });
   }
 }

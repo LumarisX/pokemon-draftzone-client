@@ -1,174 +1,94 @@
-<header class="tb__header">
-  <h2 class="tb__title">Teambuilder</h2>
-  @if (statusLabel()) {
-    <span
-      class="tb__status"
-      role="status"
-      [class.tb__status--error]="store.status() === 'error'"
-    >
-      {{ statusLabel() }}
-    </span>
-  }
-  <button
-    pdz-button
-    iconOnly
-    size="sm"
-    variant="ghost"
-    color="neutral"
-    aria-label="Showdown Export"
-    [class.tb__action--active]="panel() === 'export'"
-    [attr.aria-pressed]="panel() === 'export'"
-    (click)="toggleExport()"
+<pdz-page type="workspace">
+  <pdz-page-header
+    title="Teambuilder"
+    [subtitle]="versus()"
+    [backLink]="['..']"
+    backLabel="Breakdown"
   >
-    <pdz-icon name="upload" />
-  </button>
-  <button
-    pdz-button
-    iconOnly
-    size="sm"
-    variant="ghost"
-    color="neutral"
-    aria-label="Close teambuilder"
-    (click)="closed.emit()"
-  >
-    <pdz-icon name="close" />
-  </button>
-</header>
-
-@if (store.sets().length > 0) {
-  <ul class="tb__slots" aria-label="Team">
-    @for (set of store.sets(); track $index) {
-      <li>
+    @if (store.status() === "error") {
+      <span pdz-page-header-meta class="build__status" role="alert">
+        Could not save
         <button
-          #slot
-          pdz-card
-          interactive
-          padding="sm"
-          class="tb__slot"
-          [selected]="panel() === 'set' && store.activeIndex() === $index"
-          [attr.aria-current]="store.activeIndex() === $index ? 'true' : null"
-          (click)="selectSet($index)"
-        >
-          <span class="tb__slot-inner">
-            <pdz-sprite
-              size="md"
-              [pokemon]="rosterSprites()[$index]"
-            />
-            <span class="tb__slot-name">{{ store.displayName(set) }}</span>
-          </span>
-        </button>
-      </li>
-    }
-  </ul>
-}
-
-@if (hasRoster() && !store.isFull()) {
-  <div class="tb__add">
-    <pdz-pokemon-search
-      placeholder="Add a Pokémon…"
-      [options$]="rosterOptions$"
-      [takenIds]="takenIds()"
-      (pokemonSelected)="addFromRoster($event)"
-    />
-  </div>
-}
-
-<div class="tb__body">
-  @switch (panel()) {
-    @case ("export") {
-      <label pdz-field label="Showdown Export" class="tb__export">
-        <textarea
-          pdz-input
-          rows="16"
-          readonly
-          spellcheck="false"
-          [value]="exportText()"
-        ></textarea>
-      </label>
-    }
-
-    @default {
-      @if (store.activeSet(); as active) {
-        <div class="tb__active">
-          <pdz-sprite
-            size="sm"
-            [pokemon]="activeSprite()"
-          />
-          <span class="tb__active-name">{{ store.displayName(active) }}</span>
-          <button
-            pdz-button
-            size="sm"
-            variant="ghost"
-            color="danger"
-            icon="delete"
-            [attr.aria-label]="'Remove ' + store.displayName(active)"
-            (click)="removeActive()"
-          >
-            Remove
-          </button>
-        </div>
-
-        <pdz-segmented
+          pdz-button
           size="sm"
-          align="stretch"
-          aria-label="Set editor view"
-          class="tb__views"
-          [value]="view()"
-          (valueChange)="view.set($any($event))"
+          variant="outlined"
+          color="neutral"
+          (click)="store.flush()"
         >
-          <pdz-segmented-option value="details" label="Details" />
-          <pdz-segmented-option value="moves" label="Moves" />
-          <pdz-segmented-option value="stats" label="Stats" />
-          <pdz-segmented-option value="speed" label="Speed" />
-        </pdz-segmented>
+          Try Again
+        </button>
+      </span>
+    } @else {
+      <span pdz-page-header-meta class="build__status" role="status">{{
+        status()
+      }}</span>
+    }
+    @if (builder.ready()) {
+      <pdz-team-transfer pdz-page-header-actions />
+    }
+  </pdz-page-header>
 
-        @if (store.activeIssues().length > 0) {
-          <ul class="tb__issues">
-            @for (issue of store.activeIssues(); track issue.message) {
-              <li
-                class="tb__issue"
-                [class.tb__issue--error]="issue.severity === 'error'"
-              >
-                <pdz-icon
-                  size="sm"
-                  aria-hidden="true"
-                  [name]="issue.severity === 'error' ? 'error' : 'warning'"
-                />
-                {{ issue.message }}
-              </li>
-            }
-          </ul>
-        }
-
-        <div class="tb__view">
-          @switch (view()) {
-            @case ("moves") {
-              <pdz-set-moves />
-            }
-            @case ("stats") {
-              <pdz-set-stats />
-            }
-            @case ("speed") {
-              <pdz-set-speed [opponent]="opponent()" />
-            }
-            @default {
-              <pdz-set-details />
-            }
-          }
+  @if (error(); as message) {
+    <pdz-empty-state
+      kind="error"
+      heading="Teambuilder Did Not Load"
+      [message]="message"
+      retry="event"
+      (retried)="retry()"
+    />
+  } @else if (!builder.ready()) {
+    <pdz-skeleton-layout layout="board" label="Loading teambuilder" />
+  } @else {
+    @if (builder.calcFailed()) {
+      <pdz-empty-state
+        size="sm"
+        kind="error"
+        heading="Damage Did Not Load"
+        message="Everything else still works."
+        retry="event"
+        (retried)="builder.fetchMissing()"
+      />
+    }
+    @if (builder.failed().size > 0) {
+      <pdz-empty-state
+        size="sm"
+        kind="error"
+        heading="Some Pokémon Did Not Load"
+        message="Their moves and damage are missing."
+        retry="event"
+        (retried)="builder.fetchMissing()"
+      />
+    }
+    <div class="build">
+      <pdz-team-list column class="build__team" />
+      @if (store.activeSet()) {
+        <div class="build__column">
+          <pdz-card class="build__card build__card--details">
+            <pdz-set-details />
+          </pdz-card>
+          <pdz-card class="build__card build__card--moves">
+            <pdz-set-moves class="build__fill" />
+          </pdz-card>
         </div>
-      } @else if (hasRoster()) {
-        <pdz-empty-state
-          kind="empty"
-          heading="No Pokémon yet"
-          message="Search your roster above to add your first one."
-        />
+        <div class="build__column">
+          <pdz-card class="build__card build__card--stats">
+            <pdz-set-stats />
+          </pdz-card>
+          <pdz-card class="build__card build__card--foes">
+            <pdz-opponent-sets editable class="build__fill" />
+          </pdz-card>
+        </div>
+        <pdz-card class="build__card build__card--speed">
+          <pdz-set-speed class="build__fill" />
+        </pdz-card>
       } @else {
         <pdz-empty-state
+          class="build__empty"
           kind="empty"
-          heading="No roster available"
-          message="This context did not provide a roster to draw from."
+          heading="No Sets Yet"
+          message="Pick one of your Pokémon to start its set."
         />
       }
-    }
+    </div>
   }
-</div>
+</pdz-page>

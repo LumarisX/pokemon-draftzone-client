@@ -1,0 +1,36 @@
+@use "pdz-theming" as pdz;
+@use "./picker-trigger" as trigger;
+
+:host {
+  --pdz-menu-max-width: none;
+
+  display: block;
+  min-width: 0;
+}
+
+.tera__menu {
+  display: block;
+}
+
+.tera__menu .tera__trigger {
+  @include trigger.select-look;
+}
+
+.tera__arrow {
+  @include trigger.arrow;
+}
+
+.tera__icon {
+  width: pdz.sprite-size(xs);
+  height: pdz.sprite-size(xs);
+  object-fit: contain;
+  filter: pdz.color(image-tone);
+}
+
+.tera {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+  width: min(24rem, 80vw);
+  padding: pdz.space(sm);
+}

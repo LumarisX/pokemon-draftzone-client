@@ -7,16 +7,12 @@ import {
   effect,
   inject,
   input,
-  output,
   signal,
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
-import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
-import { TooltipDirective } from '@pdz/shared/tooltip/tooltip.directive';
 import { MarkdownComponent } from 'ngx-markdown';
 import {
   Subject,
@@ -36,27 +32,23 @@ const SAVE_DEBOUNCE_MS = 1500;
   styleUrl: './matchup-notes.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ButtonComponent,
     EmptyStateComponent,
     FormsModule,
-    IconComponent,
     InputDirective,
     MarkdownComponent,
-    TooltipDirective,
   ],
 })
 export class MatchupNotesComponent implements OnDestroy {
   readonly target = input.required<MatchupNotesTarget>();
   readonly notes = input<string>('');
-  readonly closed = output<void>();
 
   private readonly matchupService = inject(MatchupService);
 
   protected readonly draft = signal('');
-  protected readonly preview = signal(false);
-  protected readonly status = signal<SaveStatus>('idle');
+  readonly preview = signal(false);
+  readonly status = signal<SaveStatus>('idle');
 
-  protected readonly statusLabel = computed(() => {
+  readonly statusLabel = computed(() => {
     switch (this.status()) {
       case 'unsaved':
         return 'Unsaved';
@@ -96,14 +88,9 @@ export class MatchupNotesComponent implements OnDestroy {
     this.typed.next(value);
   }
 
-  protected togglePreview(): void {
+  togglePreview(): void {
     this.flush();
     this.preview.update((previous) => !previous);
-  }
-
-  protected close(): void {
-    this.flush();
-    this.closed.emit();
   }
 
   private save(value: string): void {

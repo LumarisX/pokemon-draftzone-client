@@ -1614,6 +1614,31 @@
 </section>
 
 <section class="section">
+  <h2 class="section__title">Type Grid</h2>
+  <p class="section__note">
+    <code>pdz-type-grid</code>: Tera or Z art per type (<code>art</code>).
+    <code>labelled</code> for picking one, <code>multiple</code> dims what is
+    not picked. Emits <code>(picked)</code>.
+  </p>
+  <div class="stack">
+    <pdz-type-grid
+      multiple
+      aria-label="Tera types"
+      [types]="gridTypes"
+      [selected]="gridPicked()"
+      (picked)="toggleGridType($event)"
+    />
+    <pdz-type-grid
+      labelled
+      aria-label="Tera type"
+      [types]="gridTypes"
+      [selected]="gridPicked().slice(0, 1)"
+      (picked)="gridPicked.set([$event])"
+    />
+  </div>
+</section>
+
+<section class="section">
   <h2 class="section__title">Duration Input</h2>
   <p class="section__note">
     <code>pdz-duration-input</code>: hours and minutes, bound in seconds through

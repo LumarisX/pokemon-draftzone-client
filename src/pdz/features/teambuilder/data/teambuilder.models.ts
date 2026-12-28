@@ -39,6 +39,31 @@ export interface SpeciesBuildData {
   readonly statRules: StatRules;
 }
 
+export interface Forme {
+  readonly id: string;
+  readonly name: string;
+  readonly types: readonly string[];
+  readonly abilities: readonly string[];
+  readonly baseStats: StatsTable;
+}
+
+export interface CalcSpecies {
+  readonly name: string;
+  readonly weightkg: number;
+  readonly nfe?: boolean;
+  readonly requiredItem?: string;
+}
+
+export interface CalcData {
+  readonly gen: number;
+  readonly types: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  readonly species: Readonly<Record<string, CalcSpecies>>;
+  readonly megas: readonly { readonly base: Forme; readonly mega: Forme }[];
+  readonly moves: Readonly<Record<string, object>>;
+  readonly items: Readonly<Record<string, { name: string }>>;
+  readonly abilities: Readonly<Record<string, string>>;
+}
+
 export interface LearnsetMove {
   readonly id: string;
   readonly name: string;
@@ -72,6 +97,8 @@ export interface Team {
   readonly level: number;
   readonly context: TeamContext;
   readonly sets: PokemonSet[];
+  readonly opponentSets?: PokemonSet[];
+  readonly chosenSets?: number[];
   readonly issues: SetIssues[];
 }
 
@@ -81,6 +108,8 @@ export interface SaveTeamPayload {
   readonly ruleset: string;
   readonly level: number;
   readonly sets: PokemonSet[];
+  readonly opponentSets?: PokemonSet[];
+  readonly chosenSets?: number[];
 }
 
 export interface LearnsetQuery {

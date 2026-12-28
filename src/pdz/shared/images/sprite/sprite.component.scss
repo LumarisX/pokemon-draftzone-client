@@ -115,7 +115,7 @@
 }
 
 .forme-stack:hover .sparkles i {
-  animation-name: sprite-twinkle-hover;
+  animation-name: sprite-twinkle, sprite-twinkle-hover;
 }
 
 :host([data-kind="headshot"]) .sparkles {

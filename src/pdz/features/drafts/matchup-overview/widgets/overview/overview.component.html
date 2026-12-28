@@ -15,6 +15,46 @@
   </button>
 </ng-template>
 
+<ng-template #member let-pokemon let-side="side">
+  <span class="row__sprite">
+    <pdz-sprite
+      size="fill"
+      [pokemon]="pokemon"
+      [flipped]="side.slot === 'team1'"
+    />
+  </span>
+  <span class="row__name">
+    <span class="row__label">{{ pokemon.name }}</span>
+    @if (pokemon.nickname) {
+      <span class="row__nickname">{{ pokemon.nickname }}</span>
+    }
+    <span class="row__capt">
+      @if (pokemon.capt?.tera) {
+        <pdz-icon
+          name="tera"
+          ariaLabel="Tera captain"
+          pdzTooltipPosition="below"
+          [pdzTooltip]="captTypes(pokemon.capt!.tera!, 'tera')"
+          [size]="18"
+        />
+      }
+      @if (pokemon.capt?.z) {
+        <pdz-icon
+          name="z"
+          ariaLabel="Z captain"
+          pdzTooltipPosition="below"
+          [pdzTooltip]="captTypes(pokemon.capt!.z!, 'z')"
+          [size]="18"
+        />
+      }
+      @if (pokemon.capt?.dmax) {
+        <pdz-icon name="dmax" ariaLabel="Dynamax" [size]="18" />
+      }
+    </span>
+  </span>
+  <span class="row__speed">{{ pokemon.baseStats.spe }}</span>
+</ng-template>
+
 <pdz-card padding="sm">
   <div class="overview">
     @for (side of sides(); track side.slot) {
@@ -45,45 +85,26 @@
           </span>
         </div>
         @for (pokemon of side.pokemon; track pokemon.id) {
-          <div class="row">
-            <span class="row__sprite">
-              <pdz-sprite
-                size="fill"
-                [pokemon]="pokemon"
-                [flipped]="side.slot === 'team1'"
+          @if (foesPickable() && side.slot === "team2") {
+            <button
+              type="button"
+              class="row row--pick"
+              [attr.aria-label]="'Show your sets against ' + pokemon.name"
+              (click)="foePicked.emit(pokemon.id)"
+            >
+              <ng-container
+                [ngTemplateOutlet]="member"
+                [ngTemplateOutletContext]="{ $implicit: pokemon, side }"
               />
-            </span>
-            <span class="row__name">
-              <span class="row__label">{{ pokemon.name }}</span>
-              @if (pokemon.nickname) {
-                <span class="row__nickname">{{ pokemon.nickname }}</span>
-              }
-              <span class="row__capt">
-                @if (pokemon.capt?.tera) {
-                  <pdz-icon
-                    name="tera"
-                    ariaLabel="Tera captain"
-                    pdzTooltipPosition="below"
-                    [pdzTooltip]="captTypes(pokemon.capt!.tera!, 'tera')"
-                    [size]="18"
-                  />
-                }
-                @if (pokemon.capt?.z) {
-                  <pdz-icon
-                    name="z"
-                    ariaLabel="Z captain"
-                    pdzTooltipPosition="below"
-                    [pdzTooltip]="captTypes(pokemon.capt!.z!, 'z')"
-                    [size]="18"
-                  />
-                }
-                @if (pokemon.capt?.dmax) {
-                  <pdz-icon name="dmax" ariaLabel="Dynamax" [size]="18" />
-                }
-              </span>
-            </span>
-            <span class="row__speed">{{ pokemon.baseStats.spe }}</span>
-          </div>
+            </button>
+          } @else {
+            <div class="row">
+              <ng-container
+                [ngTemplateOutlet]="member"
+                [ngTemplateOutletContext]="{ $implicit: pokemon, side }"
+              />
+            </div>
+          }
         }
       </section>
     }

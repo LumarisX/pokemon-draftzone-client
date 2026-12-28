@@ -1,0 +1,163 @@
+<header class="foes__head">
+  <h2 class="foes__title">
+    {{ builder.opponentName() }}
+    <pdz-help label="This table" [text]="help" />
+  </h2>
+  @if (editable()) {
+    <div class="foes__actions">
+      <pdz-menu aria-label="Add an opponent set">
+        <button
+          pdz-button
+          pdz-menu-trigger
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          icon="add"
+          [disabledReason]="
+            builder.foesFull() ? 'That is the most sets you can keep' : null
+          "
+        >
+          Add Set
+        </button>
+        @for (species of builder.foeSpecies(); track species.id) {
+          <button pdz-menu-item (click)="add(species.id)">
+            {{ species.name }}
+          </button>
+        }
+      </pdz-menu>
+      <pdz-menu aria-label="Change every opponent set">
+        <button
+          pdz-button
+          pdz-menu-trigger
+          iconOnly
+          size="sm"
+          variant="ghost"
+          color="neutral"
+          icon="more_vert"
+          aria-label="Change every opponent set"
+        ></button>
+        @for (spread of spreads; track spread.id) {
+          <button pdz-menu-item (click)="builder.spreadFoes(spread.id)">
+            All {{ spread.label }}
+          </button>
+        }
+        <button pdz-menu-item icon="restart_alt" (click)="reset()">
+          Reset to Defaults
+        </button>
+      </pdz-menu>
+    </div>
+  }
+</header>
+
+@if (rows().length === 0) {
+  <pdz-empty-state
+    size="sm"
+    kind="empty"
+    heading="No Opponent Sets"
+    message="Add one of their Pokémon to compare against."
+  />
+} @else {
+  <ul class="foes" aria-label="Your set against each opponent">
+    <li class="foes__row foes__row--head" aria-hidden="true">
+      <span></span>
+      <span></span>
+      <span>You Deal</span>
+      <span>You Take</span>
+      <span class="foes__speed">Speed</span>
+    </li>
+    @for (row of rows(); track row.index) {
+      <li class="foes__item" [class.foes__item--on]="row.on">
+        <button
+          type="button"
+          class="foes__row foes__row--foe"
+          [attr.aria-expanded]="row.on"
+          (click)="toggle(row.index)"
+        >
+          <pdz-sprite
+            size="sm"
+            [pokemon]="{
+              id: row.species?.id ?? row.set.id,
+              name: row.name,
+              shiny: row.set.shiny,
+            }"
+          />
+          <span class="foes__who">
+            <span class="foes__name">{{ row.name }}</span>
+            <span class="foes__set">{{ row.detail }}</span>
+          </span>
+          <pdz-set-hit [hit]="row.deal" [previous]="row.wasDeal" />
+          <pdz-set-hit incoming [hit]="row.take" [previous]="row.wasTake" />
+          @if (row.foeSpeed !== null) {
+            <span
+              class="foes__speed"
+              [attr.data-pace]="row.pace"
+              [class.foes__speed--flipped]="row.flipped"
+            >
+              <pdz-icon
+                class="foes__pace"
+                size="sm"
+                [name]="paces[row.pace].icon"
+                [attr.aria-label]="paces[row.pace].label"
+              />
+              <span class="foes__speed-value">{{ row.foeSpeed }}</span>
+            </span>
+          }
+        </button>
+        @if (row.on) {
+          <div class="foes__open">
+            @if (editing()) {
+              <pdz-opponent-set-editor [index]="row.index" />
+            }
+            <div class="foes__hits">
+              @for (entry of takes(); track entry.hit.move.id) {
+                <pdz-set-hit
+                  incoming
+                  spread
+                  [hit]="entry.hit"
+                  [previous]="entry.was"
+                />
+              } @empty {
+                <p class="foes__none">None of their moves hurt this set</p>
+              }
+            </div>
+            @if (editable()) {
+              <div class="foes__actions">
+                <button
+                  pdz-button
+                  size="sm"
+                  variant="outlined"
+                  color="neutral"
+                  [icon]="editing() ? 'check' : 'edit'"
+                  [attr.aria-expanded]="editing()"
+                  (click)="editing.set(!editing())"
+                >
+                  {{ editing() ? "Done" : "Edit Set" }}
+                </button>
+                <button
+                  pdz-button
+                  size="sm"
+                  variant="ghost"
+                  color="neutral"
+                  icon="delete"
+                  (click)="builder.removeFoe(row.index)"
+                >
+                  Remove
+                </button>
+                @if (row.canEvolve) {
+                  <pdz-slide-toggle
+                    class="foes__mega"
+                    size="sm"
+                    label="Mega Evolved"
+                    labelBefore
+                    [checked]="row.evolved"
+                    (checkedChange)="evolve(row)"
+                  />
+                }
+              </div>
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}

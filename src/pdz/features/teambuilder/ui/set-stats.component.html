@@ -1,175 +1,228 @@
 @if (rows().length > 0) {
-  <div class="stats">
-    <header class="stats__budget" [class.stats__budget--over]="overspent()">
-      <span class="stats__budget-label">
-        {{ store.statRules().pointLabel }}s
-      </span>
-      <span class="stats__budget-value">
-        {{ store.spent() }} / {{ store.statRules().total }}
-      </span>
-      @if (overspent()) {
-        <span class="stats__budget-note">
-          <pdz-icon name="error" size="sm" aria-hidden="true" />
-          {{ -store.remaining() }} over
-        </span>
+  <header class="stats__head">
+    <h2 class="stats__title">
+      Stats
+      <pdz-help label="Stats" [text]="help" />
+    </h2>
+    <span
+      class="stats__budget"
+      [class.stats__budget--over]="store.remaining() < 0"
+      [class.stats__budget--waste]="
+        store.remaining() >= 0 && store.wasted() > 0
+      "
+    >
+      @if (store.remaining() < 0) {
+        {{ -store.remaining() }} {{ store.statRules().pointLabel }}s over
       } @else if (store.wasted() > 0) {
-        <span class="stats__budget-note stats__budget-note--warning">
-          <pdz-icon name="warning" size="sm" aria-hidden="true" />
-          {{ store.wasted() }} wasted
-        </span>
+        {{ store.wasted() }} {{ store.statRules().pointLabel }}s wasted
       } @else {
-        <span class="stats__budget-note">{{ store.remaining() }} left</span>
+        {{ left() }} {{ store.statRules().pointLabel }}s left
       }
-    </header>
+    </span>
+    <button
+      pdz-button
+      class="stats__reset"
+      size="xs"
+      variant="ghost"
+      color="neutral"
+      [disabled]="store.spent() === 0"
+      (click)="reset()"
+    >
+      Reset
+    </button>
+  </header>
 
-    @for (row of rows(); track row.stat) {
-      <section class="stat" [attr.data-tone]="row.tone">
-        <div class="stat__head">
-          <span class="stat__name">{{ row.full }}</span>
-          <span class="stat__base" [title]="'Base ' + row.full">
-            Base {{ row.base }}
-          </span>
-
-          @if (row.stat === "hp") {
-            <pdz-segmented
-              size="sm"
-              class="stat__residue"
-              aria-label="Match one below, exactly, or one above a multiple"
-              [value]="hpResidue()"
-              (valueChange)="setResidue($any($event))"
-            >
-              <pdz-segmented-option [value]="-1" label="−1" />
-              <pdz-segmented-option [value]="0" label="0" />
-              <pdz-segmented-option [value]="1" label="+1" />
-            </pdz-segmented>
-
-            <div
-              class="stat__milestones"
-              role="group"
-              aria-label="Constrain HP to a divisibility milestone"
-            >
-              @for (divisor of milestones; track divisor) {
-                <button
-                  type="button"
-                  class="stat__milestone"
-                  [class.stat__milestone--hit]="hasMilestone(row, divisor)"
-                  [class.stat__milestone--locked]="isConstrained(divisor)"
-                  [attr.aria-pressed]="isConstrained(divisor)"
-                  [title]="
-                    row.value +
-                    (hasMilestone(row, divisor) ? ' is ' : ' is not ') +
-                    residueLabel(divisor)
-                  "
-                  (click)="toggleConstraint(divisor)"
-                >
-                  {{ divisor }}
-                </button>
+  <ul class="stats">
+    @for (row of rows(); track row.id) {
+      <li class="stats__row" [class.stats__row--on]="picked() === row.id">
+        <button
+          type="button"
+          class="stats__pick"
+          [attr.aria-pressed]="picked() === row.id"
+          [attr.aria-label]="'Edit ' + row.full + ', ' + row.value"
+          (click)="picked.set(row.id)"
+        >
+          <span class="stats__name">{{ row.name }}</span>
+          <span class="stats__muted">{{ row.base }}</span>
+          <span class="stats__bar">
+            @for (part of parts; track part) {
+              @if (row.bar[part] > 0) {
+                <span
+                  class="stats__part"
+                  [class]="'stats__part--' + part"
+                  [style.width.%]="(row.bar[part] / scale()) * 100"
+                ></span>
               }
-            </div>
-          } @else {
-            <div class="stat__nature" role="group">
-              <button
-                pdz-button
-                size="xs"
-                [variant]="row.boosted ? 'tonal' : 'outlined'"
-                [color]="row.boosted ? 'success' : 'neutral'"
-                [attr.aria-pressed]="row.boosted"
-                [attr.aria-label]="'Boosting nature for ' + row.full"
-                (click)="boost(row.stat)"
-              >
-                +
-              </button>
-              <button
-                pdz-button
-                size="xs"
-                [variant]="row.dropped ? 'tonal' : 'outlined'"
-                [color]="row.dropped ? 'danger' : 'neutral'"
-                [attr.aria-pressed]="row.dropped"
-                [attr.aria-label]="'Hindering nature for ' + row.full"
-                (click)="drop(row.stat)"
-              >
-                −
-              </button>
-            </div>
-          }
-
-          @if (row.modified) {
+            }
+          </span>
+          <span
+            class="stats__muted stats__num"
+            [class.stats__waste]="row.wasted"
+            >{{ row.points || "" }}</span
+          >
+          <span
+            class="stats__total"
+            [class.stats__total--raised]="row.raised"
+            [class.stats__total--lowered]="row.lowered"
+            >{{ row.value }}</span
+          >
+        </button>
+        <span class="stats__nature">
+          @if (row.id !== "hp") {
             <button
               pdz-button
-              iconOnly
-              variant="ghost"
-              color="neutral"
               size="xs"
-              [attr.aria-label]="'Reset ' + row.full"
-              (click)="reset(row.stat)"
+              iconOnly
+              [variant]="row.raised ? 'tonal' : 'ghost'"
+              [color]="row.raised ? 'primary' : 'neutral'"
+              [attr.aria-pressed]="row.raised"
+              [attr.aria-label]="'Raise ' + row.full + ' with nature'"
+              (click)="nudgeNature(row.id, 'raise')"
             >
-              <pdz-icon name="refresh" size="sm" />
+              +
+            </button>
+            <button
+              pdz-button
+              size="xs"
+              iconOnly
+              [variant]="row.lowered ? 'tonal' : 'ghost'"
+              [color]="row.lowered ? 'secondary' : 'neutral'"
+              [attr.aria-pressed]="row.lowered"
+              [attr.aria-label]="'Lower ' + row.full + ' with nature'"
+              (click)="nudgeNature(row.id, 'lower')"
+            >
+              −
             </button>
           }
-        </div>
+        </span>
+      </li>
+    }
+  </ul>
 
-        <div class="stat__controls">
-          <pdz-slider
-            class="stat__slider"
-            [min]="0"
+  @if (focus(); as row) {
+    <section class="editor" [attr.aria-label]="'Edit ' + row.full">
+      <header class="editor__head">
+        <h3 class="editor__name">{{ row.full }}</h3>
+        <label class="editor__field">
+          <span class="stats__label">{{ store.statRules().pointLabel }}s</span>
+          <input
+            pdz-input
+            size="xs"
+            type="number"
+            min="0"
             [max]="store.statRules().perStatMax"
             [step]="store.statRules().granularity"
-            [snapValues]="row.notches"
-            [tickTones]="row.notchTones"
-            [ngModel]="row.points"
-            [attr.aria-label]="notchLabel(row)"
-            (valueChange)="setPoints(row.stat, $event)"
+            [value]="row.points"
+            [attr.aria-label]="
+              row.full + ' ' + store.statRules().pointLabel + 's, exact'
+            "
+            [class.stats__waste]="row.wasted"
+            (change)="typed(row.id, 'points', $any($event.target))"
           />
-
-          <label class="stat__field">
-            <span class="stat__field-label">
-              {{ store.statRules().pointLabel }}
-            </span>
+        </label>
+        @if (store.statRules().usesIvs) {
+          <label class="editor__field">
+            <span class="stats__label">IV</span>
             <input
               pdz-input
-              size="sm"
+              size="xs"
               type="number"
               min="0"
-              [max]="store.statRules().perStatMax"
-              [step]="store.statRules().granularity"
-              [value]="row.points"
-              [class.stat__input--wasted]="row.wasted > 0"
-              (change)="setPoints(row.stat, $any($event.target).valueAsNumber)"
+              [max]="maxIv"
+              [value]="row.iv"
+              [attr.aria-label]="row.full + ' IVs, exact'"
+              (change)="typed(row.id, 'iv', $any($event.target))"
             />
           </label>
-
-          @if (store.statRules().usesIvs) {
-            <label class="stat__field">
-              <span class="stat__field-label">IV</span>
-              <input
-                pdz-input
-                size="sm"
-                type="number"
-                min="0"
-                [max]="maxIv"
-                [value]="row.iv"
-                (change)="setIv(row.stat, $any($event.target).value)"
-              />
-            </label>
+        }
+        <label class="editor__field">
+          <span class="stats__label">Total</span>
+          <input
+            pdz-input
+            size="xs"
+            type="number"
+            [min]="row.floor"
+            [max]="row.ceiling"
+            [value]="row.value"
+            [attr.aria-label]="row.full + ' total'"
+            (change)="typed(row.id, 'value', $any($event.target))"
+          />
+        </label>
+      </header>
+      <pdz-step-track
+        [cells]="row.track.cells"
+        [stops]="row.track.stops"
+        [marked]="row.track.marks"
+        [value]="row.value"
+        [fromIvs]="row.track.fromIvs"
+        [reach]="row.track.reach"
+        [flags]="flags()"
+        [label]="row.full"
+        (changed)="setTotal(row.id, $event)"
+      />
+      @if (kos().length > 0) {
+        <ul class="kos">
+          @for (
+            ko of kos();
+            track (ko.incoming ? "in-" : "out-") + ko.move.id
+          ) {
+            <li class="kos__row">
+              <span class="kos__move" [class.kos__move--incoming]="ko.incoming">
+                {{ ko.move.name }}
+              </span>
+              @for (change of ko.changes; track change.total; let at = $index) {
+                <button
+                  type="button"
+                  class="kos__change"
+                  [class.kos__change--on]="isCurrent(ko.changes, at, row.value)"
+                  [attr.aria-label]="
+                    ko.move.name +
+                    ', ' +
+                    change.ko +
+                    ' from ' +
+                    change.total +
+                    ' ' +
+                    row.full
+                  "
+                  (click)="setTotal(row.id, change.total)"
+                >
+                  {{ change.ko }}
+                  <span class="kos__total">{{ change.total }}</span>
+                </button>
+              }
+            </li>
           }
-
-          <label class="stat__field stat__field--total">
-            <span class="stat__field-label">Total</span>
-            <input
-              pdz-input
-              size="sm"
-              type="number"
-              [min]="row.floor"
-              [max]="row.ceiling"
-              [value]="row.value"
-              [class.stat__input--jump]="row.atJumpPoint"
-              (change)="setTarget(row.stat, $any($event.target).value)"
-            />
-          </label>
+        </ul>
+      }
+      @if (row.id === "hp") {
+        <div class="stats__divisors">
+          <span class="stats__label">HP divides by</span>
+          @for (value of divisors; track value) {
+            <button
+              type="button"
+              class="stats__divisor"
+              [class.stats__divisor--hit]="hits(value)"
+              [class.stats__divisor--on]="divisor() === value"
+              [attr.aria-pressed]="divisor() === value"
+              [attr.aria-label]="'Keep HP on multiples of ' + value"
+              (click)="toggleDivisor(value)"
+            >
+              {{ value }}
+            </button>
+          }
+          <pdz-segmented
+            size="sm"
+            variant="neutral"
+            aria-label="Remainder"
+            [value]="residue()"
+            (valueChange)="setResidue($any($event))"
+          >
+            <pdz-segmented-option [value]="-1" label="−1" />
+            <pdz-segmented-option [value]="0" label="0" />
+            <pdz-segmented-option [value]="1" label="+1" />
+          </pdz-segmented>
         </div>
-      </section>
-    }
-  </div>
-} @else {
-  <p class="stats__empty">Select a Pokémon to edit its stats.</p>
+      }
+    </section>
+  }
 }

@@ -1,0 +1,115 @@
+@if (set(); as set) {
+  <div class="foe-edit__fields">
+    <div pdz-field label="Spread">
+      <pdz-select
+        size="sm"
+        aria-label="Their spread"
+        [value]="spread()"
+        (valueChange)="setSpread($event)"
+      >
+        @for (option of spreads; track option.id) {
+          <pdz-option [value]="option.id" [label]="option.label" />
+        }
+        @if (spread() === "custom") {
+          <pdz-option value="custom" label="Custom" />
+        }
+      </pdz-select>
+    </div>
+    <div pdz-field label="Nature">
+      <pdz-nature-picker
+        size="sm"
+        [value]="set.nature"
+        (picked)="setNature($event)"
+      />
+    </div>
+    <div pdz-field label="Item">
+      <pdz-select
+        searchable
+        size="sm"
+        aria-label="Their item"
+        [value]="set.item ?? ''"
+        (valueChange)="patch({ item: $any($event) || undefined })"
+      >
+        <pdz-option value="" label="No Item" />
+        @for (item of items(); track item.id) {
+          <pdz-option
+            [value]="item.id"
+            [label]="item.name"
+            [description]="item.desc"
+            [iconUrl]="item.pngId || undefined"
+          />
+        }
+      </pdz-select>
+    </div>
+    <div pdz-field label="Ability">
+      <pdz-select
+        size="sm"
+        aria-label="Their ability"
+        [value]="ability()"
+        (valueChange)="patch({ ability: $any($event) })"
+      >
+        @for (ability of abilities(); track ability.id) {
+          <pdz-option [value]="ability.id" [label]="ability.name" />
+        }
+      </pdz-select>
+    </div>
+    <div pdz-field label="Terastallized">
+      <pdz-tera-picker
+        size="sm"
+        label="Their Tera Type"
+        allowNone
+        [value]="set.teraType ?? ''"
+        (picked)="patch({ teraType: $event || undefined })"
+      />
+    </div>
+  </div>
+
+  <div class="foe-edit__stats">
+    @for (stat of stats(); track stat.id) {
+      <label class="foe-edit__stat">
+        <span class="foe-edit__stat-name">{{ stat.name }}</span>
+        <input
+          pdz-input
+          size="xs"
+          type="number"
+          min="0"
+          [max]="rules().perStatMax"
+          [step]="rules().granularity"
+          [value]="stat.points"
+          [attr.aria-label]="
+            'Their ' + stat.full + ' ' + rules().pointLabel + 's'
+          "
+          (change)="setPoints(stat.id, $any($event.target).valueAsNumber)"
+        />
+        <span class="foe-edit__stat-total">{{ stat.total }}</span>
+      </label>
+    }
+  </div>
+
+  <div class="foe-edit__moves">
+    @for (move of set.moves; track $index) {
+      <pdz-select
+        searchable
+        size="sm"
+        placeholder="Any move"
+        [aria-label]="'Their move ' + ($index + 1)"
+        [value]="move ?? ''"
+        (valueChange)="setMove($index, $event)"
+      >
+        <pdz-option value="" label="Any Move" />
+        @for (option of learnset(); track option.id) {
+          <pdz-option
+            [value]="option.id"
+            [label]="option.name"
+            [description]="
+              option.type +
+              ' ' +
+              option.category +
+              (option.basePower ? ' ' + option.basePower : '')
+            "
+          />
+        }
+      </pdz-select>
+    }
+  </div>
+}

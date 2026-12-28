@@ -1,0 +1,19 @@
+@use "pdz-theming" as pdz;
+
+@mixin select-look {
+  overflow: hidden;
+  border-color: pdz.color(outline);
+  background-color: pdz.color(field);
+  color: pdz.color(on-surface);
+  font-weight: pdz.font-weight(regular);
+
+  &[aria-expanded="true"] {
+    border-color: pdz.color(primary-accent);
+  }
+}
+
+@mixin arrow {
+  flex: none;
+  margin-inline-start: auto;
+  color: pdz.color(on-surface-variant);
+}

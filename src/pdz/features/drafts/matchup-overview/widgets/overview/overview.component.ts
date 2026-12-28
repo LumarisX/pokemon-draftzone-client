@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   input,
+  output,
   signal,
 } from '@angular/core';
 import {
@@ -38,6 +39,8 @@ const ALL_Z_TYPES = 18;
 })
 export class OverviewComponent {
   readonly teams = input.required<Summary[]>();
+  readonly foesPickable = input(false);
+  readonly foePicked = output<string>();
 
   readonly sort = signal<SortState>(null);
 

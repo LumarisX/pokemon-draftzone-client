@@ -79,7 +79,14 @@ function gatherGroups(
       (keydown)="onTriggerKeydown($event)"
     >
       @if (selected()?.iconUrl(); as iconUrl) {
-        <img class="pdz-select__icon" [src]="iconUrl" alt="" aria-hidden="true" />
+        <img
+          class="pdz-select__icon"
+          [src]="iconUrl"
+          alt=""
+          aria-hidden="true"
+          (load)="showIcon($event, true)"
+          (error)="showIcon($event, false)"
+        />
       }
       <span class="pdz-select__value">{{
         triggerLabel() ?? placeholder()
@@ -172,6 +179,8 @@ function gatherGroups(
                   [src]="iconUrl"
                   alt=""
                   aria-hidden="true"
+                  (load)="showIcon($event, true)"
+                  (error)="showIcon($event, false)"
                 />
               }
               <span class="pdz-select__option-text">
@@ -382,6 +391,10 @@ export class SelectComponent implements ControlValueAccessor {
 
   protected optionId(index: number) {
     return `pdz-select-option-${this.id}-${index}`;
+  }
+
+  protected showIcon(event: Event, loaded: boolean): void {
+    (event.target as HTMLElement).style.visibility = loaded ? '' : 'hidden';
   }
 
   protected toggle() {

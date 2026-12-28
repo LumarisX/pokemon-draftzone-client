@@ -15,6 +15,7 @@ import { PDZ_SEGMENTED } from './segmented.token';
 export class SegmentedOptionComponent<T = unknown> {
   value = input.required<T>();
   label = input<string>();
+  ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   icon = input<string>();
   trailingIcon = input<string>();
   disabled = input(false, { transform: booleanAttribute });

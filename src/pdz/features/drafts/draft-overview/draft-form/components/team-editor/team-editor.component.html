@@ -320,21 +320,14 @@
                         None
                       </button>
                     </div>
-                    <div class="type-picker__grid">
-                      @for (type of teraTypes; track type) {
-                        <button
-                          type="button"
-                          class="type-picker__cell"
-                          [class.type-picker__cell--selected]="
-                            monGroup.controls.tera.value.includes(type)
-                          "
-                          [title]="type"
-                          (click)="toggleType(monGroup.controls.tera, type)"
-                        >
-                          <img [src]="teraIconPath(type)" [alt]="type" />
-                        </button>
-                      }
-                    </div>
+                    <pdz-type-grid
+                      multiple
+                      art="tera"
+                      aria-label="Tera Types"
+                      [types]="teraTypes"
+                      [selected]="monGroup.controls.tera.value"
+                      (picked)="toggleType(monGroup.controls.tera, $event)"
+                    />
                   </div>
                 }
 
@@ -371,21 +364,14 @@
                         None
                       </button>
                     </div>
-                    <div class="type-picker__grid">
-                      @for (type of zTypes; track type) {
-                        <button
-                          type="button"
-                          class="type-picker__cell"
-                          [class.type-picker__cell--selected]="
-                            monGroup.controls.z.value.includes(type)
-                          "
-                          [title]="type"
-                          (click)="toggleType(monGroup.controls.z, type)"
-                        >
-                          <img [src]="zIconPath(type)" [alt]="type" />
-                        </button>
-                      }
-                    </div>
+                    <pdz-type-grid
+                      multiple
+                      art="z"
+                      aria-label="Z Crystals"
+                      [types]="zTypes"
+                      [selected]="monGroup.controls.z.value"
+                      (picked)="toggleType(monGroup.controls.z, $event)"
+                    />
                   </div>
                 }
               </section>

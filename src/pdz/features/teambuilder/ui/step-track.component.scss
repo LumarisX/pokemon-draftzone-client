@@ -1,0 +1,63 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+  min-width: 0;
+  border-radius: pdz.shape(corner-xs);
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.track__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.track__cells {
+  position: relative;
+  height: 1.5rem;
+}
+
+.track__cell {
+  position: absolute;
+  bottom: 0;
+  height: 75%;
+  border-radius: pdz.shape(corner-xxs);
+  background: pdz.color(border-control);
+}
+
+.track__cell--mark {
+  height: 100%;
+}
+
+.track__cell--beyond {
+  background: pdz.color(state-pressed);
+}
+
+.track__cell--on {
+  background: pdz.color(primary);
+}
+
+.track__cell--iv {
+  background: pdz.color(secondary);
+}
+
+.track__flags {
+  position: relative;
+  height: 0.5rem;
+}
+
+.track__flag {
+  position: absolute;
+  bottom: 0;
+  width: 0.5rem;
+  height: 0.375rem;
+  background: pdz.color(on-surface);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transform: translateX(-50%);
+}

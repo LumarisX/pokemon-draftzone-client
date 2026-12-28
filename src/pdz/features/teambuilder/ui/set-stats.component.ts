@@ -5,324 +5,265 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
+import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
+import { HelpComponent } from '@pdz/shared/help/help.component';
+import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
+import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
 import {
-  baseStat,
-  calcStat,
-  hpMilestones,
-  HpResidue,
   HP_MILESTONES,
-  isJumpPoint,
+  type HpResidue,
   matchesMilestone,
   MAX_IV,
   maxStat,
   minStat,
-  Nature,
+  points,
+  resetStats,
   setNature,
-  Stat,
-  StatSystem,
+  type Stat,
   STATS,
 } from '@pdz/sets';
-import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
-import { IconComponent } from '@pdz/shared/images/icon/icon.component';
-import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
-import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
-import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
+import type { KoChange } from '../calc/ko-changes';
 import {
-  SliderComponent,
-  SliderTickTone,
-} from '@pdz/shared/inputs/slider/slider.component';
-import { TeamStore } from '../state/team-store';
-
-type StatTone = 'high' | 'low' | 'neutral';
-
-export interface StatRow {
-  readonly stat: Stat;
-  readonly name: string;
-  readonly full: string;
-  readonly base: number;
-  readonly value: number;
-  readonly points: number;
-  readonly iv: number;
-  readonly floor: number;
-  readonly neutral: number;
-  readonly ceiling: number;
-  readonly boosted: boolean;
-  readonly dropped: boolean;
-  readonly tone: StatTone;
-  readonly atJumpPoint: boolean;
-  readonly wasted: number;
-  readonly modified: boolean;
-  readonly milestones: readonly number[];
-  readonly notches: number[];
-  readonly notchIndex: number;
-  readonly notchTones: SliderTickTone[];
-}
+  buildNotches,
+  nearestIndex,
+  statSteps,
+  totalSteps,
+  valueAt,
+} from '../calc/notches';
+import { MatchupStore } from '../state/matchup-store';
+import { StepTrackComponent } from './step-track.component';
 
 @Component({
   selector: 'pdz-set-stats',
-  templateUrl: './set-stats.component.html',
-  styleUrl: './set-stats.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule,
     ButtonComponent,
-    IconComponent,
+    HelpComponent,
     InputDirective,
     SegmentedComponent,
     SegmentedOptionComponent,
-    SliderComponent,
+    StepTrackComponent,
   ],
+  templateUrl: './set-stats.component.html',
+  styleUrl: './set-stats.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SetStatsComponent {
-  protected readonly store = inject(TeamStore);
+  protected readonly builder = inject(MatchupStore);
+  protected readonly store = this.builder.team;
+  protected readonly parts = ['bare', 'ivs', 'gained', 'points'] as const;
+  protected readonly help = [
+    'Taller blocks give an extra stat from your nature.',
+    'Pick an opponent to see where KOs change.',
+  ];
   protected readonly maxIv = MAX_IV;
-  protected readonly milestones = HP_MILESTONES;
-  protected readonly hpDivisor = signal<number>(NO_DIVISOR);
-  protected readonly hpResidue = signal<HpResidue>(1);
+  protected readonly divisors = HP_MILESTONES;
+  protected readonly divisor = signal(0);
+  protected readonly residue = signal<HpResidue>(1);
+  protected readonly picked = signal<Stat>('spe');
 
-  protected readonly rows = computed<StatRow[]>(() => {
+  protected readonly rows = computed(() => {
     const set = this.store.activeSet();
     const species = this.store.activeSpecies();
     const stats = this.store.activeStats();
     const rules = this.store.statRules();
     if (!set || !species || !stats) return [];
-
     const nature = setNature(set);
-    const points = rules.field === 'sps' ? set.sps : set.evs;
-    const divisor = this.hpDivisor();
-    const residue = this.hpResidue();
-
+    const spent = points(set, rules);
+    const divisor = this.divisor();
+    const residue = this.residue();
+    const left = this.left();
     return STATS.map(({ id, name, full }) => {
       const base = species.baseStats[id];
-      const value = stats[id];
-      const neutral = baseStat(id, base, set.level, nature);
-      const notches = buildNotches({
+      const curve = {
         stat: id,
         base,
         iv: set.ivs[id],
         level: set.level,
         nature,
         rules,
-        keep:
-          id === 'hp' && divisor > NO_DIVISOR
-            ? (hp) => matchesMilestone(hp, divisor, residue)
-            : () => true,
-      });
-
+      };
+      const steps = statSteps(curve);
+      const lands = (value: number) =>
+        matchesMilestone(value, divisor, residue);
+      const limited =
+        id === 'hp' &&
+        divisor > 0 &&
+        steps.slice(1).some(({ value }) => lands(value));
+      const notches = buildNotches(steps, (value) => !limited || lands(value));
+      const plain = { ...curve, nature: undefined };
+      const totals = totalSteps(curve);
+      const matches = totals.map(({ value }) => value).filter(lands);
+      const snaps =
+        id === 'hp' &&
+        divisor > 0 &&
+        matches.some((total) => total > totals[0]!.value);
+      const last = totals.length - 1;
+      const track = {
+        cells: totals.slice(1).map(({ value }) => value),
+        stops: totals
+          .filter(
+            ({ value }, index) =>
+              !snaps || index === 0 || index === last || lands(value),
+          )
+          .map(({ value }) => value),
+        marks:
+          id !== 'hp'
+            ? totals.filter(({ jump }) => jump).map(({ value }) => value)
+            : divisor > 0
+              ? matches
+              : [],
+        investable: totals
+          .filter(({ iv }) => iv === MAX_IV)
+          .map(({ value }) => value),
+        fromIvs: rules.usesIvs ? valueAt(curve, 0) : 0,
+        reach: valueAt(
+          { ...curve, iv: MAX_IV },
+          Math.min(rules.perStatMax, spent[id] + left),
+        ),
+      };
+      const value = stats[id];
+      const unnatured = valueAt(plain, spent[id]);
+      const unspent = valueAt(plain, 0);
+      const ivs = unspent - valueAt({ ...plain, iv: 0 }, 0);
+      const fromPoints = unnatured - unspent;
+      const gained = Math.max(0, value - unnatured);
       return {
-        stat: id,
+        id,
         name,
         full,
         base,
+        bar: {
+          bare: value - ivs - gained - fromPoints,
+          ivs,
+          gained,
+          points: fromPoints,
+        },
         value,
-        points: points[id],
+        points: spent[id],
         iv: set.ivs[id],
         floor: minStat(id, base, set.level, nature),
-        neutral,
         ceiling: maxStat(id, base, set.level, rules, nature),
-        boosted: nature?.boost === id && nature.drop !== id,
-        dropped: nature?.drop === id && nature.boost !== id,
-        tone: value > neutral ? 'high' : value < neutral ? 'low' : 'neutral',
-        atJumpPoint: isJumpPoint(value - 1, id, nature),
-        wasted: points[id] % rules.granularity,
-        modified: points[id] > 0 || set.ivs[id] < MAX_IV,
-        milestones: id === 'hp' ? hpMilestones(value, residue) : [],
+        track,
+        wasted: spent[id] % rules.granularity > 0,
+        raised: nature?.boost === id && nature.drop !== id,
+        lowered: nature?.drop === id && nature.boost !== id,
         notches,
-        notchIndex: nearestIndex(notches, points[id]),
-        notchTones: notches.map(() => 'neutral' as SliderTickTone),
       };
     });
   });
 
-  protected readonly overspent = computed(() => this.store.remaining() < 0);
+  protected readonly focus = computed(() =>
+    this.rows().find(({ id }) => id === this.picked()),
+  );
+  private readonly investable = computed(
+    () => {
+      const row = this.focus();
+      return row
+        ? { stat: row.id, totals: row.track.investable }
+        : { stat: this.picked(), totals: [] };
+    },
+    {
+      equal: (a, b) => a.stat === b.stat && a.totals.join() === b.totals.join(),
+    },
+  );
+  protected readonly kos = computed(() => {
+    const { stat, totals } = this.investable();
+    return this.builder.koChangesFor(stat, totals);
+  });
+  protected readonly flags = computed(() => [
+    ...new Set(
+      this.kos().flatMap(({ changes }) => changes.map(({ total }) => total)),
+    ),
+  ]);
 
-  protected readonly hpRow = computed(() =>
-    this.rows().find((row) => row.stat === 'hp'),
+  protected readonly scale = computed(() =>
+    Math.max(1, ...this.rows().map(({ ceiling }) => ceiling)),
   );
 
-  protected hpNotches(): number[] {
-    return this.hpRow()?.notches ?? [];
+  protected readonly left = computed(() =>
+    Math.max(0, this.store.statRules().usableTotal - this.store.spent()),
+  );
+
+  protected readonly hp = computed(() => this.rows()[0]?.value ?? 0);
+
+  protected hits(divisor: number): boolean {
+    return matchesMilestone(this.hp(), divisor, this.residue());
   }
 
-  protected hpNotchIndex(): number {
-    return this.hpRow()?.notchIndex ?? 0;
-  }
-
-  protected setNotch(stat: Stat, index: number): void {
-    const points = this.rowFor(stat)?.notches[Math.round(index)];
-    if (points === undefined) return;
-    this.store.setPoints(stat, points);
-  }
-
-  protected setHpNotch(index: number): void {
-    this.setNotch('hp', index);
+  protected isCurrent(
+    changes: readonly KoChange[],
+    index: number,
+    value: number,
+  ): boolean {
+    const next = changes[index + 1];
+    return changes[index]!.total <= value && (!next || next.total > value);
   }
 
   protected setPoints(stat: Stat, value: number): void {
-    const notches = this.rowFor(stat)?.notches ?? [];
-    if (notches.length === 0) {
-      this.store.setPoints(stat, value);
-      return;
+    const row = this.rows().find(({ id }) => id === stat);
+    if (!row || Number.isNaN(value)) return;
+    const nearest = row.notches[nearestIndex(row.notches, value)];
+    if (nearest !== undefined) this.store.setPoints(stat, nearest);
+  }
+
+  protected setTotal(stat: Stat, value: number): void {
+    this.store.setTargetStat(stat, value);
+  }
+
+  protected typed(
+    stat: Stat,
+    field: 'points' | 'iv' | 'value',
+    box: HTMLInputElement,
+  ): void {
+    const value = box.valueAsNumber;
+    if (!Number.isNaN(value)) {
+      if (field === 'points') this.setPoints(stat, value);
+      else if (field === 'iv') this.store.setIv(stat, value);
+      else this.setTotal(stat, value);
     }
-    this.store.setPoints(stat, notches[nearestIndex(notches, value)]!);
+    const row = this.rows().find(({ id }) => id === stat);
+    if (row) box.value = `${row[field]}`;
   }
 
-  protected notchLabel(row: StatRow): string {
-    const count = row.notches.length;
-    return `${row.full}: ${count} reachable ${count === 1 ? 'value' : 'values'}`;
+  protected reset(): void {
+    const rules = this.store.statRules();
+    this.store.updateActive((set) => resetStats(set, rules));
   }
 
-  protected toggleConstraint(divisor: number): void {
-    this.hpDivisor.set(this.hpDivisor() === divisor ? NO_DIVISOR : divisor);
-    this.reSnapHp();
+  protected toggleDivisor(divisor: number): void {
+    this.divisor.set(this.divisor() === divisor ? 0 : divisor);
+    this.snapHp();
   }
 
   protected setResidue(residue: HpResidue): void {
-    this.hpResidue.set(residue);
-    this.reSnapHp();
+    this.residue.set(residue);
+    this.snapHp();
   }
 
-  protected isConstrained(divisor: number): boolean {
-    return this.hpDivisor() === divisor;
+  private snapHp(): void {
+    const hp = this.rows()[0];
+    if (!hp || this.divisor() === 0 || hp.notches.length === 0) return;
+    const nearest = hp.notches[nearestIndex(hp.notches, hp.points)]!;
+    if (nearest !== hp.points) this.store.setPoints('hp', nearest);
   }
 
-  protected get constrained(): boolean {
-    return this.hpDivisor() > NO_DIVISOR;
-  }
-
-  protected residueLabel(divisor: number): string {
-    const residue = this.hpResidue();
-    if (residue === 0) return `a multiple of ${divisor}`;
-    if (residue === 1) return `1 above a multiple of ${divisor}`;
-    return `1 below a multiple of ${divisor}`;
-  }
-
-  private reSnapHp(): void {
-    const row = this.hpRow();
-    if (!row) return;
-    const snapped = row.notches[nearestIndex(row.notches, row.points)];
-    if (snapped !== undefined && snapped !== row.points) {
-      this.store.setPoints('hp', snapped);
-    }
-  }
-
-  protected setIv(stat: Stat, value: string): void {
-    const iv = Number.parseInt(value, 10);
-    if (Number.isNaN(iv)) return;
-    this.store.setIv(stat, iv);
-  }
-
-  protected setTarget(stat: Stat, value: string): void {
-    const target = Number.parseInt(value, 10);
-    if (Number.isNaN(target)) return;
-    this.store.setTargetStat(stat, target);
-  }
-
-  protected boost(stat: Stat): void {
+  protected nudgeNature(stat: Stat, direction: 'raise' | 'lower'): void {
     const set = this.store.activeSet();
     if (!set) return;
     const nature = setNature(set);
-    const active = nature && nature.boost !== nature.drop;
-
-    if (active && nature.boost === stat) {
+    const active = nature && nature.boost !== nature.drop ? nature : null;
+    const other: Stat = stat === 'atk' ? 'spa' : 'atk';
+    const [mine, theirs] =
+      direction === 'raise'
+        ? [active?.boost, active?.drop]
+        : [active?.drop, active?.boost];
+    if (mine === stat) {
       this.store.setNature(stat, stat);
       return;
     }
-
-    const drop =
-      active && nature.drop !== stat ? nature.drop : counterpart(stat);
-    this.store.setNature(stat, drop);
+    const partner = theirs && theirs !== stat ? theirs : other;
+    if (direction === 'raise') this.store.setNature(stat, partner);
+    else this.store.setNature(partner, stat);
   }
-
-  protected drop(stat: Stat): void {
-    const set = this.store.activeSet();
-    if (!set) return;
-    const nature = setNature(set);
-    const active = nature && nature.boost !== nature.drop;
-
-    if (active && nature.drop === stat) {
-      this.store.setNature(stat, stat);
-      return;
-    }
-
-    const boost =
-      active && nature.boost !== stat ? nature.boost : counterpart(stat);
-    this.store.setNature(boost, stat);
-  }
-
-  protected reset(stat: Stat): void {
-    this.store.setPoints(stat, 0);
-    this.store.setIv(stat, MAX_IV);
-  }
-
-  protected hasMilestone(row: StatRow, divisor: number): boolean {
-    return row.milestones.includes(divisor);
-  }
-
-  private rowFor(stat: Stat): StatRow | undefined {
-    return this.rows().find((row) => row.stat === stat);
-  }
-}
-
-const NO_DIVISOR = 0;
-
-export function buildNotches(options: {
-  stat: Stat;
-  base: number;
-  iv: number;
-  level: number;
-  nature: Nature | undefined;
-  rules: StatSystem;
-  keep: (value: number) => boolean;
-}): number[] {
-  const { stat, base, iv, level, nature, rules, keep } = options;
-  const seen = new Set<number>();
-  const reachable: { points: number; value: number }[] = [];
-
-  for (
-    let points = 0;
-    points <= rules.perStatMax;
-    points += rules.granularity
-  ) {
-    const value = calcStat(
-      stat,
-      base,
-      rules.usesIvs ? iv : MAX_IV,
-      rules.toEv(points),
-      level,
-      nature,
-    );
-    if (seen.has(value)) continue;
-    seen.add(value);
-    reachable.push({ points, value });
-  }
-
-  if (reachable.length === 0) return [];
-
-  const kept = new Set(
-    reachable.filter((entry) => keep(entry.value)).map((entry) => entry.points),
-  );
-  kept.add(reachable[0]!.points);
-  kept.add(reachable[reachable.length - 1]!.points);
-
-  return [...kept].sort((a, b) => a - b);
-}
-
-function nearestIndex(values: readonly number[], target: number): number {
-  if (values.length === 0) return 0;
-  let best = 0;
-  let bestDistance = Number.POSITIVE_INFINITY;
-  for (const [index, value] of values.entries()) {
-    const distance = Math.abs(value - target);
-    if (distance < bestDistance) {
-      best = index;
-      bestDistance = distance;
-    }
-  }
-  return best;
-}
-
-function counterpart(stat: Stat): Stat {
-  return stat === 'atk' ? 'spa' : 'atk';
 }

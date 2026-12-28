@@ -1,157 +1,127 @@
 @use "pdz-theming" as pdz;
 
 :host {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+  container: teambuilder / inline-size;
+  display: block;
   height: 100%;
-  background: pdz.color(ground);
-  color: pdz.color(on-surface);
 }
 
-.tb__header {
-  display: flex;
-  flex: 0 0 auto;
+.build__status {
+  display: inline-flex;
   align-items: center;
   gap: pdz.space(sm);
-  padding: pdz.space(2xs) pdz.space(sm);
-  border-bottom: 1px solid pdz.color(border-subtle);
-}
-
-.tb__title {
-  margin: 0;
-  margin-inline-end: auto;
-  @include pdz.text(card-title);
-}
-
-.tb__status {
-  color: pdz.color(on-surface-variant);
+  color: pdz.color(on-surface-muted);
   @include pdz.text(body-sm);
 }
 
-.tb__action--active {
-  --pdz-btn-accent: #{pdz.color(on-primary-container)};
-  background: pdz.color(primary-container-low);
-}
+.build {
+  display: grid;
+  --set-bleed: #{pdz.layout(card-pad)};
 
-.tb__status--error {
-  color: pdz.color(warning);
-}
-
-.tb__slots {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: stretch;
-  gap: pdz.space(2xs);
-  margin: 0;
-  padding: pdz.space(2xs) pdz.space(sm);
-  list-style: none;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x proximity;
-  border-bottom: 1px solid pdz.color(border-subtle);
-  background: pdz.color(raised);
-}
-
-.tb__slot {
-  width: 4.5rem;
-  flex-shrink: 0;
-  scroll-snap-align: start;
-}
-
-.tb__slot-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: pdz.space(3xs);
+  grid-template-columns: minmax(0, 1fr);
+  gap: pdz.layout(section-gap);
   min-width: 0;
+
+  @include pdz.container-above(medium, teambuilder) {
+    grid-template-areas:
+      "team team"
+      "details stats"
+      "foes speed"
+      "moves moves";
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+
+  @include pdz.container-above(wide, teambuilder) {
+    flex: 1;
+    grid-template-areas: none;
+    grid-template-rows: minmax(40rem, 1fr);
+    grid-template-columns:
+      10rem minmax(0, 10fr) minmax(25rem, 9fr)
+      minmax(18rem, 7fr);
+    min-height: 0;
+    overflow-y: auto;
+  }
 }
 
-.tb__slot-name {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: pdz.color(on-surface-variant);
-  @include pdz.text(label);
+.build__column {
+  display: contents;
+
+  @include pdz.container-above(wide, teambuilder) {
+    display: flex;
+    flex-direction: column;
+    gap: pdz.layout(section-gap);
+    min-width: 0;
+    min-height: 0;
+  }
 }
 
-.tb__slot.pdz-card--selected .tb__slot-name {
-  color: pdz.color(on-surface);
-}
-
-.tb__add {
-  flex: 0 0 auto;
-  padding: pdz.space(2xs) pdz.space(sm);
-  border-bottom: 1px solid pdz.color(border-subtle);
-}
-
-.tb__active {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: pdz.space(2xs);
-  padding-bottom: pdz.space(2xs);
-  border-bottom: 1px solid pdz.color(border-subtle);
-}
-
-.tb__active-name {
-  flex: 1;
+.build__card {
+  height: 34rem;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  @include pdz.text(card-title);
+
+  &--details,
+  &--stats {
+    flex: none;
+    height: auto;
+  }
+
+  &--moves,
+  &--foes {
+    flex: 1;
+    order: 1;
+  }
+
+  &--speed {
+    order: 1;
+  }
+
+  @include pdz.container-above(wide, teambuilder) {
+    height: auto;
+    min-height: 0;
+  }
 }
 
-.tb__body {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(sm);
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: pdz.space(sm);
-  overflow-y: auto;
+.build__fill {
+  height: 100%;
 }
 
-.tb__views {
-  flex: 0 0 auto;
+@include pdz.container-above(medium, teambuilder) {
+  .build__team {
+    grid-area: team;
+  }
+
+  .build__card--details {
+    grid-area: details;
+  }
+
+  .build__card--stats {
+    grid-area: stats;
+  }
+
+  .build__card--moves {
+    grid-area: moves;
+  }
+
+  .build__card--foes {
+    grid-area: foes;
+  }
+
+  .build__card--speed {
+    grid-area: speed;
+  }
 }
 
-.tb__view {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
+@include pdz.container-above(wide, teambuilder) {
+  .build__team,
+  .build__card--speed {
+    grid-area: auto;
+  }
 }
 
-.tb__export textarea {
-  width: 100%;
-  resize: vertical;
-  font-family: pdz.font(mono);
-}
+.build__empty {
+  grid-column: 1 / -1;
 
-.tb__issues {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(3xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tb__issue {
-  display: flex;
-  align-items: center;
-  gap: pdz.space(2xs);
-  padding: pdz.space(3xs) pdz.space(2xs);
-  border-radius: pdz.shape(corner-xs);
-  background: pdz.color(warning-container);
-  color: pdz.color(on-warning-container);
-  @include pdz.text(body-sm);
-}
-
-.tb__issue--error {
-  background: pdz.color(danger-container);
-  color: pdz.color(on-danger-container);
+  @include pdz.container-above(wide, teambuilder) {
+    grid-column: 2 / -1;
+  }
 }

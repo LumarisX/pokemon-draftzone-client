@@ -13,7 +13,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "allowedCommonJsDependencies": ["dayjs"],
+            "allowedCommonJsDependencies": ["dayjs", "@smogon/calc"],
             "outputPath": "dist/pokemon-draftzone-client",
             "index": "src/index.html",
             "browser": "src/main.ts",

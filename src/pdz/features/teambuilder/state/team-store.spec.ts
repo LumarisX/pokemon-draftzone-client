@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { createSet, getStatSystem, PokemonSet } from '@pdz/sets';
-import { defer, of, throwError } from 'rxjs';
+import { defer, of, Subject, throwError } from 'rxjs';
 import type { SpeciesBuildData, Team } from '../data/teambuilder.models';
 import { TeambuilderService } from '../data/teambuilder.service';
 import { TeamStore } from './team-store';
@@ -51,12 +51,14 @@ describe('TeamStore', () => {
       getSpecies: jest.fn(),
       getLearnset: jest.fn(),
       listTeams: jest.fn().mockReturnValue(of([])),
-      createTeam: jest.fn().mockImplementation((payload) =>
-        of(team([...payload.sets])),
-      ),
-      saveTeam: jest.fn().mockImplementation((slug, payload) =>
-        of(team([...payload.sets], slug)),
-      ),
+      createTeam: jest
+        .fn()
+        .mockImplementation((payload) => of(team([...payload.sets]))),
+      saveTeam: jest
+        .fn()
+        .mockImplementation((slug, payload) =>
+          of(team([...payload.sets], slug)),
+        ),
       deleteTeam: jest.fn().mockReturnValue(of({ deleted: true })),
     } as unknown as jest.Mocked<TeambuilderService>;
 
@@ -88,6 +90,14 @@ describe('TeamStore', () => {
     it('works signed out', async () => {
       signedIn = false;
       await buildsUnsaved();
+    });
+
+    it('keeps unsaved sets while the site stays open', async () => {
+      signedIn = false;
+      await buildsUnsaved();
+      const fresh = TestBed.runInInjectionContext(() => new TeamStore());
+      await fresh.load({ type: 'matchup', id: 'm1' }, 'Gen9 NatDex', 100);
+      expect(fresh.sets()).toHaveLength(1);
     });
 
     it('works in the demo', async () => {
@@ -181,7 +191,9 @@ describe('TeamStore', () => {
         'matchup_teambuilder',
         JSON.stringify({ m1: { team: [{ id: 'garchomp' }] } }),
       );
-      service.createTeam.mockReturnValue(throwError(() => new Error('offline')));
+      service.createTeam.mockReturnValue(
+        throwError(() => new Error('offline')),
+      );
 
       await store.load({ type: 'matchup', id: 'm1' }, 'Gen9 NatDex', 100);
 
@@ -235,6 +247,13 @@ describe('TeamStore', () => {
       store.setTargetStat('spe', 300);
 
       expect(store.activeStats()!.spe).toBeGreaterThanOrEqual(300);
+    });
+
+    it('spends as many stat points as a target needs', () => {
+      store.rememberSpecies(CHAMPIONS_GARCHOMP);
+      store.setTargetStat('spe', 9999);
+
+      expect(store.activeSet()?.sps.spe).toBe(32);
     });
 
     it('switches to the stat-point system when the species says so', () => {
@@ -349,6 +368,55 @@ describe('TeamStore', () => {
     });
   });
 
+  describe('several sets of one Pokémon', () => {
+    beforeEach(async () => {
+      await store.load({ type: 'matchup', id: 'm1' }, 'Gen9 NatDex', 100);
+      store.addSet('garchomp', { item: 'leftovers' });
+      store.addSet('dragonite');
+      store.addSet('garchomp', { item: 'choicescarf' });
+    });
+
+    it('uses the first set until another is chosen', () => {
+      expect(store.used()).toEqual([0, 1]);
+      store.choose(2);
+      expect(store.used()).toEqual([1, 2]);
+      expect(store.activeSet()?.item).toBe('choicescarf');
+    });
+
+    it('keeps the choice right when an earlier set goes and comes back', () => {
+      store.choose(2);
+      store.choose(1);
+      const removed = store.sets()[0]!;
+      store.removeSet(0);
+      expect(store.used()).toEqual([0, 1]);
+      expect(store.activeSet()?.id).toBe('dragonite');
+
+      store.insertSet(0, removed);
+      expect(store.used()).toEqual([0, 1]);
+      expect(store.activeSet()?.item).toBe('leftovers');
+    });
+
+    it('falls back to the other set when the chosen one is removed', () => {
+      store.choose(2);
+      store.removeSet(2);
+      expect(store.activeSet()?.item).toBe('leftovers');
+      expect(store.used()).toEqual([0, 1]);
+    });
+
+    it('saves and restores the choice', async () => {
+      store.choose(2);
+      await store.flush();
+      const payload = service.createTeam.mock.calls[0]![0];
+      expect(payload.chosenSets).toEqual([1, 2]);
+
+      service.listTeams.mockReturnValue(
+        of([{ ...team([...payload.sets]), chosenSets: payload.chosenSets }]),
+      );
+      await store.load({ type: 'matchup', id: 'm2' }, 'Gen9 NatDex', 100);
+      expect(store.used()).toEqual([1, 2]);
+    });
+  });
+
   describe('sync', () => {
     beforeEach(async () => {
       await store.load({ type: 'matchup', id: 'm1' }, 'Gen9 NatDex', 100);
@@ -411,6 +479,64 @@ describe('TeamStore', () => {
 
       expect(fresh.sets()).toHaveLength(1);
       expect(fresh.sets()[0].evs.atk).toBe(252);
+    });
+
+    it('sends opponent sets only once they have been edited', async () => {
+      store.addSet('garchomp');
+      await store.flush();
+      expect(service.createTeam.mock.calls[0][0]).not.toHaveProperty(
+        'opponentSets',
+      );
+
+      store.setFoes([createSet({ id: 'toxapex' })]);
+      await store.flush();
+      expect(service.saveTeam.mock.calls[0][1].opponentSets).toMatchObject([
+        { id: 'toxapex' },
+      ]);
+    });
+
+    it('restores opponent sets, keeping an emptied list empty', async () => {
+      service.listTeams.mockReturnValue(
+        of([{ ...team([]), opponentSets: [] }]),
+      );
+      await store.load({ type: 'matchup', id: 'm2' }, 'Gen9 NatDex', 100);
+      expect(store.foes()).toEqual([]);
+
+      service.listTeams.mockReturnValue(of([team([])]));
+      await store.load({ type: 'matchup', id: 'm3' }, 'Gen9 NatDex', 100);
+      expect(store.foes()).toBeNull();
+    });
+
+    it('creates one team when two saves overlap', async () => {
+      const created = new Subject<Team>();
+      service.createTeam.mockReturnValue(created);
+      store.addSet('garchomp');
+      const first = store.flush();
+      const second = store.flush();
+      await Promise.resolve();
+      created.next(team([]));
+      created.complete();
+      await Promise.all([first, second]);
+
+      expect(service.createTeam).toHaveBeenCalledTimes(1);
+      expect(service.saveTeam).toHaveBeenCalledTimes(1);
+    });
+
+    it('knows when a failed first save would lose the sets', async () => {
+      service.createTeam.mockReturnValue(throwError(() => new Error('down')));
+      store.addSet('garchomp');
+      await store.settle();
+      expect(store.unsafe()).toBe(true);
+    });
+
+    it('can load again after a failure', async () => {
+      const context = { type: 'matchup' as const, id: 'm4' };
+      service.listTeams.mockReturnValueOnce(
+        throwError(() => new Error('down')),
+      );
+      await expect(store.load(context, 'Gen9 NatDex', 100)).rejects.toThrow();
+      await store.load(context, 'Gen9 NatDex', 100);
+      expect(store.sets()).toEqual([]);
     });
 
     it('does not save before a context is loaded', async () => {

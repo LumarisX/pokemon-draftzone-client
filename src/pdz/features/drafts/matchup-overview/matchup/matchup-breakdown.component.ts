@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { MatchupData } from '../matchup-interface';
 import { MovechartComponent } from '../widgets/movechart/movechart.component';
@@ -24,4 +24,6 @@ import { SpeedchartComponent } from './speedchart/speedchart.component';
 })
 export class MatchupBreakdownComponent {
   readonly matchupData = input.required<MatchupData>();
+  readonly foesPickable = input(false);
+  readonly foePicked = output<string>();
 }

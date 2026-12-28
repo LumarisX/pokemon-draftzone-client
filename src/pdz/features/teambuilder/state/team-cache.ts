@@ -1,9 +1,19 @@
+import { Injectable } from '@angular/core';
 import { safeStorage } from '@pdz/core/utils/storage';
 import { createSet, PokemonSet, toID } from '@pdz/sets';
 import type { SaveTeamPayload, TeamContext } from '../data/teambuilder.models';
 
 const CACHE_KEY = 'pdz_teambuilder_pending';
 const LEGACY_KEY = 'matchup_teambuilder';
+
+export interface UnsavedTeam {
+  readonly sets: readonly PokemonSet[];
+  readonly foes: readonly PokemonSet[] | null;
+  readonly chosen: readonly number[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class UnsavedTeams extends Map<string, UnsavedTeam> {}
 
 export interface PendingWrite {
   readonly slug: string;

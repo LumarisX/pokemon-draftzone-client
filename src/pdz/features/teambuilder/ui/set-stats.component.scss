@@ -1,192 +1,289 @@
 @use "pdz-theming" as pdz;
 
-.stats {
+:host {
   display: flex;
   flex-direction: column;
-  gap: pdz.space(2xs);
+  gap: pdz.space(sm);
+  container-type: inline-size;
 }
 
-.stats__budget {
+.stats__head {
   display: flex;
   align-items: center;
   gap: pdz.space(sm);
-  padding: pdz.space(2xs) pdz.space(xs);
-  border-radius: pdz.shape(corner-sm);
-  background: pdz.color(state-hover);
-  color: pdz.color(on-surface-variant);
-  @include pdz.text(body-sm);
 }
 
-.stats__budget-label {
-  @include pdz.caps;
-}
-
-.stats__budget-value {
-  margin-inline-end: auto;
-  color: pdz.color(on-surface);
-  font-variant-numeric: tabular-nums;
-}
-
-.stats__budget-note {
-  display: inline-flex;
+.stats__title {
+  display: flex;
   align-items: center;
-  gap: pdz.space(3xs);
+  gap: pdz.space(xs);
+  margin: 0;
+  margin-inline-end: auto;
+  @include pdz.text(card-title);
 }
 
-.stats__budget-note--warning {
-  color: pdz.color(warning);
+.stats__budget {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+  @include pdz.numeric;
 }
 
 .stats__budget--over {
-  background: pdz.color(danger-container);
-  color: pdz.color(on-danger-container);
-
-  .stats__budget-value {
-    color: pdz.color(on-danger-container);
-  }
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(3xs);
-  padding: pdz.space(2xs) 0;
-  @include pdz.row-divider;
-}
-
-.stat__head {
-  display: flex;
-  align-items: center;
-  gap: pdz.space(2xs);
-}
-
-.stat__name {
-  @include pdz.caps;
-}
-
-.stat__base {
-  margin-inline-end: auto;
-  color: pdz.color(on-surface-variant);
-  font-variant-numeric: tabular-nums;
-  @include pdz.text(body-sm);
-}
-
-.stat__nature {
-  display: flex;
-  gap: pdz.space(3xs);
-}
-
-.stat__milestones {
-  display: flex;
-  align-items: center;
-  gap: pdz.space(3xs);
-}
-
-.stat__residue {
-  flex: 0 0 auto;
-}
-
-.stat__milestone {
-  display: grid;
-  place-items: center;
-  min-width: 1.5rem;
-  padding: 0 pdz.space(3xs);
-  border: 1px solid pdz.color(border-control);
-  border-radius: pdz.shape(corner-xxs);
-  background: transparent;
-  color: pdz.color(on-surface-placeholder);
-  cursor: pointer;
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  transition:
-    border-color pdz.duration(fast) pdz.easing(standard),
-    background pdz.duration(fast) pdz.easing(standard),
-    color pdz.duration(fast) pdz.easing(standard);
-  @include pdz.text(body-sm);
-
-  &:hover {
-    border-color: pdz.color(outline);
-    color: pdz.color(on-surface);
-  }
-
-  &:focus-visible {
-    outline: 2px solid pdz.color(primary-border);
-    outline-offset: 1px;
-  }
-}
-
-.stat__milestone--hit {
-  border-color: pdz.color(success);
-  background: pdz.color(success-container);
-  color: pdz.color(on-success-container);
-  font-weight: pdz.font-weight(semibold);
-}
-
-.stat__milestone--locked {
-  border-color: pdz.color(primary);
-  box-shadow: inset 0 0 0 1px pdz.color(primary);
-  color: pdz.color(on-surface);
-}
-
-.stat__controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: pdz.space(2xs);
-}
-
-.stat__slider {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-
-.stat__field {
-  display: flex;
-  flex-direction: column;
-  gap: pdz.space(3xs);
-}
-
-.stat__field-label {
-  color: pdz.color(on-surface-variant);
-  @include pdz.caps;
-}
-
-.stat__field input {
-  width: 4.25rem;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.stat[data-tone="high"] .stat__field--total input {
-  color: pdz.color(success);
-}
-
-.stat[data-tone="low"] .stat__field--total input {
   color: pdz.color(danger);
 }
 
-.stat__input--jump {
-  font-weight: pdz.font-weight(semibold);
-}
-
-.stat__input--wasted {
+.stats__budget--waste {
   color: pdz.color(warning);
 }
 
-.stats__empty {
+.stats {
+  display: flex;
+  flex-direction: column;
   margin: 0;
-  padding: pdz.space(lg);
-  color: pdz.color(on-surface-variant);
-  text-align: center;
-  @include pdz.text(body-sm);
+  padding: 0;
+  list-style: none;
 }
 
-@include pdz.respond-above(medium) {
-  .stat__controls {
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
+.stats__row {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  padding-inline-end: pdz.space(xs);
+  border-radius: pdz.shape(corner-sm);
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+}
+
+.stats__row--on,
+.stats__row--on:hover {
+  background: pdz.color(state-selected);
+}
+
+.stats__pick {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1.75rem 1.75rem minmax(2rem, 1fr) 1.75rem 2.25rem;
+  align-items: center;
+  gap: pdz.space(sm);
+  min-width: 0;
+  padding: pdz.space(2xs) pdz.space(xs);
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.stats__name {
+  @include pdz.text(body-sm-strong);
+}
+
+.stats__muted {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+  @include pdz.numeric;
+}
+
+.stats__num {
+  text-align: right;
+}
+
+.stats__label {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label);
+}
+
+.stats__bar {
+  display: flex;
+  gap: 1px;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: pdz.shape(corner-xs);
+}
+
+.stats__part:last-child {
+  border-start-end-radius: pdz.shape(corner-xs);
+  border-end-end-radius: pdz.shape(corner-xs);
+}
+
+.stats__part--bare {
+  background: pdz.color(border-control);
+}
+
+.stats__part--gained,
+.stats__part--points {
+  background: pdz.color(primary);
+}
+
+.stats__part--ivs {
+  background: pdz.color(secondary);
+}
+
+.stats__total {
+  text-align: right;
+  @include pdz.text(subtitle);
+  @include pdz.numeric;
+}
+
+.stats__total--raised {
+  color: pdz.color(team1-accent);
+}
+
+.stats__total--lowered {
+  color: pdz.color(team2-accent);
+}
+
+.stats__nature {
+  display: flex;
+  flex: none;
+  gap: pdz.space(2xs);
+  width: calc(2 * #{pdz.control-height(xs)} + #{pdz.space(2xs)});
+}
+
+.stats__muted.stats__waste,
+.editor__field input.stats__waste {
+  color: pdz.color(warning);
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  padding: pdz.space(sm);
+  border-radius: pdz.shape(corner-sm);
+  background: pdz.color(inset);
+}
+
+.editor pdz-step-track {
+  margin-inline: calc(-1 * #{pdz.space(xs)});
+}
+
+.editor__head {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+}
+
+.editor__name {
+  flex: 1;
+  margin: 0;
+  @include pdz.text(body-sm-strong);
+}
+
+.editor__field {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+
+  input[pdz-input] {
+    appearance: textfield;
+    width: 2.5rem;
+    padding-inline: pdz.space(xs);
+    text-align: right;
+
+    &::-webkit-inner-spin-button {
+      appearance: none;
+    }
+  }
+}
+
+.kos {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kos__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(2xs);
+}
+
+.kos__move {
+  flex: 1;
+  min-width: 6rem;
+  color: pdz.color(team1-accent);
+  @include pdz.text(label);
+}
+
+.kos__move--incoming {
+  color: pdz.color(team2-accent);
+}
+
+.kos__change {
+  height: pdz.control-height(xs);
+  padding: 0 pdz.space(xs);
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: transparent;
+  color: pdz.color(on-surface);
+  white-space: nowrap;
+  cursor: pointer;
+  @include pdz.text(label);
+  @include pdz.numeric;
+
+  &:hover {
+    background: pdz.color(state-hover);
   }
 
-  .stat__slider {
-    grid-column: auto;
+  &:focus-visible {
+    @include pdz.focus-ring;
   }
+}
+
+.kos__change--on,
+.kos__change--on:hover {
+  background: pdz.color(state-strong);
+}
+
+.kos__total {
+  color: pdz.color(on-surface-muted);
+}
+
+.stats__divisors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(xs);
+}
+
+.stats__divisor {
+  min-width: pdz.control-height(xs);
+  height: pdz.control-height(xs);
+  padding: 0 pdz.space(xs);
+  border: 0;
+  border-radius: pdz.shape(corner-xs);
+  background: transparent;
+  color: pdz.color(on-surface-placeholder);
+  cursor: pointer;
+  @include pdz.text(label);
+  @include pdz.numeric;
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.stats__divisor--hit {
+  color: pdz.color(success);
+  font-weight: pdz.font-weight(semibold);
+}
+
+.stats__divisor--on {
+  background: pdz.color(state-selected);
 }

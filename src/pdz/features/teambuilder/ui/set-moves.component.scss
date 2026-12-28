@@ -1,143 +1,251 @@
 @use "pdz-theming" as pdz;
 
-.moves {
+:host {
   display: flex;
   flex-direction: column;
   gap: pdz.space(sm);
+  min-width: 0;
   min-height: 0;
+  container-type: inline-size;
+}
+
+.moves__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: pdz.control-height(xs);
+  gap: pdz.space(sm);
+}
+
+.moves__title {
+  margin: 0;
+  @include pdz.text(card-title);
+}
+
+.moves__against {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(2xs);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
+.moves__against--foe {
+  padding-inline: pdz.space(xs) pdz.space(2xs);
+  border-radius: pdz.shape(corner-sm);
+  background: pdz.color(team2-subtle);
+  color: pdz.color(on-surface);
 }
 
 .moves__slots {
+  flex: none;
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: pdz.space(3xs) pdz.space(2xs);
-  align-items: center;
-}
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(11rem, 34%)), 1fr)
+  );
+  gap: pdz.space(sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 
-.moves__search {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: pdz.color(ground);
+  @include pdz.container-above(medium) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .moves__slot {
-  justify-content: flex-start;
-  gap: pdz.space(2xs);
+  display: flex;
+  align-items: center;
   min-width: 0;
-}
+  padding-inline-end: pdz.space(xs);
+  border: 1px solid pdz.color(outline);
+  border-radius: pdz.shape(corner-sm);
+  background: pdz.color(field);
 
-.moves__slot--active {
-  border-color: pdz.color(primary-border);
-  background: pdz.color(primary-container-low);
-}
-
-.moves__slot-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.moves__slot-name--empty {
-  color: pdz.color(on-surface-placeholder);
-}
-
-.moves__slot-clear--hidden {
-  visibility: hidden;
+  &:hover {
+    border-color: pdz.color(on-surface-muted);
+  }
 }
 
 .moves__slot--empty {
   border-style: dashed;
+  background: transparent;
+}
+
+.moves__slot--on,
+.moves__slot--on:hover {
+  border-color: pdz.color(primary-accent);
+  background: pdz.color(state-selected);
+}
+
+.moves__number {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: pdz.control-height(xs);
+  border-inline-end: 1px solid pdz.color(border-control);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label-strong);
+  @include pdz.numeric;
+}
+
+.moves__pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: pdz.space(xs);
+  min-width: 0;
+  height: pdz.control-height(lg);
+  padding: 0;
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: transparent;
+  color: pdz.color(on-surface);
+  cursor: pointer;
+  text-align: left;
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.moves__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.moves__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  @include pdz.text(body-sm-strong);
+}
+
+.moves__empty {
+  color: pdz.color(on-surface-placeholder);
+  @include pdz.text(body-sm);
 }
 
 .learnset {
   display: flex;
   flex-direction: column;
-  overflow: clip;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
-.learnset__head,
 .learnset__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 5.5rem 3rem 3.25rem 3.25rem;
+  flex: none;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 3rem 2.5rem 5rem;
   align-items: center;
-  gap: pdz.space(2xs);
+  gap: pdz.space(sm);
+  padding: pdz.space(xs) pdz.space(sm);
+  text-align: left;
+
+  @include pdz.container-above(small) {
+    grid-template-columns: 2.75rem 9rem 3rem 2.5rem 2rem minmax(0, 1fr) 5rem;
+  }
 }
 
-.learnset__head {
+.learnset__row--head {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 0 pdz.space(2xs);
+  border-bottom: 1px solid pdz.color(border-control);
   background: pdz.color(raised);
-  border-bottom: 1px solid pdz.color(border-subtle);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label-strong);
+}
 
-  button {
-    justify-content: flex-start;
+.learnset__sort {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+
+  &:hover {
+    color: pdz.color(on-surface);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
   }
 }
 
-.learnset__row {
-  padding: pdz.space(3xs) pdz.space(2xs);
+.learnset__sort--on {
+  color: pdz.color(on-surface);
+}
+
+.learnset__sort--num {
+  text-align: right;
+}
+
+.learnset__row--move {
   border: 0;
-  border-bottom: 1px solid pdz.color(border-subtle);
   background: transparent;
   color: pdz.color(on-surface);
   cursor: pointer;
-  text-align: left;
-  font: inherit;
-  transition:
-    background pdz.duration(fast) pdz.easing(standard),
-    color pdz.duration(fast) pdz.easing(standard);
-
-  &:last-child {
-    border-bottom: 0;
-  }
+  @include pdz.row-divider;
+  @include pdz.text(body-sm);
 
   &:hover {
     background: pdz.color(state-hover);
   }
 
   &:focus-visible {
-    outline: 2px solid pdz.color(primary-border);
-    outline-offset: -2px;
+    @include pdz.focus-ring(-2px);
   }
 }
 
-.learnset__row--selected {
-  background: pdz.color(primary-container-low);
-  color: pdz.color(on-primary-container);
-
-  &:hover {
-    background: pdz.color(primary-container);
-  }
+.learnset__row--on {
+  background: pdz.color(state-selected);
 }
 
-.learnset__name {
+.learnset__type {
   display: flex;
   align-items: center;
-  gap: pdz.space(2xs);
-  min-width: 0;
+  gap: pdz.space(xs);
+}
+
+.learnset__name,
+.learnset__desc {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  @include pdz.text(body-sm);
 }
 
-.learnset__name--stab {
-  @include pdz.text(body-sm-strong);
+.learnset__desc,
+.learnset__num--quiet {
+  color: pdz.color(on-surface-muted);
 }
 
-.learnset__number {
+.learnset__num {
   text-align: right;
-  font-variant-numeric: tabular-nums;
-  @include pdz.text(body-sm);
+  white-space: nowrap;
+  @include pdz.numeric;
 }
 
-.moves__empty {
-  margin: 0;
-  padding: pdz.space(lg);
-  color: pdz.color(on-surface-variant);
-  text-align: center;
-  @include pdz.text(body-sm);
+.learnset__num--damage {
+  font-weight: pdz.font-weight(semibold);
+}
+
+.learnset__desc,
+.learnset__num--quiet,
+.learnset__row--head > .learnset__num {
+  display: none;
+
+  @include pdz.container-above(small) {
+    display: block;
+  }
 }

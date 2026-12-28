@@ -1,0 +1,15 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: inline-flex;
+  align-items: center;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.mega-toggle__need {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}

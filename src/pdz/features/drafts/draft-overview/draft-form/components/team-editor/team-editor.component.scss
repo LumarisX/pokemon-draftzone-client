@@ -305,52 +305,7 @@
   &__spacer {
     flex: 1;
   }
-
-  &__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
-    gap: pdz.space(2xs);
-  }
-
-  &__cell {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    aspect-ratio: 1;
-    padding: pdz.space(2xs);
-    border: 1px solid transparent;
-    border-radius: pdz.shape(corner-sm);
-    background: transparent;
-    cursor: pointer;
-    opacity: 0.45;
-    filter: grayscale(0.6);
-    transition:
-      opacity pdz.duration(fast) pdz.easing(standard),
-      filter pdz.duration(fast) pdz.easing(standard),
-      background-color pdz.duration(fast) pdz.easing(standard);
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-    &:hover {
-      opacity: 0.8;
-      filter: grayscale(0.2);
-      background: pdz.color(state-hover);
-    }
-
-    &--selected {
-      opacity: 1;
-      filter: none;
-      border-color: pdz.color(primary-border);
-      background: pdz.color(primary-subtle);
-    }
-  }
 }
-
-
 
 @include pdz.respond-below(small) {
   .team-editor__search {

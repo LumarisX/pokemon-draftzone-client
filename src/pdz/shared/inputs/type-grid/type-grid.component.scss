@@ -1,0 +1,54 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
+  gap: pdz.space(2xs);
+}
+
+:host(.type-grid--labelled) {
+  grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+}
+
+.type-grid__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: pdz.space(2xs);
+  padding: pdz.space(2xs);
+  border: 1px solid transparent;
+  border-radius: pdz.shape(corner-sm);
+  background: transparent;
+  color: pdz.color(on-surface);
+  cursor: pointer;
+  @include pdz.text(label);
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.type-grid__cell--on,
+.type-grid__cell--on:hover {
+  border-color: pdz.color(primary-border);
+  background: pdz.color(state-selected);
+}
+
+.type-grid__art {
+  width: pdz.sprite-size(sm);
+  height: pdz.sprite-size(sm);
+  object-fit: contain;
+  filter: pdz.color(image-tone);
+}
+
+:host(.type-grid--multiple)
+  .type-grid__cell:not(.type-grid__cell--on)
+  .type-grid__art {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
