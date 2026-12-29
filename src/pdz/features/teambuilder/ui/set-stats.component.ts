@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   input,
+  linkedSignal,
   output,
   signal,
 } from '@angular/core';
@@ -58,7 +59,7 @@ import { StepTrackComponent } from './step-track.component';
   templateUrl: './set-stats.component.html',
   styleUrl: './set-stats.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-side]': 'side()' },
+  host: { '[attr.data-side]': 'side()', '[attr.data-view]': 'view()' },
 })
 export class SetStatsComponent {
   readonly set = input.required<PokemonSet>();
@@ -69,7 +70,10 @@ export class SetStatsComponent {
       (stat: Stat, totals: readonly number[]) => readonly MoveKoChanges[]
     >();
   readonly side = input<0 | 1>(0);
+  readonly view = input<'all' | 'list' | 'editor'>('all');
+  readonly pick = input<Stat | null>('spe');
   readonly changed = output<(set: PokemonSet) => PokemonSet>();
+  readonly pickChange = output<Stat>();
 
   protected readonly parts = ['bare', 'ivs', 'gained', 'points'] as const;
   protected readonly help = [
@@ -80,7 +84,7 @@ export class SetStatsComponent {
   protected readonly divisors = HP_MILESTONES;
   protected readonly divisor = signal(0);
   protected readonly residue = signal<HpResidue>(1);
-  protected readonly picked = signal<Stat>('spe');
+  protected readonly picked = linkedSignal(() => this.pick());
 
   protected readonly rows = computed(() => {
     const set = this.set();
@@ -181,7 +185,7 @@ export class SetStatsComponent {
       const row = this.focus();
       return row
         ? { stat: row.id, totals: row.track.investable }
-        : { stat: this.picked(), totals: [] };
+        : { stat: this.picked() ?? 'spe', totals: [] };
     },
     {
       equal: (a, b) => a.stat === b.stat && a.totals.join() === b.totals.join(),
@@ -215,6 +219,11 @@ export class SetStatsComponent {
   );
 
   protected readonly hp = computed(() => this.rows()[0]?.value ?? 0);
+
+  protected choose(stat: Stat): void {
+    this.picked.set(stat);
+    this.pickChange.emit(stat);
+  }
 
   protected hits(divisor: number): boolean {
     return matchesMilestone(this.hp(), divisor, this.residue());

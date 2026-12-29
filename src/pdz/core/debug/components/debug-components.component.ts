@@ -40,6 +40,8 @@ import {
 import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.component';
 import { SegmentedOptionComponent } from '@pdz/shared/inputs/segmented/segmented-option.component';
 import { PickOrderDiagramComponent } from '@pdz/features/league-zone/tournament-settings/pick-order-diagram.component';
+import { createSet, getStatSystem } from '@pdz/sets';
+import { SetEditorComponent } from '@pdz/shared/widgets/set-editor/set-editor.component';
 import { StepperComponent } from '@pdz/shared/inputs/stepper/stepper.component';
 import { ChoiceCardComponent } from '@pdz/shared/inputs/choice-cards/choice-card.component';
 import { ChoiceCardsComponent } from '@pdz/shared/inputs/choice-cards/choice-cards.component';
@@ -257,6 +259,7 @@ const MODE_ATTR = 'pdz-theme-mode';
     SegmentedComponent,
     SegmentedOptionComponent,
     ChoiceCardsComponent,
+    SetEditorComponent,
     StepperComponent,
     ChoiceCardComponent,
     PickOrderDiagramComponent,
@@ -645,6 +648,54 @@ export class DebugComponentsComponent {
   };
   protected readonly spriteUnknown = { id: 'notapokemon', name: 'Unknown' };
   protected readonly sliderPlain = signal(48);
+  protected readonly demoSet = signal(
+    createSet({
+      id: 'garchomp',
+      item: 'choicescarf',
+      ability: 'roughskin',
+      nature: 'Jolly',
+      teraType: 'Steel',
+      evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },
+      moves: ['earthquake', 'outrage'],
+    }),
+  );
+  protected readonly demoRules = getStatSystem('evs');
+  protected readonly demoBase = {
+    hp: 108,
+    atk: 130,
+    def: 95,
+    spa: 80,
+    spd: 85,
+    spe: 102,
+  };
+  protected readonly demoItems = [
+    {
+      label: null,
+      options: [
+        { id: 'choicescarf', name: 'Choice Scarf' },
+        { id: 'leftovers', name: 'Leftovers' },
+      ],
+    },
+  ];
+  protected readonly demoAbilities = [
+    {
+      label: null,
+      options: [
+        { id: 'roughskin', name: 'Rough Skin' },
+        { id: 'sandveil', name: 'Sand Veil' },
+      ],
+    },
+  ];
+  protected readonly demoMoves = [
+    {
+      label: null,
+      options: [
+        { id: 'earthquake', name: 'Earthquake', type: 'Ground', note: '100' },
+        { id: 'outrage', name: 'Outrage', type: 'Dragon', note: '120' },
+        { id: 'stoneedge', name: 'Stone Edge', type: 'Rock', note: '100' },
+      ],
+    },
+  ];
   protected readonly durationValue = signal(5400);
   protected readonly sliderTicked = signal(6);
   protected readonly sliderDense = signal(32);

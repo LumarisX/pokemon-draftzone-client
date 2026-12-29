@@ -43,6 +43,13 @@ export const routes: Routes = [
       import('./quick-draft/quick-draft.routes').then((m) => m.routes),
   },
   {
+    path: 'calculator',
+    loadComponent: () =>
+      import('./calculator/ui/calculator.component').then(
+        (m) => m.CalculatorComponent,
+      ),
+  },
+  {
     path: 'wheel',
     component: WheelComponent,
   },

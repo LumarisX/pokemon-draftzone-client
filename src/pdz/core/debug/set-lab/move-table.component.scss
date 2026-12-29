@@ -1,0 +1,134 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  container-type: inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  min-height: 0;
+}
+
+.moves {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.moves__row {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 3rem 2.5rem;
+  align-items: center;
+  column-gap: pdz.space(sm);
+  width: 100%;
+  padding: pdz.space(xs) pdz.space(sm);
+  text-align: start;
+
+  @include pdz.container-above(small) {
+    grid-template-columns: 2.75rem 9rem 3rem 2.5rem 4rem minmax(0, 1fr);
+  }
+}
+
+.moves__row--head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid pdz.color(border-control);
+  background: pdz.color(raised);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label-strong);
+}
+
+.moves__sort {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+
+  &:hover {
+    color: pdz.color(on-surface);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.moves__sort--on {
+  color: pdz.color(on-surface);
+}
+
+.moves__row--move {
+  border: 0;
+  background: transparent;
+  color: pdz.color(on-surface);
+  cursor: pointer;
+  @include pdz.row-divider;
+  @include pdz.text(body-sm);
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.moves__row--on,
+.moves__row--on:hover {
+  background: pdz.color(state-selected);
+}
+
+.moves__row--other,
+.moves__row--other:hover {
+  background: pdz.color(state-hover);
+}
+
+.moves__slot {
+  margin-inline-start: pdz.space(xs);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
+.moves__type {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+}
+
+.moves__name {
+  @include pdz.text(body-sm-strong);
+}
+
+.moves__num {
+  text-align: end;
+  @include pdz.numeric;
+}
+
+.moves__wide {
+  display: none;
+
+  @include pdz.container-above(small) {
+    display: block;
+  }
+}
+
+.moves__about {
+  grid-column: 2 / -1;
+  color: pdz.color(on-surface-muted);
+
+  @include pdz.container-above(small) {
+    grid-column: auto;
+  }
+}
+
+.moves__none {
+  padding: pdz.space(sm);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}

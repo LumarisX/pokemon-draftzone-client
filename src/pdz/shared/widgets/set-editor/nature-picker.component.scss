@@ -1,0 +1,39 @@
+@use "pdz-theming" as pdz;
+@use "./picker-trigger" as trigger;
+
+:host {
+  --pdz-menu-max-width: none;
+
+  display: block;
+  min-width: 0;
+}
+
+.nature__menu {
+  display: block;
+}
+
+.nature__menu .nature__trigger {
+  @include trigger.select-look;
+}
+
+.nature__arrow {
+  @include trigger.arrow;
+}
+
+.nature__effect {
+  display: inline-flex;
+  gap: pdz.space(xs);
+  color: pdz.color(on-surface-muted);
+}
+
+.nature__up {
+  color: pdz.color(primary-accent);
+}
+
+.nature__down {
+  color: pdz.color(secondary-accent);
+}
+
+.nature__panel {
+  padding: pdz.space(sm);
+}

@@ -6,8 +6,6 @@ import {
 } from '@angular/core';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { PokemonTypeComponent } from '@pdz/shared/data/pokemon-type/pokemon-type.component';
-import { SelectOptionComponent } from '@pdz/shared/dropdowns/select/select-option.component';
-import { SelectComponent } from '@pdz/shared/dropdowns/select/select.component';
 import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
@@ -17,11 +15,14 @@ import { SegmentedComponent } from '@pdz/shared/inputs/segmented/segmented.compo
 import { SlideToggleComponent } from '@pdz/shared/inputs/slide-toggle/slide-toggle.component';
 import { MenuComponent } from '@pdz/shared/menu/menu.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
-import { type PokemonSet, toID } from '@pdz/sets';
+import {
+  type SetChange,
+  SetFieldsComponent,
+} from '@pdz/shared/widgets/set-editor/set-fields.component';
+import type { PokemonSet } from '@pdz/sets';
+import { abilityGroups, itemGroups } from '../data/set-options';
 import { MegaToggleComponent } from './mega-toggle.component';
-import { NaturePickerComponent } from './nature-picker.component';
 import { MatchupStore } from '../state/matchup-store';
-import { TeraPickerComponent } from './tera-picker.component';
 
 @Component({
   selector: 'pdz-set-details',
@@ -31,15 +32,12 @@ import { TeraPickerComponent } from './tera-picker.component';
     IconComponent,
     InputDirective,
     MegaToggleComponent,
-    NaturePickerComponent,
-    TeraPickerComponent,
     MenuComponent,
     MenuTriggerDirective,
     PokemonTypeComponent,
     SegmentedComponent,
     SegmentedOptionComponent,
-    SelectComponent,
-    SelectOptionComponent,
+    SetFieldsComponent,
     SlideToggleComponent,
     SpriteComponent,
   ],
@@ -56,21 +54,24 @@ export class SetDetailsComponent {
     return set ? this.builder.pokemon(set.id) : undefined;
   });
   protected readonly abilities = computed(() =>
-    (this.store.activeSpecies()?.abilities ?? []).map((name) => ({
-      id: toID(name),
-      name,
-    })),
+    abilityGroups(this.store.activeSpecies()?.abilities),
+  );
+  protected readonly items = computed(() =>
+    itemGroups(this.store.activeSpecies()?.items),
   );
 
   protected patch(change: Partial<PokemonSet>): void {
     this.store.updateActive((set) => ({ ...set, ...change }));
   }
 
-  protected setAbility(ability: string): void {
-    const set = this.store.activeSet();
-    const mega = set && this.store.megaOf(set);
-    if (mega?.ready && this.store.evolved()) return;
-    this.patch({ ability });
+  protected change(change: SetChange): void {
+    const active = this.store.activeSet();
+    const mega = active && this.store.megaOf(active);
+    const locked = !!mega?.ready && this.store.evolved();
+    this.store.updateActive((set) => {
+      const next = change(set);
+      return locked ? { ...next, ability: set.ability } : next;
+    });
   }
 
   protected setNumber(

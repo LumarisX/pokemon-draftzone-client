@@ -22,7 +22,7 @@ import {
   type SpreadId,
   spreadOf,
   SPREADS,
-} from '@pdz/features/teambuilder/calc/spreads';
+} from '@pdz/shared/widgets/set-editor/spreads';
 import type { MoveKoChanges } from '@pdz/features/teambuilder/state/matchup-store';
 import type {
   CalcData,

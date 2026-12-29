@@ -41,7 +41,7 @@ import {
   type SpreadId,
   spreadFor,
   spreadOf,
-} from '../calc/spreads';
+} from '@pdz/shared/widgets/set-editor/spreads';
 import type {
   Forme,
   LearnsetMove,

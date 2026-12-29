@@ -1,0 +1,32 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  container-type: inline-size;
+  display: block;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: pdz.space(sm);
+
+  > * {
+    min-width: 0;
+  }
+
+  @include pdz.container-above(small) {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+
+.fields__tera {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+
+  > pdz-tera-picker {
+    flex: 1;
+  }
+}

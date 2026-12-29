@@ -19,7 +19,7 @@ import { SpriteComponent } from '@pdz/shared/images/sprite/sprite.component';
 import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
 import { MenuComponent } from '@pdz/shared/menu/menu.component';
-import { SPREADS } from '../calc/spreads';
+import { SPREADS } from '@pdz/shared/widgets/set-editor/spreads';
 import { type FoeRow, MatchupStore } from '../state/matchup-store';
 import { OpponentSetEditorComponent } from './opponent-set-editor.component';
 import { SetHitComponent } from './set-hit.component';

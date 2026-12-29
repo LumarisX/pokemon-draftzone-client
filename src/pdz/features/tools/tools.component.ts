@@ -28,6 +28,12 @@ interface Tool {
 export class ToolsComponent {
   readonly tools: Tool[] = [
     {
+      title: 'Damage Calculator',
+      description: 'Work out damage and KO chances between two Pokémon.',
+      icon: 'calculate',
+      link: 'calculator',
+    },
+    {
       title: 'Replay Analyzer',
       description: 'Break down a Showdown replay into kills, deaths and damage.',
       icon: 'movie',

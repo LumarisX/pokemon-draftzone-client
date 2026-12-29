@@ -1,0 +1,20 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.calc__ruleset {
+  width: 14rem;
+}
+
+.calc__sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: pdz.layout(section-gap);
+
+  @include pdz.respond-above(medium) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

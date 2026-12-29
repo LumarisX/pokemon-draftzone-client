@@ -1,0 +1,112 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: pdz.space(xs);
+  min-height: 0;
+}
+
+.damage__title {
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label-caps);
+}
+
+.damage__list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.damage__none {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
+.foe {
+  display: flex;
+  gap: pdz.space(sm);
+  padding-block: pdz.space(xs);
+  @include pdz.row-divider;
+}
+
+.foe__lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: pdz.space(3xs);
+  min-width: 0;
+}
+
+.foe__name {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  @include pdz.text(body-sm);
+  @include pdz.numeric;
+}
+
+.line__move {
+  overflow: hidden;
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line__percent {
+  flex: none;
+  color: pdz.color(team1-accent);
+  font-weight: pdz.font-weight(semibold);
+}
+
+[data-taken] .line__percent {
+  color: pdz.color(team2-accent);
+}
+
+.line__ko {
+  flex: none;
+  width: 5.5rem;
+  color: pdz.color(on-surface-muted);
+  text-align: end;
+}
+
+.line__ko--sure {
+  color: pdz.color(on-surface);
+  font-weight: pdz.font-weight(semibold);
+}
+
+.line__reason {
+  color: pdz.color(on-surface-muted);
+}
+
+.speed {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+  padding: pdz.space(2xs) pdz.space(sm);
+  border-radius: pdz.shape(corner-sm);
+  @include pdz.text(body-sm);
+}
+
+.speed--mine {
+  background: pdz.color(team1-container-low);
+}
+
+.speed__name {
+  flex: 1;
+}
+
+.speed__total {
+  @include pdz.text(body-sm-strong);
+  @include pdz.numeric;
+}

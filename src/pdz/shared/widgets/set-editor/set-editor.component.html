@@ -1,0 +1,134 @@
+<pdz-set-fields
+  size="sm"
+  [set]="set()"
+  [items]="items()"
+  [abilities]="abilities()"
+  [ability]="ability()"
+  [tera]="tera()"
+  [teraLabel]="teraLabel()"
+  [teraOptional]="teraOptional()"
+  (changed)="changed.emit($event)"
+>
+  <ng-content select="[pdz-set-tera]" ngProjectAs="[pdz-set-tera]" />
+</pdz-set-fields>
+
+<div class="set">
+  <section class="set__part" aria-label="Stats">
+    <header class="set__head">
+      <h3 class="set__heading">Stats</h3>
+      <span class="set__left" [class.set__left--over]="left() < 0">{{
+        left() < 0 ? count(-left()) + " over" : count(left()) + " left"
+      }}</span>
+      <pdz-select
+        class="set__spread"
+        size="sm"
+        aria-label="Spread"
+        [value]="shownSpread()"
+        (valueChange)="setSpread($event)"
+      >
+        @for (option of spreads; track option.id) {
+          <pdz-option [value]="option.id" [label]="option.label" />
+        }
+        @if (shownSpread() === "custom") {
+          <pdz-option value="custom" label="Custom" />
+        }
+      </pdz-select>
+    </header>
+    <table class="stats">
+      <thead>
+        <tr>
+          <th scope="col"><span class="set__hidden">Stat</span></th>
+          <th scope="col">Base</th>
+          @if (rules().usesIvs) {
+            <th scope="col">IV</th>
+          }
+          <th scope="col">{{ rules().pointLabel }}</th>
+          <th scope="col">Total</th>
+          @if (statSlot(); as slot) {
+            <th scope="col">{{ slot.heading() }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr>
+            <th
+              scope="row"
+              [class.stats__name--raised]="row.raised"
+              [class.stats__name--lowered]="row.lowered"
+            >
+              {{ row.name }}{{ row.raised ? "+" : row.lowered ? "−" : "" }}
+            </th>
+            <td class="stats__base">{{ row.base }}</td>
+            @if (rules().usesIvs) {
+              <td>
+                <input
+                  #iv
+                  pdz-input
+                  size="xs"
+                  type="number"
+                  min="0"
+                  [max]="maxIv"
+                  [attr.aria-label]="row.full + ' IVs'"
+                  [value]="row.iv"
+                  (input)="setIv(row.id, iv)"
+                  (change)="setIv(row.id, iv, true)"
+                />
+              </td>
+            }
+            <td>
+              <input
+                #spent
+                pdz-input
+                size="xs"
+                type="number"
+                min="0"
+                [max]="rules().perStatMax"
+                [step]="rules().granularity"
+                [attr.aria-label]="row.full + ' ' + rules().pointLabel + 's'"
+                [value]="row.points"
+                (input)="setPoints(row.id, spent)"
+                (change)="setPoints(row.id, spent, true)"
+              />
+            </td>
+            <td class="stats__total">{{ row.total }}</td>
+            @if (statSlot(); as slot) {
+              <td class="stats__extra">
+                <ng-container
+                  [ngTemplateOutlet]="slot.template"
+                  [ngTemplateOutletContext]="{ $implicit: row.id }"
+                />
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+
+  <div class="set__part set__part--stack">
+    <section class="set__part" aria-label="Moves">
+      <h3 class="set__heading">Moves</h3>
+      @for (move of set().moves; track $index) {
+        <div class="set__move">
+          <pdz-set-picker
+            clearable
+            class="set__pick"
+            [placeholder]="noMove()"
+            [label]="'Move ' + ($index + 1)"
+            [groups]="moves()"
+            [value]="move"
+            (picked)="setMove($index, $event)"
+          />
+          @if (moveSlot(); as slot) {
+            <ng-container
+              [ngTemplateOutlet]="slot.template"
+              [ngTemplateOutletContext]="{ $implicit: $index }"
+            />
+          }
+        </div>
+      }
+    </section>
+    <ng-content />
+  </div>
+</div>

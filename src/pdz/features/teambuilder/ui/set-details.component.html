@@ -66,51 +66,14 @@
     </ul>
   }
 
-  <div class="details__fields">
-    <div pdz-field label="Item">
-      <pdz-select
-        searchable
-        placeholder="No item"
-        aria-label="Item"
-        [value]="set.item ?? ''"
-        (valueChange)="patch({ item: $any($event) || undefined })"
-      >
-        <pdz-option value="" label="No Item" />
-        @for (item of store.activeSpecies()?.items ?? []; track item.id) {
-          <pdz-option
-            [value]="item.id"
-            [label]="item.name"
-            [description]="item.desc"
-            [iconUrl]="item.pngId"
-          />
-        }
-      </pdz-select>
-    </div>
-    <div pdz-field label="Ability">
-      <pdz-select
-        aria-label="Ability"
-        [value]="builder.fighter(set)?.ability ?? ''"
-        (valueChange)="setAbility($any($event))"
-      >
-        @for (ability of abilities(); track ability.id) {
-          <pdz-option [value]="ability.id" [label]="ability.name" />
-        }
-      </pdz-select>
-    </div>
-    <div pdz-field label="Nature">
-      <pdz-nature-picker
-        [value]="set.nature"
-        (picked)="store.setNature($event.boost, $event.drop)"
-      />
-    </div>
-    <div pdz-field label="Tera Type">
-      <pdz-tera-picker
-        [value]="set.teraType"
-        [forced]="store.activeSpecies()?.teraType"
-        (picked)="patch({ teraType: $event })"
-      />
-    </div>
-  </div>
+  <pdz-set-fields
+    [set]="set"
+    [items]="items()"
+    [abilities]="abilities()"
+    [ability]="builder.fighter(set)?.ability"
+    [forcedTera]="store.activeSpecies()?.teraType"
+    (changed)="change($event)"
+  />
 
   <footer class="details__actions">
     <pdz-mega-toggle />

@@ -1,0 +1,41 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(lg);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+}
+
+.group__name {
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label-caps);
+}
+
+.group__format {
+  align-self: flex-start;
+}
+
+.group__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(xs);
+}
+
+.group__count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  @include pdz.text(body-sm);
+}
+
+.group__select {
+  width: 12rem;
+}

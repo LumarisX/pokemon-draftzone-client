@@ -1,0 +1,114 @@
+@use "pdz-theming" as pdz;
+@use "./picker-trigger" as trigger;
+
+:host {
+  --pdz-menu-max-width: none;
+
+  display: block;
+  min-width: 0;
+}
+
+.picker__menu {
+  display: block;
+}
+
+.picker__menu .picker__trigger {
+  @include trigger.select-look;
+}
+
+.picker__arrow {
+  @include trigger.arrow;
+}
+
+.picker__image {
+  flex: none;
+  width: pdz.sprite-size(xs);
+  height: pdz.sprite-size(xs);
+  object-fit: contain;
+  filter: pdz.color(image-tone);
+}
+
+.picker__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.picker__description {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}
+
+.picker__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker__name--none {
+  color: pdz.color(on-surface-placeholder);
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+  width: min(22rem, 85vw);
+  padding: pdz.space(sm);
+}
+
+.picker__list {
+  max-height: 18rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.picker__heading {
+  margin: 0;
+  padding: pdz.space(sm) pdz.space(sm) pdz.space(2xs);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label-caps);
+}
+
+.picker__row {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+  width: 100%;
+  min-height: pdz.control-height(sm);
+  padding: pdz.space(2xs) pdz.space(sm);
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: transparent;
+  color: pdz.color(on-surface);
+  text-align: start;
+  cursor: pointer;
+  @include pdz.text(body-sm);
+
+  &:hover,
+  &.picker__row--active {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.picker__row--on {
+  background: pdz.color(state-selected);
+}
+
+.picker__note {
+  margin-inline-start: auto;
+  color: pdz.color(on-surface-muted);
+  @include pdz.numeric;
+}
+
+.picker__empty {
+  margin: 0;
+  padding: pdz.space(sm);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}

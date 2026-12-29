@@ -1,0 +1,390 @@
+<pdz-card>
+  <div class="mon">
+    <header class="mon__head">
+      <pdz-pokemon-search
+        class="mon__search"
+        mode="select"
+        [placeholder]="side() === 0 ? 'Your Pokémon' : 'Their Pokémon'"
+        [options$]="options$"
+        [ngModel]="species()"
+        (pokemonSelected)="store.choose(side(), $event.id)"
+        (selectionCleared)="store.choose(side(), null)"
+      />
+      <pdz-menu #setsMenu role="dialog" aria-label="Import or copy a set">
+        <button
+          pdz-button
+          pdz-menu-trigger
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          icon="download"
+        >
+          Import
+        </button>
+        <div class="transfer">
+          <label pdz-field label="Showdown Set or Team" [error]="textError()">
+            <textarea
+              pdz-input
+              rows="9"
+              spellcheck="false"
+              [value]="text()"
+              (input)="text.set($any($event.target).value)"
+            ></textarea>
+          </label>
+          <button pdz-button size="sm" (click)="import()">Import</button>
+          @if (store.imported().length > 0) {
+            <h3 class="mon__caps">Imported Sets</h3>
+            <ul class="transfer__sets">
+              @for (set of store.imported(); track set) {
+                <li>
+                  <button
+                    type="button"
+                    class="transfer__set"
+                    (click)="use(set)"
+                  >
+                    <span>{{ engine().nameOf("species", set.id) }}</span>
+                    <span class="mon__muted">{{ describe(set) }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </pdz-menu>
+      @if (pokemon()) {
+        <button
+          pdz-button
+          iconOnly
+          size="sm"
+          variant="ghost"
+          color="neutral"
+          icon="content_copy"
+          aria-label="Copy this set"
+          (click)="copy()"
+        ></button>
+      }
+    </header>
+
+    @if (pokemon(); as mon) {
+      <div class="mon__line">
+        @for (type of engine().typesOf(mon); track type) {
+          <pdz-pokemon-type size="sm" [type]="type" />
+        }
+        <pdz-menu role="dialog" align="start" aria-label="Species details">
+          <button
+            pdz-button
+            pdz-menu-trigger
+            size="xs"
+            color="neutral"
+            icon="tune"
+            [variant]="edited() ? 'tonal' : 'ghost'"
+          >
+            Details
+          </button>
+          <div class="details">
+            <div pdz-field label="First Type">
+              <pdz-select
+                size="sm"
+                aria-label="First type"
+                [value]="engine().typesOf(mon)[0]"
+                (valueChange)="setType(0, $any($event))"
+              >
+                @for (type of engine().types; track type) {
+                  <pdz-option [value]="type" [label]="type" />
+                }
+              </pdz-select>
+            </div>
+            <div pdz-field label="Second Type">
+              <pdz-select
+                size="sm"
+                aria-label="Second type"
+                [value]="engine().typesOf(mon)[1] || ''"
+                (valueChange)="setType(1, $any($event))"
+              >
+                <pdz-option value="" label="None" />
+                @for (type of engine().types; track type) {
+                  <pdz-option [value]="type" [label]="type" />
+                }
+              </pdz-select>
+            </div>
+            @if (!engine().genderless(mon.id)) {
+              <div pdz-field label="Gender" class="details__wide">
+                <pdz-segmented
+                  size="sm"
+                  aria-label="Gender"
+                  [value]="mon.gender"
+                  (valueChange)="patch({ gender: $any($event) })"
+                >
+                  <pdz-segmented-option value="" label="Any" />
+                  <pdz-segmented-option value="M" label="Male" />
+                  <pdz-segmented-option value="F" label="Female" />
+                </pdz-segmented>
+              </div>
+            }
+            <div class="details__stats details__wide">
+              @for (stat of allStats; track stat.id) {
+                <label pdz-field [label]="'Base ' + stat.name">
+                  <input
+                    #base
+                    pdz-input
+                    size="sm"
+                    type="number"
+                    min="1"
+                    max="255"
+                    [value]="engine().baseStats(mon)[stat.id]"
+                    (change)="
+                      setBase(stat.id, base);
+                      settle(base, engine().baseStats(pokemon()!)[stat.id])
+                    "
+                  />
+                </label>
+              }
+            </div>
+            <button
+              pdz-button
+              class="details__wide"
+              size="sm"
+              variant="ghost"
+              color="neutral"
+              [disabled]="!edited()"
+              (click)="patch({ types: null, baseStats: {} })"
+            >
+              Reset Species
+            </button>
+          </div>
+        </pdz-menu>
+        @if (engine().fixedLevel === null) {
+          <label class="mon__level">
+            <span class="mon__muted">Level</span>
+            <input
+              #level
+              pdz-input
+              size="xs"
+              type="number"
+              min="1"
+              max="100"
+              [value]="mon.level"
+              (change)="setLevel(level); settle(level, pokemon()!.level)"
+            />
+          </label>
+        } @else {
+          <span class="mon__level mon__muted">Level {{ mon.level }}</span>
+        }
+      </div>
+
+      <pdz-set-editor
+        [label]="engine().nameOf('species', mon.id) + ' set'"
+        [set]="set()!"
+        [rules]="engine().statSystem"
+        [base]="engine().baseStats(mon)"
+        [totals]="totals()"
+        [items]="itemGroups()"
+        [abilities]="abilityGroups()"
+        [moves]="moveGroups()"
+        [tera]="engine().canTerastallize"
+        (changed)="store.updateSet(side(), $event)"
+      >
+        <pdz-slide-toggle
+          pdz-set-tera
+          size="sm"
+          ariaLabel="Terastallized"
+          [checked]="mon.terastallized"
+          (checkedChange)="patch({ terastallized: $event })"
+        />
+        <ng-template pdzSetStat="Boost" let-stat>
+          @if (stat !== "hp") {
+            <pdz-select
+              size="sm"
+              [aria-label]="stat + ' boost'"
+              [value]="boostOf(stat)"
+              (valueChange)="setBoost(stat, $any($event))"
+            >
+              @for (stage of stages; track stage) {
+                <pdz-option
+                  [value]="stage"
+                  [label]="
+                    stage > 0 ? '+' + stage : stage < 0 ? '−' + -stage : '0'
+                  "
+                />
+              }
+            </pdz-select>
+          }
+        </ng-template>
+        <ng-template pdzSetMove let-slot>
+          @if (slots()[slot]; as row) {
+            @if (row.entry) {
+              @if (row.hits.length > 0) {
+                <pdz-select
+                  class="moves__hits"
+                  size="sm"
+                  aria-label="Hits"
+                  [value]="row.move.hits"
+                  (valueChange)="patchMove(row.slot, { hits: $any($event) })"
+                >
+                  <pdz-option [value]="null" label="Any Hits" />
+                  @for (count of row.hits; track count) {
+                    <pdz-option
+                      [value]="count"
+                      [label]="count === 1 ? '1 Hit' : count + ' Hits'"
+                    />
+                  }
+                </pdz-select>
+              }
+              @if (row.zMove) {
+                <pdz-chip
+                  clickable
+                  actionLabel="Use as a Z-Move"
+                  [selected]="row.move.zMove"
+                  [tone]="row.move.zMove ? 'primary' : 'neutral'"
+                  (activated)="
+                    patchMove(row.slot, { zMove: !row.move.zMove, hits: null })
+                  "
+                  >Z</pdz-chip
+                >
+              }
+              <pdz-chip
+                clickable
+                actionLabel="Critical hit"
+                [selected]="row.move.crit"
+                [tone]="row.move.crit ? 'primary' : 'neutral'"
+                (activated)="patchMove(row.slot, { crit: !row.move.crit })"
+                >Crit</pdz-chip
+              >
+              <pdz-menu role="dialog" aria-label="Edit this move">
+                <button
+                  pdz-button
+                  pdz-menu-trigger
+                  iconOnly
+                  size="sm"
+                  color="neutral"
+                  icon="tune"
+                  [variant]="
+                    row.move.power !== null ||
+                    row.move.type ||
+                    row.move.category
+                      ? 'tonal'
+                      : 'ghost'
+                  "
+                  [attr.aria-label]="'Edit ' + row.entry.name"
+                ></button>
+                <div class="moves__edit">
+                  <label pdz-field label="Power">
+                    <input
+                      #power
+                      pdz-input
+                      size="sm"
+                      type="number"
+                      min="0"
+                      max="999"
+                      placeholder="Varies"
+                      [value]="row.power > 1 ? row.power : ''"
+                      (change)="setPower(row.slot, power)"
+                    />
+                  </label>
+                  <div pdz-field label="Type">
+                    <pdz-select
+                      size="sm"
+                      aria-label="Move type"
+                      [value]="row.type"
+                      (valueChange)="
+                        patchMove(row.slot, { type: $any($event) })
+                      "
+                    >
+                      @for (type of engine().types; track type) {
+                        <pdz-option [value]="type" [label]="type" />
+                      }
+                    </pdz-select>
+                  </div>
+                  <div pdz-field label="Category">
+                    <pdz-select
+                      size="sm"
+                      aria-label="Move category"
+                      [value]="row.category"
+                      (valueChange)="
+                        patchMove(row.slot, { category: $any($event) })
+                      "
+                    >
+                      <pdz-option value="Physical" label="Physical" />
+                      <pdz-option value="Special" label="Special" />
+                    </pdz-select>
+                  </div>
+                  <button
+                    pdz-button
+                    size="sm"
+                    variant="ghost"
+                    color="neutral"
+                    (click)="
+                      patchMove(row.slot, {
+                        power: null,
+                        type: null,
+                        category: null,
+                      })
+                    "
+                  >
+                    Reset
+                  </button>
+                </div>
+              </pdz-menu>
+            }
+          }
+        </ng-template>
+        <div class="mon__health">
+          <div pdz-field label="Current HP">
+            <div class="mon__hp">
+              <input
+                #hpBox
+                pdz-input
+                size="sm"
+                type="number"
+                min="1"
+                aria-label="Current HP"
+                [max]="maxHp()"
+                [value]="hp()"
+                (change)="setHp(hpBox); settle(hpBox, hp())"
+              />
+              <span class="mon__muted">/ {{ maxHp() }}</span>
+              <input
+                #percentBox
+                pdz-input
+                size="sm"
+                type="number"
+                min="1"
+                max="100"
+                aria-label="Current HP percent"
+                [value]="hpPercent()"
+                (change)="
+                  setHpPercent(percentBox); settle(percentBox, hpPercent())
+                "
+              />
+              <span class="mon__muted">%</span>
+            </div>
+          </div>
+          <div pdz-field label="Status">
+            <pdz-select
+              size="sm"
+              aria-label="Status"
+              [value]="mon.status"
+              (valueChange)="patch({ status: $any($event) })"
+            >
+              @for (status of statuses; track status.id) {
+                <pdz-option [value]="status.id" [label]="status.name" />
+              }
+            </pdz-select>
+          </div>
+        </div>
+        @if (mon.status === "tox") {
+          <div class="mon__count">
+            <span>Turns Poisoned</span>
+            <pdz-stepper
+              label="turns poisoned"
+              [min]="1"
+              [max]="mostToxic"
+              [value]="mon.toxicTurns"
+              (valueChange)="patch({ toxicTurns: $event })"
+            />
+          </div>
+        }
+      </pdz-set-editor>
+    }
+  </div>
+</pdz-card>

@@ -1,0 +1,265 @@
+@use "pdz-theming" as pdz;
+
+$-inline-height: 22rem;
+$-open-height: 26rem;
+$-compact-width: 30rem;
+
+:host {
+  --pdz-menu-max-width: none;
+
+  container: set-builder / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(md);
+}
+
+:host(.compact) {
+  container-name: none;
+  width: 100%;
+  max-width: $-compact-width;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(sm);
+}
+
+.head__actions {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+}
+
+.head__text {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: pdz.space(2xs);
+  min-width: 0;
+}
+
+.head__name {
+  margin: 0;
+  @include pdz.text(card-title);
+}
+
+.head__types {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: pdz.space(2xs);
+}
+
+.head__about {
+  margin-inline-start: pdz.space(2xs);
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
+.import {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  width: min(22rem, 85vw);
+  padding: pdz.space(md);
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: pdz.space(md);
+  width: min(18rem, 85vw);
+  padding: pdz.space(md);
+
+  > label {
+    flex: 1 1 6rem;
+  }
+
+  > .more__name {
+    flex-basis: 100%;
+  }
+}
+
+.more__shiny {
+  min-height: pdz.control-height(sm);
+}
+
+.open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: pdz.space(md);
+
+  > * {
+    min-width: 0;
+  }
+
+  @include pdz.container-above(medium, set-builder) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, auto) 1fr;
+    column-gap: pdz.space(lg);
+    min-height: $-open-height;
+
+    > * {
+      grid-column: 1;
+    }
+
+    > .open__panel {
+      grid-column: 2;
+      grid-row: 1 / -1;
+    }
+  }
+}
+
+.open__panel {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  max-height: $-inline-height;
+
+  @include pdz.container-above(medium, set-builder) {
+    height: 0;
+    min-height: 100%;
+    max-height: none;
+  }
+}
+
+.open__panel--closed {
+  display: none;
+
+  @include pdz.container-above(medium, set-builder) {
+    display: flex;
+  }
+}
+
+.open__stats--idle {
+  --pdz-cmp-set-stats-on: transparent;
+
+  @include pdz.container-above(medium, set-builder) {
+    --pdz-cmp-set-stats-on: #{pdz.color(state-selected)};
+  }
+}
+
+.open__title {
+  margin: 0;
+  @include pdz.text(card-title);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: pdz.space(2xs) pdz.space(sm);
+  border: 1px solid pdz.color(outline);
+  border-radius: pdz.shape(corner-sm);
+  background: pdz.color(field);
+  color: pdz.color(on-surface);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring;
+  }
+}
+
+.tile__label {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(meta);
+}
+
+.tile__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  @include pdz.text(body-sm);
+}
+
+.tile__value--none {
+  color: pdz.color(on-surface-placeholder);
+}
+
+.tile__up {
+  color: pdz.color(primary-accent);
+}
+
+.tile__down {
+  margin-inline-start: pdz.space(2xs);
+  color: pdz.color(secondary-accent);
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: pdz.space(xs);
+}
+
+.slots__slot {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: pdz.control-height(md);
+  padding-inline-end: pdz.space(2xs);
+  border: 1px solid pdz.color(outline);
+  border-radius: pdz.shape(corner-sm);
+  background: pdz.color(field);
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+}
+
+.tile--on:not(.tile--idle),
+.slots__slot--on:not(.slots__slot--idle) {
+  border-color: pdz.color(primary-accent);
+  background: pdz.color(state-selected);
+}
+
+@include pdz.container-above(medium, set-builder) {
+  .tile--on.tile--idle,
+  .slots__slot--on.slots__slot--idle {
+    border-color: pdz.color(primary-accent);
+    background: pdz.color(state-selected);
+  }
+}
+
+.slots__pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: pdz.space(xs);
+  min-width: 0;
+  height: 100%;
+  padding: 0 pdz.space(sm);
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: transparent;
+  color: pdz.color(on-surface);
+  text-align: start;
+  cursor: pointer;
+  @include pdz.text(body-sm);
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.slots__number {
+  color: pdz.color(on-surface-muted);
+  @include pdz.numeric;
+}
+
+.slots__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slots__none {
+  color: pdz.color(on-surface-placeholder);
+}

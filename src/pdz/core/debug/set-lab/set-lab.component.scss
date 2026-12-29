@@ -1,0 +1,21 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  display: block;
+}
+
+.lab__select {
+  width: 11rem;
+}
+
+.lab__switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: pdz.space(sm);
+}
+
+.lab__card {
+  &[data-width="phone"] {
+    max-width: 22.5rem;
+  }
+}

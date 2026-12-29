@@ -1,0 +1,86 @@
+<pdz-card padding="none"
+  ><div>
+    @if (store.ready()) {
+      <div class="results">
+        @for (entry of sides(); track entry.side) {
+          <section
+            class="results__side"
+            [class.results__side--two]="entry.side === 1"
+            [attr.aria-label]="entry.name + ' damage'"
+          >
+            <header class="results__head">
+              <pdz-sprite
+                size="md"
+                [flipped]="entry.side === 0"
+                [pokemon]="{ id: entry.id, name: entry.name }"
+              />
+              <h2 class="results__name">{{ entry.name }}</h2>
+              @if (entry.speed !== null) {
+                <span class="results__speed"
+                  ><span class="results__value">{{ entry.speed }}</span>
+                  Speed</span
+                >
+              }
+            </header>
+            @for (row of entry.rows; track row.slot) {
+              <button
+                type="button"
+                class="results__row"
+                [class.results__row--on]="row.on"
+                [attr.aria-pressed]="row.on"
+                (click)="store.select({ side: entry.side, slot: row.slot })"
+              >
+                <pdz-pokemon-type
+                  size="sm"
+                  content="icon"
+                  [type]="row.answer.type"
+                />
+                <span class="results__move">{{ row.answer.name }}</span>
+                @if (row.answer.kind === "hit") {
+                  <span class="results__percent">{{ row.answer.percent }}</span>
+                  <span
+                    class="results__ko"
+                    [class.results__ko--sure]="row.answer.kills"
+                    >{{ row.answer.ko }}</span
+                  >
+                } @else {
+                  <span class="results__reason">{{ row.answer.reason }}</span>
+                }
+              </button>
+            } @empty {
+              <p class="results__none">Add a move to see its damage.</p>
+            }
+          </section>
+        }
+      </div>
+      @if (store.detail(); as detail) {
+        <div class="detail" aria-live="polite">
+          <div class="detail__words">
+            <p class="detail__text">{{ detail.text }}</p>
+            @if (detail.rolls.length > 0) {
+              <p class="detail__rolls">
+                Damage rolls: {{ detail.rolls.join(", ") }}
+              </p>
+            }
+          </div>
+          <button
+            pdz-button
+            iconOnly
+            size="sm"
+            variant="ghost"
+            color="neutral"
+            icon="content_copy"
+            aria-label="Copy the result"
+            (click)="copy(detail.text)"
+          ></button>
+        </div>
+      }
+    } @else {
+      <pdz-empty-state
+        size="sm"
+        kind="empty"
+        heading="Pick Two Pokémon"
+        message="Damage shows here once each side has one."
+      />
+    }</div
+></pdz-card>

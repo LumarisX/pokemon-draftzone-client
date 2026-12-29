@@ -1,0 +1,128 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(md);
+}
+
+.set {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: pdz.space(md);
+
+  @include pdz.container-above(small) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: pdz.space(lg);
+  }
+}
+
+.set__part {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(xs);
+  min-width: 0;
+}
+
+.set__part--stack {
+  gap: pdz.space(md);
+}
+
+.set__head {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(sm);
+}
+
+.set__heading {
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label-caps);
+}
+
+.set__left {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
+.set__left--over {
+  color: pdz.color(warning);
+}
+
+.set__spread {
+  width: 10rem;
+  margin-inline-start: auto;
+}
+
+.set__hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.set__move {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+}
+
+.set__pick {
+  flex: 1;
+}
+
+.stats {
+  width: 100%;
+  border-collapse: collapse;
+  @include pdz.text(body-sm);
+
+  th,
+  td {
+    padding: pdz.space(3xs) pdz.space(2xs);
+    text-align: center;
+  }
+
+  thead th {
+    color: pdz.color(on-surface-muted);
+    @include pdz.text(meta);
+  }
+
+  tbody th {
+    padding-inline-start: 0;
+    text-align: start;
+    white-space: nowrap;
+    @include pdz.text(label-strong);
+  }
+
+  input {
+    width: 100%;
+    min-width: 3rem;
+    text-align: center;
+    @include pdz.numeric;
+  }
+}
+
+.stats__name--raised {
+  color: pdz.color(primary-accent);
+}
+
+.stats__name--lowered {
+  color: pdz.color(secondary-accent);
+}
+
+.stats__base {
+  color: pdz.color(on-surface-muted);
+  @include pdz.numeric;
+}
+
+.stats__total {
+  min-width: 3rem;
+  font-weight: pdz.font-weight(semibold);
+  @include pdz.numeric;
+}
+
+.stats__extra {
+  width: 5.5rem;
+}

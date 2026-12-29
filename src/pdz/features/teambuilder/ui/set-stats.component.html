@@ -1,4 +1,4 @@
-@if (rows().length > 0) {
+@if (rows().length > 0 && view() !== "editor") {
   <header class="stats__head">
     <h2 class="stats__title">
       Stats
@@ -38,7 +38,7 @@
           class="stats__pick"
           [attr.aria-pressed]="picked() === row.id"
           [attr.aria-label]="'Edit ' + row.full + ', ' + row.value"
-          (click)="picked.set(row.id)"
+          (click)="choose(row.id)"
         >
           <span class="stats__name">{{ row.name }}</span>
           <span class="stats__muted">{{ row.base }}</span>
@@ -96,11 +96,15 @@
       </li>
     }
   </ul>
+}
 
+@if (view() !== "list") {
   @if (focus(); as row) {
     <section class="editor" [attr.aria-label]="'Edit ' + row.full">
       <header class="editor__head">
-        <h3 class="editor__name">{{ row.full }}</h3>
+        @if (view() === "all") {
+          <h3 class="editor__name">{{ row.full }}</h3>
+        }
         <label class="editor__field">
           <span class="stats__label">{{ rules().pointLabel }}s</span>
           <input

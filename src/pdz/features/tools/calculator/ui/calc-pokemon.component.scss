@@ -1,0 +1,150 @@
+@use "pdz-theming" as pdz;
+
+:host {
+  --pdz-menu-max-width: none;
+
+  display: block;
+  container-type: inline-size;
+}
+
+.mon {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.layout(stack);
+}
+
+.mon__head {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+}
+
+.mon__search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mon__line {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+}
+
+.mon__level {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  @include pdz.text(body-sm);
+
+  input {
+    width: 4rem;
+  }
+}
+
+.mon__muted {
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(body-sm);
+}
+
+.mon__caps {
+  margin: 0;
+  color: pdz.color(on-surface-muted);
+  @include pdz.text(label-caps);
+}
+
+.mon__health {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: pdz.space(sm);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: pdz.space(sm);
+  width: min(20rem, 85vw);
+  padding: pdz.space(md);
+}
+
+.details__wide {
+  grid-column: 1 / -1;
+}
+
+.details__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: pdz.space(sm);
+}
+
+.mon__hp {
+  display: flex;
+  align-items: center;
+  gap: pdz.space(xs);
+  white-space: nowrap;
+
+  input {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.mon__count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  @include pdz.text(body-sm);
+}
+
+.transfer {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  width: min(24rem, 85vw);
+  padding: pdz.space(md);
+}
+
+.transfer__sets {
+  overflow-y: auto;
+  max-height: 14rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transfer__set {
+  display: flex;
+  justify-content: space-between;
+  gap: pdz.space(sm);
+  width: 100%;
+  padding: pdz.space(xs) pdz.space(sm);
+  border: 0;
+  border-radius: pdz.shape(corner-sm);
+  background: transparent;
+  color: pdz.color(on-surface);
+  text-align: start;
+  cursor: pointer;
+  @include pdz.text(body-sm);
+
+  &:hover {
+    background: pdz.color(state-hover);
+  }
+
+  &:focus-visible {
+    @include pdz.focus-ring(-2px);
+  }
+}
+
+.moves__hits {
+  flex: none;
+  width: 6.5rem;
+}
+
+.moves__edit {
+  display: flex;
+  flex-direction: column;
+  gap: pdz.space(sm);
+  width: 12rem;
+  padding: pdz.space(md);
+}

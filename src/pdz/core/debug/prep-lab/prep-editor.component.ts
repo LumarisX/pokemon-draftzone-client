@@ -9,9 +9,9 @@ import {
   signal,
 } from '@angular/core';
 import { abilityIn } from '@pdz/features/teambuilder/state/formes';
-import { NaturePickerComponent } from '@pdz/features/teambuilder/ui/nature-picker.component';
+import { NaturePickerComponent } from '@pdz/shared/widgets/set-editor/nature-picker.component';
 import { SetStatsComponent } from '@pdz/features/teambuilder/ui/set-stats.component';
-import { TeraPickerComponent } from '@pdz/features/teambuilder/ui/tera-picker.component';
+import { TeraPickerComponent } from '@pdz/shared/widgets/set-editor/tera-picker.component';
 import {
   type PokemonSet,
   type Stat,

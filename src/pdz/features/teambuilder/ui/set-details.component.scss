@@ -135,21 +135,6 @@
   align-self: end;
 }
 
-.details__fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: pdz.space(md);
-
-  > *,
-  pdz-select {
-    min-width: 0;
-  }
-
-  @include pdz.container-above(small) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 .details__issues {
   display: flex;
   flex-direction: column;

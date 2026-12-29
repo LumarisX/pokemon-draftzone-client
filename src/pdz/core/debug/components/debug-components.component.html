@@ -2166,6 +2166,24 @@
 </section>
 
 <section class="section">
+  <h2 class="section__title">Set Editor</h2>
+  <p class="section__note">
+    Edits a Pokémon's set. Pages add their own stat column or move controls.
+  </p>
+  <pdz-card>
+    <pdz-set-editor
+      [set]="demoSet()"
+      [rules]="demoRules"
+      [base]="demoBase"
+      [items]="demoItems"
+      [abilities]="demoAbilities"
+      [moves]="demoMoves"
+      (changed)="demoSet.update($event)"
+    />
+  </pdz-card>
+</section>
+
+<section class="section">
   <h2 class="section__title">Help</h2>
   <p class="section__note">
     A help button beside a title or label. Click it for a short explanation in

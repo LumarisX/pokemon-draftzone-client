@@ -1,0 +1,324 @@
+<ng-template #moveTable>
+  <pdz-move-table
+    [moves]="choices()?.moves ?? []"
+    [chosen]="set().moves"
+    [slot]="slot()"
+    (picked)="setMove($event)"
+  />
+</ng-template>
+
+<ng-template #more>
+  <div class="more">
+    <label pdz-field label="Nickname" class="more__name">
+      <input
+        #nickname
+        pdz-input
+        size="sm"
+        type="text"
+        maxlength="32"
+        spellcheck="false"
+        [placeholder]="species()?.name ?? ''"
+        [value]="set().nickname ?? ''"
+        (change)="patch({ nickname: nickname.value.trim() || undefined })"
+      />
+    </label>
+    <label pdz-field label="Level">
+      <input
+        #level
+        pdz-input
+        size="sm"
+        type="number"
+        min="1"
+        max="100"
+        [value]="set().level"
+        (change)="setNumber('level', level, 1, 100)"
+      />
+    </label>
+    <label pdz-field label="Happiness">
+      <input
+        #happiness
+        pdz-input
+        size="sm"
+        type="number"
+        min="0"
+        max="255"
+        [value]="set().happiness"
+        (change)="setNumber('happiness', happiness, 0, 255)"
+      />
+    </label>
+    @if ((species()?.genders ?? []).length > 1) {
+      <div pdz-field label="Gender">
+        <pdz-segmented
+          size="sm"
+          aria-label="Gender"
+          [value]="set().gender"
+          (valueChange)="patch({ gender: $any($event) })"
+        >
+          <pdz-segmented-option value="" label="Any" />
+          <pdz-segmented-option value="M" icon="male" aria-label="Male" />
+          <pdz-segmented-option value="F" icon="female" aria-label="Female" />
+        </pdz-segmented>
+      </div>
+    }
+    <pdz-slide-toggle
+      class="more__shiny"
+      size="sm"
+      label="Shiny"
+      labelBefore
+      [checked]="set().shiny"
+      (checkedChange)="patch({ shiny: $event })"
+    />
+  </div>
+</ng-template>
+
+<ng-template #detail let-part>
+  @switch (part) {
+    @case ("move") {
+      <ng-container [ngTemplateOutlet]="moveTable" />
+    }
+    @case ("item") {
+      <pdz-choice-list
+        label="Items"
+        none="No Item"
+        [options]="items()"
+        [value]="set().item"
+        (picked)="choose({ item: $event ?? undefined })"
+      />
+    }
+    @case ("ability") {
+      <pdz-choice-list
+        label="Abilities"
+        [options]="abilities()"
+        [value]="ability()"
+        (picked)="choose({ ability: $event ?? undefined })"
+      />
+    }
+    @case ("nature") {
+      <pdz-nature-grid [value]="set().nature" (picked)="setNature($event)" />
+    }
+    @case ("tera") {
+      <pdz-type-grid
+        labelled
+        [types]="teraTypes"
+        [selected]="set().teraType ? [set().teraType!] : []"
+        (picked)="
+          choose({ teraType: set().teraType === $event ? undefined : $event })
+        "
+      />
+    }
+    @case ("stat") {
+      @if (rules(); as rules) {
+        <pdz-set-stats
+          view="editor"
+          [set]="set()"
+          [base]="species()?.baseStats ?? null"
+          [rules]="rules"
+          [koChanges]="noKos"
+          [pick]="stat()"
+          (changed)="change($event)"
+        />
+      }
+      @if (stat(); as stat) {
+        @if (opponents().length > 0) {
+          <pdz-stat-damage
+            [ruleset]="ruleset()"
+            [set]="calcSet()"
+            [stat]="stat"
+            [opponents]="opponents()"
+          />
+        }
+      }
+    }
+  }
+</ng-template>
+
+<ng-template #panel>
+  <section
+    class="open__panel"
+    [class.open__panel--closed]="!picking()"
+    [attr.aria-label]="shown().label"
+  >
+    <h3 class="open__title">{{ shown().label }}</h3>
+    <ng-container
+      [ngTemplateOutlet]="detail"
+      [ngTemplateOutletContext]="{ $implicit: shown().part }"
+    />
+  </section>
+</ng-template>
+
+<ng-template #slotButtons>
+  <div class="slots" role="group" aria-label="Moves">
+    @for (entry of slots(); track entry.slot) {
+      <div
+        class="slots__slot"
+        [class.slots__slot--on]="part() === 'move' + entry.slot"
+        [class.slots__slot--idle]="!picking()"
+      >
+        <button
+          type="button"
+          class="slots__pick"
+          [attr.aria-pressed]="part() === 'move' + entry.slot"
+          [attr.aria-label]="
+            'Move ' + (entry.slot + 1) + ', ' + (entry.move?.name ?? 'empty')
+          "
+          (click)="show(rows()[entry.slot])"
+        >
+          <span class="slots__number">{{ entry.slot + 1 }}</span>
+          @if (entry.move; as move) {
+            <pdz-pokemon-type size="sm" content="icon" [type]="move.type" />
+            <span class="slots__name">{{ move.name }}</span>
+          } @else {
+            <span class="slots__none">{{ entry.id ?? "Choose a move" }}</span>
+          }
+        </button>
+        @if (entry.id) {
+          <button
+            pdz-button
+            iconOnly
+            size="xs"
+            variant="ghost"
+            color="neutral"
+            icon="close"
+            [attr.aria-label]="'Clear move ' + (entry.slot + 1)"
+            (click)="clearSlot(entry.slot)"
+          ></button>
+        }
+      </div>
+    }
+  </div>
+</ng-template>
+
+@if (error(); as message) {
+  <pdz-empty-state
+    size="sm"
+    kind="error"
+    heading="Set Did Not Load"
+    [message]="message"
+    retry="event"
+    (retried)="retry()"
+  />
+} @else if (!choices()) {
+  <pdz-skeleton-layout layout="form" count="6" />
+} @else {
+  <header class="head">
+    <pdz-sprite
+      size="lg"
+      [pokemon]="{
+        id: set().id,
+        name: species()!.name,
+        shiny: set().shiny,
+      }"
+    />
+    <div class="head__text">
+      <h2 class="head__name">{{ species()!.name }}</h2>
+      <span class="head__types">
+        @for (type of species()!.types; track type) {
+          <pdz-pokemon-type size="sm" [type]="type" />
+        }
+        <span class="head__about">{{ about() }}</span>
+      </span>
+    </div>
+    <div class="head__actions">
+      <pdz-menu role="dialog" aria-label="Details">
+        <button
+          pdz-button
+          pdz-menu-trigger
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          icon="tune"
+        >
+          Details
+        </button>
+        <ng-container [ngTemplateOutlet]="more" />
+      </pdz-menu>
+      <pdz-menu #importMenu role="dialog" aria-label="Import a set">
+        <button
+          pdz-button
+          pdz-menu-trigger
+          size="sm"
+          variant="outlined"
+          color="neutral"
+          icon="download"
+        >
+          Import
+        </button>
+        <div class="import">
+          <label pdz-field label="Showdown Set" [error]="textError()">
+            <textarea
+              #paste
+              pdz-input
+              rows="9"
+              spellcheck="false"
+              [value]="text()"
+              (input)="text.set(paste.value)"
+            ></textarea>
+          </label>
+          <button pdz-button size="sm" (click)="import(importMenu)">
+            Import
+          </button>
+        </div>
+      </pdz-menu>
+      <button
+        pdz-button
+        iconOnly
+        size="sm"
+        variant="ghost"
+        color="neutral"
+        icon="content_copy"
+        aria-label="Copy this set"
+        (click)="copy()"
+      ></button>
+    </div>
+  </header>
+
+  <div class="open">
+    <div class="open__fields slots">
+      @for (row of fieldRows(); track row.key) {
+        <button
+          type="button"
+          class="tile"
+          [class.tile--on]="part() === row.key"
+          [class.tile--idle]="!picking()"
+          [attr.aria-pressed]="part() === row.key"
+          (click)="show(row)"
+        >
+          <span class="tile__label">{{ row.label }}</span>
+          <span class="tile__value" [class.tile__value--none]="!row.value">
+            {{ row.value || row.none }}
+            @if (row.part === "nature" && tilt(); as tilt) {
+              <span class="tile__up">+{{ tilt.up }}</span>
+              <span class="tile__down">−{{ tilt.down }}</span>
+            }
+          </span>
+        </button>
+      }
+    </div>
+    @if (shown().part !== "move" && shown().part !== "stat") {
+      <ng-container [ngTemplateOutlet]="panel" />
+    }
+    <div class="open__moves">
+      <ng-container [ngTemplateOutlet]="slotButtons" />
+    </div>
+    @if (shown().part === "move") {
+      <ng-container [ngTemplateOutlet]="panel" />
+    }
+    <div class="open__stats" [class.open__stats--idle]="!picking()">
+      @if (rules(); as rules) {
+        <pdz-set-stats
+          view="list"
+          [set]="set()"
+          [base]="species()?.baseStats ?? null"
+          [rules]="rules"
+          [koChanges]="noKos"
+          [pick]="stat()"
+          (pickChange)="showStat($event)"
+          (changed)="change($event)"
+        />
+      }
+    </div>
+    @if (shown().part === "stat") {
+      <ng-container [ngTemplateOutlet]="panel" />
+    }
+  </div>
+}

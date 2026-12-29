@@ -6,7 +6,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import { type SpreadId, SPREADS } from '@pdz/features/teambuilder/calc/spreads';
+import { type SpreadId, SPREADS } from '@pdz/shared/widgets/set-editor/spreads';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { STATS } from '@pdz/shared/data';
 import { statTableColor } from '@pdz/shared/data/stat-table/stat-table';

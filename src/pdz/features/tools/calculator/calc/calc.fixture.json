@@ -1,0 +1,1905 @@
+{
+ "num": 9,
+ "modid": "gen9",
+ "species": {
+  "garchomp": {
+   "id": "garchomp",
+   "name": "Garchomp",
+   "num": 445,
+   "types": [
+    "Dragon",
+    "Ground"
+   ],
+   "baseStats": {
+    "hp": 108,
+    "atk": 130,
+    "def": 95,
+    "spa": 80,
+    "spd": 85,
+    "spe": 102
+   },
+   "weightkg": 95,
+   "abilities": {
+    "0": "Sand Veil",
+    "H": "Rough Skin"
+   },
+   "nfe": false,
+   "baseSpecies": "Garchomp",
+   "otherFormes": [
+    "Garchomp-Mega"
+   ],
+   "tags": []
+  },
+  "charizard": {
+   "id": "charizard",
+   "name": "Charizard",
+   "num": 6,
+   "types": [
+    "Fire",
+    "Flying"
+   ],
+   "baseStats": {
+    "hp": 78,
+    "atk": 84,
+    "def": 78,
+    "spa": 109,
+    "spd": 85,
+    "spe": 100
+   },
+   "weightkg": 90.5,
+   "abilities": {
+    "0": "Blaze",
+    "H": "Solar Power"
+   },
+   "nfe": false,
+   "baseSpecies": "Charizard",
+   "otherFormes": [
+    "Charizard-Mega-X",
+    "Charizard-Mega-Y"
+   ],
+   "tags": []
+  },
+  "incineroar": {
+   "id": "incineroar",
+   "name": "Incineroar",
+   "num": 727,
+   "types": [
+    "Fire",
+    "Dark"
+   ],
+   "baseStats": {
+    "hp": 95,
+    "atk": 115,
+    "def": 90,
+    "spa": 80,
+    "spd": 90,
+    "spe": 60
+   },
+   "weightkg": 83,
+   "abilities": {
+    "0": "Blaze",
+    "H": "Intimidate"
+   },
+   "nfe": false,
+   "baseSpecies": "Incineroar",
+   "tags": []
+  },
+  "milotic": {
+   "id": "milotic",
+   "name": "Milotic",
+   "num": 350,
+   "types": [
+    "Water"
+   ],
+   "baseStats": {
+    "hp": 95,
+    "atk": 60,
+    "def": 79,
+    "spa": 100,
+    "spd": 125,
+    "spe": 81
+   },
+   "weightkg": 162,
+   "abilities": {
+    "0": "Marvel Scale",
+    "1": "Competitive",
+    "H": "Cute Charm"
+   },
+   "nfe": false,
+   "baseSpecies": "Milotic",
+   "tags": []
+  },
+  "snorlax": {
+   "id": "snorlax",
+   "name": "Snorlax",
+   "num": 143,
+   "types": [
+    "Normal"
+   ],
+   "baseStats": {
+    "hp": 160,
+    "atk": 110,
+    "def": 65,
+    "spa": 65,
+    "spd": 110,
+    "spe": 30
+   },
+   "weightkg": 460,
+   "abilities": {
+    "0": "Immunity",
+    "1": "Thick Fat",
+    "H": "Gluttony"
+   },
+   "nfe": false,
+   "baseSpecies": "Snorlax",
+   "tags": []
+  },
+  "pelipper": {
+   "id": "pelipper",
+   "name": "Pelipper",
+   "num": 279,
+   "types": [
+    "Water",
+    "Flying"
+   ],
+   "baseStats": {
+    "hp": 60,
+    "atk": 50,
+    "def": 100,
+    "spa": 95,
+    "spd": 70,
+    "spe": 65
+   },
+   "weightkg": 28,
+   "abilities": {
+    "0": "Keen Eye",
+    "1": "Drizzle",
+    "H": "Rain Dish"
+   },
+   "nfe": false,
+   "baseSpecies": "Pelipper",
+   "tags": []
+  },
+  "kingambit": {
+   "id": "kingambit",
+   "name": "Kingambit",
+   "num": 983,
+   "types": [
+    "Dark",
+    "Steel"
+   ],
+   "baseStats": {
+    "hp": 100,
+    "atk": 135,
+    "def": 120,
+    "spa": 60,
+    "spd": 85,
+    "spe": 50
+   },
+   "weightkg": 120,
+   "abilities": {
+    "0": "Defiant",
+    "1": "Supreme Overlord",
+    "H": "Pressure"
+   },
+   "nfe": false,
+   "baseSpecies": "Kingambit",
+   "tags": []
+  }
+ },
+ "formes": {},
+ "moves": {
+  "earthquake": {
+   "num": 89,
+   "accuracy": 100,
+   "basePower": 100,
+   "category": "Physical",
+   "name": "Earthquake",
+   "pp": 10,
+   "priority": 0,
+   "flags": {
+    "protect": 1,
+    "mirror": 1,
+    "nonsky": 1,
+    "metronome": 1
+   },
+   "target": "allAdjacent",
+   "type": "Ground",
+   "id": "earthquake",
+   "effectType": "Move",
+   "critRatio": 1,
+   "hasSheerForceBoost": false,
+   "ignoreImmunity": false,
+   "isZ": false,
+   "isMax": false,
+   "ignoreAbility": false,
+   "zMove": {
+    "basePower": 180
+   }
+  },
+  "stoneedge": {
+   "num": 444,
+   "accuracy": 80,
+   "basePower": 100,
+   "category": "Physical",
+   "name": "Stone Edge",
+   "pp": 5,
+   "priority": 0,
+   "flags": {
+    "protect": 1,
+    "mirror": 1,
+    "metronome": 1
+   },
+   "critRatio": 2,
+   "target": "normal",
+   "type": "Rock",
+   "id": "stoneedge",
+   "effectType": "Move",
+   "hasSheerForceBoost": false,
+   "ignoreImmunity": false,
+   "isZ": false,
+   "isMax": false,
+   "ignoreAbility": false,
+   "zMove": {
+    "basePower": 180
+   }
+  },
+  "dragonclaw": {
+   "num": 337,
+   "accuracy": 100,
+   "basePower": 80,
+   "category": "Physical",
+   "name": "Dragon Claw",
+   "pp": 15,
+   "priority": 0,
+   "flags": {
+    "contact": 1,
+    "protect": 1,
+    "mirror": 1,
+    "metronome": 1
+   },
+   "target": "normal",
+   "type": "Dragon",
+   "id": "dragonclaw",
+   "effectType": "Move",
+   "critRatio": 1,
+   "hasSheerForceBoost": false,
+   "ignoreImmunity": false,
+   "isZ": false,
+   "isMax": false,
+   "ignoreAbility": false,
+   "zMove": {
+    "basePower": 160
+   }
+  },
+  "flareblitz": {
+   "num": 394,
+   "accuracy": 100,
+   "basePower": 120,
+   "category": "Physical",
+   "name": "Flare Blitz",
+   "pp": 15,
+   "priority": 0,
+   "flags": {
+    "contact": 1,
+    "protect": 1,
+    "mirror": 1,
+    "defrost": 1,
+    "metronome": 1
+   },
+   "recoil": [
+    33,
+    100
+   ],
+   "secondary": {
+    "chance": 10,
+    "status": "brn"
+   },
+   "target": "normal",
+   "type": "Fire",
+   "id": "flareblitz",
+   "effectType": "Move",
+   "critRatio": 1,
+   "secondaries": [
+    {
+     "chance": 10,
+     "status": "brn"
+    }
+   ],
+   "hasSheerForceBoost": false,
+   "ignoreImmunity": false,
+   "isZ": false,
+   "isMax": false,
+   "ignoreAbility": false,
+   "zMove": {
+    "basePower": 190
+   }
+  },
+  "surf": {
+   "num": 57,
+   "accuracy": 100,
+   "basePower": 90,
+   "category": "Special",
+   "name": "Surf",
+   "pp": 15,
+   "priority": 0,
+   "flags": {
+    "protect": 1,
+    "mirror": 1,
+    "nonsky": 1,
+    "metronome": 1
+   },
+   "target": "allAdjacent",
+   "type": "Water",
+   "id": "surf",
+   "effectType": "Move",
+   "critRatio": 1,
+   "hasSheerForceBoost": false,
+   "ignoreImmunity": false,
+   "isZ": false,
+   "isMax": false,
+   "ignoreAbility": false,
+   "zMove": {
+    "basePower": 175
+   }
+  },
+  "tripleaxel": {
+   "num": 813,
+   "accuracy": 90,
+   "basePower": 20,
+   "category": "Physical",
+   "name": "Triple Axel",
+   "pp": 10,
+   "priority": 0,
+   "flags": {
+    "contact": 1,
+    "protect": 1,
+    "mirror": 1,
+    "metronome": 1
+   },
+   "multihit": 3,
+   "multiaccuracy": true,
+   "target": "normal",
+   "type": "Ice",
+   "zMove": {
+    "basePower": 120
+   },
+   "id": "tripleaxel",
+   "effectType": "Move",
+   "critRatio": 1,
+   "hasSheerForceBoost": false,
+   "ignoreImmunity": false,
+   "isZ": false,
+   "isMax": false,
+   "ignoreAbility": false
+  },
+  "swordsdance": {
+   "num": 14,
+   "accuracy": true,
+   "basePower": 0,
+   "category": "Status",
+   "name": "Swords Dance",
+   "pp": 20,
+   "priority": 0,
+   "flags": {
+    "snatch": 1,
+    "dance": 1,
+    "metronome": 1
+   },
+   "boosts": {
+    "atk": 2
+   },
+   "target": "self",
+   "type": "Normal",
+   "zMove": {
+    "effect": "clearnegativeboost"
+   },
+   "id": "swordsdance",
+   "effectType": "Move",
+   "critRatio": 1,
+   "hasSheerForceBoost": false,
+   "ignoreImmunity": true,
+   "isZ": false,
+   "isMax": false,
+   "ignoreAbility": false
+  },
+  "kowtowcleave": {
+   "num": 869,
+   "accuracy": true,
+   "basePower": 85,
+   "category": "Physical",
+   "name": "Kowtow Cleave",
+   "pp": 10,
+   "priority": 0,
+   "flags": {
+    "contact": 1,
+    "protect": 1,
+    "mirror": 1,
+    "metronome": 1,
+    "slicing": 1
+   },
+   "target": "normal",
+   "type": "Dark",
+   "id": "kowtowcleave",
+   "effectType": "Move",
+   "critRatio": 1,
+   "hasSheerForceBoost": false,
+   "ignoreImmunity": false,
+   "isZ": false,
+   "isMax": false,
+   "ignoreAbility": false,
+   "zMove": {
+    "basePower": 160
+   }
+  },
+  "stealthrock": {
+   "num": 446,
+   "accuracy": true,
+   "basePower": 0,
+   "category": "Status",
+   "name": "Stealth Rock",
+   "pp": 20,
+   "priority": 0,
+   "flags": {
+    "reflectable": 1,
+    "metronome": 1,
+    "mustpressure": 1
+   },
+   "sideCondition": "stealthrock",
+   "condition": {},
+   "target": "foeSide",
+   "type": "Rock",
+   "zMove": {
+    "boost": {
+     "def": 1
+    }
+   },
+   "id": "stealthrock",
+   "effectType": "Move",
+   "critRatio": 1,
+   "hasSheerForceBoost": false,
+   "ignoreImmunity": true,
+   "isZ": false,
+   "isMax": false,
+   "ignoreAbility": false
+  },
+  "splash": {
+   "num": 150,
+   "accuracy": true,
+   "basePower": 0,
+   "category": "Status",
+   "name": "Splash",
+   "pp": 40,
+   "priority": 0,
+   "flags": {
+    "gravity": 1,
+    "metronome": 1
+   },
+   "target": "self",
+   "type": "Normal",
+   "zMove": {
+    "boost": {
+     "atk": 3
+    }
+   },
+   "id": "splash",
+   "effectType": "Move",
+   "critRatio": 1,
+   "hasSheerForceBoost": false,
+   "ignoreImmunity": true,
+   "isZ": false,
+   "isMax": false,
+   "ignoreAbility": false
+  },
+  "struggle": {
+   "num": 165,
+   "accuracy": true,
+   "basePower": 50,
+   "category": "Physical",
+   "name": "Struggle",
+   "pp": 1,
+   "noPPBoosts": true,
+   "priority": 0,
+   "flags": {
+    "contact": 1,
+    "protect": 1,
+    "failencore": 1,
+    "failmefirst": 1,
+    "nosleeptalk": 1,
+    "noassist": 1,
+    "failcopycat": 1,
+    "failmimic": 1,
+    "failinstruct": 1,
+    "nosketch": 1
+   },
+   "struggleRecoil": true,
+   "target": "randomNormal",
+   "type": "Normal",
+   "id": "struggle",
+   "effectType": "Move",
+   "critRatio": 1,
+   "hasSheerForceBoost": false,
+   "ignoreImmunity": false,
+   "isZ": false,
+   "isMax": false,
+   "ignoreAbility": false
+  },
+  "continentalcrush": {
+   "num": 632,
+   "accuracy": true,
+   "basePower": 1,
+   "category": "Physical",
+   "name": "Continental Crush",
+   "pp": 1,
+   "priority": 0,
+   "flags": {},
+   "isZ": "rockiumz",
+   "target": "normal",
+   "type": "Rock",
+   "id": "continentalcrush",
+   "effectType": "Move",
+   "critRatio": 1,
+   "hasSheerForceBoost": false,
+   "ignoreImmunity": false,
+   "isMax": false,
+   "ignoreAbility": false
+  }
+ },
+ "items": {
+  "choiceband": {
+   "name": "Choice Band",
+   "fling": {
+    "basePower": 10
+   },
+   "onModifyAtkPriority": 1,
+   "isChoice": true,
+   "num": 220,
+   "id": "choiceband",
+   "effectType": "Item"
+  },
+  "rockiumz": {
+   "name": "Rockium Z",
+   "onPlate": "Rock",
+   "onTakeItem": false,
+   "zMove": true,
+   "zMoveType": "Rock",
+   "forcedForme": "Arceus-Rock",
+   "num": 788,
+   "id": "rockiumz",
+   "effectType": "Item"
+  },
+  "leftovers": {
+   "name": "Leftovers",
+   "fling": {
+    "basePower": 10
+   },
+   "onResidualOrder": 5,
+   "onResidualSubOrder": 4,
+   "num": 234,
+   "id": "leftovers",
+   "effectType": "Item"
+  },
+  "heavydutyboots": {
+   "name": "Heavy-Duty Boots",
+   "fling": {
+    "basePower": 80
+   },
+   "num": 1120,
+   "id": "heavydutyboots",
+   "effectType": "Item"
+  }
+ },
+ "abilities": {
+  "roughskin": {
+   "onDamagingHitOrder": 1,
+   "flags": {},
+   "name": "Rough Skin",
+   "num": 24,
+   "id": "roughskin",
+   "effectType": "Ability"
+  },
+  "sandveil": {
+   "onModifyAccuracyPriority": -1,
+   "flags": {
+    "breakable": 1
+   },
+   "name": "Sand Veil",
+   "num": 8,
+   "id": "sandveil",
+   "effectType": "Ability"
+  },
+  "blaze": {
+   "onModifyAtkPriority": 5,
+   "onModifySpAPriority": 5,
+   "flags": {},
+   "name": "Blaze",
+   "num": 66,
+   "id": "blaze",
+   "effectType": "Ability"
+  },
+  "solarpower": {
+   "onModifySpAPriority": 5,
+   "flags": {},
+   "name": "Solar Power",
+   "num": 94,
+   "id": "solarpower",
+   "effectType": "Ability"
+  },
+  "intimidate": {
+   "flags": {},
+   "name": "Intimidate",
+   "num": 22,
+   "id": "intimidate",
+   "effectType": "Ability"
+  },
+  "marvelscale": {
+   "onModifyDefPriority": 6,
+   "flags": {
+    "breakable": 1
+   },
+   "name": "Marvel Scale",
+   "num": 63,
+   "id": "marvelscale",
+   "effectType": "Ability"
+  },
+  "competitive": {
+   "flags": {},
+   "name": "Competitive",
+   "num": 172,
+   "id": "competitive",
+   "effectType": "Ability"
+  },
+  "cutecharm": {
+   "flags": {},
+   "name": "Cute Charm",
+   "num": 56,
+   "id": "cutecharm",
+   "effectType": "Ability"
+  },
+  "thickfat": {
+   "onSourceModifyAtkPriority": 6,
+   "onSourceModifySpAPriority": 5,
+   "flags": {
+    "breakable": 1
+   },
+   "name": "Thick Fat",
+   "num": 47,
+   "id": "thickfat",
+   "effectType": "Ability"
+  },
+  "immunity": {
+   "flags": {
+    "breakable": 1
+   },
+   "name": "Immunity",
+   "num": 17,
+   "id": "immunity",
+   "effectType": "Ability"
+  },
+  "gluttony": {
+   "flags": {},
+   "name": "Gluttony",
+   "num": 82,
+   "id": "gluttony",
+   "effectType": "Ability"
+  },
+  "drizzle": {
+   "flags": {},
+   "name": "Drizzle",
+   "num": 2,
+   "id": "drizzle",
+   "effectType": "Ability"
+  },
+  "keeneye": {
+   "flags": {
+    "breakable": 1
+   },
+   "name": "Keen Eye",
+   "num": 51,
+   "id": "keeneye",
+   "effectType": "Ability"
+  },
+  "raindish": {
+   "flags": {},
+   "name": "Rain Dish",
+   "num": 44,
+   "id": "raindish",
+   "effectType": "Ability"
+  },
+  "defiant": {
+   "flags": {},
+   "name": "Defiant",
+   "num": 128,
+   "id": "defiant",
+   "effectType": "Ability"
+  },
+  "supremeoverlord": {
+   "onBasePowerPriority": 21,
+   "flags": {},
+   "name": "Supreme Overlord",
+   "num": 293,
+   "id": "supremeoverlord",
+   "effectType": "Ability"
+  },
+  "pressure": {
+   "flags": {},
+   "name": "Pressure",
+   "num": 46,
+   "id": "pressure",
+   "effectType": "Ability"
+  },
+  "friendguard": {
+   "flags": {
+    "breakable": 1
+   },
+   "name": "Friend Guard",
+   "num": 132,
+   "id": "friendguard",
+   "effectType": "Ability"
+  },
+  "swordofruin": {
+   "flags": {},
+   "name": "Sword of Ruin",
+   "num": 285,
+   "id": "swordofruin",
+   "effectType": "Ability"
+  },
+  "snowwarning": {
+   "flags": {},
+   "name": "Snow Warning",
+   "num": 117,
+   "id": "snowwarning",
+   "effectType": "Ability"
+  },
+  "unnerve": {
+   "onSwitchInPriority": 1,
+   "flags": {},
+   "name": "Unnerve",
+   "num": 127,
+   "id": "unnerve",
+   "effectType": "Ability"
+  }
+ },
+ "types": {
+  "bug": {
+   "id": "bug",
+   "name": "Bug",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 2,
+    "Dragon": 1,
+    "Electric": 1,
+    "Fairy": 0.5,
+    "Fighting": 0.5,
+    "Fire": 0.5,
+    "Flying": 0.5,
+    "Ghost": 0.5,
+    "Grass": 2,
+    "Ground": 1,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 0.5,
+    "Psychic": 2,
+    "Rock": 1,
+    "Steel": 0.5,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "dark": {
+   "id": "dark",
+   "name": "Dark",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 0.5,
+    "Dragon": 1,
+    "Electric": 1,
+    "Fairy": 0.5,
+    "Fighting": 0.5,
+    "Fire": 1,
+    "Flying": 1,
+    "Ghost": 2,
+    "Grass": 1,
+    "Ground": 1,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 1,
+    "Psychic": 2,
+    "Rock": 1,
+    "Steel": 1,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "dragon": {
+   "id": "dragon",
+   "name": "Dragon",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 1,
+    "Dragon": 2,
+    "Electric": 1,
+    "Fairy": 0,
+    "Fighting": 1,
+    "Fire": 1,
+    "Flying": 1,
+    "Ghost": 1,
+    "Grass": 1,
+    "Ground": 1,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 1,
+    "Psychic": 1,
+    "Rock": 1,
+    "Steel": 0.5,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "electric": {
+   "id": "electric",
+   "name": "Electric",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 1,
+    "Dragon": 0.5,
+    "Electric": 0.5,
+    "Fairy": 1,
+    "Fighting": 1,
+    "Fire": 1,
+    "Flying": 2,
+    "Ghost": 1,
+    "Grass": 0.5,
+    "Ground": 0,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 1,
+    "Psychic": 1,
+    "Rock": 1,
+    "Steel": 1,
+    "Stellar": 1,
+    "Water": 2
+   }
+  },
+  "fairy": {
+   "id": "fairy",
+   "name": "Fairy",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 2,
+    "Dragon": 2,
+    "Electric": 1,
+    "Fairy": 1,
+    "Fighting": 2,
+    "Fire": 0.5,
+    "Flying": 1,
+    "Ghost": 1,
+    "Grass": 1,
+    "Ground": 1,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 0.5,
+    "Psychic": 1,
+    "Rock": 1,
+    "Steel": 0.5,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "fighting": {
+   "id": "fighting",
+   "name": "Fighting",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 0.5,
+    "Dark": 2,
+    "Dragon": 1,
+    "Electric": 1,
+    "Fairy": 0.5,
+    "Fighting": 1,
+    "Fire": 1,
+    "Flying": 0.5,
+    "Ghost": 0,
+    "Grass": 1,
+    "Ground": 1,
+    "Ice": 2,
+    "Normal": 2,
+    "Poison": 0.5,
+    "Psychic": 0.5,
+    "Rock": 2,
+    "Steel": 2,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "fire": {
+   "id": "fire",
+   "name": "Fire",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 2,
+    "Dark": 1,
+    "Dragon": 0.5,
+    "Electric": 1,
+    "Fairy": 1,
+    "Fighting": 1,
+    "Fire": 0.5,
+    "Flying": 1,
+    "Ghost": 1,
+    "Grass": 2,
+    "Ground": 1,
+    "Ice": 2,
+    "Normal": 1,
+    "Poison": 1,
+    "Psychic": 1,
+    "Rock": 0.5,
+    "Steel": 2,
+    "Stellar": 1,
+    "Water": 0.5
+   }
+  },
+  "flying": {
+   "id": "flying",
+   "name": "Flying",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 2,
+    "Dark": 1,
+    "Dragon": 1,
+    "Electric": 0.5,
+    "Fairy": 1,
+    "Fighting": 2,
+    "Fire": 1,
+    "Flying": 1,
+    "Ghost": 1,
+    "Grass": 2,
+    "Ground": 1,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 1,
+    "Psychic": 1,
+    "Rock": 0.5,
+    "Steel": 0.5,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "ghost": {
+   "id": "ghost",
+   "name": "Ghost",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 0.5,
+    "Dragon": 1,
+    "Electric": 1,
+    "Fairy": 1,
+    "Fighting": 1,
+    "Fire": 1,
+    "Flying": 1,
+    "Ghost": 2,
+    "Grass": 1,
+    "Ground": 1,
+    "Ice": 1,
+    "Normal": 0,
+    "Poison": 1,
+    "Psychic": 2,
+    "Rock": 1,
+    "Steel": 1,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "grass": {
+   "id": "grass",
+   "name": "Grass",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 0.5,
+    "Dark": 1,
+    "Dragon": 0.5,
+    "Electric": 1,
+    "Fairy": 1,
+    "Fighting": 1,
+    "Fire": 0.5,
+    "Flying": 0.5,
+    "Ghost": 1,
+    "Grass": 0.5,
+    "Ground": 2,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 0.5,
+    "Psychic": 1,
+    "Rock": 2,
+    "Steel": 0.5,
+    "Stellar": 1,
+    "Water": 2
+   }
+  },
+  "ground": {
+   "id": "ground",
+   "name": "Ground",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 0.5,
+    "Dark": 1,
+    "Dragon": 1,
+    "Electric": 2,
+    "Fairy": 1,
+    "Fighting": 1,
+    "Fire": 2,
+    "Flying": 0,
+    "Ghost": 1,
+    "Grass": 0.5,
+    "Ground": 1,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 2,
+    "Psychic": 1,
+    "Rock": 2,
+    "Steel": 2,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "ice": {
+   "id": "ice",
+   "name": "Ice",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 1,
+    "Dragon": 2,
+    "Electric": 1,
+    "Fairy": 1,
+    "Fighting": 1,
+    "Fire": 0.5,
+    "Flying": 2,
+    "Ghost": 1,
+    "Grass": 2,
+    "Ground": 2,
+    "Ice": 0.5,
+    "Normal": 1,
+    "Poison": 1,
+    "Psychic": 1,
+    "Rock": 1,
+    "Steel": 0.5,
+    "Stellar": 1,
+    "Water": 0.5
+   }
+  },
+  "normal": {
+   "id": "normal",
+   "name": "Normal",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 1,
+    "Dragon": 1,
+    "Electric": 1,
+    "Fairy": 1,
+    "Fighting": 1,
+    "Fire": 1,
+    "Flying": 1,
+    "Ghost": 0,
+    "Grass": 1,
+    "Ground": 1,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 1,
+    "Psychic": 1,
+    "Rock": 0.5,
+    "Steel": 0.5,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "poison": {
+   "id": "poison",
+   "name": "Poison",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 1,
+    "Dragon": 1,
+    "Electric": 1,
+    "Fairy": 2,
+    "Fighting": 1,
+    "Fire": 1,
+    "Flying": 1,
+    "Ghost": 0.5,
+    "Grass": 2,
+    "Ground": 0.5,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 0.5,
+    "Psychic": 1,
+    "Rock": 0.5,
+    "Steel": 0,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "psychic": {
+   "id": "psychic",
+   "name": "Psychic",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 0,
+    "Dragon": 1,
+    "Electric": 1,
+    "Fairy": 1,
+    "Fighting": 2,
+    "Fire": 1,
+    "Flying": 1,
+    "Ghost": 1,
+    "Grass": 1,
+    "Ground": 1,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 2,
+    "Psychic": 0.5,
+    "Rock": 1,
+    "Steel": 0.5,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "rock": {
+   "id": "rock",
+   "name": "Rock",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 2,
+    "Dark": 1,
+    "Dragon": 1,
+    "Electric": 1,
+    "Fairy": 1,
+    "Fighting": 0.5,
+    "Fire": 2,
+    "Flying": 2,
+    "Ghost": 1,
+    "Grass": 1,
+    "Ground": 0.5,
+    "Ice": 2,
+    "Normal": 1,
+    "Poison": 1,
+    "Psychic": 1,
+    "Rock": 1,
+    "Steel": 0.5,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "steel": {
+   "id": "steel",
+   "name": "Steel",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 1,
+    "Dragon": 1,
+    "Electric": 0.5,
+    "Fairy": 2,
+    "Fighting": 1,
+    "Fire": 0.5,
+    "Flying": 1,
+    "Ghost": 1,
+    "Grass": 1,
+    "Ground": 1,
+    "Ice": 2,
+    "Normal": 1,
+    "Poison": 1,
+    "Psychic": 1,
+    "Rock": 2,
+    "Steel": 0.5,
+    "Stellar": 1,
+    "Water": 0.5
+   }
+  },
+  "stellar": {
+   "id": "stellar",
+   "name": "Stellar",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 1,
+    "Dragon": 1,
+    "Electric": 1,
+    "Fairy": 1,
+    "Fighting": 1,
+    "Fire": 1,
+    "Flying": 1,
+    "Ghost": 1,
+    "Grass": 1,
+    "Ground": 1,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 1,
+    "Psychic": 1,
+    "Rock": 1,
+    "Steel": 1,
+    "Stellar": 1,
+    "Water": 1
+   }
+  },
+  "water": {
+   "id": "water",
+   "name": "Water",
+   "effectiveness": {
+    "???": 1,
+    "Bug": 1,
+    "Dark": 1,
+    "Dragon": 0.5,
+    "Electric": 1,
+    "Fairy": 1,
+    "Fighting": 1,
+    "Fire": 2,
+    "Flying": 1,
+    "Ghost": 1,
+    "Grass": 0.5,
+    "Ground": 2,
+    "Ice": 1,
+    "Normal": 1,
+    "Poison": 1,
+    "Psychic": 1,
+    "Rock": 2,
+    "Steel": 1,
+    "Stellar": 1,
+    "Water": 0.5
+   }
+  }
+ },
+ "natures": {
+  "adamant": {
+   "id": "adamant",
+   "name": "Adamant",
+   "plus": "atk",
+   "minus": "spa"
+  },
+  "bashful": {
+   "id": "bashful",
+   "name": "Bashful"
+  },
+  "bold": {
+   "id": "bold",
+   "name": "Bold",
+   "plus": "def",
+   "minus": "atk"
+  },
+  "brave": {
+   "id": "brave",
+   "name": "Brave",
+   "plus": "atk",
+   "minus": "spe"
+  },
+  "calm": {
+   "id": "calm",
+   "name": "Calm",
+   "plus": "spd",
+   "minus": "atk"
+  },
+  "careful": {
+   "id": "careful",
+   "name": "Careful",
+   "plus": "spd",
+   "minus": "spa"
+  },
+  "docile": {
+   "id": "docile",
+   "name": "Docile"
+  },
+  "gentle": {
+   "id": "gentle",
+   "name": "Gentle",
+   "plus": "spd",
+   "minus": "def"
+  },
+  "hardy": {
+   "id": "hardy",
+   "name": "Hardy"
+  },
+  "hasty": {
+   "id": "hasty",
+   "name": "Hasty",
+   "plus": "spe",
+   "minus": "def"
+  },
+  "impish": {
+   "id": "impish",
+   "name": "Impish",
+   "plus": "def",
+   "minus": "spa"
+  },
+  "jolly": {
+   "id": "jolly",
+   "name": "Jolly",
+   "plus": "spe",
+   "minus": "spa"
+  },
+  "lax": {
+   "id": "lax",
+   "name": "Lax",
+   "plus": "def",
+   "minus": "spd"
+  },
+  "lonely": {
+   "id": "lonely",
+   "name": "Lonely",
+   "plus": "atk",
+   "minus": "def"
+  },
+  "mild": {
+   "id": "mild",
+   "name": "Mild",
+   "plus": "spa",
+   "minus": "def"
+  },
+  "modest": {
+   "id": "modest",
+   "name": "Modest",
+   "plus": "spa",
+   "minus": "atk"
+  },
+  "naive": {
+   "id": "naive",
+   "name": "Naive",
+   "plus": "spe",
+   "minus": "spd"
+  },
+  "naughty": {
+   "id": "naughty",
+   "name": "Naughty",
+   "plus": "atk",
+   "minus": "spd"
+  },
+  "quiet": {
+   "id": "quiet",
+   "name": "Quiet",
+   "plus": "spa",
+   "minus": "spe"
+  },
+  "quirky": {
+   "id": "quirky",
+   "name": "Quirky"
+  },
+  "rash": {
+   "id": "rash",
+   "name": "Rash",
+   "plus": "spa",
+   "minus": "spd"
+  },
+  "relaxed": {
+   "id": "relaxed",
+   "name": "Relaxed",
+   "plus": "def",
+   "minus": "spe"
+  },
+  "sassy": {
+   "id": "sassy",
+   "name": "Sassy",
+   "plus": "spd",
+   "minus": "spe"
+  },
+  "serious": {
+   "id": "serious",
+   "name": "Serious"
+  },
+  "timid": {
+   "id": "timid",
+   "name": "Timid",
+   "plus": "spe",
+   "minus": "atk"
+  }
+ },
+ "conditions": {
+  "trickroom": {
+   "name": "Trick Room",
+   "duration": 5,
+   "onFieldResidualOrder": 27,
+   "onFieldResidualSubOrder": 1,
+   "id": "trickroom",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "stealthrock": {
+   "name": "Stealth Rock",
+   "id": "stealthrock",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "spikes": {
+   "name": "Spikes",
+   "id": "spikes",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "toxicspikes": {
+   "name": "Toxic Spikes",
+   "id": "toxicspikes",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "stickyweb": {
+   "name": "Sticky Web",
+   "id": "stickyweb",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "gastroacid": {
+   "name": "Gastro Acid",
+   "id": "gastroacid",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "stall": {
+   "name": "stall",
+   "duration": 2,
+   "counterMax": 729,
+   "id": "stall",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "allyswitch": {
+   "name": "Ally Switch",
+   "duration": 2,
+   "counterMax": 729,
+   "id": "allyswitch",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "commanding": {
+   "name": "Commanding",
+   "noCopy": true,
+   "onDragOutPriority": 2,
+   "onTrapPokemonPriority": -11,
+   "onInvulnerability": false,
+   "id": "commanding",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "commanded": {
+   "name": "Commanded",
+   "noCopy": true,
+   "onDragOutPriority": 2,
+   "onTrapPokemonPriority": -11,
+   "id": "commanded",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "mist": {
+   "name": "Mist",
+   "duration": 5,
+   "onSideResidualOrder": 26,
+   "onSideResidualSubOrder": 4,
+   "id": "mist",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "brn": {
+   "name": "brn",
+   "effectType": "Status",
+   "onResidualOrder": 10,
+   "id": "brn",
+   "num": 0
+  },
+  "psn": {
+   "name": "psn",
+   "effectType": "Status",
+   "onResidualOrder": 9,
+   "id": "psn",
+   "num": 0
+  },
+  "tox": {
+   "name": "tox",
+   "effectType": "Status",
+   "onResidualOrder": 9,
+   "id": "tox",
+   "num": 0
+  },
+  "par": {
+   "name": "par",
+   "effectType": "Status",
+   "onModifySpePriority": -101,
+   "onBeforeMovePriority": 1,
+   "id": "par",
+   "num": 0
+  },
+  "frz": {
+   "name": "frz",
+   "effectType": "Status",
+   "onBeforeMovePriority": 10,
+   "id": "frz",
+   "num": 0
+  },
+  "slp": {
+   "name": "slp",
+   "effectType": "Status",
+   "onBeforeMovePriority": 10,
+   "id": "slp",
+   "num": 0
+  },
+  "confusion": {
+   "name": "confusion",
+   "onBeforeMovePriority": 3,
+   "id": "confusion",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "flinch": {
+   "name": "flinch",
+   "duration": 1,
+   "onBeforeMovePriority": 8,
+   "id": "flinch",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "followme": {
+   "name": "Follow Me",
+   "duration": 1,
+   "onFoeRedirectTargetPriority": 1,
+   "id": "followme",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "ragepowder": {
+   "name": "Rage Powder",
+   "duration": 1,
+   "onFoeRedirectTargetPriority": 1,
+   "id": "ragepowder",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "helpinghand": {
+   "name": "Helping Hand",
+   "duration": 1,
+   "onBasePowerPriority": 10,
+   "id": "helpinghand",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "protosynthesis": {
+   "name": "Protosynthesis",
+   "noCopy": true,
+   "onModifyAtkPriority": 5,
+   "onModifyDefPriority": 6,
+   "onModifySpAPriority": 5,
+   "onModifySpDPriority": 6,
+   "id": "protosynthesis",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "quarkdrive": {
+   "name": "Quark Drive",
+   "noCopy": true,
+   "onModifyAtkPriority": 5,
+   "onModifyDefPriority": 6,
+   "onModifySpAPriority": 5,
+   "onModifySpDPriority": 6,
+   "id": "quarkdrive",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "taunt": {
+   "name": "Taunt",
+   "duration": 3,
+   "onResidualOrder": 15,
+   "onBeforeMovePriority": 5,
+   "id": "taunt",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "disable": {
+   "name": "Disable",
+   "duration": 5,
+   "noCopy": true,
+   "onResidualOrder": 17,
+   "onBeforeMovePriority": 7,
+   "id": "disable",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "perishsong": {
+   "name": "Perish Song",
+   "duration": 4,
+   "onResidualOrder": 24,
+   "id": "perishsong",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "zenmode": {
+   "name": "Zen Mode",
+   "id": "zenmode",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "attract": {
+   "name": "Attract",
+   "noCopy": true,
+   "onBeforeMovePriority": 2,
+   "id": "attract",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "choicelock": {
+   "name": "choicelock",
+   "noCopy": true,
+   "id": "choicelock",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "tailwind": {
+   "name": "Tailwind",
+   "duration": 4,
+   "onSideResidualOrder": 26,
+   "onSideResidualSubOrder": 5,
+   "id": "tailwind",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "gravity": {
+   "name": "Gravity",
+   "duration": 5,
+   "onBeforeMovePriority": 6,
+   "onFieldResidualOrder": 27,
+   "onFieldResidualSubOrder": 2,
+   "id": "gravity",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "sunnyday": {
+   "name": "SunnyDay",
+   "effectType": "Weather",
+   "duration": 5,
+   "onFieldResidualOrder": 1,
+   "id": "sunnyday",
+   "num": 0
+  },
+  "safeguard": {
+   "name": "Safeguard",
+   "duration": 5,
+   "onSideResidualOrder": 26,
+   "onSideResidualSubOrder": 3,
+   "id": "safeguard",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "raindance": {
+   "name": "RainDance",
+   "effectType": "Weather",
+   "duration": 5,
+   "onFieldResidualOrder": 1,
+   "id": "raindance",
+   "num": 0
+  },
+  "desolateland": {
+   "name": "DesolateLand",
+   "effectType": "Weather",
+   "duration": 0,
+   "onTryMovePriority": 1,
+   "onFieldResidualOrder": 1,
+   "id": "desolateland",
+   "num": 0
+  },
+  "primordialsea": {
+   "name": "PrimordialSea",
+   "effectType": "Weather",
+   "duration": 0,
+   "onTryMovePriority": 1,
+   "onFieldResidualOrder": 1,
+   "id": "primordialsea",
+   "num": 0
+  },
+  "deltastream": {
+   "name": "DeltaStream",
+   "effectType": "Weather",
+   "duration": 0,
+   "onEffectivenessPriority": -1,
+   "onFieldResidualOrder": 1,
+   "id": "deltastream",
+   "num": 0
+  },
+  "truant": {
+   "name": "Truant",
+   "id": "truant",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "unburden": {
+   "name": "Unburden",
+   "id": "unburden",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "sandstorm": {
+   "name": "Sandstorm",
+   "effectType": "Weather",
+   "duration": 5,
+   "onModifySpDPriority": 10,
+   "onFieldResidualOrder": 1,
+   "id": "sandstorm",
+   "num": 0
+  },
+  "snowscape": {
+   "name": "Snowscape",
+   "effectType": "Weather",
+   "duration": 5,
+   "onModifyDefPriority": 10,
+   "onFieldResidualOrder": 1,
+   "id": "snowscape",
+   "num": 0
+  },
+  "hail": {
+   "name": "Hail",
+   "effectType": "Weather",
+   "duration": 5,
+   "onFieldResidualOrder": 1,
+   "id": "hail",
+   "num": 0
+  },
+  "magicroom": {
+   "name": "Magic Room",
+   "duration": 5,
+   "onFieldResidualOrder": 27,
+   "onFieldResidualSubOrder": 6,
+   "id": "magicroom",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "wonderroom": {
+   "name": "Wonder Room",
+   "duration": 5,
+   "onFieldResidualOrder": 27,
+   "onFieldResidualSubOrder": 5,
+   "id": "wonderroom",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "electricterrain": {
+   "name": "Electric Terrain",
+   "effectType": "Condition",
+   "duration": 5,
+   "onBasePowerPriority": 6,
+   "onFieldResidualOrder": 27,
+   "onFieldResidualSubOrder": 7,
+   "id": "electricterrain",
+   "num": 0
+  },
+  "substitute": {
+   "name": "Substitute",
+   "onTryPrimaryHitPriority": -1,
+   "id": "substitute",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "protect": {
+   "name": "Protect",
+   "duration": 1,
+   "onTryHitPriority": 3,
+   "id": "protect",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "wideguard": {
+   "name": "Wide Guard",
+   "duration": 1,
+   "onTryHitPriority": 4,
+   "id": "wideguard",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "quickguard": {
+   "name": "Quick Guard",
+   "duration": 1,
+   "onTryHitPriority": 4,
+   "id": "quickguard",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "psychicterrain": {
+   "name": "Psychic Terrain",
+   "effectType": "Condition",
+   "duration": 5,
+   "onTryHitPriority": 4,
+   "onBasePowerPriority": 6,
+   "onFieldResidualOrder": 27,
+   "onFieldResidualSubOrder": 7,
+   "id": "psychicterrain",
+   "num": 0
+  },
+  "mistyterrain": {
+   "name": "Misty Terrain",
+   "effectType": "Condition",
+   "duration": 5,
+   "onBasePowerPriority": 6,
+   "onFieldResidualOrder": 27,
+   "onFieldResidualSubOrder": 7,
+   "id": "mistyterrain",
+   "num": 0
+  },
+  "grassyterrain": {
+   "name": "Grassy Terrain",
+   "effectType": "Condition",
+   "duration": 5,
+   "onBasePowerPriority": 6,
+   "onResidualOrder": 5,
+   "onResidualSubOrder": 2,
+   "onFieldResidualOrder": 27,
+   "onFieldResidualSubOrder": 7,
+   "id": "grassyterrain",
+   "num": 0
+  },
+  "reflect": {
+   "name": "Reflect",
+   "duration": 5,
+   "onSideResidualOrder": 26,
+   "onSideResidualSubOrder": 1,
+   "id": "reflect",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "lightscreen": {
+   "name": "Light Screen",
+   "duration": 5,
+   "onSideResidualOrder": 26,
+   "onSideResidualSubOrder": 2,
+   "id": "lightscreen",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "auroraveil": {
+   "name": "Aurora Veil",
+   "duration": 5,
+   "onSideResidualOrder": 26,
+   "onSideResidualSubOrder": 10,
+   "id": "auroraveil",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "flashfire": {
+   "name": "Flash Fire",
+   "noCopy": true,
+   "onModifyAtkPriority": 5,
+   "onModifySpAPriority": 5,
+   "id": "flashfire",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "charge": {
+   "name": "Charge",
+   "onBasePowerPriority": 9,
+   "id": "charge",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "focusenergy": {
+   "name": "Focus Energy",
+   "id": "focusenergy",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "laserfocus": {
+   "name": "Laser Focus",
+   "duration": 2,
+   "id": "laserfocus",
+   "effectType": "Condition",
+   "num": 0
+  },
+  "luckychant": {
+   "name": "Lucky Chant",
+   "duration": 5,
+   "onCriticalHit": false,
+   "onSideResidualOrder": 26,
+   "onSideResidualSubOrder": 6,
+   "id": "luckychant",
+   "effectType": "Condition",
+   "num": 0
+  }
+ }
+}
