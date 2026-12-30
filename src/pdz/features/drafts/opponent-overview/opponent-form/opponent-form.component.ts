@@ -6,6 +6,7 @@ import { Opponent } from '../opponent.model';
 import { DraftService } from '@pdz/features/drafts/draft-overview/draft.service';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { PageComponent } from '@pdz/shared/layout/page/page.component';
+import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import {
@@ -15,7 +16,12 @@ import {
 
 @Component({
   selector: 'pdz-opponent-form',
-  imports: [OpponentFormCoreComponent, SkeletonLayoutComponent, PageComponent],
+  imports: [
+    EmptyStateComponent,
+    OpponentFormCoreComponent,
+    SkeletonLayoutComponent,
+    PageComponent,
+  ],
   styleUrl: './opponent-form.component.scss',
   templateUrl: './opponent-form.component.html',
 })
@@ -29,6 +35,7 @@ export class OpponentFormComponent implements OnInit {
   matchupId: string | null = null;
   private readonly area = inject(DRAFT_AREA);
   oppParams: Partial<Opponent> | null = null;
+  loadError = '';
   title: string = '';
   submitLabel: string = '';
   isEditMode = false;
@@ -44,12 +51,7 @@ export class OpponentFormComponent implements OnInit {
         this.title = 'Edit Opponent';
         this.submitLabel = 'Save Changes';
         this.matchupId = params['matchup'];
-        this.oppParams = null;
-        this.draftService
-          .getOpponent(this.matchupId!, this.teamId)
-          .subscribe((opponent) => {
-            this.oppParams = opponent;
-          });
+        this.loadOpponent();
       } else {
         this.isEditMode = false;
         this.title = 'New Opponent';
@@ -57,6 +59,19 @@ export class OpponentFormComponent implements OnInit {
         const stage = params['stage'];
         this.oppParams = { stage: stage };
       }
+    });
+  }
+
+  loadOpponent(): void {
+    this.oppParams = null;
+    this.loadError = '';
+    this.draftService.getOpponent(this.matchupId!, this.teamId).subscribe({
+      next: (opponent) => (this.oppParams = opponent),
+      error: (error) =>
+        (this.loadError = apiErrorMessage(
+          error,
+          'The opponent did not come back from the server.',
+        )),
     });
   }
 

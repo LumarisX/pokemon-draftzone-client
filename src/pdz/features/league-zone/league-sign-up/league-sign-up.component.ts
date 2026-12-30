@@ -110,6 +110,7 @@ export class LeagueSignUpComponent implements OnInit {
   });
 
   readonly leagueInfo = signal<League.LeagueInfo | null>(null);
+  protected readonly loadError = signal('');
   readonly isCheckingSignUp = signal(true);
   readonly wantsToSignUpAsSub = signal(false);
   readonly isSubmitting = signal(false);
@@ -179,13 +180,7 @@ export class LeagueSignUpComponent implements OnInit {
         else this.isCheckingSignUp.set(false);
       });
 
-    this.leagueService
-      .getLeagueInfo()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((leagueInfo) => {
-        this.leagueInfo.set(leagueInfo);
-        this.buildAnswerControls();
-      });
+    this.loadLeagueInfo();
 
     this.roleService.me$
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
@@ -194,6 +189,26 @@ export class LeagueSignUpComponent implements OnInit {
     this.answerGroup.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.syncAnswerValidators());
+  }
+
+  protected loadLeagueInfo(): void {
+    this.loadError.set('');
+    this.leagueService
+      .getLeagueInfo()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (leagueInfo) => {
+          this.leagueInfo.set(leagueInfo);
+          this.buildAnswerControls();
+        },
+        error: (error) =>
+          this.loadError.set(
+            apiErrorMessage(
+              error,
+              'The tournament did not come back from the server.',
+            ),
+          ),
+      });
   }
 
   protected showError(control: 'gameName') {

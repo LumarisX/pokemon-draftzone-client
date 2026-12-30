@@ -1,7 +1,16 @@
 @let info = leagueInfo();
 
 <pdz-page type="form">
-@if (isCheckingSignUp() || !info) {
+@if (loadError(); as message) {
+  <pdz-empty-state
+    bordered
+    kind="error"
+    heading="Sign-Up Not Loaded"
+    [message]="message"
+    retry="event"
+    (retried)="loadLeagueInfo()"
+  />
+} @else if (isCheckingSignUp() || !info) {
   <pdz-skeleton-layout layout="form" />
 } @else {
   <pdz-page-header title="Sign Up" [eyebrow]="info.name" [logo]="logoUrl()" />

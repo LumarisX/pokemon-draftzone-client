@@ -176,12 +176,13 @@ export class DataService {
   }
 
   getFormes(ruleset: string, id: string): Observable<Pokemon[]> {
-    if (this.cache.formes[id]) return of(this.cache.formes[id]);
+    const key = `${ruleset}/${id}`;
+    if (this.cache.formes[key]) return of(this.cache.formes[key]);
     return this.apiService
       .get<Pokemon[]>(`data/pokemon/${id}/formes`, { params: { ruleset } })
       .pipe(
         tap((list: Pokemon[]) => {
-          this.cache.formes[id] = list;
+          this.cache.formes[key] = list;
         }),
       );
   }

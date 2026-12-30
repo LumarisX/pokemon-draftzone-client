@@ -5,7 +5,8 @@ import { provideRouter } from '@angular/router';
 import { AuthService } from '@pdz/core/services/auth0.service';
 import { Me, RoleService } from '@pdz/core/services/role.service';
 import { provideAuthStub } from '@pdz/core/testing/auth-stub';
-import { of } from 'rxjs';
+import { config, of, throwError } from 'rxjs';
+import { SettingsService } from '../settings.service';
 import { LoginButtonComponent } from './login-button.component';
 
 const me: Me = {
@@ -66,6 +67,37 @@ describe('LoginButtonComponent', () => {
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Ash Ketchum');
     expect(text).not.toContain('Token Name');
+  });
+
+  it('keeps the saved settings when the server does not answer', async () => {
+    const setSettings = jest.fn();
+    await TestBed.configureTestingModule({
+      imports: [LoginButtonComponent],
+      providers: [
+        {
+          provide: AuthService,
+          useValue: { isAuthenticated$: of(true), user$: of(null) },
+        },
+        { provide: RoleService, useValue: { me$: of(me) } },
+        {
+          provide: SettingsService,
+          useValue: {
+            getSettings: () => throwError(() => new Error('Timeout')),
+            setSettings,
+          },
+        },
+        ...common,
+      ],
+    }).compileComponents();
+    const unhandled = jest.fn();
+    config.onUnhandledError = unhandled;
+
+    TestBed.createComponent(LoginButtonComponent);
+    await new Promise((resolve) => setTimeout(resolve));
+    config.onUnhandledError = null;
+
+    expect(unhandled).not.toHaveBeenCalled();
+    expect(setSettings).not.toHaveBeenCalled();
   });
 
   it('links the Settings menu item to the settings page', async () => {

@@ -13,7 +13,7 @@ import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { MenuItemComponent } from '@pdz/shared/menu/menu-item.component';
 import { MenuTriggerDirective } from '@pdz/shared/menu/menu-trigger.directive';
 import { MenuComponent } from '@pdz/shared/menu/menu.component';
-import { filter, switchMap, take } from 'rxjs/operators';
+import { EMPTY, catchError, filter, switchMap, take } from 'rxjs';
 import { SettingsService } from '../settings.service';
 
 @Component({
@@ -46,7 +46,12 @@ export class LoginButtonComponent {
     this.auth.isAuthenticated$
       .pipe(
         filter(Boolean),
-        switchMap(() => this.settingsService.getSettings().pipe(take(1))),
+        switchMap(() =>
+          this.settingsService.getSettings().pipe(
+            take(1),
+            catchError(() => EMPTY),
+          ),
+        ),
         takeUntilDestroyed(),
       )
       .subscribe((serverSettings) =>

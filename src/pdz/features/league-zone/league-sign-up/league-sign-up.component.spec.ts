@@ -34,6 +34,7 @@ describe('LeagueSignUpComponent prefill', () => {
   let signUp: jest.Mock;
   let reload: jest.Mock;
   let leagueInfo: Partial<League.LeagueInfo>;
+  let infoFailure: unknown;
   let discord: { begin: jest.Mock; go: jest.Mock };
   const connectedMe: Me = {
     ...baseMe,
@@ -45,12 +46,14 @@ describe('LeagueSignUpComponent prefill', () => {
     const leagueService = {
       getCoachData: () => of(null),
       getLeagueInfo: () =>
-        of({
-          name: 'League',
-          format: 'Singles',
-          ruleset: 'Gen9',
-          ...leagueInfo,
-        } as League.LeagueInfo),
+        infoFailure
+          ? throwError(() => infoFailure)
+          : of({
+              name: 'League',
+              format: 'Singles',
+              ruleset: 'Gen9',
+              ...leagueInfo,
+            } as League.LeagueInfo),
       leagueSlug: () => 'league',
       tournamentSlug: () => 'season',
       signUp,
@@ -95,6 +98,7 @@ describe('LeagueSignUpComponent prefill', () => {
 
   beforeEach(() => {
     leagueInfo = {};
+    infoFailure = undefined;
     discord = {
       begin: jest.fn(() => of({ url: 'https://discord.com/oauth2/authorize' })),
       go: jest.fn(),
@@ -118,6 +122,22 @@ describe('LeagueSignUpComponent prefill', () => {
       }),
     );
     expect(component.displayName()).toBe('Ash Ketchum');
+  });
+
+  it('offers Try Again when the tournament does not load', () => {
+    infoFailure = new Error('Timeout');
+    create();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Sign-Up Not Loaded');
+
+    infoFailure = undefined;
+    Array.from(el.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Try Again'))!
+      .click();
+    fixture.detectChanges();
+
+    expect(el.textContent).not.toContain('Sign-Up Not Loaded');
+    expect(submitButton()).toBeTruthy();
   });
 
   it('has no Discord control on the form', () => {
