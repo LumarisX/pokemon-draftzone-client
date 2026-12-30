@@ -1,8 +1,9 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@auth0/auth0-angular';
+import { isSignInBusy } from '@pdz/core/services/auth-recovery.service';
 import { environment } from '@pdz/environments/environment';
-import { firstValueFrom, Observable, of, Subject } from 'rxjs';
+import { firstValueFrom, Observable, of, Subject, throwError } from 'rxjs';
 import {
   catchError,
   distinctUntilChanged,
@@ -166,7 +167,9 @@ export class EventStreamService {
         switchMap((authenticated) =>
           authenticated ? this.auth.getAccessTokenSilently() : of(undefined),
         ),
-        catchError(() => of(undefined)),
+        catchError((error) =>
+          isSignInBusy(error) ? throwError(() => error) : of(undefined),
+        ),
       ),
     );
   }

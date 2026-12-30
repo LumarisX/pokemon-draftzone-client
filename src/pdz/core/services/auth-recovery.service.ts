@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { AuthService } from '@auth0/auth0-angular';
 import { filter, switchMap, take } from 'rxjs';
@@ -11,6 +12,13 @@ const DEAD_TOKEN_ERRORS = new Set([
 
 const RECOVERY_KEY = 'pdz.auth-recovery-at';
 const RECOVERY_COOLDOWN_MS = 60_000;
+
+export function isSignInBusy(error: unknown): boolean {
+  return (
+    !(error instanceof HttpErrorResponse) &&
+    (error as { error?: unknown } | null)?.error === 'timeout'
+  );
+}
 
 @Injectable({
   providedIn: 'root',

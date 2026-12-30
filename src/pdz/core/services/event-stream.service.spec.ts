@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '@auth0/auth0-angular';
+import { TimeoutError } from '@auth0/auth0-spa-js';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { EventStreamService, RETRY_BASE_MS } from './event-stream.service';
 
@@ -97,6 +98,20 @@ describe('EventStreamService', () => {
     await flush();
 
     expect(requestHeaders()['Authorization']).toBeUndefined();
+  });
+
+  it('tries again, never anonymously, while the sign-in is being refreshed', async () => {
+    authenticated$.next(true);
+    getAccessTokenSilently.mockReturnValueOnce(
+      throwError(() => new TimeoutError()),
+    );
+    service.open(PATH);
+    await flush();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    retryCallbacks()[0]();
+    await flush();
+    expect(requestHeaders()['Authorization']).toBe('Bearer access-token');
   });
 
   it('parses named events across chunk boundaries and skips comments', async () => {
