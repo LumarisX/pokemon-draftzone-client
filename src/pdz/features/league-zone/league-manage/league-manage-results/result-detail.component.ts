@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import { LEAGUE_ZONE_PATH, TOURNAMENTS_PATH } from '@pdz/core/route-paths';
 import { ApiError } from '@pdz/core/services/api-error';
 import { apiErrorMessage } from '@pdz/core/services/api.service';
+import { askChangeReason } from '@pdz/features/league-zone/dialogs/change-reason-dialog/change-reason-dialog.component';
 import { MatchupDetail } from '@pdz/features/league-zone/league-matchup/league-matchup.model';
 import { MatchupGamesComponent } from '@pdz/features/league-zone/league-matchup/matchup-games/matchup-games.component';
 import { MatchupReportComponent } from '@pdz/features/league-zone/league-matchup/matchup-report/matchup-report.component';
@@ -255,15 +256,33 @@ export class ResultDetailComponent implements OnInit {
       });
   }
 
-  protected setRuling(value: string): void {
+  protected async setRuling(
+    value: string,
+    select: SelectComponent,
+  ): Promise<void> {
+    const { slug, team1, team2, matchup } = this.row();
+    const current = matchup.advances ?? null;
     const advances =
       value === 'side1' || value === 'side2' || value === 'none' ? value : null;
-    if (this.ruling() || advances === (this.row().matchup.advances ?? null))
+    if (this.ruling() || advances === current) return;
+    const change = await askChangeReason(this.dialogs, {
+      heading: 'Change Who Advances',
+      message:
+        advances === null
+          ? 'Whoever won advances.'
+          : advances === 'none'
+            ? 'Nobody advances from this match.'
+            : `${advances === 'side1' ? team1.name : team2.name} advances, whatever the result.`,
+      confirmLabel: 'Save',
+    });
+    if (!change) {
+      select.value.set(current ?? '');
       return;
+    }
     this.ruling.set(true);
     this.actionError.set(null);
     this.manageService
-      .setMatchupAdvancement(this.row().slug, advances)
+      .setMatchupAdvancement(slug, advances, change.reason)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
@@ -272,6 +291,7 @@ export class ResultDetailComponent implements OnInit {
         },
         error: (error) => {
           this.ruling.set(false);
+          select.value.set(current ?? '');
           this.actionError.set(
             apiErrorMessage(error, 'Could not change who advances.'),
           );

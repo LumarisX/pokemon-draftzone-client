@@ -49,6 +49,7 @@ import { CardComponent } from '@pdz/shared/data/card/card.component';
 import { ChipComponent, ChipTone } from '@pdz/shared/data/chip/chip.component';
 import { PokemonSearchComponent } from '@pdz/shared/dropdowns/pokemon-search/pokemon-search.component';
 import { DialogService } from '@pdz/shared/dialogs/dialog/dialog.service';
+import { askChangeReason } from '@pdz/features/league-zone/dialogs/change-reason-dialog/change-reason-dialog.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { PokemonComponent } from '@pdz/shared/data/pokemon/pokemon.component';
@@ -568,23 +569,43 @@ export class LeagueManageDraftComponent implements OnInit {
     ]);
   }
 
-  setTurnPick(turn: DraftTurn, pokemon: DraftPokemon): void {
+  async setTurnPick(turn: DraftTurn, pokemon: DraftPokemon): Promise<void> {
     if (!pokemon.id) return;
+    const change = turn.pokemon
+      ? await askChangeReason(this.dialogs, {
+          heading: 'Change Pick',
+          message: `${turn.team.name} gets ${pokemon.name} instead of ${turn.pokemon.name}.`,
+          confirmLabel: 'Change Pick',
+        })
+      : {};
+    if (!change) return;
     this.runTurnAction(
       turn,
       this.leagueManageService.setRoundPick(turn.team.id, turn.round, {
         pokemonId: pokemon.id,
+        ...change,
       }),
       `Could not set ${pokemon.name} for ${turn.team.name}.`,
     );
   }
 
-  clearTurnPick(turn: DraftTurn): void {
+  async clearTurnPick(turn: DraftTurn): Promise<void> {
     const pokemon = turn.pokemon;
     if (!pokemon?.id) return;
+    const change = await askChangeReason(this.dialogs, {
+      heading: 'Clear Pick',
+      message: `${turn.team.name} loses ${pokemon.name}.`,
+      confirmLabel: 'Clear Pick',
+      danger: true,
+    });
+    if (!change) return;
     this.runTurnAction(
       turn,
-      this.leagueManageService.clearPick(turn.team.id, pokemon.id),
+      this.leagueManageService.clearPick(
+        turn.team.id,
+        pokemon.id,
+        change.reason,
+      ),
       `Could not clear ${pokemon.name} from ${turn.team.name}.`,
     );
   }

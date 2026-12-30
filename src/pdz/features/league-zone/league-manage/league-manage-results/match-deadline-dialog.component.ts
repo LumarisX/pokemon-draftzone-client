@@ -44,7 +44,7 @@ export interface MatchDeadlineResult {
           (input)="setDeadline($any($event.target).value)"
         />
       </label>
-      <label pdz-field label="Note (Optional)" hint="Coaches can read this in the Log.">
+      <label pdz-field label="Reason (Optional)" hint="Coaches can read this in the Log.">
         <input
           pdz-input
           type="text"

@@ -10,6 +10,11 @@
   @include pdz.text(body-sm);
 }
 
+.reason {
+  width: 100%;
+  max-width: 24rem;
+}
+
 pdz-save-bar {
   flex: none;
 }

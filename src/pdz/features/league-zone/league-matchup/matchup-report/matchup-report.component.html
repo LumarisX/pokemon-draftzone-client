@@ -34,6 +34,18 @@
     }
   }
 
+  @if (changesResult()) {
+    <label pdz-field [label]="reasonLabel" [hint]="reasonHint">
+      <input
+        pdz-input
+        type="text"
+        [attr.maxlength]="reasonMax"
+        [value]="reason()"
+        (input)="reason.set($any($event.target).value)"
+      />
+    </label>
+  }
+
   <div class="report__footer">
     @if (saveError()) {
       <p class="report__error" role="alert">{{ saveError() }}</p>

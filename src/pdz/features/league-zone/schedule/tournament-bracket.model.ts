@@ -129,6 +129,7 @@ export interface UpdateTournamentBracketStage {
 }
 
 export interface UpdateTournamentBracketPayload {
+  reason?: string;
   rounds: {
     _id?: string;
     name: string;

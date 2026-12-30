@@ -96,6 +96,7 @@ export type MatchupReportPayload = {
   winner?: MatchupSideKey | 'draw';
   forfeit?: boolean;
   notes?: string;
+  reason?: string;
   side1Paste?: string;
   side2Paste?: string;
   matches: {

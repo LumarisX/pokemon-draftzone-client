@@ -69,6 +69,20 @@
       [error]="saveError()"
       (save)="save()"
       (revert)="revert()"
-    />
+    >
+      @if (currentRoundIndex() >= 0) {
+        <input
+          pdz-input
+          class="reason"
+          size="sm"
+          type="text"
+          [attr.maxlength]="reasonMax"
+          [attr.aria-label]="reasonLabel"
+          [placeholder]="reasonLabel"
+          [value]="reason()"
+          (input)="reason.set($any($event.target).value)"
+        />
+      }
+    </pdz-save-bar>
   }
 </pdz-page>

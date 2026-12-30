@@ -11,12 +11,12 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TIER_LIST_PATH } from '@pdz/core/route-paths';
 import { TierListChangesComponent } from '@pdz/features/tier-lists/tier-list-changes/tier-list-changes.component';
-import { TierListChange } from '@pdz/features/tier-lists/tier-list.model';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { ChipComponent } from '@pdz/shared/data/chip/chip.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
 import { EmptyStateComponent } from '@pdz/shared/feedback/empty-state/empty-state.component';
 import { ToastService } from '@pdz/shared/feedback/toast/toast.service';
+import { IconComponent } from '@pdz/shared/images/icon/icon.component';
 import { FieldComponent } from '@pdz/shared/inputs/field/field.component';
 import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
 import { PageHeaderComponent } from '@pdz/shared/layout/page-header/page-header.component';
@@ -32,49 +32,24 @@ import {
   switchMap,
 } from 'rxjs';
 import {
-  SettingChange,
   TournamentLogEntry,
   TournamentLogPage,
   TournamentLogQuery,
   TournamentLogService,
   TournamentLogTag,
 } from './tournament-log.service';
+import {
+  byDay,
+  LogItem,
+  LogRow,
+  SHOWN_CHANGES,
+  toLogItem,
+} from './tournament-log.view';
 
 type Criteria = { tags: string[]; q: string };
 
 function sameCriteria(a: Criteria, b: Criteria): boolean {
   return a.q === b.q && a.tags.join(',') === b.tags.join(',');
-}
-
-function describe(value: unknown): string {
-  if (value === null || value === undefined || value === '') return 'None';
-  if (typeof value === 'boolean') return value ? 'On' : 'Off';
-  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value))
-    return new Date(value).toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-  if (Array.isArray(value)) {
-    if (!value.length) return 'None';
-    return value
-      .map((entry) =>
-        entry && typeof entry === 'object' && 'tier' in entry
-          ? `${(entry as { tier: string }).tier}: ${(entry as { required: number }).required}${
-              (entry as { max: number | null }).max !== null
-                ? ` (max ${(entry as { max: number }).max})`
-                : ''
-            }`
-          : describe(entry),
-      )
-      .join(', ');
-  }
-  if (typeof value === 'object')
-    return Object.entries(value as Record<string, unknown>)
-      .map(([key, entry]) => `${key} ${describe(entry)}`)
-      .join(', ');
-  return String(value);
 }
 
 @Component({
@@ -88,6 +63,7 @@ function describe(value: unknown): string {
     ChipComponent,
     EmptyStateComponent,
     FieldComponent,
+    IconComponent,
     InputDirective,
     PageComponent,
     PageHeaderComponent,
@@ -102,10 +78,7 @@ export class TournamentLogComponent {
   private readonly toasts = inject(ToastService);
   private readonly reload$ = new Subject<void>();
 
-  protected readonly describe = describe;
-  protected readonly help = [
-    'Every change organizers make to this tournament lands here, with who made it and when, so everyone can see how the rules got to where they are.',
-  ];
+  protected readonly help = 'Every change organizers make to this tournament.';
 
   protected readonly selectedTags = signal<string[]>([]);
   protected readonly query = signal('');
@@ -118,14 +91,15 @@ export class TournamentLogComponent {
   );
 
   protected readonly tags = signal<TournamentLogTag[]>([]);
-  protected readonly tagById = computed(
-    () => new Map(this.tags().map((tag) => [tag.id, tag])),
-  );
   protected readonly entries = signal<TournamentLogEntry[] | null>(null);
   protected readonly next = signal<number | null>(null);
   protected readonly state = signal<'ok' | 'error'>('ok');
   protected readonly loadingMore = signal(false);
-  protected readonly expanded = signal<number | null>(null);
+  private readonly expanded = signal<ReadonlySet<number>>(new Set());
+  protected readonly days = computed(() => {
+    const entries = this.entries();
+    return entries && byDay(entries.map(toLogItem));
+  });
 
   constructor() {
     merge(
@@ -198,59 +172,42 @@ export class TournamentLogComponent {
       });
   }
 
-  protected toggle(entry: TournamentLogEntry): void {
-    this.expanded.set(this.expanded() === entry.seq ? null : entry.seq);
+  protected isExpanded(item: LogItem): boolean {
+    return this.expanded().has(item.seq);
   }
 
-  protected entryTags(entry: TournamentLogEntry): TournamentLogTag[] {
-    const byId = this.tagById();
-    return (entry.tags ?? []).flatMap((id) => {
-      const tag = byId.get(id);
-      return tag ? [tag] : [];
+  protected toggle(item: LogItem): void {
+    this.expanded.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(item.seq)) next.add(item.seq);
+      return next;
     });
   }
 
-  protected audienceLabel(entry: TournamentLogEntry): string | null {
-    if (entry.audience === 'organizer') return 'Organizers Only';
-    if (entry.audience === 'coach') return 'Coaches Only';
-    return null;
+  protected shownRows(item: LogItem): LogRow[] {
+    return this.isExpanded(item)
+      ? item.rows
+      : item.rows.slice(0, SHOWN_CHANGES);
   }
 
-  protected hasDetails(entry: TournamentLogEntry): boolean {
-    const details = entry.details;
-    const settings = this.settingChanges(entry);
+  protected hasTierDetails(item: LogItem): boolean {
     return !!(
-      this.tierChanges(entry).length ||
-      settings.length > 3 ||
-      settings.some((change) => this.valueShown(change)) ||
-      details?.affectedPicks?.length ||
-      details?.requirementsCleared?.length
+      item.tierChanges.length ||
+      item.affectedPicks.length ||
+      item.requirementsCleared.length
     );
   }
 
-  protected tierChanges(entry: TournamentLogEntry): TierListChange[] {
-    return entry.type.startsWith('tier-list')
-      ? ((entry.details?.changes ?? []) as TierListChange[])
-      : [];
+  protected moreLabel(item: LogItem): string | null {
+    const hidden = item.rows.length - SHOWN_CHANGES;
+    if (this.hasTierDetails(item))
+      return this.isExpanded(item) ? 'Hide Changes' : 'Show Changes';
+    if (hidden <= 0) return null;
+    return this.isExpanded(item) ? 'Show Less' : `Show ${hidden} More`;
   }
 
-  protected settingChanges(entry: TournamentLogEntry): SettingChange[] {
-    return entry.type.startsWith('tier-list')
-      ? []
-      : ((entry.details?.changes ?? []) as SettingChange[]);
-  }
-
-  protected changeSubject(entry: TournamentLogEntry): string {
-    return entry.type === 'teams.assigned' ? 'Team' : 'Setting';
-  }
-
-  protected valueShown(change: SettingChange): boolean {
-    return 'before' in change || 'after' in change;
-  }
-
-  protected tierListLink(entry: TournamentLogEntry): string[] | null {
-    if (!entry.target?.id || entry.target.kind !== 'tier-list') return null;
-    return ['/', TIER_LIST_PATH, entry.target.id];
+  protected tierListLink(id: string): string[] {
+    return ['/', TIER_LIST_PATH, id];
   }
 
   private request(criteria: Criteria): TournamentLogQuery {

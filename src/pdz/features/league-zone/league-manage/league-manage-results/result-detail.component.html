@@ -161,10 +161,11 @@
           hint="Change this only to overrule the result."
         >
           <pdz-select
+            #ruler
             aria-label="Who advances"
             [value]="row().matchup.advances ?? ''"
             [disabled]="ruling()"
-            (valueChange)="setRuling($any($event))"
+            (valueChange)="setRuling($any($event), ruler)"
           >
             <pdz-option value="" label="Follow the Result" />
             @if (!row().team1.pending) {

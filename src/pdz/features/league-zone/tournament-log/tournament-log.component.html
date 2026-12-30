@@ -1,7 +1,6 @@
 <pdz-page type="index">
   <pdz-page-header title="Log" [help]="help" />
 
-
   @switch (state()) {
     @case ("error") {
       <pdz-empty-state
@@ -22,7 +21,7 @@
                 size="sm"
                 type="search"
                 maxlength="100"
-                placeholder="Summary, organizer, Pokémon or note"
+                placeholder="Team, organizer, Pokémon or reason"
                 [ngModel]="query()"
                 (ngModelChange)="query.set($event)"
               />
@@ -46,138 +45,127 @@
           </div>
         }
 
-        @if (entries(); as list) {
-          @if (list.length) {
-            <ol class="log__list" data-tour="log-entries">
-              @for (entry of list; track entry.seq) {
-                <li class="log__entry">
-                  <div class="log__row">
-                    <div class="log__when">
-                      <span class="log__date">{{
-                        entry.at | date: "MMM d"
-                      }}</span>
-                      <span class="log__time">{{
-                        entry.at | date: "h:mm a"
-                      }}</span>
-                    </div>
-                    <div class="log__body">
-                      <p class="log__summary">{{ entry.summary }}</p>
-                      <p class="log__meta">
-                        @for (tag of entryTags(entry); track tag.id) {
-                          <pdz-chip
-                            size="xs"
-                            [tone]="tag.attention ? 'warning' : 'neutral'"
-                          >
-                            {{ tag.label }}
-                          </pdz-chip>
-                        }
-                        @if (audienceLabel(entry); as audience) {
-                          <pdz-chip size="xs" variant="outline" icon="lock">
-                            {{ audience }}
-                          </pdz-chip>
-                        }
-                        by {{ entry.actorName ?? "an organizer" }}
-                        @if (tierListLink(entry); as link) {
-                          ·
-                          <a [routerLink]="link">{{
-                            entry.target?.name ?? "the tier list"
-                          }}</a>
-                        }
-                      </p>
-                      @if (entry.reason) {
-                        <p class="log__reason">“{{ entry.reason }}”</p>
-                      }
-                    </div>
-                    @if (hasDetails(entry)) {
-                      <button
-                        pdz-button
-                        size="sm"
-                        variant="ghost"
-                        color="neutral"
-                        [icon]="
-                          expanded() === entry.seq
-                            ? 'expand_less'
-                            : 'expand_more'
-                        "
-                        [attr.aria-expanded]="expanded() === entry.seq"
-                        (click)="toggle(entry)"
-                      >
-                        Details
-                      </button>
-                    }
-                  </div>
-
-                  @if (expanded() === entry.seq) {
-                    <div class="log__details">
-                      @if (entry.details?.affectedPicks?.length) {
-                        <section class="log__group">
-                          <h3 class="log__label">
-                            Drafted Pokémon Whose Cost Changed
-                          </h3>
-                          <ul class="log__lines">
-                            @for (
-                              pick of entry.details!.affectedPicks;
-                              track pick.team + pick.pokemonId
-                            ) {
-                              <li>
-                                {{ pick.name }} ({{ pick.team }}):
-                                {{ pick.from ?? "not on the list" }} →
-                                {{
-                                  pick.to === null
-                                    ? "not on the new list"
-                                    : pick.to + " pts"
-                                }}
-                              </li>
+        @if (days(); as groups) {
+          @if (groups.length) {
+            <div class="log__days" data-tour="log-entries">
+              @for (group of groups; track group.day) {
+                <section class="log__day">
+                  <h2 class="log__date">{{ group.day }}</h2>
+                  <ol class="log__list">
+                    @for (item of group.items; track item.seq) {
+                      <li class="log__entry">
+                        <div class="log__head">
+                          <p class="log__title">
+                            @if (item.tierListId; as id) {
+                              <a class="log__place" [routerLink]="tierListLink(id)">{{
+                                item.place
+                              }}</a>
+                            } @else {
+                              <span class="log__place">{{ item.place }}</span>
                             }
-                          </ul>
-                        </section>
-                      }
-                      @if (entry.details?.requirementsCleared?.length) {
-                        <section class="log__group">
-                          <h3 class="log__label">Tier Requirements Dropped</h3>
-                          <p class="log__meta">
-                            {{ entry.details!.requirementsCleared!.join(", ") }}
-                            had no matching tier on the new list.
+                            @if (item.event) {
+                              <span class="log__event">{{ item.event }}</span>
+                            }
                           </p>
-                        </section>
-                      }
-                      @if (tierChanges(entry).length) {
-                        <pdz-tier-list-changes [changes]="tierChanges(entry)" />
-                      }
-                      @if (settingChanges(entry).length) {
-                        <div class="pdz-table-wrapper" data-surface="clear">
-                          <table class="pdz-table" data-surface="clear">
-                            <thead>
-                              <tr>
-                                <th scope="col">{{ changeSubject(entry) }}</th>
-                                <th scope="col">Before</th>
-                                <th scope="col">After</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              @for (
-                                change of settingChanges(entry);
-                                track change.field
-                              ) {
-                                <tr>
-                                  <th scope="row">{{ change.label }}</th>
-                                  @if (valueShown(change)) {
-                                    <td>{{ describe(change.before) }}</td>
-                                    <td>{{ describe(change.after) }}</td>
-                                  } @else {
-                                    <td class="log__edited" colspan="2">Edited</td>
-                                  }
-                                </tr>
-                              }
-                            </tbody>
-                          </table>
+                          <p class="log__by">
+                            @if (item.audience) {
+                              <span class="log__audience">
+                                <pdz-icon name="lock" [size]="14" aria-hidden="true" />
+                                {{ item.audience }}
+                              </span>
+                            }
+                            <span>{{ item.who }}</span>
+                            <time class="log__time" [attr.datetime]="item.at">{{
+                              item.at | date: "h:mm a"
+                            }}</time>
+                          </p>
                         </div>
-                      }
-                    </div>
-                  }
-                </li>
+
+                        @if (item.rows.length) {
+                          <dl class="log__changes">
+                            @for (row of shownRows(item); track row.field) {
+                              <div class="log__change">
+                                <dt class="log__what">{{ row.label }}</dt>
+                                <dd class="log__values">
+                                  @if (row.before) {
+                                    <span>{{ row.before }}</span>
+                                    <pdz-icon
+                                      name="arrow_forward"
+                                      [size]="16"
+                                      aria-label="changed to"
+                                    />
+                                  }
+                                  <span class="log__after">{{ row.after }}</span>
+                                </dd>
+                              </div>
+                            }
+                          </dl>
+                        }
+
+                        @if (item.reason) {
+                          <p class="log__reason">“{{ item.reason }}”</p>
+                        }
+
+                        @if (moreLabel(item); as label) {
+                          <button
+                            pdz-button
+                            class="log__toggle"
+                            size="sm"
+                            variant="ghost"
+                            color="neutral"
+                            [icon]="isExpanded(item) ? 'expand_less' : 'expand_more'"
+                            [attr.aria-expanded]="isExpanded(item)"
+                            (click)="toggle(item)"
+                          >
+                            {{ label }}
+                          </button>
+                        }
+
+                        @if (isExpanded(item) && hasTierDetails(item)) {
+                          <div class="log__details">
+                            @if (item.affectedPicks.length) {
+                              <section class="log__group">
+                                <h3 class="log__label">
+                                  Drafted Pokémon Whose Cost Changed
+                                </h3>
+                                <ul class="log__lines">
+                                  @for (
+                                    pick of item.affectedPicks;
+                                    track pick.team + pick.pokemonId
+                                  ) {
+                                    <li>
+                                      {{ pick.name }} ({{ pick.team }}):
+                                      {{ pick.from ?? "not on the list" }} →
+                                      {{
+                                        pick.to === null
+                                          ? "not on the new list"
+                                          : pick.to + " pts"
+                                      }}
+                                    </li>
+                                  }
+                                </ul>
+                              </section>
+                            }
+                            @if (item.requirementsCleared.length) {
+                              <section class="log__group">
+                                <h3 class="log__label">Tier Requirements Dropped</h3>
+                                <p class="log__note">
+                                  {{ item.requirementsCleared.join(", ") }}
+                                  had no matching tier on the new list.
+                                </p>
+                              </section>
+                            }
+                            @if (item.tierChanges.length) {
+                              <pdz-tier-list-changes [changes]="item.tierChanges" />
+                            }
+                          </div>
+                        }
+                      </li>
+                    }
+                  </ol>
+                </section>
               }
-            </ol>
+            </div>
             @if (next() !== null) {
               <div class="log__more">
                 <button

@@ -12,6 +12,11 @@ import { GuardsUnsavedChanges } from '@pdz/core/guards/unsaved-changes/unsaved-c
 import { apiErrorMessage } from '@pdz/core/services/api.service';
 import { LeagueManageService } from '@pdz/features/league-zone/league-manage/league-manage.service';
 import { SaveBarComponent } from '@pdz/shared/feedback/save-bar/save-bar.component';
+import { InputDirective } from '@pdz/shared/inputs/field/input.directive';
+import {
+  LOG_REASON_LABEL,
+  LOG_REASON_MAX,
+} from '@pdz/features/league-zone/tournament-log/tournament-log.service';
 import { LeagueZoneService } from '@pdz/features/league-zone/league-zone.service';
 import { ButtonComponent } from '@pdz/shared/buttons/button/button.component';
 import { SkeletonLayoutComponent } from '@pdz/shared/data/skeleton/skeleton-layout.component';
@@ -55,6 +60,7 @@ const EMPTY: ScheduleDraft = { rounds: [], stages: [], matches: [] };
   imports: [
     ButtonComponent,
     EmptyStateComponent,
+    InputDirective,
     MenuComponent,
     MenuItemComponent,
     MenuTriggerDirective,
@@ -92,6 +98,9 @@ export class ScheduleManagePageComponent implements GuardsUnsavedChanges {
   protected readonly changes = signal(0);
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
+  protected readonly reason = signal('');
+  protected readonly reasonLabel = `${LOG_REASON_LABEL}, shown in the Log`;
+  protected readonly reasonMax = LOG_REASON_MAX;
   protected readonly currentRoundIndex = signal(-1);
   private readonly roundStart = signal<RoundStart | null>(null);
   protected readonly roundStartText = computed(() => {
@@ -172,6 +181,7 @@ export class ScheduleManagePageComponent implements GuardsUnsavedChanges {
     this.currentRoundIndex.set(bracket.currentRoundIndex ?? -1);
     this.roundStart.set(bracket.roundStart ?? null);
     this.changes.set(0);
+    this.reason.set('');
     this.saveError.set(null);
     this.loading.set(false);
   }
@@ -185,6 +195,7 @@ export class ScheduleManagePageComponent implements GuardsUnsavedChanges {
   protected revert(): void {
     this.draft.set(this.saved());
     this.changes.set(0);
+    this.reason.set('');
     this.saveError.set(null);
   }
 
@@ -219,10 +230,14 @@ export class ScheduleManagePageComponent implements GuardsUnsavedChanges {
       this.saveError.set(problem);
       return;
     }
+    const reason = this.reason().trim();
 
     this.saving.set(true);
     this.manageService
-      .updateTournamentBracket(toUpdatePayload(draft, this.savedIds))
+      .updateTournamentBracket({
+        ...toUpdatePayload(draft, this.savedIds),
+        ...(reason ? { reason } : {}),
+      })
       .subscribe({
         next: () => {
           this.saving.set(false);

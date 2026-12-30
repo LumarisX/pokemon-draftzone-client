@@ -25,6 +25,11 @@ import {
 import { KoMatchEntryComponent } from '@pdz/shared/widgets/ko-score/ko-match-entry.component';
 import { KoSeriesBarComponent } from '@pdz/shared/widgets/ko-score/ko-series-bar.component';
 import { confirmScoreEntry } from '@pdz/shared/widgets/score-entry/score-entry-warnings-dialog.component';
+import {
+  LOG_REASON_HINT,
+  LOG_REASON_LABEL,
+  LOG_REASON_MAX,
+} from '@pdz/features/league-zone/tournament-log/tournament-log.service';
 import { MatchupDetail } from '../league-matchup.model';
 import {
   KoReportSeed,
@@ -69,6 +74,10 @@ export class MatchupReportComponent implements OnInit {
     side2: '',
   });
   protected readonly notes = signal('');
+  protected readonly reason = signal('');
+  protected readonly reasonLabel = LOG_REASON_LABEL;
+  protected readonly reasonHint = LOG_REASON_HINT;
+  protected readonly reasonMax = LOG_REASON_MAX;
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
 
@@ -80,6 +89,7 @@ export class MatchupReportComponent implements OnInit {
       !!seed &&
       (this.state() !== seed.state ||
         this.notes() !== seed.notes ||
+        !!this.reason() ||
         this.pastes().side1 !== seed.pastes.side1 ||
         this.pastes().side2 !== seed.pastes.side2)
     );
@@ -99,6 +109,10 @@ export class MatchupReportComponent implements OnInit {
 
   protected readonly recordsDirectly = computed(
     () => this.matchup().viewer.isOrganizer,
+  );
+
+  protected readonly changesResult = computed(
+    () => this.recordsDirectly() && !!this.matchup().winner,
   );
 
   protected readonly submitLabel = computed(() =>
@@ -184,8 +198,13 @@ export class MatchupReportComponent implements OnInit {
       notes: this.showNotes() ? this.notes() : undefined,
     });
 
+    const reason = this.changesResult() ? this.reason().trim() : '';
+
     this.leagueService
-      .submitMatchupReport(this.matchupSlug(), payload)
+      .submitMatchupReport(this.matchupSlug(), {
+        ...payload,
+        ...(reason ? { reason } : {}),
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

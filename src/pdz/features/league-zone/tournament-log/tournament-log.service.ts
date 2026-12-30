@@ -4,6 +4,8 @@ import { TierListChange } from '@pdz/features/tier-lists/tier-list.model';
 import { LeagueZoneService } from '../league-zone.service';
 
 export const LOG_REASON_MAX = 300;
+export const LOG_REASON_LABEL = 'Reason (Optional)';
+export const LOG_REASON_HINT = 'Anyone can read this in the Log.';
 
 export type TournamentLogType =
   | 'tier-list.attached'
@@ -23,10 +25,20 @@ export type TournamentLogType =
   | 'team.left'
   | 'team.coach-replaced'
   | 'team.removed'
+  | 'team.renamed'
   | 'teams.assigned'
+  | 'roster.changed'
+  | 'trade.approved'
   | 'pool.created'
   | 'pool.deleted'
-  | 'pool.changed';
+  | 'pool.changed'
+  | 'match.deadline'
+  | 'match.result-changed'
+  | 'match.advancement'
+  | 'round.live'
+  | 'schedule.changed'
+  | 'stage.seeded'
+  | 'tournament.phase';
 
 export type SettingChange = {
   field: string;
@@ -51,6 +63,7 @@ export type TournamentLogEntry = {
   tags: string[];
   audience: LogAudience;
   summary: string;
+  event?: string;
   target?: { kind: string; id?: string; name?: string };
   before?: unknown;
   after?: unknown;

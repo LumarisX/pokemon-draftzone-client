@@ -68,13 +68,14 @@ export class LeagueManageService {
   setMatchupAdvancement(
     matchupSlug: string,
     advances: 'side1' | 'side2' | 'none' | null,
+    reason?: string,
   ) {
     return this.apiService.post<{
       message: string;
       advances: 'side1' | 'side2' | 'none' | null;
     }>(
       `leagues/${this.leagueZoneService.leagueSlug()}/tournaments/${this.leagueZoneService.tournamentSlug()}/matchups/${matchupSlug}/advancement`,
-      { advances },
+      { advances, ...(reason ? { reason } : {}) },
     );
   }
 
@@ -92,7 +93,7 @@ export class LeagueManageService {
   setRoundPick(
     teamId: string,
     round: number,
-    pick: { pokemonId: string; addons?: string[] },
+    pick: { pokemonId: string; addons?: string[]; reason?: string },
   ) {
     return this.apiService.post<PoolDetails>(
       `${this.poolPath()}/teams/${teamId}/draft/rounds/${round}`,
@@ -100,9 +101,10 @@ export class LeagueManageService {
     );
   }
 
-  clearPick(teamId: string, pokemonId: string) {
+  clearPick(teamId: string, pokemonId: string, reason?: string) {
+    const query = reason ? `?reason=${encodeURIComponent(reason)}` : '';
     return this.apiService.delete<PoolDetails>(
-      `${this.poolPath()}/teams/${teamId}/draft/${pokemonId}`,
+      `${this.poolPath()}/teams/${teamId}/draft/${pokemonId}${query}`,
     );
   }
 
